@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "date": "2026-11-28T19:23:58.832Z",
+  "label": "avant correctif 418 (preload dans le head)",
+  "baseUrl": "https://cybertpunktcg-kg5q0yvcm-perfectpornproject.vercel.app",
+  "gitSha": "94ab21c8",
+  "runs": 5,
+  "pages": {
+    "cgu": {
+      "path": "/fr/cgu",
+      "auth": false,
+      "profiles": {
+        "mobile": {
+          "timings": {
+            "ttfb": 69.80000000074506,
+            "fcp": 268,
+            "lcp": 268,
+            "domContentLoaded": 249.5,
+            "load": 311.79999999701977,
+            "visualComplete": 268,
+            "fullyLoaded": 697,
+            "cls": 0,
+            "requests": 38,
+            "totalKB": 424,
+            "jsKB": 260,
+            "imageKB": 0
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cgu",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 96,
+            "seo": 66,
+            "fcp": 1080,
+            "lcp": 1080,
+            "tbt": 79,
+            "cls": 0,
+            "speedIndex": 1080,
+            "runs": 5
+          }
+        },
+        "desktop": {
+          "timings": {
+            "ttfb": 64.59999999776483,
+            "fcp": 188,
+            "lcp": 188,
+            "domContentLoaded": 150.30000000074506,
+            "load": 259.69999999925494,
+            "visualComplete": 188,
+            "fullyLoaded": 597.3000000007451,
+            "cls": 0,
+            "requests": 38,
+            "totalKB": 424,
+            "jsKB": 260,
+            "imageKB": 0
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cgu",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 96,
+            "seo": 66,
+            "fcp": 304,
+            "lcp": 304,
+            "tbt": 0,
+            "cls": 0,
+            "speedIndex": 449,
+            "runs": 5
+          }
+        }
+      }
+    },
+    "collection": {
+      "path": "/fr/cards",
+      "auth": true,
+      "profiles": {
+        "mobile": {
+          "timings": {
+            "ttfb": 72.5,
+            "fcp": 316,
+            "lcp": 316,
+            "domContentLoaded": 305.3999999985099,
+            "load": 422.1000000014901,
+            "visualComplete": 355.80000000074506,
+            "fullyLoaded": 1087.6000000014901,
+            "cls": 0,
+            "requests": 78,
+            "totalKB": 1105,
+            "jsKB": 382,
+            "imageKB": 262
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cards",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 65,
+            "accessibility": 100,
+            "bestPractices": 96,
+            "seo": 66,
+            "fcp": 975,
+            "lcp": 5576,
+            "tbt": 686,
+            "cls": 0,
+            "speedIndex": 2870,
+            "runs": 5
+          }
+        },
+        "desktop": {
+          "timings": {
+            "ttfb": 75.20000000298023,
+            "fcp": 304,
+            "lcp": 564,
+            "domContentLoaded": 283.69999999925494,
+            "load": 416.79999999701977,
+            "visualComplete": 564,
+            "fullyLoaded": 785,
+            "cls": 0,
+            "requests": 81,
+            "totalKB": 1109,
+            "jsKB": 382,
+            "imageKB": 250
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cards",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 94,
+            "accessibility": 100,
+            "bestPractices": 96,
+            "seo": 66,
+            "fcp": 282,
+            "lcp": 1530,
+            "tbt": 4,
+            "cls": 0,
+            "speedIndex": 1010,
+            "runs": 5
+          }
+        }
+      }
+    }
+  }
+}
