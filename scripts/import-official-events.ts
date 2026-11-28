@@ -1,5 +1,5 @@
 // Import des tournois officiels dans la base SQLite locale (même code que le cron de production).
-// Usage : npx tsx --env-file=.env scripts/import-official-events.ts
+// Usage : npm run import:official-events (aussi lancé chaque jour par scripts/import-prices-daily.cmd)
 
 import { requireLocalDatabase } from "./sql-dump";
 
