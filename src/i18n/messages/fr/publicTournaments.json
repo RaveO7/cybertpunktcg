@@ -103,5 +103,26 @@
     "crumb": "Tournois",
     "itemTitle": "{name} — tournoi Cyberpunk TCG",
     "itemDescription": "Tournoi Cyberpunk TCG {details}. Infos, places restantes et inscription."
-  }
+  },
+  "official": "Officiel",
+  "priceUnknown": "Prix non communiqué",
+  "inProgress": "En cours",
+  "officialFormats": {
+    "constructed": "Construit",
+    "sealed": "Scellé",
+    "freeform": "Format libre"
+  },
+  "playerCap": "{n, plural, one {# joueur max} other {# joueurs max}}",
+  "registerOnMelee": "S'inscrire sur Melee",
+  "newTab": "nouvel onglet",
+  "source": "Source",
+  "sources": {
+    "all": "Tous les tournois",
+    "site": "Créés sur le site",
+    "official": "Officiels (Melee)"
+  },
+  "officialSource": "Tournois officiels : site officiel du jeu et Melee, mis à jour le {date}.",
+  "officialSourcePending": "Tournois officiels : site officiel du jeu et Melee.",
+  "showMore": "{n, plural, one {Voir plus (# restant)} other {Voir plus (# restants)}}",
+  "mapMore": "{n, plural, one {+ # autre tournoi} other {+ # autres tournois}}"
 }
