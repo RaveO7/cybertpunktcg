@@ -81,7 +81,8 @@
   "directory": {
     "invalidPriceFilter": "Ungültiger Preisfilter.",
     "invalidSort": "Ungültige Sortierung.",
-    "invalidView": "Ungültige Ansicht."
+    "invalidView": "Ungültige Ansicht.",
+    "invalidSource": "Ungültige Quelle."
   },
   "shops": {
     "invalidName": "Ungültiger Ladenname.",

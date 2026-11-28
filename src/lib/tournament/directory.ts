@@ -1,12 +1,16 @@
-// Annuaire des tournois publics (cf. specs/tournaments/discovery). Filtres simples en SQL
-// (lieu, boîte englobante du rayon, dates, format, prix), puis en mémoire ce qui dépend des
-// inscrits (places restantes, inscriptions ouvertes) et la distance exacte.
+// Annuaire des tournois publics (cf. specs/tournaments/discovery) : tournois du site et tournois
+// officiels importés (src/lib/official-events). Côté site, filtres simples en SQL (lieu, boîte
+// englobante du rayon, dates, format, prix), puis en mémoire ce qui dépend des inscrits (places
+// restantes, inscriptions ouvertes) et la distance exacte. Les deux sources sont ensuite fusionnées.
 
 import type { Prisma } from "@prisma/client";
 import type { z } from "zod";
 import type { directoryQuerySchema } from "@/lib/api-schemas";
 import { boundingBox, haversineKm, roundDistanceKm, type Point } from "@/lib/geo/distance";
 import { cityKey } from "@/lib/geo/location";
+import { lastJobSuccess } from "@/lib/job-status";
+import { officialCountries, searchOfficialEvents, type OfficialQuery, type OfficialTournamentSummary } from "@/lib/official-events/directory";
+import { OFFICIAL_IMPORT_JOB } from "@/lib/official-events/import";
 import { prisma } from "@/lib/prisma";
 import { buildPublicSummary, buildPublicView, type PublicTournamentSummary } from "./public-view";
 import { loadTournament } from "./repository";
@@ -14,11 +18,16 @@ import { loadTournament } from "./repository";
 /** Un tournoi commencé reste listé 12 h (journée en cours), puis disparaît. */
 export const LISTED_AFTER_START_MS = 12 * 60 * 60_000;
 export const DIRECTORY_PAGE_SIZE = 50;
-export const DIRECTORY_MAP_LIMIT = 500;
+export const DIRECTORY_MAP_PLACES = 5000;
+/** Tournois détaillés dans le résumé d'un lieu de la carte. */
+export const PLACE_PREVIEW = 3;
 /** Plafond de lignes lues en base avant les filtres en mémoire. */
 const SCAN_LIMIT = 2000;
 
+export type DirectorySource = "site" | "official";
+
 export type DirectoryQuery = {
+  source?: DirectorySource;
   country?: string;
   region?: string;
   city?: string;
@@ -33,16 +42,28 @@ export type DirectoryQuery = {
   shop?: string;
   sort?: "date" | "distance";
   page?: number;
-  /** Vue carte : jusqu'à 500 tournois, sans pagination. */
-  map?: boolean;
 };
+
+export type DirectoryEntry = ({ source: "site" } & PublicTournamentSummary) | ({ source: "official" } & OfficialTournamentSummary);
 
 export type DirectoryResult = {
   total: number;
   page: number;
   pageSize: number;
-  tournaments: PublicTournamentSummary[];
+  entries: DirectoryEntry[];
+  /** Dernière mise à jour des tournois officiels (ISO), null avant le premier import. */
+  officialUpdatedAt: string | null;
 };
+
+/** Résumé d'un tournoi dans la bulle d'un lieu de la carte. */
+export type MapPlaceItem = { name: string; startsAt: string | null; timeZone: string | null } & (
+  | { source: "site"; id: string }
+  | { source: "official"; url: string }
+);
+
+export type MapPlace = { lat: number; lng: number; total: number; verified: boolean; items: MapPlaceItem[] };
+
+export type DirectoryMapResult = { total: number; places: MapPlace[]; officialUpdatedAt: string | null };
 
 const summarySelect = {
   id: true,
@@ -82,6 +103,7 @@ export function listedWhere(now: Date): Prisma.TournamentWhereInput {
 /** Filtres validés (directoryQuerySchema) → requête d'annuaire. */
 export function directoryQueryFromParams(params: z.output<typeof directoryQuerySchema>): DirectoryQuery {
   return {
+    source: params.source,
     country: params.country,
     region: params.region,
     city: params.city,
@@ -96,7 +118,21 @@ export function directoryQueryFromParams(params: z.output<typeof directoryQueryS
     shop: params.shop,
     sort: params.sort,
     page: params.page,
-    map: params.view === "map",
+  };
+}
+
+/** Requête des tournois officiels, ou null si un filtre actif ne peut pas être vérifié sur eux. */
+export function officialQueryFor(query: DirectoryQuery, now: Date): OfficialQuery | null {
+  if (query.source === "site") return null;
+  if (query.format || query.matchType || query.region || query.city || query.shop || query.seatsOnly) return null;
+  return {
+    listedSince: new Date(now.getTime() - LISTED_AFTER_START_MS),
+    country: query.country,
+    near: query.near,
+    from: query.from,
+    to: query.to,
+    price: query.price,
+    openOnly: query.openOnly,
   };
 }
 
@@ -119,15 +155,13 @@ function buildWhere(query: DirectoryQuery, now: Date): Prisma.TournamentWhereInp
   return { AND: and };
 }
 
-function verifiedFirst(a: PublicTournamentSummary, b: PublicTournamentSummary) {
-  return Number(b.shop?.verified ?? false) - Number(a.shop?.verified ?? false);
-}
+const isVerified = (entry: DirectoryEntry) => entry.source === "site" && (entry.shop?.verified ?? false);
 
-function byDate(a: PublicTournamentSummary, b: PublicTournamentSummary) {
+function byDate(a: DirectoryEntry, b: DirectoryEntry) {
   return (a.startsAt ?? "").localeCompare(b.startsAt ?? "");
 }
 
-export function sortSummaries(rows: PublicTournamentSummary[], sort: "date" | "distance") {
+export function sortEntries(rows: DirectoryEntry[], sort: "date" | "distance") {
   return rows.sort((a, b) => {
     if (sort === "distance" && a.distanceKm !== null && b.distanceKm !== null) {
       const diff = a.distanceKm - b.distanceKm;
@@ -136,11 +170,13 @@ export function sortSummaries(rows: PublicTournamentSummary[], sort: "date" | "d
       const diff = byDate(a, b);
       if (diff) return diff;
     }
-    return verifiedFirst(a, b) || byDate(a, b) || a.id.localeCompare(b.id);
+    return Number(isVerified(b)) - Number(isVerified(a)) || byDate(a, b) || a.id.localeCompare(b.id);
   });
 }
 
-export async function searchPublicTournaments(query: DirectoryQuery, now = new Date()): Promise<DirectoryResult> {
+/** Tournois du site correspondant aux filtres (volume modeste : tout est lu, plafonné). */
+async function searchSiteTournaments(query: DirectoryQuery, now: Date): Promise<DirectoryEntry[]> {
+  if (query.source === "official") return [];
   const rows: SummaryRow[] = await prisma.tournament.findMany({
     where: buildWhere(query, now),
     select: summarySelect,
@@ -158,18 +194,67 @@ export async function searchPublicTournaments(query: DirectoryQuery, now = new D
   });
   if (query.seatsOnly) summaries = summaries.filter((row) => row.seatsLeft === null || row.seatsLeft > 0);
   if (query.openOnly) summaries = summaries.filter((row) => row.registrationOpen);
-  sortSummaries(summaries, query.sort === "distance" && near ? "distance" : "date");
+  return summaries.map((row) => ({ source: "site", ...row }));
+}
 
-  if (query.map) {
-    return { total: summaries.length, page: 1, pageSize: DIRECTORY_MAP_LIMIT, tournaments: summaries.slice(0, DIRECTORY_MAP_LIMIT) };
-  }
+async function officialUpdatedAt() {
+  return (await lastJobSuccess(OFFICIAL_IMPORT_JOB))?.toISOString() ?? null;
+}
+
+export async function searchPublicTournaments(query: DirectoryQuery, now = new Date()): Promise<DirectoryResult> {
   const page = Math.max(1, query.page ?? 1);
+  const sort = query.sort === "distance" && query.near ? "distance" : "date";
+  const official = officialQueryFor(query, now);
+  // Tri par date sans point : les N premiers de chaque source suffisent pour composer la page N.
+  const [site, officials, updatedAt] = await Promise.all([
+    searchSiteTournaments(query, now),
+    official ? searchOfficialEvents(official, query.near ? undefined : page * DIRECTORY_PAGE_SIZE) : null,
+    officialUpdatedAt(),
+  ]);
+  const entries = sortEntries([...site, ...(officials?.rows ?? []).map((row) => ({ source: "official" as const, ...row }))], sort);
   return {
-    total: summaries.length,
+    total: site.length + (officials?.total ?? 0),
     page,
     pageSize: DIRECTORY_PAGE_SIZE,
-    tournaments: summaries.slice((page - 1) * DIRECTORY_PAGE_SIZE, page * DIRECTORY_PAGE_SIZE),
+    entries: entries.slice((page - 1) * DIRECTORY_PAGE_SIZE, page * DIRECTORY_PAGE_SIZE),
+    officialUpdatedAt: updatedAt,
   };
+}
+
+function placeItem(entry: DirectoryEntry): MapPlaceItem {
+  const common = { name: entry.name, startsAt: entry.startsAt, timeZone: entry.timeZone };
+  return entry.source === "site" ? { ...common, source: "site", id: entry.id } : { ...common, source: "official", url: entry.registrationUrl };
+}
+
+/** Regroupe les tournois triés par date en lieux (même emplacement à 5 décimales). */
+export function groupPlaces(entries: DirectoryEntry[], limit = DIRECTORY_MAP_PLACES): MapPlace[] {
+  const places = new Map<string, MapPlace>();
+  for (const entry of entries) {
+    if (entry.lat === null || entry.lng === null) continue;
+    const key = `${entry.lat.toFixed(5)}:${entry.lng.toFixed(5)}`;
+    let place = places.get(key);
+    if (!place) {
+      if (places.size >= limit) continue;
+      place = { lat: entry.lat, lng: entry.lng, total: 0, verified: false, items: [] };
+      places.set(key, place);
+    }
+    place.total += 1;
+    place.verified ||= isVerified(entry);
+    if (place.items.length < PLACE_PREVIEW) place.items.push(placeItem(entry));
+  }
+  return [...places.values()];
+}
+
+/** Vue carte : tous les lieux correspondant aux filtres, avec leurs prochains tournois. */
+export async function searchDirectoryMap(query: DirectoryQuery, now = new Date()): Promise<DirectoryMapResult> {
+  const official = officialQueryFor(query, now);
+  const [site, officials, updatedAt] = await Promise.all([
+    searchSiteTournaments(query, now),
+    official ? searchOfficialEvents(official) : null,
+    officialUpdatedAt(),
+  ]);
+  const entries = sortEntries([...site, ...(officials?.rows ?? []).map((row) => ({ source: "official" as const, ...row }))], "date");
+  return { total: entries.length, places: groupPlaces(entries), officialUpdatedAt: updatedAt };
 }
 
 export type DirectoryFacets = { countries: string[]; regions: string[]; cities: { key: string; name: string }[] };
@@ -177,12 +262,11 @@ export type DirectoryFacets = { countries: string[]; regions: string[]; cities: 
 /** Choix des filtres de lieu, limités aux tournois listés et au niveau supérieur choisi. */
 export async function directoryFacets(country: string | undefined, region: string | undefined, now = new Date()): Promise<DirectoryFacets> {
   const base = listedWhere(now);
-  const countries = await prisma.tournament.findMany({
-    where: base,
-    distinct: ["country"],
-    select: { country: true },
-    orderBy: { country: "asc" },
-  });
+  const [countries, official] = await Promise.all([
+    prisma.tournament.findMany({ where: base, distinct: ["country"], select: { country: true } }),
+    officialCountries(new Date(now.getTime() - LISTED_AFTER_START_MS)),
+  ]);
+  // Régions et villes : seulement les tournois du site (la source officielle ne les donne pas).
   const regions = country
     ? await prisma.tournament.findMany({
         where: { AND: [base, { country, region: { not: null } }] },
@@ -200,7 +284,7 @@ export async function directoryFacets(country: string | undefined, region: strin
       })
     : [];
   return {
-    countries: countries.flatMap((row) => (row.country ? [row.country] : [])),
+    countries: [...new Set([...countries.flatMap((row) => (row.country ? [row.country] : [])), ...official])].sort(),
     regions: regions.flatMap((row) => (row.region ? [row.region] : [])),
     cities: cities.flatMap((row) => (row.cityKey && row.city ? [{ key: row.cityKey, name: row.city }] : [])),
   };

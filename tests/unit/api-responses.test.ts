@@ -11,6 +11,7 @@ import type {
   citySuggestionsSchema,
   commandResultSchema,
   directoryFacetsSchema,
+  directoryMapSchema,
   publicDirectorySchema,
   attachedTournamentsSchema,
   ownedShopSchema,
@@ -31,7 +32,7 @@ import type { PortfolioHistoryPoint, buildPrintingHistory } from "../../src/lib/
 import type { AdminShop, OwnedShop, ShopDetail, ShopSummary, listAttachedTournaments } from "../../src/lib/shops/shops";
 import type { CommandResult } from "../../src/lib/tournament/command-context";
 import type { listTournaments } from "../../src/lib/tournament/commands";
-import type { DirectoryFacets, DirectoryResult } from "../../src/lib/tournament/directory";
+import type { DirectoryFacets, DirectoryMapResult, DirectoryResult } from "../../src/lib/tournament/directory";
 import type { TournamentView } from "../../src/lib/tournament/view";
 
 // Type aplati à tous les niveaux : la comparaison distingue `A & B` d'un objet aux mêmes champs.
@@ -69,6 +70,7 @@ describe("schémas des réponses = types du serveur", () => {
 
   it("annuaire public et recherche de lieux", () => {
     expectTypeOf<z.infer<typeof publicDirectorySchema>>().toEqualTypeOf<Flat<DirectoryResult>>();
+    expectTypeOf<z.infer<typeof directoryMapSchema>>().toEqualTypeOf<Flat<DirectoryMapResult>>();
     expectTypeOf<z.infer<typeof directoryFacetsSchema>>().toEqualTypeOf<DirectoryFacets>();
     expectTypeOf<z.infer<typeof citySuggestionsSchema>["cities"][number]>().toEqualTypeOf<CitySuggestion>();
     expectTypeOf<z.infer<typeof addressSuggestionSchema>>().toEqualTypeOf<Flat<AddressSuggestion>>();

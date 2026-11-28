@@ -21,6 +21,12 @@ export function formatFee(cents: number | null, currency: string, locale: string
   return new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency }).format(cents / 100);
 }
 
+/** Prix d'un tournoi officiel : montant de la source, devise déduite du pays (montant seul si inconnue). */
+export function formatOfficialFee(amount: number, currency: string | null, locale: string) {
+  const options: Intl.NumberFormatOptions = currency ? { style: "currency", currency } : { maximumFractionDigits: 2 };
+  return new Intl.NumberFormat(intlLocale(locale), options).format(amount);
+}
+
 export function formatKm(km: number, locale: string) {
   return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: km < 10 ? 1 : 0 }).format(km);
 }

@@ -119,7 +119,8 @@ export async function Landing({ locale }: { locale: Locale }) {
           websiteLd(locale),
           organizationLd(),
           webApplicationLd(locale, home.description, featureCopy.map((feature) => feature.title)),
-          tournamentListLd(tournaments.initial?.tournaments ?? [], locale),
+          // Tournois du site seulement : les tournois officiels n'ont pas de fiche chez nous.
+          tournamentListLd((tournaments.initial?.entries ?? []).flatMap((entry) => (entry.source === "site" ? [entry] : [])), locale),
           itemListLd((shops.initial?.shops ?? []).map((shop) => ({ name: shop.name, path: localizedPath("shop", locale, { slug: shop.slug }) }))),
         ]}
       />
