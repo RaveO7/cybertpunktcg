@@ -4,8 +4,12 @@ import { isPeriod, periodRange } from "@/lib/tournament/periods";
 
 export type DirectoryParams = Record<string, string>;
 
-/** Clés de l'URL de la page (from/to : dates AAAA-MM-JJ de la période « dates libres »). */
+/**
+ * Clés de l'URL de la page (from/to : dates AAAA-MM-JJ de la période « dates libres »). Pas de
+ * numéro de page : « Voir plus » complète la liste sans changer l'URL.
+ */
 export const PAGE_KEYS = [
+  "source",
   "country",
   "region",
   "city",
@@ -23,7 +27,6 @@ export const PAGE_KEYS = [
   "open",
   "shop",
   "sort",
-  "page",
   "view",
 ] as const;
 

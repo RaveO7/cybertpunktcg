@@ -9,8 +9,7 @@ import { directoryQuerySchema, placeSchema, shopReviewSchema, tournamentListingF
 import { z } from "zod";
 import { isFull, playersToPromote, seatsTaken, waitlist, waitlistPosition } from "../../src/lib/tournament/capacity";
 import { estimatedEnd, tournamentIcs } from "../../src/lib/tournament/calendar";
-import { sortSummaries } from "../../src/lib/tournament/directory";
-import type { PublicTournamentSummary } from "../../src/lib/tournament/public-view";
+import { sortEntries, type DirectoryEntry } from "../../src/lib/tournament/directory";
 import { computeStandings } from "../../src/lib/tournament/standings";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 9, 12, 10, minutes));
@@ -79,8 +78,9 @@ describe("fichier calendrier", () => {
   });
 });
 
-function summary(id: string, startsAt: string, verified: boolean, distanceKm: number | null = null): PublicTournamentSummary {
+function summary(id: string, startsAt: string, verified: boolean, distanceKm: number | null = null): DirectoryEntry {
   return {
+    source: "site",
     id,
     name: id,
     status: "inscriptions",
@@ -109,12 +109,12 @@ function summary(id: string, startsAt: string, verified: boolean, distanceKm: nu
 describe("tri de l'annuaire", () => {
   it("par date, boutique vérifiée d'abord à même heure", () => {
     const rows = [summary("b", "2026-10-20T10:00:00Z", false), summary("a", "2026-10-20T10:00:00Z", true), summary("c", "2026-10-19T10:00:00Z", false)];
-    assert.deepEqual(sortSummaries(rows, "date").map((row) => row.id), ["c", "a", "b"]);
+    assert.deepEqual(sortEntries(rows, "date").map((row) => row.id), ["c", "a", "b"]);
   });
 
   it("par distance", () => {
     const rows = [summary("far", "2026-10-19T10:00:00Z", false, 40), summary("near", "2026-10-25T10:00:00Z", false, 3)];
-    assert.deepEqual(sortSummaries(rows, "distance").map((row) => row.id), ["near", "far"]);
+    assert.deepEqual(sortEntries(rows, "distance").map((row) => row.id), ["near", "far"]);
   });
 });
 

@@ -137,13 +137,16 @@ async function directory(query: string) {
   const res = await json<DirectoryResult>(await routes.publicList.GET(request(`/api/tournaments/public?${query}`, [])));
   // Chaque page de l'annuaire renvoyée au fil des scénarios doit passer le schéma lu par l'écran.
   if (res.status === 200) publicDirectorySchema.parse(res.body);
-  return { ...res, ids: res.body.tournaments?.map((row) => row.id).filter((id) => tournamentIds.includes(id)) ?? [] };
+  const site = (res.body.entries ?? []).flatMap((row) => (row.source === "site" && tournamentIds.includes(row.id) ? [row] : []));
+  return { ...res, site, ids: site.map((row) => row.id) };
 }
 
 beforeAll(async () => {
   process.env.TRUST_PROXY = "1";
   db = await openDatabaseCopy("cptcg-public-tournaments-");
   prisma = db.prisma;
+  // Copie seulement : sans tournois officiels importés, les pages de 50 ne contiennent que ceux du test.
+  await prisma.officialStore.deleteMany({});
   commands = await import("../../src/lib/tournament/commands");
   playerCommands = await import("../../src/lib/tournament/player-commands");
   joinLib = await import("../../src/lib/tournament/join");
@@ -627,7 +630,7 @@ describe("boutiques", () => {
     assert.ok(lyon.ids.includes(featured));
     const both = await directory(`lat=${LYON.lat}&lng=${LYON.lng}&radius=25&from=${encodeURIComponent(new Date(startsAt.getTime() - 60_000).toISOString())}&to=${encodeURIComponent(new Date(startsAt.getTime() + 60_000).toISOString())}`);
     assert.deepEqual(both.ids.slice(0, 2), [featured, plain.id]);
-    assert.equal(both.body.tournaments.find((row) => row.id === featured)?.shop?.verified, true);
+    assert.equal(both.site.find((row) => row.id === featured)?.shop?.verified, true);
   });
 });
 
@@ -648,7 +651,7 @@ describe("annuaire des tournois", () => {
 
     const near = await directory(`lat=${LYON.lat}&lng=${LYON.lng}&radius=25&sort=distance`);
     assert.ok(near.ids.includes(lyonFree.id) && !near.ids.includes(paris.id));
-    assert.equal(near.body.tournaments.find((row) => row.id === lyonFree.id)?.distanceKm, 0);
+    assert.equal(near.site.find((row) => row.id === lyonFree.id)?.distanceKm, 0);
 
     const week = await directory(`from=${encodeURIComponent(new Date().toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 7 * DAY).toISOString())}&country=FR`);
     assert.ok(week.ids.includes(lyonFree.id) && !week.ids.includes(lyonPaid.id));

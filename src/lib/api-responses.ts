@@ -156,36 +156,79 @@ export const placeSchema = z.object({
 
 // --- Annuaire des tournois publics et recherche de lieux ---
 
+const siteEntrySchema = z.object({
+  source: z.literal("site"),
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(["inscriptions", "suisse", "top_cut", "termine", "annule"]),
+  startsAt: z.nullable(z.string()),
+  timeZone: z.nullable(z.string()),
+  venueName: z.nullable(z.string()),
+  city: z.nullable(z.string()),
+  region: z.nullable(z.string()),
+  country: z.nullable(z.string()),
+  lat: z.nullable(z.number()),
+  lng: z.nullable(z.number()),
+  format: z.enum(["boutique", "competitif"]),
+  matchType: z.enum(["bo1", "bo3"]),
+  entryFeeCents: z.nullable(z.number()),
+  currency: z.string(),
+  maxPlayers: z.nullable(z.number()),
+  playerCount: z.number(),
+  waitlistCount: z.number(),
+  seatsLeft: z.nullable(z.number()),
+  registrationOpen: z.boolean(),
+  shop: z.nullable(z.object({ slug: z.string(), name: z.string(), verified: z.boolean(), logoUrl: z.nullable(z.string()) })),
+  distanceKm: z.nullable(z.number()),
+});
+
+const officialEntrySchema = z.object({
+  source: z.literal("official"),
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(["open", "started"]),
+  startsAt: z.string(),
+  timeZone: z.string(),
+  storeName: z.string(),
+  address: z.string(),
+  country: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+  format: z.nullable(z.enum(["constructed", "sealed", "freeform"])),
+  entryFee: z.nullable(z.number()),
+  currency: z.nullable(z.string()),
+  playerCap: z.nullable(z.number()),
+  registrationUrl: z.string(),
+  distanceKm: z.nullable(z.number()),
+});
+
 export const publicDirectorySchema = z.object({
   total: z.number(),
   page: z.number(),
   pageSize: z.number(),
-  tournaments: z.array(
+  entries: z.array(z.discriminatedUnion("source", [siteEntrySchema, officialEntrySchema])),
+  officialUpdatedAt: z.nullable(z.string()),
+});
+
+const placeItemCommon = { name: z.string(), startsAt: z.nullable(z.string()), timeZone: z.nullable(z.string()) };
+
+export const directoryMapSchema = z.object({
+  total: z.number(),
+  places: z.array(
     z.object({
-      id: z.string(),
-      name: z.string(),
-      status: z.enum(["inscriptions", "suisse", "top_cut", "termine", "annule"]),
-      startsAt: z.nullable(z.string()),
-      timeZone: z.nullable(z.string()),
-      venueName: z.nullable(z.string()),
-      city: z.nullable(z.string()),
-      region: z.nullable(z.string()),
-      country: z.nullable(z.string()),
-      lat: z.nullable(z.number()),
-      lng: z.nullable(z.number()),
-      format: z.enum(["boutique", "competitif"]),
-      matchType: z.enum(["bo1", "bo3"]),
-      entryFeeCents: z.nullable(z.number()),
-      currency: z.string(),
-      maxPlayers: z.nullable(z.number()),
-      playerCount: z.number(),
-      waitlistCount: z.number(),
-      seatsLeft: z.nullable(z.number()),
-      registrationOpen: z.boolean(),
-      shop: z.nullable(z.object({ slug: z.string(), name: z.string(), verified: z.boolean(), logoUrl: z.nullable(z.string()) })),
-      distanceKm: z.nullable(z.number()),
+      lat: z.number(),
+      lng: z.number(),
+      total: z.number(),
+      verified: z.boolean(),
+      items: z.array(
+        z.discriminatedUnion("source", [
+          z.object({ ...placeItemCommon, source: z.literal("site"), id: z.string() }),
+          z.object({ ...placeItemCommon, source: z.literal("official"), url: z.string() }),
+        ]),
+      ),
     }),
   ),
+  officialUpdatedAt: z.nullable(z.string()),
 });
 
 export const directoryFacetsSchema = z.object({
