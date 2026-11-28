@@ -1,0 +1,60 @@
+"use client";
+
+// Tournoi officiel (importé de Melee) dans l'annuaire : pas de fiche chez nous, la carte ouvre
+// la page d'inscription Melee dans un nouvel onglet (cf. specs/tournaments/discovery).
+
+import { useLocale, useTranslations } from "next-intl";
+import { Tag } from "@/components/tournament/ui";
+import type { OfficialTournamentSummary } from "@/lib/official-events/directory";
+import { formatKm, formatOfficialFee, formatStart } from "./format";
+
+export function OfficialBadge() {
+  const t = useTranslations("publicTournaments");
+  return <span className="inline-flex h-5 shrink-0 items-center border border-cyan/60 px-1.5 text-[12px] text-cyan">{t("official")}</span>;
+}
+
+export function OfficialTournamentCard({ tournament }: { tournament: OfficialTournamentSummary }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const fee =
+    tournament.entryFee === null
+      ? t("publicTournaments.priceUnknown")
+      : tournament.entryFee === 0
+        ? t("publicTournaments.free")
+        : formatOfficialFee(tournament.entryFee, tournament.currency, locale);
+  return (
+    <a
+      href={tournament.registrationUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex h-full flex-col gap-2 border border-line bg-panel p-3 transition hover:border-cyan"
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-base">{tournament.name}</span>
+        <OfficialBadge />
+      </span>
+      {/* Base des fuseaux horaires du serveur parfois plus ancienne que celle du navigateur (ex. Alberta,
+          2026) : l'heure peut différer d'une heure au rendu, sans autre conséquence. */}
+      <span className="font-mono text-sm text-cyan" suppressHydrationWarning>
+        {formatStart(tournament.startsAt, tournament.timeZone, locale)}
+      </span>
+      <span className="text-sm text-muted">
+        {tournament.address}
+        {tournament.distanceKm !== null ? ` · ${t("geo.distance", { km: formatKm(tournament.distanceKm, locale) })}` : ""}
+      </span>
+      <span className="flex flex-wrap items-center gap-1">
+        {tournament.status === "started" ? <Tag tone="cyan">{t("publicTournaments.inProgress")}</Tag> : null}
+        <Tag tone="yellow">{fee}</Tag>
+        {tournament.format ? <Tag>{t(`publicTournaments.officialFormats.${tournament.format}`)}</Tag> : null}
+        {tournament.playerCap !== null ? <Tag>{t("publicTournaments.playerCap", { n: tournament.playerCap })}</Tag> : null}
+      </span>
+      <span className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+        <span>{tournament.storeName}</span>
+        <span className="text-cyan">
+          {t("publicTournaments.registerOnMelee")} <span aria-hidden="true">↗</span>
+          <span className="sr-only"> ({t("publicTournaments.newTab")})</span>
+        </span>
+      </span>
+    </a>
+  );
+}

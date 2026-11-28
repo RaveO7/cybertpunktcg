@@ -1,7 +1,8 @@
 import { revalidatePath } from "next/cache";
 
-// Tables lues par l'annuaire de l'accueil des visiteurs (tournois publics, places restantes, boutiques).
-const HOME_DIRECTORY_MODELS = new Set(["Tournament", "TournamentPlayer", "Shop"]);
+// Tables lues par l'annuaire de l'accueil des visiteurs (tournois publics, places restantes, boutiques,
+// tournois officiels importés chaque nuit).
+const HOME_DIRECTORY_MODELS = new Set(["Tournament", "TournamentPlayer", "Shop", "OfficialStore", "OfficialEvent"]);
 const WRITE_OPERATIONS = new Set([
   "create",
   "createMany",

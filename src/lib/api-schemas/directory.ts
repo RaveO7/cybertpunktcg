@@ -38,6 +38,7 @@ function withNear<T extends { lat?: number; lng?: number; radius?: number }>(val
 /** Filtres de l'annuaire des tournois publics (paramètres d'URL), cf. specs/tournaments/discovery. */
 export const directoryQuerySchema = z
   .object({
+    source: param(z.enum(["site", "official"], { error: m("directory.invalidSource") })),
     country: param(countrySchema),
     region: param(z.string().trim().max(100)),
     city: param(z.string().trim().max(100)),

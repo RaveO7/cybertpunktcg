@@ -103,5 +103,26 @@
     "crumb": "Torneos",
     "itemTitle": "{name} — torneo de Cyberpunk TCG",
     "itemDescription": "Torneo de Cyberpunk TCG {details}. Información, plazas libres e inscripción."
-  }
+  },
+  "official": "Oficial",
+  "priceUnknown": "Precio no indicado",
+  "inProgress": "En curso",
+  "officialFormats": {
+    "constructed": "Construido",
+    "sealed": "Sellado",
+    "freeform": "Formato libre"
+  },
+  "playerCap": "{n, plural, one {# jugador máx.} other {# jugadores máx.}}",
+  "registerOnMelee": "Inscribirse en Melee",
+  "newTab": "nueva pestaña",
+  "source": "Origen",
+  "sources": {
+    "all": "Todos los torneos",
+    "site": "Creados en este sitio",
+    "official": "Oficiales (Melee)"
+  },
+  "officialSource": "Torneos oficiales: web oficial del juego y Melee, actualizados el {date}.",
+  "officialSourcePending": "Torneos oficiales: web oficial del juego y Melee.",
+  "showMore": "{n, plural, one {Ver más (# restante)} other {Ver más (# restantes)}}",
+  "mapMore": "{n, plural, one {+ # torneo más} other {+ # torneos más}}"
 }

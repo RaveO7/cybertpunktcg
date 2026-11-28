@@ -1,5 +1,6 @@
 // Géocodeur de l'app (cache et limite globale en base) et villes déjà connues de l'annuaire.
 
+import { APP_USER_AGENT } from "@/lib/app-user-agent";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { createGeocoder, GEOCODE_CACHE_TTL_MS, type CitySuggestion } from "./geocode";
@@ -22,7 +23,7 @@ export const geocoder = createGeocoder({
     },
   },
   acquireNominatimSlot: async () => (await rateLimit("geocode:nominatim", 1, 1_000)).ok,
-  userAgent: `CyberpunkTCG/1.0 (${process.env.APP_URL?.trim() || "https://cybertpunktcg.vercel.app"})`,
+  userAgent: APP_USER_AGENT,
 });
 
 /** Purge des réponses de géocodage expirées (cron quotidien). */

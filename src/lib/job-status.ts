@@ -39,6 +39,12 @@ export async function recordJobFailure(name: string, error: unknown) {
   if (failures > 1) await sendAlert(`${name} : ${failures} échecs consécutifs.${since}`);
 }
 
+/** Date du dernier succès d'une tâche, ou null si elle n'a jamais réussi. */
+export async function lastJobSuccess(name: string) {
+  const row = await prisma.jobStatus.findUnique({ where: { name }, select: { lastSuccessAt: true } });
+  return row?.lastSuccessAt ?? null;
+}
+
 /** Alerte si le dernier guide de prix Cardmarket importé est trop ancien. */
 export async function checkPriceGuideFreshness() {
   const source = await prisma.priceSource.findUnique({

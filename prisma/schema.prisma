@@ -160,6 +160,45 @@ model JobStatus {
   consecutiveFailures Int       @default(0)
 }
 
+/// Boutique du localisateur officiel (cyberpunktcg.com), copiée chaque nuit (cf. specs/tournaments/official-import).
+/// `id` = identifiant de la source : l'import est idempotent.
+model OfficialStore {
+  id       String          @id
+  name     String
+  address  String
+  /// Code ISO 3166-1 alpha-2 (la source envoie parfois « XX »).
+  country  String
+  lat      Float
+  lng      Float
+  events   OfficialEvent[]
+
+  @@index([country])
+  @@index([lat, lng])
+}
+
+/// Tournoi Melee d'une boutique officielle, à venir ou en cours.
+model OfficialEvent {
+  id              String        @id
+  storeId         String
+  name            String
+  startsAt        DateTime
+  timeZone        String
+  /// constructed | sealed | freeform, null si la source ne le dit pas.
+  format          String?
+  /// Montant de la source ; null = prix non communiqué (jamais « gratuit »).
+  entryFee        Float?
+  /// Devise déduite du pays de la boutique ; null si inconnue.
+  currency        String?
+  playerCap       Int?
+  /// open | started
+  status          String
+  registrationUrl String
+  store           OfficialStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@index([startsAt])
+}
+
 /// Extension officielle. Le code vient de la base (ex. welcometonightcityretail).
 /// `number` reste vide tant qu'aucun numéro d'extension officiel n'est publié.
 model Set {
