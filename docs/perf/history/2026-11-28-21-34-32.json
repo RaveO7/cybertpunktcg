@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "date": "2026-11-28T21:38:01.371Z",
+  "label": "diagnostic fiche carte (avant)",
+  "baseUrl": "https://cybertpunktcg.vercel.app",
+  "gitSha": "8c633d35",
+  "runs": 3,
+  "pages": {
+    "fiche-carte": {
+      "path": "/fr/cartes/adam-smasher-ender-of-legends",
+      "auth": false,
+      "profiles": {
+        "mobile": {
+          "timings": {
+            "ttfb": 248.89999999850988,
+            "fcp": 1212,
+            "lcp": 1212,
+            "domContentLoaded": 1178.7999999970198,
+            "load": 1484.8999999985099,
+            "visualComplete": 1212,
+            "fullyLoaded": 2039,
+            "cls": 0,
+            "requests": 43,
+            "totalKB": 613,
+            "jsKB": 262,
+            "imageKB": 0
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cartes/adam-smasher-ender-of-legends",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 86,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "fcp": 1094,
+            "lcp": 3103,
+            "tbt": 340,
+            "cls": 0,
+            "speedIndex": 1535,
+            "runs": 3
+          }
+        },
+        "desktop": {
+          "timings": {
+            "ttfb": 67.5,
+            "fcp": 280,
+            "lcp": 280,
+            "domContentLoaded": 232.80000000447035,
+            "load": 363.8999999985099,
+            "visualComplete": 280,
+            "fullyLoaded": 756.3999999985099,
+            "cls": 0,
+            "requests": 44,
+            "totalKB": 500,
+            "jsKB": 262,
+            "imageKB": 0
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cartes/adam-smasher-ender-of-legends",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "fcp": 321,
+            "lcp": 615,
+            "tbt": 26,
+            "cls": 0,
+            "speedIndex": 568,
+            "runs": 3
+          }
+        }
+      }
+    },
+    "cgu": {
+      "path": "/fr/cgu",
+      "auth": false,
+      "profiles": {
+        "mobile": {
+          "timings": {
+            "ttfb": 67.70000000298023,
+            "fcp": 236,
+            "lcp": 236,
+            "domContentLoaded": 221.89999999850988,
+            "load": 302.5,
+            "visualComplete": 236,
+            "fullyLoaded": 676.8999999985099,
+            "cls": 0,
+            "requests": 38,
+            "totalKB": 430,
+            "jsKB": 261,
+            "imageKB": 0
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cgu",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 94,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "fcp": 1079,
+            "lcp": 1079,
+            "tbt": 297,
+            "cls": 0,
+            "speedIndex": 1113,
+            "runs": 3
+          }
+        },
+        "desktop": {
+          "timings": {
+            "ttfb": 75.5,
+            "fcp": 264,
+            "lcp": 264,
+            "domContentLoaded": 211.30000000447035,
+            "load": 332.1000000014901,
+            "visualComplete": 264,
+            "fullyLoaded": 715.9000000059605,
+            "cls": 0,
+            "requests": 38,
+            "totalKB": 430,
+            "jsKB": 261,
+            "imageKB": 0
+          },
+          "checks": {
+            "status": 200,
+            "finalPath": "/fr/cgu",
+            "consoleErrors": [],
+            "failedRequests": [],
+            "brokenImages": []
+          },
+          "lighthouse": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "fcp": 309,
+            "lcp": 309,
+            "tbt": 26,
+            "cls": 0,
+            "speedIndex": 484,
+            "runs": 3
+          }
+        }
+      }
+    }
+  }
+}
