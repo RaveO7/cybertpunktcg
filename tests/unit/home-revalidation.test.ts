@@ -7,6 +7,8 @@ describe("changesHomeDirectory", () => {
     assert.equal(changesHomeDirectory("Tournament", "update"), true);
     assert.equal(changesHomeDirectory("TournamentPlayer", "deleteMany"), true);
     assert.equal(changesHomeDirectory("Shop", "upsert"), true);
+    assert.equal(changesHomeDirectory("OfficialEvent", "createMany"), true);
+    assert.equal(changesHomeDirectory("OfficialStore", "deleteMany"), true);
     assert.equal(changesHomeDirectory("Tournament", "findMany"), false);
     assert.equal(changesHomeDirectory("User", "update"), false);
     assert.equal(changesHomeDirectory(undefined, "update"), false);
