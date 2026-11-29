@@ -18,6 +18,7 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { JsonLd } from "@/components/site/JsonLd";
 import { priceTrend } from "@/lib/price-history";
 import { cardIndexableLocales, latestPriceDate, loadPublicCards, loadPublicPriceHistory } from "@/lib/seo/catalog-data";
+import { cardCharacters, sameCharacterCards } from "@/lib/seo/card-characters";
 import { allCardHubs, hubSlug, hubsOfCard, nearestInHub, type CardHub } from "@/lib/seo/card-hubs";
 import { cardLabels, type CardLabels } from "@/lib/seo/card-labels";
 import { plainRules } from "@/lib/seo/card-rules-text";
@@ -184,6 +185,8 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
   const affiliationHubs = hubBySlug(hubs.affiliation);
   const colorHub = hubsOfCard(hubs, card, "color")[0];
   const relatedAffiliations = hubsOfCard(hubs, card, "affiliation").slice(0, RELATED_AFFILIATIONS);
+  const characterCards = sameCharacterCards(cards, card, RELATED_CARDS);
+  const characters = cardCharacters(card.name);
 
   return (
     <div className="flex flex-col">
@@ -350,6 +353,14 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
             </Link>
           ) : null}
         </nav>
+
+        <RelatedCards
+          title={t("sameCharacter", { name: (characters.length ? characters : cardCharacters(card.englishName)).join(" & ") })}
+          cards={characterCards}
+          locale={locale}
+          imageAlt={imageAlt}
+          more={null}
+        />
 
         {relatedAffiliations.map((hub) => (
           <RelatedCards

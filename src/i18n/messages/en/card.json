@@ -27,6 +27,7 @@
   "historyRange": "Over {days} days: lowest {low} on {lowDate}, highest {high} on {highDate}.",
   "historyChart": "Cardmarket trend price chart for {name}, from {from} to {to}",
   "sameAffiliation": "More {tag} cards",
+  "sameCharacter": "More {name} cards",
   "seeAll": "See all {count} cards",
   "cost": "Cost",
   "power": "Power",

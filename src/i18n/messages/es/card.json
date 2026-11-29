@@ -27,6 +27,7 @@
   "historyRange": "En {days} días: mínimo {low} el {lowDate}, máximo {high} el {highDate}.",
   "historyChart": "Curva del precio de tendencia de Cardmarket de {name}, del {from} al {to}",
   "sameAffiliation": "Otras cartas {tag}",
+  "sameCharacter": "Otras cartas de {name}",
   "seeAll": "Ver las {count} cartas",
   "cost": "Coste",
   "power": "Poder",
