@@ -29,6 +29,7 @@
     "artist": "{count, plural, one {Illustrierte Edition} other {Illustrierte Editionen}}: {items}.",
     "color": "{count, plural, one {Legende dieser Farbe} other {Legenden dieser Farbe}}: {items}."
   },
+  "costRange": "Spielkosten: von {min} bis {max} (Durchschnitt {average}).",
   "priceRange": "Cardmarket-Trendpreis: von {low} ({lowName}) bis {high} ({highName}).",
   "topCards": "Die wertvollsten: {cards}."
 }
