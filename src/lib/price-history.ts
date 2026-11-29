@@ -141,3 +141,42 @@ export function buildPrintingHistory(snapshots: SnapshotRow[]): { day: string; a
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([day, amount]) => ({ day, amount: Math.round(amount * 100) / 100 }));
 }
+
+export type PricePoint = { day: string; amount: number };
+
+/** Résumé public de l'historique d'une impression : dernier prix, évolution sur `changeDays`, extrêmes sur `rangeDays`. */
+export type PriceTrend = {
+  /** Points des `rangeDays` derniers jours (courbe). */
+  points: PricePoint[];
+  last: PricePoint;
+  /** Premier relevé des `changeDays` derniers jours, null s'il n'y en a pas d'autre que le dernier. */
+  reference: PricePoint | null;
+  /** Évolution en % depuis `reference`, arrondie à l'unité. */
+  changePercent: number | null;
+  low: PricePoint;
+  high: PricePoint;
+};
+
+/**
+ * Tendance d'une impression à partir de son historique trié (`buildPrintingHistory`). Les périodes partent
+ * du dernier relevé, pas d'aujourd'hui : une page prérendue reste cohérente avec ses chiffres. Null sans
+ * au moins deux relevés.
+ */
+export function priceTrend(history: PricePoint[], changeDays = 30, rangeDays = 90): PriceTrend | null {
+  if (history.length < 2) return null;
+  const last = history[history.length - 1];
+  const since = (days: number) => utcDayKey(shiftUtcDay(last.day, -days));
+  const points = history.filter((point) => point.day >= since(rangeDays));
+  const window = history.filter((point) => point.day >= since(changeDays));
+  const reference = window.length >= 2 ? window[0] : null;
+  const low = points.reduce((min, point) => (point.amount < min.amount ? point : min));
+  const high = points.reduce((max, point) => (point.amount > max.amount ? point : max));
+  return {
+    points,
+    last,
+    reference,
+    changePercent: reference ? Math.round(((last.amount - reference.amount) / reference.amount) * 100) : null,
+    low,
+    high,
+  };
+}

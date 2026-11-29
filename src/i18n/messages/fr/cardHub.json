@@ -1,0 +1,27 @@
+{
+  "title": {
+    "set": "Cartes de l'extension {name}",
+    "affiliation": "Cartes {name}",
+    "artist": "Cartes illustrées par {name}",
+    "color": "{color, select, Red {Cartes rouges} Blue {Cartes bleues} Green {Cartes vertes} Yellow {Cartes jaunes} other {Cartes {color}}}"
+  },
+  "metaTitle": "{title} — Cyberpunk TCG",
+  "metaDescription": "{count, plural, one {# carte} other {# cartes}} Cyberpunk TCG : {names}… Texte de règles, coût, puissance, RAM et prix Cardmarket de chaque carte.",
+  "intro": {
+    "set": "{count, plural, one {# carte de jeu de Cyberpunk TCG a été imprimée} other {# cartes de jeu de Cyberpunk TCG ont été imprimées}} dans l'extension {name}.",
+    "affiliation": "{count, plural, one {# carte de Cyberpunk TCG porte} other {# cartes de Cyberpunk TCG portent}} l'affiliation {name}.",
+    "artist": "{count, plural, one {# carte de Cyberpunk TCG a été illustrée} other {# cartes de Cyberpunk TCG ont été illustrées}} par {name}.",
+    "color": "{count, plural, one {# carte de Cyberpunk TCG est} other {# cartes de Cyberpunk TCG sont}} de couleur {name}."
+  },
+  "typeCount": "{count, plural, one {# {type}} other {# {typePlural}}}",
+  "types": "Répartition par type : {types}.",
+  "colors": "Couleurs : {colors}.",
+  "priceRange": "Prix de tendance Cardmarket : de {low} ({lowName}) à {high} ({highName}).",
+  "browse": "Parcourir les cartes",
+  "browseKind": {
+    "set": "Par extension",
+    "affiliation": "Par affiliation",
+    "artist": "Par illustrateur",
+    "color": "Par couleur"
+  }
+}

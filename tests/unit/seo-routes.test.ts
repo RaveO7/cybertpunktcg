@@ -24,6 +24,22 @@ describe("seo : routes localisées", () => {
       es: "/es/cartas/v-streetkid",
       it: "/it/carte/v-streetkid",
     },
+    { fr: "/fr/cartes/extension/x", en: "/en/cards/set/x", de: "/de/karten/edition/x", es: "/es/cartas/expansion/x", it: "/it/carte/espansione/x" },
+    {
+      fr: "/fr/cartes/affiliation/x",
+      en: "/en/cards/affiliation/x",
+      de: "/de/karten/zugehoerigkeit/x",
+      es: "/es/cartas/afiliacion/x",
+      it: "/it/carte/affiliazione/x",
+    },
+    {
+      fr: "/fr/cartes/illustrateur/x",
+      en: "/en/cards/artist/x",
+      de: "/de/karten/illustrator/x",
+      es: "/es/cartas/ilustrador/x",
+      it: "/it/carte/illustratore/x",
+    },
+    { fr: "/fr/cartes/couleur/red", en: "/en/cards/color/red", de: "/de/karten/farbe/red", es: "/es/cartas/color/red", it: "/it/carte/colore/red" },
     {
       fr: "/fr/tournois/publics/abc123",
       en: "/en/tournaments/abc123",
