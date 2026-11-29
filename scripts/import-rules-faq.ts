@@ -17,7 +17,9 @@ async function main() {
   const file = cardFaqFile(faqResponseSchema.parse(await response.json()));
   await writeFile(OUTPUT, `${JSON.stringify(file, null, 2)}\n`, "utf8");
   const questions = Object.values(file.cards).reduce((sum, list) => sum + list.length, 0);
-  console.log(`${questions} questions pour ${Object.keys(file.cards).length} cartes (mise à jour officielle : ${file.updatedAt}).`);
+  console.log(
+    `${questions} questions pour ${Object.keys(file.cards).length} cartes, ${file.game.length} questions générales (mise à jour officielle : ${file.updatedAt}).`,
+  );
 }
 
 main().catch((error: unknown) => {

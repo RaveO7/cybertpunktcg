@@ -18,6 +18,7 @@
   "aboutPriceRange": "Auf Cardmarket liegt ihr Trendpreis je nach Druck zwischen {low} ({lowSet}) und {high} ({highSet}).",
   "faq": "Häufige Fragen (offizielle FAQ)",
   "faqEnglish": "Offizielle Antworten des Herausgebers, auf Englisch (maßgebliche Fassung).",
+  "faqKeywords": "Allgemeine Fragen zu ihren Schlüsselwörtern",
   "faqSource": "Quelle: Regel-FAQ von Cyberpunk TCG, aktualisiert am {date}.",
   "faqSourceLink": "Zur offiziellen FAQ",
   "history": "Preisentwicklung",
