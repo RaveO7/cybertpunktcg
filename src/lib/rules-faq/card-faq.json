@@ -1429,5 +1429,107 @@
         "answer": "No."
       }
     ]
-  }
+  },
+  "game": [
+    {
+      "question": "If a Unit has [ADRENALINE], can I use its [Spend Icon:] the turn it's played?",
+      "answer": "No"
+    },
+    {
+      "question": "Can I use a Unit's [BLOCKER] effect the turn it's played?",
+      "answer": "Yes"
+    },
+    {
+      "question": "If I have used a friendly Unit's [BLOCKER] to redirect an attack, can I use [BLOCKER] on another Unit to redirect that attack again to that Unit?",
+      "answer": "Yes"
+    },
+    {
+      "question": "If my ready friendly Unit with [BLOCKER] is being attacked, can it use [BLOCKER]?",
+      "answer": "No"
+    },
+    {
+      "question": "Can I use [BLOCKER] when my Rival is attacking the Gig area and not another Unit?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I use [BLOCKER] when my Rival is attacking another Unit and not the friendly Gig area?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I use a Legend's [BLOCKER] in the Legends area?",
+      "answer": "No. The Legend must be on the field to use [BLOCKER]."
+    },
+    {
+      "question": "Can I use [GO SOLO] the turn I called my Legend?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I [GO SOLO] on a spent Legend?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I spend a Legend for an Eddie when playing it with it's own [GO SOLO]?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I play a Legend without using [GO SOLO] if it has [GO SOLO]?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can a Legend in the field use its [Spend Icon:] effect the turn that it was played to the field area?",
+      "answer": "No"
+    },
+    {
+      "question": "When a Legend uses [GO SOLO] is it still a Legend?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I use a [QUICK] during my turn?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I use more than 1 [QUICK] during my Rival's attack?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Does [QUICK] allow me to use [Spend Icon:] the turn the Unit is played?",
+      "answer": "No"
+    },
+    {
+      "question": "My Rival plays a [QUICK] am I allowed to respond with a [QUICK]?",
+      "answer": "No"
+    },
+    {
+      "question": "When I have mulitple [ATTACK] effects that activate and go into pending at the same time. Can I choose any order to resolve them?",
+      "answer": "Yes"
+    },
+    {
+      "question": "I have a Unit with [ATTACK] and a Unit with \"When a friendly Unit attacks. Draw 1\". Will I be able to choose the order to resolve them?",
+      "answer": "Yes"
+    },
+    {
+      "question": "I have a Unit with [Play] and a Unit with \"When a friendly Legend is spent. Draw 1\". Will I be able to choose the order to resolve them?",
+      "answer": "Yes"
+    },
+    {
+      "question": "If a Unit or Legend with [DEFEATED] would be defeated but is prevented by an effect. Will I still get the [DEFEATED] effect?",
+      "answer": "No"
+    },
+    {
+      "question": "Can I use a Unit's [Spend Icon:] effect the turn it's played?",
+      "answer": "No"
+    },
+    {
+      "question": "Can I use a Legend's [Spend Icon:] effect the turn it's called?",
+      "answer": "Yes"
+    },
+    {
+      "question": "Can I play a Legend to the field from the Legends area without using [GO SOLO]?",
+      "answer": "Yes, as long as the Legend has a numeric cost value, you may pay its cost to play it to the field. It enters the field with lag, and in the same orientation it was in the Legends area."
+    },
+    {
+      "question": "Can I choose to adjust a Gig by 0 for \"adjust a Gig by up to X\" effects?",
+      "answer": "Yes, but that does not count as adjusting a Gig for the sake of effects triggered \"when you adjust a Gig.\""
+    }
+  ]
 }

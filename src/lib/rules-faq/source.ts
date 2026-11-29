@@ -1,6 +1,6 @@
 // FAQ officielle de Cyberpunk TCG (cyberpunktcg.com/rules-faq), servie par l'API netdeck.gg qui alimente
-// le site officiel. Seules les questions propres à une carte sont gardées : elles répondent aux recherches
-// des joueurs sur une carte précise (« Afterparty at Lizzie's : pioche-t-on si l'on ajuste de 0 ? »).
+// le site officiel. Elle répond aux recherches des joueurs sur une carte précise (« Afterparty at Lizzie's :
+// pioche-t-on si l'on ajuste de 0 ? ») ou sur un mot-clé (« peut-on utiliser [BLOCKER] le tour où… »).
 
 import { z } from "zod";
 import type { CardFaqFile, FaqEntry } from "@/lib/rules-faq/card-faq";
@@ -22,9 +22,16 @@ export const faqResponseSchema = z.object({
 
 export type FaqResponse = z.output<typeof faqResponseSchema>;
 
-/** Questions des cartes, groupées par slug dans l'ordre officiel ; clés triées pour un fichier stable. */
+/**
+ * Questions des cartes, groupées par slug dans l'ordre officiel (clés triées pour un fichier stable), et
+ * questions générales (mots-clés), montrées sur les fiches dont le texte les concerne.
+ */
 export function cardFaqFile(response: FaqResponse): CardFaqFile {
   const bySlug = new Map<string, { order: number; entry: FaqEntry }[]>();
+  const game = response.items
+    .filter((item) => item.scope === "game")
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((item) => ({ question: item.question, answer: item.answer }));
   for (const item of response.items) {
     if (item.scope !== "card" || !item.card) continue;
     const list = bySlug.get(item.card.slug) ?? [];
@@ -35,5 +42,5 @@ export function cardFaqFile(response: FaqResponse): CardFaqFile {
   for (const slug of [...bySlug.keys()].sort()) {
     cards[slug] = bySlug.get(slug)!.sort((a, b) => a.order - b.order).map(({ entry }) => entry);
   }
-  return { updatedAt: response.updated_at, cards };
+  return { updatedAt: response.updated_at, cards, game };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { cardFaq, faqSegments } from "../../src/lib/rules-faq/card-faq";
+import { cardFaq, faqSegments, gameFaqFor } from "../../src/lib/rules-faq/card-faq";
 import { cardFaqFile, faqResponseSchema } from "../../src/lib/rules-faq/source";
 
 const item = (overrides: Record<string, unknown>) => ({
@@ -15,12 +15,13 @@ const item = (overrides: Record<string, unknown>) => ({
 });
 
 describe("FAQ officielle des cartes", () => {
-  it("garde les questions des cartes, groupées par slug dans l'ordre officiel", () => {
+  it("groupe les questions des cartes par slug et garde les questions générales, dans l'ordre officiel", () => {
     const response = faqResponseSchema.parse({
       game: { code: "cyberpunk" },
       updated_at: "2026-11-09T15:28:32.570Z",
       items: [
-        item({ scope: "game", card: null, question: "Can I use [BLOCKER]?" }),
+        item({ scope: "game", card: null, question: "Can I use [QUICK]?", sort_order: 300 }),
+        item({ scope: "game", card: null, question: "Can I use [BLOCKER]?", sort_order: 200 }),
         item({ question: "Second?", sort_order: 200 }),
         item({ question: "First?", sort_order: 100 }),
         item({ question: "Other?", card: { slug: "adrenaline-converter" } }),
@@ -35,7 +36,27 @@ describe("FAQ officielle des cartes", () => {
           { question: "Second?", answer: "Yes." },
         ],
       },
+      game: [
+        { question: "Can I use [BLOCKER]?", answer: "Yes." },
+        { question: "Can I use [QUICK]?", answer: "Yes." },
+      ],
     });
+  });
+
+  it("montre une question générale aux cartes qui ont tous ses mots-clés, ou la formule citée", () => {
+    const questions = (rules: string | null) => gameFaqFor(rules).map((entry) => entry.question);
+    const blocker = questions("{Blocker}\n{Play} Draw 1.");
+    assert.ok(blocker.some((question) => question.startsWith("Can I use a Unit's [BLOCKER]")));
+    assert.ok(blocker.some((question) => question.includes("[Play]")));
+    assert.ok(!blocker.some((question) => question.includes("[GO SOLO]")));
+    // « [QUICK] … [Spend Icon:] » exige les deux mots-clés.
+    const quickSpend = (list: string[]) => list.some((question) => question.startsWith("Does [QUICK] allow me to use [Spend Icon:]"));
+    assert.ok(!quickSpend(questions("{Quick} Draw 1.")));
+    assert.ok(quickSpend(questions("{Quick}\n{Spend} Draw 1.")));
+    // Sans mot-clé : la formule entre guillemets (« "adjust a Gig by up to X" »).
+    assert.ok(questions("Adjust a Gig by up to 1.").some((question) => question.includes("adjust a Gig by 0")));
+    assert.deepEqual(questions(null), []);
+    assert.deepEqual(questions("Draw 1."), []);
   });
 
   it("refuse une réponse de l'API sans questions lisibles", () => {
