@@ -86,6 +86,12 @@ async function hubIntro(locale: Locale, hub: CardHub, labels: CardLabels): Promi
   const detail = hubDetail(hub);
   if (detail.length > 0) sentences.push(t(`detail.${hub.kind}`, { count: detail.length, items: list(detail) }));
 
+  const costs = hub.cards.flatMap((card) => (card.cost === null ? [] : [card.cost]));
+  if (costs.length >= 2 && Math.min(...costs) < Math.max(...costs)) {
+    const average = costs.reduce((sum, cost) => sum + cost, 0) / costs.length;
+    sentences.push(t("costRange", { min: Math.min(...costs), max: Math.max(...costs), average: format.number(average, { maximumFractionDigits: 1 }) }));
+  }
+
   const prices = priced(hub).sort((a, b) => b.value - a.value);
   const euros = (value: number) => format.number(value, { style: "currency", currency: "EUR" });
   if (prices.length >= 2) {

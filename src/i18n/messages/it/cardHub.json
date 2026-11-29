@@ -29,6 +29,7 @@
     "artist": "{count, plural, one {Espansione illustrata} other {Espansioni illustrate}}: {items}.",
     "color": "{count, plural, one {Leggenda di questo colore} other {Leggende di questo colore}}: {items}."
   },
+  "costRange": "Costo di gioco: da {min} a {max} (media {average}).",
   "priceRange": "Prezzo di tendenza Cardmarket: da {low} ({lowName}) a {high} ({highName}).",
   "topCards": "Le più costose: {cards}."
 }

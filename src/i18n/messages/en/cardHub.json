@@ -29,6 +29,7 @@
     "artist": "{count, plural, one {Set illustrated} other {Sets illustrated}}: {items}.",
     "color": "{count, plural, one {Legend of this color} other {Legends of this color}}: {items}."
   },
+  "costRange": "Play cost: from {min} to {max} (average {average}).",
   "priceRange": "Cardmarket trend price: from {low} ({lowName}) to {high} ({highName}).",
   "topCards": "Most valuable: {cards}."
 }
