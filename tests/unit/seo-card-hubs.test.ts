@@ -29,6 +29,7 @@ function card(slug: string, overrides: Partial<PublicCard> = {}): PublicCard {
     translated: true,
     color: "Red",
     cardType: "Unit",
+    legal: true,
     cost: 1,
     power: 1,
     ram: 1,
@@ -52,6 +53,8 @@ describe("seo : pages carrefour du catalogue", () => {
     assert.equal(hubSlug("Maine's Crew"), "maine-s-crew");
     assert.equal(hubSlug("Welcome to Night City — Retail"), "welcome-to-night-city-retail");
     assert.equal(hubSlug("Zoé Ğüler"), "zoe-guler");
+    assert.equal(hubSlug("Łukasz Poller"), "lukasz-poller");
+    assert.equal(hubSlug("Michał Dziekan"), "michal-dziekan");
   });
 
   it(`une page seulement à partir de ${HUB_MIN_CARDS} cartes, la plus fournie d'abord`, () => {

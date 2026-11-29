@@ -6,6 +6,7 @@
  */
 
 import { hasOwnImage, thumbnailPath } from "@/lib/card-image";
+import { isLegal } from "@/lib/deck-rules";
 import { FRENCH_SOURCE_SET_CODE, isSealedSetCode, MAIN_SET_CODE } from "@/lib/reference-data";
 import type { CardDTO, CatalogDTO, PrintingDTO } from "@/lib/types";
 import { CARD_TEXT_LOCALE, translatedRulesText, type CardTranslations } from "@/i18n/cards";
@@ -40,6 +41,8 @@ export type PublicCard = {
   translated: boolean;
   color: string | null;
   cardType: string | null;
+  /** Faux pour une carte interdite en deck (tournoi). */
+  legal: boolean;
   cost: number | null;
   power: number | null;
   ram: number | null;
@@ -123,6 +126,7 @@ function toPublicCard(card: CardDTO, printings: PrintingDTO[], locale: Locale, t
     translated: locale === CARD_TEXT_LOCALE || Boolean(localized) || siteTranslation !== null,
     color: card.color,
     cardType: card.cardType,
+    legal: isLegal(card),
     cost: card.cost,
     power: card.power,
     ram: card.ram,
