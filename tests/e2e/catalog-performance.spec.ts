@@ -10,7 +10,8 @@ test.use({ signedIn: false });
 
 test("catalogue : toutes les cartes dans le HTML, images affichées par paquets", async ({ page, request }) => {
   const html = await (await request.get("/fr/cartes")).text();
-  const serverLinks = new Set(html.match(/href="\/fr\/cartes\/[^"]+"/g) ?? []);
+  // Fiches seulement (« /fr/cartes/x ») : les pages carrefour (« /fr/cartes/couleur/red ») ont un segment de plus.
+  const serverLinks = new Set(html.match(/href="\/fr\/cartes\/[^"/]+"/g) ?? []);
   test.skip(serverLinks.size <= 40, "Pas assez de cartes dans le catalogue local.");
 
   await page.goto("/fr/cartes");
