@@ -7,6 +7,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Fragment, type ReactNode } from "react";
 import { CardImage } from "@/components/CardImage";
 import { CardAbout } from "@/components/public-site/CardAbout";
+import { CardFaq } from "@/components/public-site/CardFaq";
 import { hubPath } from "@/components/public-site/CardHubLinks";
 import { CardPriceHistory } from "@/components/public-site/CardPriceHistory";
 import { tileCard } from "@/components/public-site/CardTypeSections";
@@ -288,6 +289,8 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
         </div>
 
         <CardAbout locale={locale} card={card} labels={labels} />
+
+        <CardFaq locale={locale} slug={card.slug} />
 
         {trend ? <CardPriceHistory locale={locale} name={card.name} trend={trend} printing={tracked} /> : null}
 
