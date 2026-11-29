@@ -19,6 +19,7 @@ import { priceTrend } from "@/lib/price-history";
 import { cardIndexableLocales, latestPriceDate, loadPublicCards, loadPublicPriceHistory } from "@/lib/seo/catalog-data";
 import { allCardHubs, hubSlug, hubsOfCard, nearestInHub, type CardHub } from "@/lib/seo/card-hubs";
 import { cardLabels, type CardLabels } from "@/lib/seo/card-labels";
+import { plainRules } from "@/lib/seo/card-rules-text";
 import { pageMetadata, TITLE_MAX } from "@/lib/seo/metadata";
 import { cardWithNeighbours, type PublicCard } from "@/lib/seo/public-catalog";
 import { cardLd } from "@/lib/seo/structured-data";
@@ -58,10 +59,6 @@ function RulesText({ text }: { text: string }) {
   );
 }
 
-function plainRules(text: string | null) {
-  return text ? text.replace(/[{}]/g, "").replace(/\s+/g, " ").trim() : null;
-}
-
 /** « Légende (Rouge), coût 3, puissance 5, RAM 2 » : résumé d'une carte pour sa description. */
 function cardFacts(card: PublicCard, labels: CardLabels, stat: { cost: (value: number) => string; power: (value: number) => string }) {
   // « Légende (Rouge) » : évite l'accord de l'adjectif de couleur avec le type.
@@ -77,11 +74,15 @@ function cardFacts(card: PublicCard, labels: CardLabels, stat: { cost: (value: n
 
 /**
  * Titre le plus riche qui tient en entier : avec le nom anglais s'il diffère, sinon avec « prix et
- * règles » ; un nom long se replie sur « Nom — Cyberpunk TCG » plutôt que d'être coupé.
+ * règles », puis « prix » seul ; un nom très long se replie sur « Nom — Cyberpunk TCG » plutôt que
+ * d'être coupé. Sans suffixe de marque : la place va aux mots cherchés.
  */
-function cardTitle(card: PublicCard, t: Awaited<ReturnType<typeof translatorFor<"card">>>) {
-  const rich = card.englishName !== card.name ? t("metaTitleWithEnglish", { name: card.name, english: card.englishName }) : t("metaTitle", { name: card.name });
-  return rich.length <= TITLE_MAX ? rich : t("metaTitleShort", { name: card.name });
+export function cardTitle(card: Pick<PublicCard, "name" | "englishName">, t: Awaited<ReturnType<typeof translatorFor<"card">>>) {
+  const candidates = [
+    card.englishName !== card.name ? t("metaTitleWithEnglish", { name: card.name, english: card.englishName }) : t("metaTitle", { name: card.name }),
+    t("metaTitleMid", { name: card.name }),
+  ];
+  return candidates.find((title) => title.length <= TITLE_MAX) ?? t("metaTitleShort", { name: card.name });
 }
 
 export async function cardStaticParams() {
@@ -111,7 +112,8 @@ export async function cardMetadata(locale: Locale, slug: string): Promise<Metada
     locale,
     page: { key: "card", params: { slug } },
     title: cardTitle(card, t),
-    description: t("metaDescription", { name: card.name, facts, details: [price, plainRules(card.rulesText)].filter(Boolean).join(" ") }),
+    absoluteTitle: true,
+    description: t("metaDescription", { name: card.name, facts, details: [price, card.legal ? null : t("metaNotLegal"), plainRules(card.rulesText)].filter(Boolean).join(" ") }),
     image,
     type: "article",
     noindex: !card.translated,

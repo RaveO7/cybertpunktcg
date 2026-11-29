@@ -27,12 +27,19 @@ export type HubValue = { slug: string; label: string };
 
 export type CardHub = HubValue & { kind: HubKind; cards: PublicCard[] };
 
-/** « Tyger Claws » → « tyger-claws », « Maine's Crew » → « maine-s-crew », « Welcome to Night City — Retail » → « welcome-to-night-city-retail ». */
+/** Lettres sans décomposition Unicode (NFD ne les ramène pas à une lettre latine de base). */
+const LATIN_LETTERS: Record<string, string> = { ł: "l", ø: "o", đ: "d", ß: "ss", æ: "ae", œ: "oe" };
+
+/**
+ * « Tyger Claws » → « tyger-claws », « Maine's Crew » → « maine-s-crew », « Welcome to Night City — Retail » →
+ * « welcome-to-night-city-retail », « Łukasz Poller » → « lukasz-poller ».
+ */
 export function hubSlug(value: string): string {
   return value
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
+    .replace(/[łøđßæœ]/g, (letter) => LATIN_LETTERS[letter])
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }

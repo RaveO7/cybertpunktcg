@@ -14,12 +14,17 @@ import { cardHubs, findCardHub, HUB_ROUTES, type CardHub, type HubKind } from "@
 import { pageMetadata } from "@/lib/seo/metadata";
 import type { PublicCard } from "@/lib/seo/public-catalog";
 import { itemListLd } from "@/lib/seo/structured-data";
+import { CARD_TEXT_LOCALE } from "@/i18n/cards";
 import { INTERNATIONAL_LOCALE, type Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/paths";
 import { translatorFor } from "@/i18n/server";
 
 /** Noms de cartes repris dans la description d'une page carrefour. */
 const DESCRIPTION_NAMES = 4;
+/** Cartes les plus chères citées dans l'introduction. */
+const TOP_CARDS = 3;
+/** Légendes citées dans l'introduction d'une affiliation ou d'une couleur. */
+const DETAIL_LEGENDS = 6;
 
 type Translator = Awaited<ReturnType<typeof translatorFor<"cardHub">>>;
 
@@ -41,12 +46,20 @@ export async function hubMetadata(locale: Locale, kind: HubKind, slug: string): 
     locale,
     page: { key: HUB_ROUTES[kind], params: { slug } },
     title: t("metaTitle", { title }),
-    description: t("metaDescription", { count: hub.cards.length, names }),
+    description: t("metaDescription", { title, count: hub.cards.length, names }),
   });
 }
 
-function priced(cards: PublicCard[]) {
-  return cards.flatMap((card) => (card.marketPrice ? [{ card, value: Number(card.marketPrice) }] : []));
+/** Prix des cartes d'une page : celui de l'impression de l'extension pour une page d'extension (Beta et Retail n'ont pas la même cote). */
+function priced(hub: CardHub) {
+  const price = (card: PublicCard) =>
+    hub.kind === "set"
+      ? card.printings.find((printing) => printing.language === CARD_TEXT_LOCALE && printing.setName === hub.label && printing.marketPrice)?.marketPrice
+      : card.marketPrice;
+  return hub.cards.flatMap((card) => {
+    const value = price(card);
+    return value ? [{ card, value: Number(value) }] : [];
+  });
 }
 
 /** Texte d'introduction : nombre de cartes, répartition par type et par couleur, fourchette de prix. */
@@ -69,14 +82,46 @@ async function hubIntro(locale: Locale, hub: CardHub, labels: CardLabels): Promi
     }
   }
 
-  const prices = priced(hub.cards);
+  const list = (items: string[]) => format.list(items, { type: "conjunction" });
+  const detail = hubDetail(hub);
+  if (detail.length > 0) sentences.push(t(`detail.${hub.kind}`, { count: detail.length, items: list(detail) }));
+
+  const prices = priced(hub).sort((a, b) => b.value - a.value);
+  const euros = (value: number) => format.number(value, { style: "currency", currency: "EUR" });
   if (prices.length >= 2) {
-    const low = prices.reduce((min, entry) => (entry.value < min.value ? entry : min));
-    const high = prices.reduce((max, entry) => (entry.value > max.value ? entry : max));
-    const euros = (value: number) => format.number(value, { style: "currency", currency: "EUR" });
+    const [high, low] = [prices[0], prices[prices.length - 1]];
     sentences.push(t("priceRange", { low: euros(low.value), lowName: low.card.name, high: euros(high.value), highName: high.card.name }));
   }
+  if (prices.length > TOP_CARDS) {
+    sentences.push(t("topCards", { cards: list(prices.slice(0, TOP_CARDS).map(({ card, value }) => `${card.name} (${euros(value)})`)) }));
+  }
   return sentences;
+}
+
+/**
+ * Précision propre à chaque type de page, pour que deux pages aux cartes proches (extension Beta et
+ * Retail) ne se ressemblent pas : raretés de l'extension, extensions de l'illustrateur, Légendes de
+ * l'affiliation ou de la couleur.
+ */
+function hubDetail(hub: CardHub): string[] {
+  const counted = (values: string[]) => {
+    const counts = new Map<string, number>();
+    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([value, count]) => `${value} (${count})`);
+  };
+  switch (hub.kind) {
+    case "set":
+      return counted(
+        hub.cards.flatMap((card) =>
+          card.printings.flatMap((printing) => (printing.language === CARD_TEXT_LOCALE && printing.setName === hub.label && printing.rarity ? [printing.rarity] : [])),
+        ),
+      );
+    case "artist":
+      return [...new Set(hub.cards.flatMap((card) => card.printings.filter((printing) => printing.artist === hub.label).map((printing) => printing.setName)))];
+    case "affiliation":
+    case "color":
+      return hub.cards.filter((card) => card.cardType === "Legend").map((card) => card.name).slice(0, DETAIL_LEGENDS);
+  }
 }
 
 export async function CardHubPage({ locale, kind, slug }: { locale: Locale; kind: HubKind; slug: string }) {
