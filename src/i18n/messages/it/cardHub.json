@@ -6,7 +6,7 @@
     "color": "{color, select, Red {Carte rosse} Blue {Carte blu} Green {Carte verdi} Yellow {Carte gialle} other {Carte {color}}}"
   },
   "metaTitle": "{title} — Cyberpunk TCG",
-  "metaDescription": "{count, plural, one {# carta} other {# carte}} di Cyberpunk TCG: {names}… Testo delle regole, costo, potenza, RAM e prezzo Cardmarket di ogni carta.",
+  "metaDescription": "{title}: {count, plural, one {# carta} other {# carte}} di Cyberpunk TCG, tra cui {names}… Testo delle regole, costo, potenza, RAM e prezzo Cardmarket di ogni carta.",
   "intro": {
     "set": "{count, plural, one {# carta da gioco di Cyberpunk TCG è stata stampata} other {# carte da gioco di Cyberpunk TCG sono state stampate}} nell'espansione {name}.",
     "affiliation": "{count, plural, one {# carta di Cyberpunk TCG ha} other {# carte di Cyberpunk TCG hanno}} l'affiliazione {name}.",
@@ -16,12 +16,19 @@
   "typeCount": "{count, plural, one {# {type}} other {# {typePlural}}}",
   "types": "Per tipo: {types}.",
   "colors": "Colori: {colors}.",
-  "priceRange": "Prezzo di tendenza Cardmarket: da {low} ({lowName}) a {high} ({highName}).",
   "browse": "Sfoglia le carte",
   "browseKind": {
     "set": "Per espansione",
     "affiliation": "Per affiliazione",
     "artist": "Per illustratore",
     "color": "Per colore"
-  }
+  },
+  "detail": {
+    "set": "{count, plural, one {Rarità dell'espansione} other {Rarità dell'espansione}}: {items}.",
+    "affiliation": "{count, plural, one {Leggenda di questa affiliazione} other {Leggende di questa affiliazione}}: {items}.",
+    "artist": "{count, plural, one {Espansione illustrata} other {Espansioni illustrate}}: {items}.",
+    "color": "{count, plural, one {Leggenda di questo colore} other {Leggende di questo colore}}: {items}."
+  },
+  "priceRange": "Prezzo di tendenza Cardmarket: da {low} ({lowName}) a {high} ({highName}).",
+  "topCards": "Le più costose: {cards}."
 }

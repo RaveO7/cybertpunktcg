@@ -20,6 +20,7 @@ export async function CardAbout({ locale, card, labels }: { locale: Locale; card
   const sentences: string[] = [];
   if (type) sentences.push(color ? t("aboutIntroColor", { name: card.name, type, color }) : t("aboutIntro", { name: card.name, type }));
   if (card.englishName !== card.name) sentences.push(t("aboutEnglishName", { english: card.englishName }));
+  if (!card.legal) sentences.push(t("aboutNotLegal"));
 
   const sets = distinct(card.printings.map((printing) => printing.setName));
   if (sets.length > 0) sentences.push(t("aboutPrintings", { count: card.printings.length, sets: list(sets) }));

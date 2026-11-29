@@ -248,9 +248,12 @@ describe("métadonnées des fiches", () => {
     assert.ok(titleOf(meta).includes(`(${short.englishName})`), titleOf(meta));
     assert.match(String(meta.description), /Prix Cardmarket : /);
     assert.equal(meta.robots, undefined);
-    // Nom trop long pour le titre enrichi : repli sur « Nom — Cyberpunk TCG », jamais coupé.
+    // Nom trop long pour le titre enrichi : repli sur « Nom — carte Cyberpunk TCG : prix », puis « Nom — Cyberpunk TCG », jamais coupé.
     const long = withEnglish.find((card) => richLength(card) > 70);
-    if (long) assert.equal(titleOf(await cardPage.cardMetadata("fr", long.slug)), `${long.name} — Cyberpunk TCG`);
+    if (long) {
+      const mid = `${long.name} — carte Cyberpunk TCG : prix`;
+      assert.equal(titleOf(await cardPage.cardMetadata("fr", long.slug)), mid.length <= 70 ? mid : `${long.name} — Cyberpunk TCG`);
+    }
 
     const untranslated = french.find((card) => !card.translated);
     if (untranslated) {
