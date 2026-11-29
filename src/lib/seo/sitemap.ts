@@ -28,7 +28,7 @@ function latest(dates: Date[]): Date {
 
 /** Pages qui affichent le catalogue : elles changent avec la dernière carte modifiée. */
 const CATALOG_PAGES: PublicRouteKey[] = ["home", "cards"];
-const FIXED_PAGES: PublicRouteKey[] = ["legalNotice", "terms", "privacy", "login"];
+const FIXED_PAGES: PublicRouteKey[] = ["legalNotice", "terms", "privacy"];
 
 /** Pages fixes : accueil et catalogue datés par le catalogue, pages légales sans date (aucune trace de leur modification). */
 export function staticSitemapEntries(catalogUpdatedAt: Date | null): Entry[] {

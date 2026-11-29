@@ -160,9 +160,11 @@ describe("sitemap", () => {
       assert.deepEqual(legal.alternates?.languages, { ...terms, "x-default": terms.en });
       assert.equal(legal.lastModified, undefined);
     }
-    for (const path of ["/fr/mentions-legales", "/en/legal-notice", "/de/impressum", "/fr/confidentialite", "/it/privacy", "/fr/connexion", "/en/connexion"]) {
+    for (const path of ["/fr/mentions-legales", "/en/legal-notice", "/de/impressum", "/fr/confidentialite", "/it/privacy"]) {
       assert.ok(byUrl.has(`${SITE}${path}`), path);
     }
+    // Connexion : noindex, donc hors du sitemap.
+    assert.ok(!byUrl.has(`${SITE}/fr/connexion`));
 
     const gameCard = await prisma.card.findFirst({ where: { isActive: true, cardType: "Legend" }, select: { slug: true } });
     if (gameCard) {

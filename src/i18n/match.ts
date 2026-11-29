@@ -57,21 +57,37 @@ function staticSegments(template: string) {
   return segments(template).filter((segment) => !segment.startsWith("[")).length;
 }
 
-/** Route d'une URL dans la langue de l'URL (« /it/carte/v » → /cartes/[slug], it), ou null. */
-export function matchRoute(pathname: string): MatchedRoute | null {
-  const { locale, rest } = splitLocale(pathname);
-  let best: MatchedRoute | null = null;
+/** Route dont le gabarit (donné par `templateOf`) correspond au chemin, ou null. */
+function bestRoute(path: string, templateOf: (route: AppPathname) => string): { route: AppPathname; params: RouteParams } | null {
+  let best: { route: AppPathname; params: RouteParams } | null = null;
   let bestScore = -1;
   for (const route of ROUTES) {
-    const template = templateFor(route, locale);
-    const params = matchTemplate(template, rest);
+    const template = templateOf(route);
+    const params = matchTemplate(template, path);
     // Segments fixes prioritaires : « /tournois/publics » plutôt que « /tournois/[id] ».
     if (params && staticSegments(template) > bestScore) {
-      best = { locale, route, params };
+      best = { route, params };
       bestScore = staticSegments(template);
     }
   }
   return best;
+}
+
+/** Route d'une URL dans la langue de l'URL (« /it/carte/v » → /cartes/[slug], it), ou null. */
+export function matchRoute(pathname: string): MatchedRoute | null {
+  const { locale, rest } = splitLocale(pathname);
+  const found = bestRoute(rest, (route) => templateFor(route, locale));
+  return found && { locale, ...found };
+}
+
+/**
+ * URL affichée d'un chemin interne (segments français, sans préfixe) : « /cartes/x » en espagnol →
+ * « /es/cartas/x ». Chemin hors de la liste des routes : même chemin dans toutes les langues.
+ */
+export function displayedPath(internal: string, locale: Locale): string {
+  const found = bestRoute(internal, (route) => route);
+  if (found) return formatRoute(found.route, locale, found.params);
+  return internal === "/" ? `/${locale}` : `/${locale}${internal}`;
 }
 
 /** Chemin interne d'une route (segments français, sans préfixe) : « /cartes/[slug] » → « /cartes/x ». */
