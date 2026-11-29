@@ -4,10 +4,39 @@ import {
   buildPortfolioHistory,
   buildPrintingHistory,
   extendPortfolioHistory,
+  priceTrend,
   shiftUtcDay,
   utcDay,
   utcDayKey,
 } from "../../src/lib/price-history";
+
+describe("priceTrend : résumé public de l'historique d'une impression", () => {
+  it("évolution sur 30 jours et extrêmes sur 90 jours, comptés depuis le dernier relevé", () => {
+    const history = [
+      { day: "2026-06-01", amount: 9 }, // hors des 90 jours
+      { day: "2026-08-20", amount: 1 },
+      { day: "2026-10-20", amount: 4 }, // premier relevé des 30 derniers jours
+      { day: "2026-11-10", amount: 6 },
+      { day: "2026-11-15", amount: 5 },
+    ];
+    const trend = priceTrend(history)!;
+    assert.deepEqual(trend.points.map((point) => point.day), ["2026-08-20", "2026-10-20", "2026-11-10", "2026-11-15"]);
+    assert.deepEqual(trend.reference, { day: "2026-10-20", amount: 4 });
+    assert.equal(trend.changePercent, 25);
+    assert.deepEqual(trend.low, { day: "2026-08-20", amount: 1 });
+    assert.deepEqual(trend.high, { day: "2026-11-10", amount: 6 });
+  });
+
+  it("pas d'évolution sans autre relevé dans les 30 jours ; rien sous deux relevés", () => {
+    const trend = priceTrend([
+      { day: "2026-09-01", amount: 2 },
+      { day: "2026-11-15", amount: 3 },
+    ])!;
+    assert.equal(trend.reference, null);
+    assert.equal(trend.changePercent, null);
+    assert.equal(priceTrend([{ day: "2026-11-15", amount: 3 }]), null);
+  });
+});
 
 describe("extendPortfolioHistory : date et prix d'achat", () => {
   it("compte les exemplaires à partir de leur date d'achat, avec l'investi et le P&L du jour", () => {

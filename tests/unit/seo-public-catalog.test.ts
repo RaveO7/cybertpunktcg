@@ -81,6 +81,29 @@ describe("seo : catalogue public", () => {
     assert.deepEqual(cards.map((c) => c.slug), ["adam", "v", "jackie", "promo-only"]);
   });
 
+  it("nom anglais et impression dont le prix est affiché", () => {
+    const v = publicCards(catalog, "fr").find((c) => c.slug === "v")!;
+    assert.equal(v.englishName, "V: Streetkid");
+    // Prix de l'impression anglaise, même sur la fiche française (l'impression française n'a pas de prix).
+    assert.equal(v.marketPrice, "12.50");
+    assert.equal(v.pricePrintingId, "v-en");
+    const cheapest = publicCards(
+      {
+        ...catalog,
+        printings: [
+          printing("x-en", "jackie", { collectorNumber: "010" }),
+          printing("x-beta", "jackie", { setCode: "welcometonightcitybeta", marketPrice: "4.00" }),
+          printing("x-promo", "jackie", { setCode: "PRM01", marketPrice: "2.00" }),
+        ],
+      },
+      "en",
+    ).find((c) => c.slug === "jackie")!;
+    // Sans prix pour l'impression principale : la moins chère.
+    assert.equal(cheapest.marketPrice, "2.00");
+    assert.equal(cheapest.pricePrintingId, "x-promo");
+    assert.equal(publicCards(catalog, "en").find((c) => c.slug === "promo-only")!.pricePrintingId, null);
+  });
+
   it("fiche française : nom, texte et image de l'impression française", () => {
     const v = publicCards(catalog, "fr").find((c) => c.slug === "v")!;
     assert.equal(v.name, "V — Gosse Des Rues");

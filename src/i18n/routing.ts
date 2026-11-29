@@ -21,6 +21,35 @@ export const pathnames = {
     es: "/cartas/[slug]",
     it: "/carte/[slug]",
   },
+  // Pages carrefour du catalogue : cartes d'une extension, d'une affiliation, d'un illustrateur, d'une couleur.
+  "/cartes/extension/[slug]": {
+    fr: "/cartes/extension/[slug]",
+    en: "/cards/set/[slug]",
+    de: "/karten/edition/[slug]",
+    es: "/cartas/expansion/[slug]",
+    it: "/carte/espansione/[slug]",
+  },
+  "/cartes/affiliation/[slug]": {
+    fr: "/cartes/affiliation/[slug]",
+    en: "/cards/affiliation/[slug]",
+    de: "/karten/zugehoerigkeit/[slug]",
+    es: "/cartas/afiliacion/[slug]",
+    it: "/carte/affiliazione/[slug]",
+  },
+  "/cartes/illustrateur/[slug]": {
+    fr: "/cartes/illustrateur/[slug]",
+    en: "/cards/artist/[slug]",
+    de: "/karten/illustrator/[slug]",
+    es: "/cartas/ilustrador/[slug]",
+    it: "/carte/illustratore/[slug]",
+  },
+  "/cartes/couleur/[slug]": {
+    fr: "/cartes/couleur/[slug]",
+    en: "/cards/color/[slug]",
+    de: "/karten/farbe/[slug]",
+    es: "/cartas/color/[slug]",
+    it: "/carte/colore/[slug]",
+  },
   "/tournois/publics/[id]": {
     fr: "/tournois/publics/[id]",
     en: "/tournaments/[id]",

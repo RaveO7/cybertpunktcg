@@ -2,9 +2,10 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { CATALOG_CACHE_TAG, loadCatalogCached } from "@/lib/catalog";
+import { loadPrintingPriceHistory } from "@/lib/investment-history";
 import { prisma } from "@/lib/prisma";
 import { loadCardTranslations } from "@/i18n/cards";
-import type { Locale } from "@/i18n/config";
+import { LOCALES, type Locale } from "@/i18n/config";
 import { publicCards, type PublicCard } from "@/lib/seo/public-catalog";
 
 /**
@@ -34,6 +35,24 @@ async function computePublicCards(locale: Locale) {
   const [catalog, translations] = await Promise.all([loadCatalogCached(), loadCardTranslations(locale)]);
   return publicCards(catalog, locale, translations);
 }
+
+/**
+ * Langues dans lesquelles une fiche est indexée : celles où son texte est dans la langue de la page. Une
+ * fiche non traduite reprend le texte anglais : un doublon de la version anglaise pour les moteurs.
+ */
+export async function cardIndexableLocales(slug: string): Promise<Locale[]> {
+  const byLocale = await Promise.all(LOCALES.map(async (locale) => ({ locale, cards: await loadPublicCards(locale) })));
+  return byLocale.filter(({ cards }) => cards.find((card) => card.slug === slug)?.translated).map(({ locale }) => locale);
+}
+
+/**
+ * Historique de prix public d'une impression (fiche de carte), en cache partagé : chaque fiche existe dans
+ * cinq langues, l'historique n'est lu qu'une fois. Invalidé avec le catalogue à l'import des prix.
+ */
+export const loadPublicPriceHistory = unstable_cache(loadPrintingPriceHistory, ["public-price-history"], {
+  tags: [CATALOG_CACHE_TAG],
+  revalidate: 3600,
+});
 
 /** Date du dernier import des prix Cardmarket (ISO), ou null. */
 export const latestPriceDate = unstable_cache(
