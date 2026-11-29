@@ -144,6 +144,9 @@ export function buildPrintingHistory(snapshots: SnapshotRow[]): { day: string; a
 
 export type PricePoint = { day: string; amount: number };
 
+/** Écart au dernier prix au-delà duquel un relevé est jugé aberrant. */
+const OUTLIER_FACTOR = 10;
+
 /** Résumé public de l'historique d'une impression : dernier prix, évolution sur `changeDays`, extrêmes sur `rangeDays`. */
 export type PriceTrend = {
   /** Points des `rangeDays` derniers jours (courbe). */
@@ -161,10 +164,15 @@ export type PriceTrend = {
  * Tendance d'une impression à partir de son historique trié (`buildPrintingHistory`). Les périodes partent
  * du dernier relevé, pas d'aujourd'hui : une page prérendue reste cohérente avec ses chiffres. Null sans
  * au moins deux relevés.
+ * Un relevé plus de OUTLIER_FACTOR fois au-dessus ou en dessous du dernier est écarté : sur une carte rare,
+ * la tendance Cardmarket suit parfois une seule annonce absurde (100 000 € pour une carte cotée 3 899 €).
  */
-export function priceTrend(history: PricePoint[], changeDays = 30, rangeDays = 90): PriceTrend | null {
+export function priceTrend(allHistory: PricePoint[], changeDays = 30, rangeDays = 90): PriceTrend | null {
+  const latest = allHistory.at(-1);
+  if (!latest) return null;
+  const history = allHistory.filter((point) => point.amount <= latest.amount * OUTLIER_FACTOR && point.amount * OUTLIER_FACTOR >= latest.amount);
   if (history.length < 2) return null;
-  const last = history[history.length - 1];
+  const last = latest;
   const since = (days: number) => utcDayKey(shiftUtcDay(last.day, -days));
   const points = history.filter((point) => point.day >= since(rangeDays));
   const window = history.filter((point) => point.day >= since(changeDays));

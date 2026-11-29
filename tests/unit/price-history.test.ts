@@ -36,6 +36,20 @@ describe("priceTrend : résumé public de l'historique d'une impression", () => 
     assert.equal(trend.changePercent, null);
     assert.equal(priceTrend([{ day: "2026-11-15", amount: 3 }]), null);
   });
+
+  it("écarte les relevés plus de 10 fois au-dessus ou en dessous du dernier prix", () => {
+    const trend = priceTrend([
+      { day: "2026-11-01", amount: 0.1 },
+      { day: "2026-11-10", amount: 3000 },
+      { day: "2026-11-21", amount: 100000 },
+      { day: "2026-11-29", amount: 3899 },
+    ])!;
+    assert.deepEqual(trend.points.map((point) => point.amount), [3000, 3899]);
+    assert.equal(trend.changePercent, 30);
+    assert.equal(trend.high.amount, 3899);
+    // Seul relevé plausible : pas de courbe plutôt qu'une chute de −96 % qui n'a pas eu lieu.
+    assert.equal(priceTrend([{ day: "2026-11-21", amount: 100000 }, { day: "2026-11-29", amount: 3899 }]), null);
+  });
 });
 
 describe("extendPortfolioHistory : date et prix d'achat", () => {
