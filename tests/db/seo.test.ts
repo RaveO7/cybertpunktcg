@@ -235,13 +235,20 @@ describe("métadonnées des fiches", () => {
     const cardPage = await import("../../src/components/public-site/card-page");
     const french = await loadPublicCards("fr");
 
-    const translated = french.find((card) => card.translated && card.name !== card.englishName && card.marketPrice);
-    assert.ok(translated, "une carte avec impression française et prix");
-    const meta = await cardPage.cardMetadata("fr", translated.slug);
-    const title = typeof meta.title === "string" ? meta.title : (meta.title as { absolute: string }).absolute;
-    assert.ok(title.includes(translated.englishName), title);
+    const titleOf = (meta: Awaited<ReturnType<typeof cardPage.cardMetadata>>) =>
+      typeof meta.title === "string" ? meta.title : (meta.title as { absolute: string }).absolute;
+    const richLength = (card: (typeof french)[number]) => `${card.name} (${card.englishName}) — Cyberpunk TCG`.length;
+    const withEnglish = french.filter((card) => card.translated && card.name !== card.englishName && card.marketPrice);
+
+    const short = withEnglish.find((card) => richLength(card) <= 70);
+    assert.ok(short, "une carte avec impression française, prix et nom court");
+    const meta = await cardPage.cardMetadata("fr", short.slug);
+    assert.ok(titleOf(meta).includes(`(${short.englishName})`), titleOf(meta));
     assert.match(String(meta.description), /Prix Cardmarket : /);
     assert.equal(meta.robots, undefined);
+    // Nom trop long pour le titre enrichi : repli sur « Nom — Cyberpunk TCG », jamais coupé.
+    const long = withEnglish.find((card) => richLength(card) > 70);
+    if (long) assert.equal(titleOf(await cardPage.cardMetadata("fr", long.slug)), `${long.name} — Cyberpunk TCG`);
 
     const untranslated = french.find((card) => !card.translated);
     if (untranslated) {
