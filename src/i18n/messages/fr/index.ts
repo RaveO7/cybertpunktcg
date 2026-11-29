@@ -4,6 +4,7 @@
 import api from "./api.json";
 import auth from "./auth.json";
 import card from "./card.json";
+import cardHub from "./cardHub.json";
 import cards from "./cards.json";
 import catalog from "./catalog.json";
 import chart from "./chart.json";
@@ -40,6 +41,7 @@ const messages = {
   api,
   auth,
   card,
+  cardHub,
   cards,
   catalog,
   chart,

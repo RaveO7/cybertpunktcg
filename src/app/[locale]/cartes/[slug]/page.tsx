@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
-import { CardPage, cardMetadata, cardStaticParams } from "@/components/public-site/catalog-pages";
+import { CardPage, cardMetadata, cardStaticParams } from "@/components/public-site/card-page";
 
 type PageProps = { params: Promise<{ slug: string }> };
 

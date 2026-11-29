@@ -83,12 +83,15 @@ export async function pageMetadata(options: {
   image?: ShareImage;
   type?: "website" | "article";
   noindex?: boolean;
+  /** Versions linguistiques indexées (hreflang) ; toutes par défaut. Ignoré pour une page noindex. */
+  indexedLocales?: readonly Locale[];
 }): Promise<Metadata> {
   const { locale, page } = options;
   const { title, withBrand } = fitTitle(options.title, options.absoluteTitle);
   const description = truncateDescription(options.description);
   const canonical = "key" in page ? localizedPath(page.key, locale, page.params) : page.path;
-  const languages = "key" in page ? languageAlternates(page.key, page.params) : undefined;
+  const languages = "key" in page && !options.noindex ? languageAlternates(page.key, page.params, options.indexedLocales) : undefined;
+  const alternateLocales = languages ? LOCALES.filter((other) => other !== locale && languages[other]) : [];
   const image = options.image ?? (await defaultShareImage(locale));
   const fullTitle = withBrand ? `${title} · ${BRAND}` : title;
   return {
@@ -101,7 +104,7 @@ export async function pageMetadata(options: {
       url: canonical,
       siteName: BRAND,
       locale: OG_LOCALE[locale],
-      ...(languages ? { alternateLocale: LOCALES.filter((other) => other !== locale).map((other) => OG_LOCALE[other]) } : {}),
+      ...(alternateLocales.length ? { alternateLocale: alternateLocales.map((other) => OG_LOCALE[other]) } : {}),
       type: options.type ?? "website",
       images: [image],
     },

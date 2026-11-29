@@ -34,6 +34,8 @@ export type PublicCard = {
   mainPrintingId: string | null;
   /** Nom dans la langue de la page (repli anglais). */
   name: string;
+  /** Nom anglais (celui que les joueurs cherchent souvent, quelle que soit leur langue). */
+  englishName: string;
   /** Vrai si le texte de règles est dans la langue de la page (impression officielle ou traduction à jour). */
   translated: boolean;
   color: string | null;
@@ -50,6 +52,8 @@ export type PublicCard = {
   artist: string | null;
   /** Prix de l'impression principale, sinon le plus bas des impressions. */
   marketPrice: string | null;
+  /** Impression dont le prix est affiché (`marketPrice`), pour son historique. */
+  pricePrintingId: string | null;
   printings: PublicPrinting[];
 };
 
@@ -103,13 +107,19 @@ function toPublicCard(card: CardDTO, printings: PrintingDTO[], locale: Locale, t
   const main = localized ?? english;
   // Visuel : celui de l'impression principale, sinon un vrai visuel d'une autre impression avant le dos de carte.
   const pictured = hasOwnImage(main?.imagePath) ? main : (sorted.find((printing) => hasOwnImage(printing.imagePath)) ?? main);
-  const prices = sorted.map((printing) => amount(printing.marketPrice)).filter((value): value is number => value !== null);
+  const priced = sorted.flatMap((printing) => {
+    const value = amount(printing.marketPrice);
+    return value === null ? [] : [{ id: printing.id, value }];
+  });
   const mainPrice = amount(english?.marketPrice ?? null);
+  const cheapest = priced.reduce<(typeof priced)[number] | null>((min, entry) => (min === null || entry.value < min.value ? entry : min), null);
+  const shownPrice = mainPrice !== null && english ? { id: english.id, value: mainPrice } : cheapest;
   return {
     id: card.id,
     slug: card.slug,
     mainPrintingId: main?.id ?? null,
     name: localized?.localizedName ?? englishName(card),
+    englishName: englishName(card),
     translated: locale === CARD_TEXT_LOCALE || Boolean(localized) || siteTranslation !== null,
     color: card.color,
     cardType: card.cardType,
@@ -123,7 +133,8 @@ function toPublicCard(card: CardDTO, printings: PrintingDTO[], locale: Locale, t
     image: pictured?.imagePath ?? null,
     thumb: thumbnailPath(pictured?.imagePath) ?? pictured?.imagePath ?? null,
     artist: main?.artist ?? english?.artist ?? null,
-    marketPrice: mainPrice !== null ? mainPrice.toFixed(2) : prices.length ? Math.min(...prices).toFixed(2) : null,
+    marketPrice: shownPrice ? shownPrice.value.toFixed(2) : null,
+    pricePrintingId: shownPrice?.id ?? null,
     printings: sorted.map((printing) => ({
       id: printing.id,
       setCode: printing.setCode,

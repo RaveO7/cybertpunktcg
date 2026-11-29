@@ -14,6 +14,10 @@ export const PUBLIC_ROUTES = {
   home: "/",
   cards: "/cartes",
   card: "/cartes/[slug]",
+  cardSet: "/cartes/extension/[slug]",
+  cardAffiliation: "/cartes/affiliation/[slug]",
+  cardArtist: "/cartes/illustrateur/[slug]",
+  cardColor: "/cartes/couleur/[slug]",
   tournament: "/tournois/publics/[id]",
   shop: "/boutiques/[slug]",
   legalNotice: "/mentions-legales",
@@ -51,10 +55,18 @@ export function alternatePath(pathname: string, search: string | URLSearchParams
   return match ? withSearch(routePath(match.route, target, match.params), search) : null;
 }
 
-/** Versions linguistiques d'une page (pour hreflang et le sitemap) ; x-default = anglais (international). */
-export function languageAlternates(key: PublicRouteKey, params: RouteParams = {}): Record<Locale | "x-default", string> {
-  const paths = Object.fromEntries(LOCALES.map((locale) => [locale, localizedPath(key, locale, params)])) as Record<Locale, string>;
-  return { ...paths, "x-default": paths[INTERNATIONAL_LOCALE] };
+/**
+ * Versions linguistiques d'une page (pour hreflang et le sitemap) ; x-default = anglais (international).
+ * `locales` : seulement les versions indexables (fiche de carte non traduite dans une langue : exclue).
+ */
+export function languageAlternates(
+  key: PublicRouteKey,
+  params: RouteParams = {},
+  locales: readonly Locale[] = LOCALES,
+): Partial<Record<Locale | "x-default", string>> {
+  const paths: Partial<Record<Locale | "x-default", string>> = Object.fromEntries(locales.map((locale) => [locale, localizedPath(key, locale, params)]));
+  const international = paths[INTERNATIONAL_LOCALE];
+  return international ? { ...paths, "x-default": international } : paths;
 }
 
 export type LocalizedRoute = { key: PublicRouteKey; locale: Locale; params: RouteParams };

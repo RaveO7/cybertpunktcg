@@ -5,10 +5,13 @@
  * Travaille sur une COPIE de la base SQLite ; tout ce qui est créé est supprimé dans afterAll.
  */
 import assert from "node:assert/strict";
-import { afterAll, beforeAll, describe, it } from "vitest";
+import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { openDatabaseCopy } from "../helpers/db-copy";
 import type { OrganizerCommand } from "../../src/lib/api-schemas";
 import type { Place } from "../../src/lib/geo/location";
+
+// `unstable_cache` exige le contexte d'un serveur Next : catalogue et prix sont lus directement.
+vi.mock("next/cache", async (original) => ({ ...(await original<typeof import("next/cache")>()), unstable_cache: <T>(fn: T) => fn }));
 
 type Prisma = typeof import("../../src/lib/prisma").prisma;
 type Commands = typeof import("../../src/lib/tournament/commands");
@@ -227,5 +230,57 @@ describe("métadonnées des fiches", () => {
     assert.equal(en.alternates?.canonical, `/en/shops/${slug}`);
     const rejected = await shop(`seo-meta-rejected-${stamp}`, "rejected");
     assert.deepEqual((await shopPages.shopMetadata("fr", rejected)).robots, { index: false, follow: false });
+  });
+
+  it("carte : nom anglais dans le titre, prix dans la description ; non traduite : noindex et hors des alternatives", async () => {
+    const { loadPublicCards } = await import("../../src/lib/seo/catalog-data");
+    const cardPage = await import("../../src/components/public-site/card-page");
+    const french = await loadPublicCards("fr");
+
+    const titleOf = (meta: Awaited<ReturnType<typeof cardPage.cardMetadata>>) =>
+      typeof meta.title === "string" ? meta.title : (meta.title as { absolute: string }).absolute;
+    const richLength = (card: (typeof french)[number]) => `${card.name} (${card.englishName}) — Cyberpunk TCG`.length;
+    const withEnglish = french.filter((card) => card.translated && card.name !== card.englishName && card.marketPrice);
+
+    const short = withEnglish.find((card) => richLength(card) <= 70);
+    assert.ok(short, "une carte avec impression française, prix et nom court");
+    const meta = await cardPage.cardMetadata("fr", short.slug);
+    assert.ok(titleOf(meta).includes(`(${short.englishName})`), titleOf(meta));
+    assert.match(String(meta.description), /Prix Cardmarket : /);
+    assert.equal(meta.robots, undefined);
+    // Nom trop long pour le titre enrichi : repli sur « Nom — Cyberpunk TCG », jamais coupé.
+    const long = withEnglish.find((card) => richLength(card) > 70);
+    if (long) assert.equal(titleOf(await cardPage.cardMetadata("fr", long.slug)), `${long.name} — Cyberpunk TCG`);
+
+    const untranslated = french.find((card) => !card.translated);
+    if (untranslated) {
+      assert.deepEqual((await cardPage.cardMetadata("fr", untranslated.slug)).robots, { index: false, follow: true });
+      const english = await cardPage.cardMetadata("en", untranslated.slug);
+      const languages = english.alternates?.languages as Record<string, string>;
+      assert.equal(languages.fr, undefined);
+      assert.equal(languages.en, `/en/cards/${untranslated.slug}`);
+      const entries = await sitemap.buildSitemap();
+      assert.ok(!entries.some((entry) => entry.url === `${SITE}/fr/cartes/${untranslated.slug}`));
+      assert.ok(entries.some((entry) => entry.url === `${SITE}/en/cards/${untranslated.slug}`));
+    }
+  });
+
+  it("pages carrefour : dans le sitemap des cinq langues, titre localisé, inconnue : noindex", async () => {
+    const hubPages = await import("../../src/components/public-site/card-hub-pages");
+    const entries = await sitemap.buildSitemap();
+    const urls = new Set(entries.map((entry) => entry.url));
+    for (const path of ["/fr/cartes/couleur/red", "/en/cards/color/red", "/de/karten/farbe/red", "/es/cartas/color/red", "/it/carte/colore/red"]) {
+      assert.ok(urls.has(`${SITE}${path}`), path);
+    }
+    assert.ok(urls.has(`${SITE}/fr/cartes/extension/welcome-to-night-city-retail`));
+    assert.ok([...urls].some((url) => url.startsWith(`${SITE}/fr/cartes/affiliation/`)));
+    assert.ok([...urls].some((url) => url.startsWith(`${SITE}/en/cards/artist/`)));
+
+    const red = await hubPages.hubMetadata("fr", "color", "red");
+    assert.match(String(red.title), /^Cartes rouges/);
+    assert.equal(red.alternates?.canonical, "/fr/cartes/couleur/red");
+    assert.equal((red.alternates?.languages as Record<string, string>).en, "/en/cards/color/red");
+    assert.ok(String(red.description).length <= 160);
+    assert.deepEqual((await hubPages.hubMetadata("fr", "affiliation", "inconnue")).robots, { index: false, follow: false });
   });
 });
