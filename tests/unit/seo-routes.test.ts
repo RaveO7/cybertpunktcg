@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { LOCALES, type Locale } from "../../src/i18n/config";
-import { formatRoute, matchRoute } from "../../src/i18n/match";
+import { displayedPath, formatRoute, matchRoute } from "../../src/i18n/match";
 import {
   alternatePath,
   landingSectionPath,
@@ -39,7 +39,7 @@ describe("seo : routes localisées", () => {
       it: "/it/negozi/arasaka-games",
     },
     { fr: "/fr/cgu", en: "/en/terms", de: "/de/nutzungsbedingungen", es: "/es/condiciones", it: "/it/termini" },
-    // Connexion : page publique indexée, même chemin dans toutes les langues.
+    // Connexion : page publique (noindex), même chemin dans toutes les langues.
     { fr: "/fr/connexion", en: "/en/connexion", de: "/de/connexion", es: "/es/connexion", it: "/it/connexion" },
   ];
 
@@ -113,6 +113,18 @@ describe("seo : routes localisées", () => {
       it: "/it/carte/v-streetkid",
       "x-default": "/en/cards/v-streetkid",
     });
+  });
+
+  it("traduit un chemin interne (segments français) en URL affichée", () => {
+    // Rendu serveur : le chemin réécrit « /es/cartes/x » ne doit jamais sortir dans un lien.
+    assert.equal(displayedPath("/cartes/rockn-rockerboy", "es"), "/es/cartas/rockn-rockerboy");
+    assert.equal(displayedPath("/cards", "en"), "/en/explorer");
+    assert.equal(displayedPath("/cartes", "en"), "/en/cards");
+    assert.equal(displayedPath("/tournois/publics", "de"), "/de/tournois/publics");
+    assert.equal(displayedPath("/tournois/publics/abc", "de"), "/de/turniere/abc");
+    assert.equal(displayedPath("/", "it"), "/it");
+    // Hors de la liste des routes (tableau de bord) : même chemin, préfixé.
+    assert.equal(displayedPath("/tableau-de-bord", "de"), "/de/tableau-de-bord");
   });
 
   it("le formateur du proxy donne les mêmes URL que next-intl", () => {
