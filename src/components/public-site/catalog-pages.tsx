@@ -12,6 +12,7 @@ import { cardLabels } from "@/lib/seo/card-labels";
 import { allCardHubs, HUB_KINDS } from "@/lib/seo/card-hubs";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { itemListLd } from "@/lib/seo/structured-data";
+import { RELEASED_SET_NAME } from "@/lib/reference-data";
 import type { Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/paths";
 import { translatorFor } from "@/i18n/server";
@@ -20,7 +21,7 @@ export const actionClass = "inline-flex h-11 items-center border border-cyan px-
 
 export async function catalogMetadata(locale: Locale): Promise<Metadata> {
   const [t, cards] = await Promise.all([translatorFor(locale, "catalog"), loadPublicCards(locale)]);
-  return pageMetadata({ locale, page: { key: "cards" }, title: t("metaTitle"), description: t("metaDescription", { count: cards.length }) });
+  return pageMetadata({ locale, page: { key: "cards" }, title: t("metaTitle", { set: RELEASED_SET_NAME }), description: t("metaDescription", { count: cards.length }) });
 }
 
 /**
@@ -46,7 +47,7 @@ export async function CatalogPage({ locale }: { locale: Locale }) {
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-5">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-3xl min-w-0 flex-col gap-2">
-            <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-yellow sm:text-3xl">{t("title")}</h1>
+            <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-yellow sm:text-3xl">{t("title", { set: RELEASED_SET_NAME })}</h1>
             <p className="text-sm leading-6 text-muted">{t("intro", { count: cards.length })}</p>
           </div>
           <TrackCardLink label={t("track")} className={actionClass} />

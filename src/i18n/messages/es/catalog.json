@@ -1,6 +1,6 @@
 {
-  "title": "Lista de cartas de Cyberpunk TCG",
-  "metaTitle": "Lista de cartas de Cyberpunk TCG",
+  "title": "Lista de cartas de Cyberpunk TCG Set 1 — {set}",
+  "metaTitle": "Lista de cartas de Cyberpunk TCG Set 1 — {set}",
   "metaDescription": "Las {count} cartas de Cyberpunk TCG: Leyendas, Unidades, Programas y Equipos, con texto de reglas, coste, poder, RAM, impresiones y precios.",
   "intro": "Las {count} cartas del juego de cartas Cyberpunk TCG, ordenadas por tipo y luego según la lista oficial. Cada ficha muestra el texto de reglas, el coste, el poder, la RAM, las impresiones y el precio de mercado en Cardmarket.",
   "sections": "Tipos de cartas",

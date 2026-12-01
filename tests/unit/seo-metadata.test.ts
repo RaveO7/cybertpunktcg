@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { LOCALES } from "../../src/i18n/config";
+import { translatorFor } from "../../src/i18n/server";
+import { RELEASED_SET_NAME } from "../../src/lib/reference-data";
 import { fitTitle, pageMetadata, privateMetadata, truncateDescription } from "../../src/lib/seo/metadata";
 
 describe("seo : métadonnées", () => {
@@ -68,6 +71,15 @@ describe("seo : métadonnées", () => {
     const image = (meta.openGraph as { images: { url: string; alt: string }[] }).images[0];
     assert.equal(image.url, "/og/it");
     assert.match(image.alt, /Carte, collezione e tornei di Cyberpunk TCG/);
+  });
+
+  it("liste des cartes : nom du set dans le titre, entier dans chaque langue", async () => {
+    for (const locale of LOCALES) {
+      const t = await translatorFor(locale, "catalog");
+      const title = t("metaTitle", { set: RELEASED_SET_NAME });
+      assert.ok(title.includes("Set 1") && title.endsWith(`— ${RELEASED_SET_NAME}`), title);
+      assert.equal(fitTitle(title).title, title, `${locale} : titre coupé`);
+    }
   });
 
   it("pages privées en noindex, nofollow", () => {
