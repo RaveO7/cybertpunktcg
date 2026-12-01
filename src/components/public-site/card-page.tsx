@@ -74,13 +74,22 @@ function cardFacts(card: PublicCard, labels: CardLabels, stat: { cost: (value: n
   return [kind, ...stats].filter(Boolean).join(", ");
 }
 
+/** À partir de ce prix (euros), le titre montre la cote : c'est elle qui fait cliquer sur une carte chère. */
+export const PRICE_IN_TITLE_MIN = 10;
+
 /**
- * Titre le plus riche qui tient en entier : avec le nom anglais s'il diffère, sinon avec « prix et
+ * Titre le plus riche qui tient en entier : avec la cote si la carte vaut au moins `PRICE_IN_TITLE_MIN`
+ * (`price` déjà formaté, sans centimes), puis avec le nom anglais s'il diffère, sinon avec « prix et
  * règles », puis « prix » seul ; un nom très long se replie sur « Nom — Cyberpunk TCG » plutôt que
  * d'être coupé. Sans suffixe de marque : la place va aux mots cherchés.
  */
-export function cardTitle(card: Pick<PublicCard, "name" | "englishName">, t: Awaited<ReturnType<typeof translatorFor<"card">>>) {
+export function cardTitle(
+  card: Pick<PublicCard, "name" | "englishName">,
+  t: Awaited<ReturnType<typeof translatorFor<"card">>>,
+  price: string | null,
+) {
   const candidates = [
+    ...(price ? [t("metaTitlePrice", { name: card.name, price })] : []),
     card.englishName !== card.name ? t("metaTitleWithEnglish", { name: card.name, english: card.englishName }) : t("metaTitle", { name: card.name }),
     t("metaTitleMid", { name: card.name }),
   ];
@@ -107,13 +116,18 @@ export async function cardMetadata(locale: Locale, slug: string): Promise<Metada
     cost: (value) => t("factCost", { value }),
     power: (value) => t("factPower", { value }),
   });
+  const formatter = formatterFor(locale);
   const price = card.marketPrice
-    ? t("metaPrice", { price: formatterFor(locale).number(Number(card.marketPrice), { style: "currency", currency: "EUR" }) })
+    ? t("metaPrice", { price: formatter.number(Number(card.marketPrice), { style: "currency", currency: "EUR" }) })
     : null;
+  const titlePrice =
+    card.marketPrice && Number(card.marketPrice) >= PRICE_IN_TITLE_MIN
+      ? formatter.number(Math.round(Number(card.marketPrice)), { style: "currency", currency: "EUR", maximumFractionDigits: 0 })
+      : null;
   return pageMetadata({
     locale,
     page: { key: "card", params: { slug } },
-    title: cardTitle(card, t),
+    title: cardTitle(card, t, titlePrice),
     absoluteTitle: true,
     description: t("metaDescription", { name: card.name, facts, details: [price, card.legal ? null : t("metaNotLegal"), plainRules(card.rulesText)].filter(Boolean).join(" ") }),
     image,
@@ -198,7 +212,7 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
         ]}
       />
       <JsonLd
-        data={[cardLd({ name: card.name, slug: card.slug, description: plainRules(card.rulesText), image: card.image, artist: card.artist, marketPrice: card.marketPrice }, locale)]}
+        data={[cardLd({ name: card.name, slug: card.slug, description: plainRules(card.rulesText), image: card.image, artist: card.artist, printingPrices: card.printings.map((printing) => printing.marketPrice) }, locale)]}
       />
       <article className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-5">
         <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr]">
