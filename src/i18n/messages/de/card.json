@@ -3,6 +3,7 @@
   "metaTitleMid": "{name} — Cyberpunk TCG Karte: Preis",
   "metaTitleWithEnglish": "{name} ({english}) — Cyberpunk TCG",
   "metaTitleShort": "{name} — Cyberpunk TCG",
+  "metaTitlePrice": "{name} — Cyberpunk TCG Karte: {price}",
   "metaDescription": "{name}: {facts}. {details}",
   "metaPrice": "Cardmarket-Preis: {price}.",
   "metaNotLegal": "Nicht turnierlegal.",

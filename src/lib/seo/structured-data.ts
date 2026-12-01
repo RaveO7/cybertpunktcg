@@ -266,19 +266,33 @@ export type CardLdSource = {
   description: string | null;
   image: string | null;
   artist: string | null;
-  /** Prix de marché Cardmarket en euros ("12.34"), null sans guide de prix importé. */
-  marketPrice: string | null;
+  /** Prix de marché Cardmarket en euros de chaque impression ("12.34"), null sans guide de prix importé. */
+  printingPrices: (string | null)[];
 };
+
+/** Fourchette des prix des impressions (une offre par impression cotée), null si aucune n'a de prix. */
+function printingsOffer(prices: (string | null)[]): JsonLdObject | null {
+  const values = prices.map(Number).filter((value, index) => prices[index] !== null && Number.isFinite(value));
+  if (!values.length) return null;
+  return {
+    "@type": "AggregateOffer",
+    lowPrice: Math.min(...values).toFixed(2),
+    highPrice: Math.max(...values).toFixed(2),
+    offerCount: values.length,
+    priceCurrency: "EUR",
+  };
+}
 
 /**
  * Carte de jeu : œuvre appartenant au jeu Cyberpunk TCG. Avec un prix de marché, c'est aussi un produit
  * (extrait enrichi « prix » dans Google) ; sans prix, Product serait invalide (offers requis), on s'en tient à CreativeWork.
  */
 export function cardLd(card: CardLdSource, locale: Locale): JsonLdObject {
+  const offers = printingsOffer(card.printingPrices);
   return compact({
     "@context": CONTEXT,
-    "@type": card.marketPrice ? ["CreativeWork", "Product"] : "CreativeWork",
-    offers: card.marketPrice ? { "@type": "AggregateOffer", lowPrice: card.marketPrice, priceCurrency: "EUR" } : null,
+    "@type": offers ? ["CreativeWork", "Product"] : "CreativeWork",
+    offers,
     name: card.name,
     url: absoluteUrl(localizedPath("card", locale, { slug: card.slug })),
     image: toAbsolute(card.image),
