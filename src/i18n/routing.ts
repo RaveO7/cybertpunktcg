@@ -21,7 +21,7 @@ export const pathnames = {
     es: "/cartas/[slug]",
     it: "/carte/[slug]",
   },
-  // Pages carrefour du catalogue : cartes d'une extension, d'une affiliation, d'un illustrateur, d'une couleur.
+  // Pages carrefour du catalogue : cartes d'une extension, d'une affiliation, d'un illustrateur, d'une couleur, d'un personnage.
   "/cartes/extension/[slug]": {
     fr: "/cartes/extension/[slug]",
     en: "/cards/set/[slug]",
@@ -49,6 +49,13 @@ export const pathnames = {
     de: "/karten/farbe/[slug]",
     es: "/cartas/color/[slug]",
     it: "/carte/colore/[slug]",
+  },
+  "/cartes/personnage/[slug]": {
+    fr: "/cartes/personnage/[slug]",
+    en: "/cards/character/[slug]",
+    de: "/karten/charakter/[slug]",
+    es: "/cartas/personaje/[slug]",
+    it: "/carte/personaggio/[slug]",
   },
   "/tournois/publics/[id]": {
     fr: "/tournois/publics/[id]",

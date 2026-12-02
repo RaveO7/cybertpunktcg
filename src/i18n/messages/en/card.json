@@ -29,6 +29,7 @@
   "historyChart": "Cardmarket trend price chart for {name}, from {from} to {to}",
   "sameAffiliation": "More {tag} cards",
   "sameCharacter": "More {name} cards",
+  "allCharacterCards": "All {name} cards",
   "seeAll": "See all {count} cards",
   "cost": "Cost",
   "power": "Power",

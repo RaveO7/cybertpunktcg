@@ -18,6 +18,7 @@ export const PUBLIC_ROUTES = {
   cardAffiliation: "/cartes/affiliation/[slug]",
   cardArtist: "/cartes/illustrateur/[slug]",
   cardColor: "/cartes/couleur/[slug]",
+  cardCharacter: "/cartes/personnage/[slug]",
   tournament: "/tournois/publics/[id]",
   shop: "/boutiques/[slug]",
   legalNotice: "/mentions-legales",

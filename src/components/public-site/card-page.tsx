@@ -201,6 +201,17 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
   const relatedAffiliations = hubsOfCard(hubs, card, "affiliation").slice(0, RELATED_AFFILIATIONS);
   const characterCards = sameCharacterCards(cards, card, RELATED_CARDS);
   const characters = cardCharacters(card.name);
+  const characterHubs = hubsOfCard(hubs, card, "character");
+  const characterLinks =
+    characterHubs.length > 0 ? (
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {characterHubs.map((hub) => (
+          <Link key={hub.slug} href={hubPath(hub.kind, hub.slug, locale)} className={linkClass}>
+            {t("allCharacterCards", { name: hub.label })} →
+          </Link>
+        ))}
+      </p>
+    ) : null;
 
   return (
     <div className="flex flex-col">
@@ -373,8 +384,10 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
           cards={characterCards}
           locale={locale}
           imageAlt={imageAlt}
-          more={null}
+          more={characterLinks}
         />
+        {/* Personnage d'une seule carte : pas de grille, mais le lien vers sa page reste utile. */}
+        {characterCards.length === 0 ? characterLinks : null}
 
         {relatedAffiliations.map((hub) => (
           <RelatedCards
