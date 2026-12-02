@@ -29,6 +29,7 @@
   "historyChart": "Andamento del prezzo di tendenza Cardmarket di {name}, dal {from} al {to}",
   "sameAffiliation": "Altre carte {tag}",
   "sameCharacter": "Altre carte di {name}",
+  "allCharacterCards": "Tutte le carte di {name}",
   "seeAll": "Vedi tutte le {count} carte",
   "cost": "Costo",
   "power": "Potenza",

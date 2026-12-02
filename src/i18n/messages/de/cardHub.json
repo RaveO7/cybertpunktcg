@@ -3,7 +3,8 @@
     "set": "Karten der Edition {name}",
     "affiliation": "{name}-Karten",
     "artist": "Karten illustriert von {name}",
-    "color": "{color, select, Red {Rote Karten} Blue {Blaue Karten} Green {Grüne Karten} Yellow {Gelbe Karten} other {Karten {color}}}"
+    "color": "{color, select, Red {Rote Karten} Blue {Blaue Karten} Green {Grüne Karten} Yellow {Gelbe Karten} other {Karten {color}}}",
+    "character": "{name} — alle Karten von Cyberpunk TCG"
   },
   "metaTitle": "{title} — Cyberpunk TCG",
   "metaDescription": "{title}: {count, plural, one {# Karte} other {# Karten}} von Cyberpunk TCG, darunter {names}… Regeltext, Kosten, Stärke, RAM und Cardmarket-Preis jeder Karte.",
@@ -11,7 +12,8 @@
     "set": "{count, plural, one {# Spielkarte von Cyberpunk TCG wurde} other {# Spielkarten von Cyberpunk TCG wurden}} in der Edition {name} gedruckt.",
     "affiliation": "{count, plural, one {# Karte von Cyberpunk TCG hat} other {# Karten von Cyberpunk TCG haben}} die Zugehörigkeit {name}.",
     "artist": "{count, plural, one {# Karte von Cyberpunk TCG wurde} other {# Karten von Cyberpunk TCG wurden}} von {name} illustriert.",
-    "color": "{count, plural, one {# Karte von Cyberpunk TCG hat} other {# Karten von Cyberpunk TCG haben}} die Farbe {name}."
+    "color": "{count, plural, one {# Karte von Cyberpunk TCG hat} other {# Karten von Cyberpunk TCG haben}} die Farbe {name}.",
+    "character": "{count, plural, one {# Karte von Cyberpunk TCG zeigt} other {# Karten von Cyberpunk TCG zeigen}} {name}."
   },
   "typeCount": "{count, plural, one {# {type}} other {# {typePlural}}}",
   "types": "Nach Typ: {types}.",
@@ -21,13 +23,15 @@
     "set": "Nach Edition",
     "affiliation": "Nach Zugehörigkeit",
     "artist": "Nach Illustrator",
-    "color": "Nach Farbe"
+    "color": "Nach Farbe",
+    "character": "Nach Charakter"
   },
   "detail": {
     "set": "{count, plural, one {Seltenheit der Edition} other {Seltenheiten der Edition}}: {items}.",
     "affiliation": "{count, plural, one {Legende dieser Zugehörigkeit} other {Legenden dieser Zugehörigkeit}}: {items}.",
     "artist": "{count, plural, one {Illustrierte Edition} other {Illustrierte Editionen}}: {items}.",
-    "color": "{count, plural, one {Legende dieser Farbe} other {Legenden dieser Farbe}}: {items}."
+    "color": "{count, plural, one {Legende dieser Farbe} other {Legenden dieser Farbe}}: {items}.",
+    "character": "{count, plural, one {Edition} other {Editionen}}: {items}."
   },
   "costRange": "Spielkosten: von {min} bis {max} (Durchschnitt {average}).",
   "priceRange": "Cardmarket-Trendpreis: von {low} ({lowName}) bis {high} ({highName}).",

@@ -5,7 +5,7 @@ import { isSealedSetCode } from "@/lib/reference-data";
 import { loadCardTranslations } from "@/i18n/cards";
 import { INTERNATIONAL_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { languageAlternates, localizedPath, type PublicRouteKey } from "@/i18n/paths";
-import { allCardHubs, HUB_KINDS, HUB_ROUTES } from "@/lib/seo/card-hubs";
+import { allCardHubs, HUB_KINDS, HUB_ROUTES, hubIndexableLocales } from "@/lib/seo/card-hubs";
 import { publicCards, type PublicCard } from "@/lib/seo/public-catalog";
 import { absoluteUrl } from "@/lib/seo/site";
 
@@ -77,10 +77,15 @@ export async function cardSitemapEntries(cardsByLocale?: CardsByLocale): Promise
     );
 }
 
-/** Pages carrefour (extensions, affiliations, illustrateurs, couleurs), datées comme le catalogue. */
-function hubSitemapEntries(cards: PublicCard[], catalogUpdatedAt: Date | null): Entry[] {
-  const hubs = allCardHubs(cards);
-  return HUB_KINDS.flatMap((kind) => hubs[kind].flatMap((hub) => localized(HUB_ROUTES[kind], { slug: hub.slug }, catalogUpdatedAt ?? undefined)));
+/**
+ * Pages carrefour (extensions, affiliations, illustrateurs, couleurs, personnages), datées comme le
+ * catalogue, dans les langues où elles sont indexées.
+ */
+function hubSitemapEntries(cardsByLocale: CardsByLocale, catalogUpdatedAt: Date | null): Entry[] {
+  const hubs = allCardHubs(cardsByLocale.get(INTERNATIONAL_LOCALE) ?? []);
+  return HUB_KINDS.flatMap((kind) =>
+    hubs[kind].flatMap((hub) => localized(HUB_ROUTES[kind], { slug: hub.slug }, catalogUpdatedAt ?? undefined, hubIndexableLocales(hub, cardsByLocale))),
+  );
 }
 
 /** Toutes les pages publiques indexables, avec leurs versions linguistiques et leur date de modification. */
@@ -102,7 +107,7 @@ export async function buildSitemap(now = new Date()): Promise<MetadataRoute.Site
   return [
     ...staticSitemapEntries(catalogUpdatedAt),
     ...cards,
-    ...hubSitemapEntries(byLocale.get(INTERNATIONAL_LOCALE) ?? [], catalogUpdatedAt),
+    ...hubSitemapEntries(byLocale, catalogUpdatedAt),
     ...shops.flatMap((shop) => localized("shop", { slug: shop.slug }, shop.updatedAt)),
     ...tournaments.flatMap((t) => localized("tournament", { id: t.id }, t.updatedAt)),
   ];

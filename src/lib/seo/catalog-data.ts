@@ -41,8 +41,13 @@ async function computePublicCards(locale: Locale) {
  * fiche non traduite reprend le texte anglais : un doublon de la version anglaise pour les moteurs.
  */
 export async function cardIndexableLocales(slug: string): Promise<Locale[]> {
-  const byLocale = await Promise.all(LOCALES.map(async (locale) => ({ locale, cards: await loadPublicCards(locale) })));
-  return byLocale.filter(({ cards }) => cards.find((card) => card.slug === slug)?.translated).map(({ locale }) => locale);
+  const byLocale = await loadPublicCardsByLocale();
+  return LOCALES.filter((locale) => byLocale.get(locale)?.find((card) => card.slug === slug)?.translated);
+}
+
+/** Cartes publiques de chaque langue (pour savoir dans quelles langues une page est traduite). */
+export async function loadPublicCardsByLocale(): Promise<Map<Locale, PublicCard[]>> {
+  return new Map(await Promise.all(LOCALES.map(async (locale) => [locale, await loadPublicCards(locale)] as const)));
 }
 
 /**

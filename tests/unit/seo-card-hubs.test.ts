@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { cardHubs, findCardHub, hubSlug, hubsOfCard, allCardHubs, nearestInHub, HUB_MIN_CARDS } from "../../src/lib/seo/card-hubs";
+import { cardHubs, findCardHub, hubSlug, hubsOfCard, allCardHubs, nearestInHub, hubIndexableLocales, HUB_MIN_CARDS } from "../../src/lib/seo/card-hubs";
+import { LOCALES, type Locale } from "../../src/i18n/config";
 import type { PublicCard, PublicPrinting } from "../../src/lib/seo/public-catalog";
 
 function printing(overrides: Partial<PublicPrinting> = {}): PublicPrinting {
@@ -57,7 +58,7 @@ describe("seo : pages carrefour du catalogue", () => {
     assert.equal(hubSlug("Michał Dziekan"), "michal-dziekan");
   });
 
-  it(`une page seulement à partir de ${HUB_MIN_CARDS} cartes, la plus fournie d'abord`, () => {
+  it(`une page seulement à partir de ${HUB_MIN_CARDS.affiliation} cartes, la plus fournie d'abord`, () => {
     const cards = [
       card("a", { tags: ["Ganger", "Merc"] }),
       card("b", { tags: ["Ganger", "Merc"] }),
@@ -92,5 +93,57 @@ describe("seo : pages carrefour du catalogue", () => {
     assert.equal(arasaka.slug, "arasaka");
     assert.deepEqual(hubsOfCard(hubs, cards[1], "affiliation"), []);
     assert.deepEqual(nearestInHub(arasaka, cards, cards[2], 2).map((c) => c.slug), ["d", "a"]);
+  });
+
+  describe("personnages", () => {
+    const named = (slug: string, englishName: string, overrides: Partial<PublicCard> = {}) => card(slug, { englishName, name: englishName, ...overrides });
+    const cards = [
+      named("v-streetkid", "V: Streetkid", { cardType: "Legend" }),
+      named("duo", "Jackie & V: Chooms to the End", { cardType: "Legend" }),
+      named("jackie", "Jackie Welles: Ride or Die Choom"),
+      named("rebecca", "Rebecca: Having a Moment", { cardType: "Legend" }),
+      named("satori", "Satori: Sword of Saburo", { cardType: "Gear" }),
+      named("judy", "Judy Álvarez: Nothing to Doubt"),
+      named("bouncer", "Afterlife Bouncer"),
+    ];
+
+    it("une page dès une carte, variantes fusionnées sous le nom le plus complet, Équipements exclus", () => {
+      const hubs = cardHubs(cards, "character");
+      assert.deepEqual(
+        hubs.map((hub) => [hub.slug, hub.label, hub.cards.map((c) => c.slug)]),
+        [
+          ["jackie-welles", "Jackie Welles", ["duo", "jackie"]],
+          ["v", "V", ["v-streetkid", "duo"]],
+          ["judy-alvarez", "Judy Álvarez", ["judy"]],
+          ["rebecca", "Rebecca", ["rebecca"]],
+        ],
+      );
+      assert.equal(findCardHub(cards, "character", "satori"), null);
+      assert.equal(findCardHub(cards, "character", "jackie"), null);
+    });
+
+    it("une carte à deux personnages renvoie vers les deux pages", () => {
+      const hubs = allCardHubs(cards);
+      assert.deepEqual(hubsOfCard(hubs, cards[1], "character").map((hub) => hub.slug), ["jackie-welles", "v"]);
+      assert.deepEqual(hubsOfCard(hubs, cards[6], "character"), []);
+    });
+
+    it("indexée seulement dans les langues où toutes ses cartes sont traduites ; autres types : toutes les langues", () => {
+      const translatedExcept = (slugs: string[]) => cards.map((c) => ({ ...c, translated: !slugs.includes(c.slug) }));
+      const byLocale = new Map<Locale, PublicCard[]>([
+        ["fr", translatedExcept(["jackie"])],
+        ["en", cards],
+        ["de", cards],
+        ["es", translatedExcept(["rebecca"])],
+        ["it", cards],
+      ]);
+      const jackie = findCardHub(cards, "character", "jackie-welles");
+      const v = findCardHub(cards, "character", "v");
+      assert.ok(jackie && v);
+      assert.deepEqual(hubIndexableLocales(jackie, byLocale), ["en", "de", "es", "it"]);
+      assert.deepEqual(hubIndexableLocales(v, byLocale), LOCALES);
+      const [red] = cardHubs(translatedExcept(["duo"]), "color");
+      assert.deepEqual(hubIndexableLocales(red, new Map()), LOCALES);
+    });
   });
 });

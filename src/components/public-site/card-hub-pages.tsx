@@ -8,9 +8,9 @@ import { CardHubLinks, hubLabel, hubPath } from "@/components/public-site/CardHu
 import { CardTypeSections, typeGroups } from "@/components/public-site/CardTypeSections";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { JsonLd } from "@/components/site/JsonLd";
-import { loadPublicCards } from "@/lib/seo/catalog-data";
+import { loadPublicCards, loadPublicCardsByLocale } from "@/lib/seo/catalog-data";
 import { CARD_TYPES, cardLabels, type CardLabels } from "@/lib/seo/card-labels";
-import { cardHubs, findCardHub, HUB_ROUTES, type CardHub, type HubKind } from "@/lib/seo/card-hubs";
+import { cardHubs, findCardHub, hubIndexableLocales, HUB_ROUTES, type CardHub, type HubKind } from "@/lib/seo/card-hubs";
 import { pageMetadata } from "@/lib/seo/metadata";
 import type { PublicCard } from "@/lib/seo/public-catalog";
 import { itemListLd } from "@/lib/seo/structured-data";
@@ -42,11 +42,15 @@ export async function hubMetadata(locale: Locale, kind: HubKind, slug: string): 
   if (!hub) return { robots: { index: false, follow: false } };
   const title = hubTitle(t, hub, labels);
   const names = hub.cards.slice(0, DESCRIPTION_NAMES).map((card) => card.name).join(", ");
+  const indexedLocales = hubIndexableLocales(hub, await loadPublicCardsByLocale());
   return pageMetadata({
     locale,
     page: { key: HUB_ROUTES[kind], params: { slug } },
-    title: t("metaTitle", { title }),
+    // Le titre d'une page personnage nomme déjà le jeu (« Goro Takemura — toutes ses cartes Cyberpunk TCG »).
+    title: kind === "character" ? title : t("metaTitle", { title }),
     description: t("metaDescription", { title, count: hub.cards.length, names }),
+    noindex: !indexedLocales.includes(locale),
+    indexedLocales,
   });
 }
 
@@ -106,8 +110,8 @@ async function hubIntro(locale: Locale, hub: CardHub, labels: CardLabels): Promi
 
 /**
  * Précision propre à chaque type de page, pour que deux pages aux cartes proches (extension Beta et
- * Retail) ne se ressemblent pas : raretés de l'extension, extensions de l'illustrateur, Légendes de
- * l'affiliation ou de la couleur.
+ * Retail) ne se ressemblent pas : raretés de l'extension, extensions de l'illustrateur ou du personnage,
+ * Légendes de l'affiliation ou de la couleur.
  */
 function hubDetail(hub: CardHub): string[] {
   const counted = (values: string[]) => {
@@ -124,6 +128,8 @@ function hubDetail(hub: CardHub): string[] {
       );
     case "artist":
       return [...new Set(hub.cards.flatMap((card) => card.printings.filter((printing) => printing.artist === hub.label).map((printing) => printing.setName)))];
+    case "character":
+      return [...new Set(hub.cards.flatMap((card) => card.printings.filter((printing) => printing.language === CARD_TEXT_LOCALE).map((printing) => printing.setName)))];
     case "affiliation":
     case "color":
       return hub.cards.filter((card) => card.cardType === "Legend").map((card) => card.name).slice(0, DETAIL_LEGENDS);
