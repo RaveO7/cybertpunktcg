@@ -286,4 +286,35 @@ describe("métadonnées des fiches", () => {
     assert.ok(String(red.description).length <= 160);
     assert.deepEqual((await hubPages.hubMetadata("fr", "affiliation", "inconnue")).robots, { index: false, follow: false });
   });
+
+  it("pages personnage : titre sans double marque, canonique, sitemap et hreflang des seules langues où toutes ses cartes sont traduites", async () => {
+    const hubPages = await import("../../src/components/public-site/card-hub-pages");
+    const { loadPublicCardsByLocale } = await import("../../src/lib/seo/catalog-data");
+    const { cardHubs } = await import("../../src/lib/seo/card-hubs");
+    const { localizedPath } = await import("../../src/i18n/paths");
+    const byLocale = await loadPublicCardsByLocale();
+    const urls = new Set((await sitemap.buildSitemap()).map((entry) => entry.url));
+
+    const goro = await hubPages.hubMetadata("en", "character", "goro-takemura");
+    // Pas de suffixe « — Cyberpunk TCG » (le titre nomme déjà le jeu), seulement la marque du site.
+    assert.match(String(goro.title), /^Goro Takemura — all Cyberpunk TCG cards( · .+)?$/);
+    assert.doesNotMatch(String(goro.title), /cards — Cyberpunk TCG/);
+    assert.equal(goro.alternates?.canonical, "/en/cards/character/goro-takemura");
+    assert.equal(goro.robots, undefined);
+    assert.ok(urls.has(`${SITE}/en/cards/character/goro-takemura`));
+
+    // Chaque page : une langue est dans le sitemap et le hreflang si et seulement si toutes ses cartes y sont traduites.
+    for (const hub of cardHubs(byLocale.get("en") ?? [], "character")) {
+      const meta = await hubPages.hubMetadata("en", "character", hub.slug);
+      const languages = meta.alternates?.languages as Record<string, string>;
+      for (const [locale, cards] of byLocale) {
+        const translated = hub.cards.every((card) => cards.find((other) => other.slug === card.slug)?.translated);
+        const path = localizedPath("cardCharacter", locale, { slug: hub.slug });
+        assert.equal(urls.has(`${SITE}${path}`), translated, `${locale} ${hub.slug}`);
+        assert.equal(languages[locale], translated ? path : undefined, `${locale} ${hub.slug}`);
+        if (!translated) assert.deepEqual((await hubPages.hubMetadata(locale, "character", hub.slug)).robots, { index: false, follow: true });
+      }
+    }
+    assert.deepEqual((await hubPages.hubMetadata("fr", "character", "satori")).robots, { index: false, follow: false });
+  });
 });

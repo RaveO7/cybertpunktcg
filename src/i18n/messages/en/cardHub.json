@@ -3,7 +3,8 @@
     "set": "{name} set cards",
     "affiliation": "{name} cards",
     "artist": "Cards illustrated by {name}",
-    "color": "{color, select, Red {Red cards} Blue {Blue cards} Green {Green cards} Yellow {Yellow cards} other {{color} cards}}"
+    "color": "{color, select, Red {Red cards} Blue {Blue cards} Green {Green cards} Yellow {Yellow cards} other {{color} cards}}",
+    "character": "{name} — all Cyberpunk TCG cards"
   },
   "metaTitle": "{title} — Cyberpunk TCG",
   "metaDescription": "{title}: {count, plural, one {# Cyberpunk TCG card} other {# Cyberpunk TCG cards}}, including {names}… Rules text, cost, power, RAM and Cardmarket price for every card.",
@@ -11,7 +12,8 @@
     "set": "{count, plural, one {# Cyberpunk TCG game card was printed} other {# Cyberpunk TCG game cards were printed}} in the {name} set.",
     "affiliation": "{count, plural, one {# Cyberpunk TCG card has} other {# Cyberpunk TCG cards have}} the {name} affiliation.",
     "artist": "{count, plural, one {# Cyberpunk TCG card was illustrated} other {# Cyberpunk TCG cards were illustrated}} by {name}.",
-    "color": "{count, plural, one {# Cyberpunk TCG card is} other {# Cyberpunk TCG cards are}} {name}."
+    "color": "{count, plural, one {# Cyberpunk TCG card is} other {# Cyberpunk TCG cards are}} {name}.",
+    "character": "{count, plural, one {# Cyberpunk TCG card features} other {# Cyberpunk TCG cards feature}} {name}."
   },
   "typeCount": "{count, plural, one {# {type}} other {# {typePlural}}}",
   "types": "By type: {types}.",
@@ -21,13 +23,15 @@
     "set": "By set",
     "affiliation": "By affiliation",
     "artist": "By artist",
-    "color": "By color"
+    "color": "By color",
+    "character": "By character"
   },
   "detail": {
     "set": "{count, plural, one {Rarity in this set} other {Rarities in this set}}: {items}.",
     "affiliation": "{count, plural, one {Legend with this affiliation} other {Legends with this affiliation}}: {items}.",
     "artist": "{count, plural, one {Set illustrated} other {Sets illustrated}}: {items}.",
-    "color": "{count, plural, one {Legend of this color} other {Legends of this color}}: {items}."
+    "color": "{count, plural, one {Legend of this color} other {Legends of this color}}: {items}.",
+    "character": "{count, plural, one {Set} other {Sets}}: {items}."
   },
   "costRange": "Play cost: from {min} to {max} (average {average}).",
   "priceRange": "Cardmarket trend price: from {low} ({lowName}) to {high} ({highName}).",

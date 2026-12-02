@@ -41,6 +41,13 @@ describe("seo : routes localisées", () => {
     },
     { fr: "/fr/cartes/couleur/red", en: "/en/cards/color/red", de: "/de/karten/farbe/red", es: "/es/cartas/color/red", it: "/it/carte/colore/red" },
     {
+      fr: "/fr/cartes/personnage/v",
+      en: "/en/cards/character/v",
+      de: "/de/karten/charakter/v",
+      es: "/es/cartas/personaje/v",
+      it: "/it/carte/personaggio/v",
+    },
+    {
       fr: "/fr/tournois/publics/abc123",
       en: "/en/tournaments/abc123",
       de: "/de/turniere/abc123",

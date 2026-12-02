@@ -3,7 +3,8 @@
     "set": "Cartas de la expansión {name}",
     "affiliation": "Cartas {name}",
     "artist": "Cartas ilustradas por {name}",
-    "color": "{color, select, Red {Cartas rojas} Blue {Cartas azules} Green {Cartas verdes} Yellow {Cartas amarillas} other {Cartas {color}}}"
+    "color": "{color, select, Red {Cartas rojas} Blue {Cartas azules} Green {Cartas verdes} Yellow {Cartas amarillas} other {Cartas {color}}}",
+    "character": "{name} — todas sus cartas de Cyberpunk TCG"
   },
   "metaTitle": "{title} — Cyberpunk TCG",
   "metaDescription": "{title}: {count, plural, one {# carta} other {# cartas}} de Cyberpunk TCG, entre ellas {names}… Texto de reglas, coste, poder, RAM y precio en Cardmarket de cada carta.",
@@ -11,7 +12,8 @@
     "set": "{count, plural, one {# carta de juego de Cyberpunk TCG se imprimió} other {# cartas de juego de Cyberpunk TCG se imprimieron}} en la expansión {name}.",
     "affiliation": "{count, plural, one {# carta de Cyberpunk TCG tiene} other {# cartas de Cyberpunk TCG tienen}} la afiliación {name}.",
     "artist": "{count, plural, one {# carta de Cyberpunk TCG fue ilustrada} other {# cartas de Cyberpunk TCG fueron ilustradas}} por {name}.",
-    "color": "{count, plural, one {# carta de Cyberpunk TCG es} other {# cartas de Cyberpunk TCG son}} de color {name}."
+    "color": "{count, plural, one {# carta de Cyberpunk TCG es} other {# cartas de Cyberpunk TCG son}} de color {name}.",
+    "character": "{count, plural, one {# carta de Cyberpunk TCG representa} other {# cartas de Cyberpunk TCG representan}} a {name}."
   },
   "typeCount": "{count, plural, one {# {type}} other {# {typePlural}}}",
   "types": "Por tipo: {types}.",
@@ -21,13 +23,15 @@
     "set": "Por expansión",
     "affiliation": "Por afiliación",
     "artist": "Por ilustrador",
-    "color": "Por color"
+    "color": "Por color",
+    "character": "Por personaje"
   },
   "detail": {
     "set": "{count, plural, one {Rareza de la expansión} other {Rarezas de la expansión}}: {items}.",
     "affiliation": "{count, plural, one {Leyenda de esta afiliación} other {Leyendas de esta afiliación}}: {items}.",
     "artist": "{count, plural, one {Expansión ilustrada} other {Expansiones ilustradas}}: {items}.",
-    "color": "{count, plural, one {Leyenda de este color} other {Leyendas de este color}}: {items}."
+    "color": "{count, plural, one {Leyenda de este color} other {Leyendas de este color}}: {items}.",
+    "character": "{count, plural, one {Expansión} other {Expansiones}}: {items}."
   },
   "costRange": "Coste de juego: de {min} a {max} (media {average}).",
   "priceRange": "Precio de tendencia de Cardmarket: de {low} ({lowName}) a {high} ({highName}).",

@@ -19,6 +19,28 @@ function sameCharacter(a: string, b: string) {
   return a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
 }
 
+/** Types de cartes qui représentent un personnage (« Satori: Sword of Saburo » est un Équipement, pas un personnage). */
+const CHARACTER_CARD_TYPES = new Set(["Legend", "Unit"]);
+
+/** Personnages représentés par une carte, tels qu'écrits sur son nom anglais (Légendes et Unités seulement). */
+export function characterCardNames(card: PublicCard): string[] {
+  return card.cardType && CHARACTER_CARD_TYPES.has(card.cardType) ? cardCharacters(card.englishName) : [];
+}
+
+/**
+ * Nom canonique de chaque personnage du catalogue : la variante la plus complète (« Jackie » → « Jackie
+ * Welles »), pour qu'un personnage n'ait qu'une page quel que soit le nom porté par ses cartes.
+ */
+export function canonicalCharacterNames(cards: PublicCard[]): Map<string, string> {
+  const names = [...new Set(cards.flatMap(characterCardNames))];
+  return new Map(
+    names.map((name) => [
+      name,
+      names.filter((other) => sameCharacter(name, other)).reduce((best, other) => (other.length > best.length || (other.length === best.length && other < best) ? other : best)),
+    ]),
+  );
+}
+
 /** Autres cartes partageant un personnage avec `card` (noms anglais, identiques d'une langue à l'autre), dans l'ordre du catalogue. */
 export function sameCharacterCards(cards: PublicCard[], card: PublicCard, limit: number): PublicCard[] {
   const characters = cardCharacters(card.englishName);
