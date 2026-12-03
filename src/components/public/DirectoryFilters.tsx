@@ -80,7 +80,8 @@ export function DirectoryFilters({
           </span>
         </summary>
         <div className="mt-3 flex flex-col gap-3">
-          <div className="grid gap-3 sm:grid-cols-4">
+          {/* Une seule grille : lieu, date et prix, puis nature du tournoi (deux rangées pleines sans pays choisi). */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {select(
               "source",
               t("publicTournaments.source"),
@@ -102,40 +103,6 @@ export function DirectoryFilters({
             {params.country
               ? select("city", t("geo.city"), (facets?.cities ?? []).map((city) => ({ value: city.key, label: city.name })), t("publicTournaments.allCities"))
               : null}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-4">
-            {select(
-              "kind",
-              t("publicTournaments.kind"),
-              EVENT_KINDS.map((value) => ({ value, label: t(`publicTournaments.kinds.${value}`) })),
-              t("publicTournaments.anyKind"),
-            )}
-            {select(
-              "game",
-              t("publicTournaments.game"),
-              OFFICIAL_FORMATS.map((value) => ({ value, label: t(`publicTournaments.officialFormats.${value}`) })),
-              t("publicTournaments.anyGame"),
-            )}
-            {select(
-              "format",
-              t("tournaments.formatLabel"),
-              [
-                { value: "boutique", label: t("tournaments.formats.boutique") },
-                { value: "competitif", label: t("tournaments.formats.competitif") },
-              ],
-              t("publicTournaments.anyFormat"),
-            )}
-            {select(
-              "match",
-              t("tournaments.matchTypeLabel"),
-              [
-                { value: "bo1", label: t("tournaments.bo1") },
-                { value: "bo3", label: t("tournaments.bo3") },
-              ],
-              t("publicTournaments.anyMatch"),
-            )}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-4">
             <label className="flex flex-col gap-1">
               <span className="hud-label">{t("publicTournaments.period")}</span>
               <select className={inputClass} value={period} onChange={(event) => update({ period: event.target.value === "any" ? "" : event.target.value, from: "", to: "" })}>
@@ -166,6 +133,36 @@ export function DirectoryFilters({
                 { value: "paid", label: t("publicTournaments.paid") },
               ],
               t("publicTournaments.anyPrice"),
+            )}
+            {select(
+              "kind",
+              t("publicTournaments.kind"),
+              EVENT_KINDS.map((value) => ({ value, label: t(`publicTournaments.kinds.${value}`) })),
+              t("publicTournaments.anyKind"),
+            )}
+            {select(
+              "game",
+              t("publicTournaments.game"),
+              OFFICIAL_FORMATS.map((value) => ({ value, label: t(`publicTournaments.officialFormats.${value}`) })),
+              t("publicTournaments.anyGame"),
+            )}
+            {select(
+              "format",
+              t("tournaments.formatLabel"),
+              [
+                { value: "boutique", label: t("tournaments.formats.boutique") },
+                { value: "competitif", label: t("tournaments.formats.competitif") },
+              ],
+              t("publicTournaments.anyFormat"),
+            )}
+            {select(
+              "match",
+              t("tournaments.matchTypeLabel"),
+              [
+                { value: "bo1", label: t("tournaments.bo1") },
+                { value: "bo3", label: t("tournaments.bo3") },
+              ],
+              t("publicTournaments.anyMatch"),
             )}
           </div>
           <div className="flex flex-wrap items-center gap-4 text-sm">
