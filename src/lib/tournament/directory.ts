@@ -17,6 +17,8 @@ import { nameMatchesKind, type EventKind } from "./event-kind";
 import { buildPublicSummary, buildPublicView, type PublicTournamentSummary } from "./public-view";
 import { loadTournament } from "./repository";
 
+/** Un tournoi commencé reste listé 4 h (le temps d'une session), puis disparaît. */
+const LISTED_AFTER_START_MS = 4 * 60 * 60_000;
 export const DIRECTORY_PAGE_SIZE = 50;
 export const DIRECTORY_MAP_PLACES = 5000;
 /** Tournois détaillés dans le résumé d'un lieu de la carte. */
@@ -93,14 +95,20 @@ const summarySelect = {
 type SummaryRow = Prisma.TournamentGetPayload<{ select: typeof summarySelect }>;
 
 /**
- * Conditions communes : public et pas encore commencé. `startsAt` est un instant absolu (saisi avec
- * son décalage horaire), donc la comparaison vaut quel que soit le fuseau du tournoi ou du visiteur.
+ * Instant après lequel un tournoi doit commencer pour être listé : à venir, ou en cours depuis moins
+ * de 4 h. `startsAt` est un instant absolu (saisi avec son décalage horaire), donc la comparaison vaut
+ * quel que soit le fuseau du tournoi ou du visiteur.
  */
+function listedSince(now: Date) {
+  return new Date(now.getTime() - LISTED_AFTER_START_MS);
+}
+
+/** Conditions communes : public, à venir ou en cours depuis moins de 4 h. */
 export function listedWhere(now: Date): Prisma.TournamentWhereInput {
   return {
     visibility: "public",
     status: { notIn: ["termine", "annule"] },
-    startsAt: { gt: now },
+    startsAt: { gt: listedSince(now) },
     lat: { not: null },
     lng: { not: null },
   };
@@ -134,7 +142,7 @@ export function officialQueryFor(query: DirectoryQuery, now: Date): OfficialQuer
   if (query.source === "site") return null;
   if (query.format || query.matchType || query.region || query.city || query.shop || query.seatsOnly) return null;
   return {
-    listedAfter: now,
+    listedAfter: listedSince(now),
     country: query.country,
     near: query.near,
     from: query.from,
@@ -276,7 +284,7 @@ export async function directoryFacets(country: string | undefined, region: strin
   const base = listedWhere(now);
   const [countries, official] = await Promise.all([
     prisma.tournament.findMany({ where: base, distinct: ["country"], select: { country: true } }),
-    officialCountries(now),
+    officialCountries(listedSince(now)),
   ]);
   // Régions et villes : seulement les tournois du site (la source officielle ne les donne pas).
   const regions = country
