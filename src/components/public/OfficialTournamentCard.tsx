@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Tag } from "@/components/tournament/ui";
 import type { OfficialTournamentSummary } from "@/lib/official-events/directory";
 import { formatKm, formatOfficialFee, formatStart } from "./format";
+import { sourceAccent } from "./source-accent";
 
 export function OfficialBadge() {
   const t = useTranslations("publicTournaments");
@@ -27,7 +28,7 @@ export function OfficialTournamentCard({ tournament }: { tournament: OfficialTou
       href={tournament.registrationUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex h-full flex-col gap-2 border border-line bg-panel p-3 transition hover:border-cyan"
+      className={`flex h-full flex-col gap-2 border border-line bg-panel p-3 transition hover:border-cyan ${sourceAccent.official}`}
     >
       <span className="flex items-start justify-between gap-2">
         <span className="text-base">{tournament.name}</span>

@@ -131,7 +131,6 @@ test("toutes les pages connecté", async ({ page, account }) => {
   for (const [path, name] of PRIVATE) results.push(await visit(page, path, `user-${name}`));
   results.push(await visit(page, `/fr/cartes/${await cardSlug()}`, "user-fiche-carte"));
   results.push(await visit(page, "/fr/boutiques", "user-boutiques"));
-  results.push(await visit(page, "/fr/tournois/publics", "user-tournois-publics"));
   results.push(await visit(page, "/fr/comment-jouer", "user-comment-jouer"));
   expect(report(results).map((r) => r.path)).toEqual([]);
 });

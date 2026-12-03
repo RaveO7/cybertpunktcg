@@ -8,7 +8,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { intlLocale } from "@/i18n/config";
 import { normalizeTournamentCode } from "@/lib/tournament/code";
 import { useTournamentErrorMessage } from "./hooks";
-import { inputClass, panelClass, primaryClass, Tag } from "./ui";
+import { inputClass, MY_TOURNAMENTS_ID, panelClass, primaryClass, Tag } from "./ui";
 
 export function TournamentsScreen() {
   const t = useTranslations();
@@ -55,29 +55,17 @@ export function TournamentsScreen() {
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium" });
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-[1100px] flex-col gap-5 px-3 py-4 sm:gap-6 sm:px-4 sm:py-6">
-      <div>
-        <h1 className="text-2xl text-yellow sm:text-4xl">{t("tournaments.title")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">{t("tournaments.subtitle")}</p>
-      </div>
+    // Sous l'annuaire de la page Tournois : rejoindre, organiser et suivre ses propres tournois.
+    <div
+      id={MY_TOURNAMENTS_ID}
+      className="mx-auto flex w-full min-w-0 max-w-[1100px] scroll-mt-20 flex-col gap-5 border-t border-line px-3 py-4 sm:gap-6 sm:px-4 sm:py-6"
+    >
+      <p className="max-w-2xl text-sm text-muted">{t("tournaments.subtitle")}</p>
       {message ? (
         <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       ) : null}
-
-      <Link href="/tournois/publics" className={`${panelClass} flex flex-col gap-1 border-cyan/50 transition hover:border-cyan`}>
-        <span className="text-lg text-cyan">{t("publicTournaments.browse")} →</span>
-        <span className="text-sm text-muted">{t("publicTournaments.browseHint")}</span>
-      </Link>
-      <p className="flex flex-wrap gap-4 text-sm">
-        <Link href="/boutiques" className="text-cyan underline">
-          {t("publicTournaments.shopsLink")}
-        </Link>
-        <Link href="/compte/boutique" className="text-cyan underline">
-          {t("publicTournaments.myShopLink")}
-        </Link>
-      </p>
 
       <div className="grid gap-3 md:grid-cols-2">
         <form className={`${panelClass} flex flex-col gap-3`} onSubmit={join}>

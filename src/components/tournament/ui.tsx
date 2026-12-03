@@ -16,6 +16,8 @@ export const dangerClass =
 export const inputClass =
   "h-10 w-full min-w-0 border border-line-field bg-background px-3 text-sm outline-none focus:border-cyan";
 export const panelClass = "border border-line bg-panel p-3 sm:p-4";
+/** Ancre de « Mes tournois » sur la page Tournois (lien depuis l'en-tête de l'annuaire). */
+export const MY_TOURNAMENTS_ID = "mes-tournois";
 
 export function absoluteUrl(path: string) {
   return typeof window === "undefined" ? path : new URL(path, window.location.origin).toString();

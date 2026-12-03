@@ -23,7 +23,10 @@ export function formatFee(cents: number | null, currency: string, locale: string
 
 /** Prix d'un tournoi officiel : montant de la source, devise déduite du pays (montant seul si inconnue). */
 export function formatOfficialFee(amount: number, currency: string | null, locale: string) {
-  const options: Intl.NumberFormatOptions = currency ? { style: "currency", currency } : { maximumFractionDigits: 2 };
+  // Décimales fixées ici, pas par la devise : Node et Safari n'ont pas les mêmes données (RSD : « 10,00 »
+  // contre « 10 »), ce qui cassait l'hydratation de l'annuaire.
+  const digits = { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 };
+  const options: Intl.NumberFormatOptions = currency ? { style: "currency", currency, ...digits } : digits;
   return new Intl.NumberFormat(intlLocale(locale), options).format(amount);
 }
 

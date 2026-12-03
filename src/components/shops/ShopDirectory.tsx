@@ -100,8 +100,8 @@ export function ShopDirectory({
       {/* Intégré à l'accueil : l'onglet tient lieu de titre. */}
       {embedded ? null : (
         <div className="flex flex-col gap-1">
-          <Link href="/tournois/publics" className="text-xs text-muted hover:text-foreground">
-            ← {t("publicTournaments.title")}
+          <Link href="/tournois" className="text-xs text-muted hover:text-foreground">
+            ← {t("tournaments.title")}
           </Link>
           <h1 className="text-2xl text-yellow sm:text-4xl">{t("shops.title")}</h1>
           <p className="max-w-2xl text-sm text-muted">{t("shops.subtitle")}</p>

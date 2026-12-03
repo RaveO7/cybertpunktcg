@@ -1,8 +1,6 @@
 {
-  "title": "Public tournaments",
   "subtitle": "Find a tournament near you, at a store or between players.",
   "browse": "Browse public tournaments",
-  "browseHint": "Tournaments published by stores and players, filterable by place and date.",
   "shopsLink": "Stores",
   "myShopLink": "My store",
   "filters": "Filters",

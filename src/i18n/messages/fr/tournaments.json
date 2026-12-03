@@ -1,6 +1,7 @@
 {
   "title": "Tournois",
   "subtitle": "Organisez un tournoi en rondes suisses depuis votre téléphone, ou rejoignez-en un avec son code.",
+  "mineLink": "Mes tournois, rejoindre ou créer",
   "joinTitle": "Rejoindre un tournoi",
   "joinHint": "Saisissez le code à 6 caractères donné par l’organisateur, ou scannez son QR code avec l’appareil photo.",
   "codeLabel": "Code du tournoi",

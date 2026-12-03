@@ -58,6 +58,8 @@ function route(request: NextRequest): NextResponse {
     const hasSession = request.cookies.has(SESSION_COOKIE);
     const guestTarget = GUEST_TARGETS[match.route];
     if (guestTarget && !hasSession) return redirect(request, guestTarget(match.locale), 307);
+    // Annuaire fusionné dans la page Tournois : anciens liens (favoris, partages) renvoyés vers elle, filtres compris.
+    if (match.route === "/tournois/publics") return redirect(request, `${formatRoute("/tournois", match.locale)}${search}`, 307);
 
     // Utilisateur connecté sur une page dans une autre langue que celle qu'il a choisie : même page dans
     // sa langue. Les visiteurs et les robots ne sont jamais redirigés.

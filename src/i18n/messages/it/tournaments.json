@@ -1,6 +1,7 @@
 {
   "title": "Tornei",
   "subtitle": "Organizza un torneo a turni svizzeri dal telefono, oppure partecipa a uno con il suo codice.",
+  "mineLink": "I miei tornei, partecipa o crea",
   "joinTitle": "Partecipa a un torneo",
   "joinHint": "Inserisci il codice di 6 caratteri dato dall’organizzatore o scansiona il suo codice QR con la fotocamera.",
   "codeLabel": "Codice del torneo",

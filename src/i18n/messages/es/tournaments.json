@@ -1,6 +1,7 @@
 {
   "title": "Torneos",
   "subtitle": "Organiza un torneo por rondas suizas desde tu móvil o únete a uno con su código.",
+  "mineLink": "Mis torneos, unirse o crear",
   "joinTitle": "Unirse a un torneo",
   "joinHint": "Introduce el código de 6 caracteres del organizador o escanea su código QR con la cámara.",
   "codeLabel": "Código del torneo",

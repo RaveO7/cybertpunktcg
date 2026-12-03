@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { Tag } from "@/components/tournament/ui";
 import type { PublicTournamentSummary } from "@/lib/tournament/public-view";
 import { formatFee, formatKm, formatStart } from "./format";
+import { sourceAccent } from "./source-accent";
 
 export function SeatsTag({ tournament }: { tournament: Pick<PublicTournamentSummary, "seatsLeft" | "waitlistCount"> }) {
   const t = useTranslations();
@@ -30,7 +31,7 @@ export function TournamentCard({ tournament }: { tournament: PublicTournamentSum
   return (
     <Link
       href={{ pathname: "/tournois/publics/[id]", params: { id: tournament.id } }}
-      className={`flex h-full flex-col gap-2 border bg-panel p-3 transition hover:border-cyan ${tournament.shop?.verified ? "border-yellow/40" : "border-line"}`}
+      className={`flex h-full flex-col gap-2 border bg-panel p-3 transition hover:border-cyan ${sourceAccent.site} ${tournament.shop?.verified ? "border-yellow/40" : "border-line"}`}
     >
       <span className="flex items-start justify-between gap-2">
         <span className="text-base">{tournament.name}</span>
