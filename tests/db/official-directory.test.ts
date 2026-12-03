@@ -68,11 +68,11 @@ beforeAll(async () => {
   });
   await event("lyon-free", "lyon", { startsAt: new Date(now + DAY), entryFee: 0 });
   await event("lyon-unknown", "lyon", { startsAt: new Date(now + 2 * DAY), entryFee: null });
-  // Lancé en avance par l'organisateur : encore listé, mais plus « inscriptions ouvertes ».
-  await event("lyon-started", "lyon", { startsAt: new Date(now + 30 * 60_000), status: "started" });
+  // En cours depuis 2 h : encore listé, mais plus « inscriptions ouvertes ».
+  await event("lyon-started", "lyon", { startsAt: new Date(now - 2 * HOUR), status: "started" });
   await event("lyon-paid", "lyon", { startsAt: new Date(now + 3 * DAY), entryFee: 10 });
-  // Commencé il y a une minute : n'est plus listé.
-  await event("lyon-old", "lyon", { startsAt: new Date(now - 60_000) });
+  // Commencé il y a 4 h 05 : n'est plus listé.
+  await event("lyon-old", "lyon", { startsAt: new Date(now - 4 * HOUR - 5 * 60_000) });
   await event("paris-1", "paris", { startsAt: new Date(now + DAY) });
   // 60 tournois à Bruxelles : deux blocs de « Voir plus ».
   // Types d'événement et de jeu, à Berlin (pays à part pour ne pas changer les autres comptes).
@@ -88,7 +88,7 @@ afterAll(async () => {
 });
 
 describe("tournois officiels dans l'annuaire", () => {
-  it("rayon autour de Lyon : officiels avec distance, heure de début passée exclue", async () => {
+  it("rayon autour de Lyon : officiels avec distance, commencés depuis plus de 4 h exclus", async () => {
     const res = await list(`lat=${LYON.lat}&lng=${LYON.lng}&radius=25&sort=distance&source=official`);
     assert.deepEqual(res.officialIds.sort(), ["lyon-free", "lyon-paid", "lyon-started", "lyon-unknown"]);
     const free = res.entries.find((entry) => entry.id === "lyon-free");
