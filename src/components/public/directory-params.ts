@@ -23,6 +23,8 @@ export const PAGE_KEYS = [
   "format",
   "match",
   "price",
+  "game",
+  "kind",
   "seats",
   "open",
   "shop",

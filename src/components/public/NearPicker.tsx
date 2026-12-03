@@ -16,14 +16,23 @@ export type NearPoint = { lat: number; lng: number; radius: number; label: strin
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-export function NearPicker({ value, onChange }: { value: NearPoint | null; onChange: (point: NearPoint | null) => void }) {
+export function NearPicker({
+  value,
+  onChange,
+  defaultRadius = 25,
+}: {
+  value: NearPoint | null;
+  onChange: (point: NearPoint | null) => void;
+  /** Rayon affiché avant le choix d'un point (annuaire des tournois : 5 km, boutiques : 25 km). */
+  defaultRadius?: number;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const [query, setQuery] = useState("");
   const [cities, setCities] = useState<CitySuggestion[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const radius = value?.radius ?? 25;
+  const radius = value?.radius ?? defaultRadius;
 
   useEffect(() => {
     if (query.trim().length < 2) return;
