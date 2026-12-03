@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/prisma.mjs generate && tsx scripts/generate-thumbnails.ts",
+    "predev": "node scripts/prisma.mjs generate && node scripts/local-db-push.mjs && tsx scripts/generate-thumbnails.ts",
     "dev": "next dev",
     "build": "node scripts/prisma.mjs generate && node scripts/vercel-db-push.mjs && tsx scripts/generate-thumbnails.ts && next build",
     "start": "next start",
