@@ -125,7 +125,7 @@ export async function searchOfficialEvents(query: OfficialQuery, take?: number):
   return { rows: summaries, total: summaries.length };
 }
 
-/** Pays ayant des tournois officiels à venir. */
+/** Pays ayant des tournois officiels listés. */
 export async function officialCountries(listedAfter: Date) {
   const rows = await prisma.officialStore.findMany({
     // « XX » : pays inconnu de la source, sans libellé à proposer.

@@ -680,9 +680,11 @@ describe("annuaire des tournois", () => {
     assert.ok(res.body.cities.every((city) => city.name === "Bruxelles"));
   });
 
-  it("un tournoi dont l'heure de début est passée n'est plus listé", async () => {
+  it("un tournoi en cours reste listé 4 h après son début, puis disparaît", async () => {
     const { id } = await publicTournament(LYON, 1);
-    await prisma.tournament.update({ where: { id }, data: { startsAt: new Date(Date.now() - 60_000) } });
+    await prisma.tournament.update({ where: { id }, data: { startsAt: new Date(Date.now() - 3 * 60 * 60_000) } });
+    assert.ok((await directory("country=FR&city=Lyon")).ids.includes(id));
+    await prisma.tournament.update({ where: { id }, data: { startsAt: new Date(Date.now() - 5 * 60 * 60_000) } });
     assert.ok(!(await directory("country=FR&city=Lyon")).ids.includes(id));
   });
 });
