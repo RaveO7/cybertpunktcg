@@ -94,6 +94,7 @@ export const pathnames = {
   "/cards": { fr: "/cards", en: "/explorer", de: "/explorer", es: "/explorer", it: "/explorer" },
 
   // Écrans de l'application : même chemin dans toutes les langues (« /decks », « /de/decks »).
+  "/admin": "/admin",
   "/admin/boutiques": "/admin/boutiques",
   "/boutiques": "/boutiques",
   "/classeur/[token]": "/classeur/[token]",

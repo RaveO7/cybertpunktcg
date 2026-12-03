@@ -137,5 +137,21 @@
     "signIn": "Accedi per vedere cosa ti manca.",
     "empty": "Ancora nessun mazzo meta: arriveranno con la prossima importazione giornaliera.",
     "more": "Mostra altro"
+  },
+  "metaImport": {
+    "title": "Amministrazione",
+    "shopsLink": "Verifica i negozi",
+    "importTitle": "Importazione dei mazzi meta",
+    "importHint": "Avvia subito la stessa importazione di ogni mattina (5:30 UTC). Può durare alcuni minuti: 1 secondo tra due pagine.",
+    "run": "Importa ora",
+    "running": "Importazione in corso…",
+    "never": "L’importazione non è ancora mai stata eseguita.",
+    "lastRun": "Ultima esecuzione: {date}",
+    "lastSuccess": "Ultimo successo: {date}",
+    "lastError": "Ultimo errore: {error}",
+    "imported": "{events, plural, one {# report letto} other {# report letti}}, {decks, plural, one {# mazzo salvato} other {# mazzi salvati}}.",
+    "unreadable": "{n, plural, one {# pagina illeggibile} other {# pagine illeggibili}}: {pages}",
+    "failed": "Importazione rifiutata: {reason}",
+    "runFailed": "L’importazione non è riuscita."
   }
 }

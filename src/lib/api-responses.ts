@@ -297,6 +297,17 @@ export const attachedTournamentsSchema = z.object({
 export const ownedShopsSchema = z.object({ shops: z.array(ownedShopSchema), isAdmin: z.boolean() });
 export const ownedShopResponseSchema = z.object({ shop: ownedShopSchema });
 export const adminShopsSchema = z.object({ shops: z.array(adminShopSchema) });
+const jobSummarySchema = z.nullable(
+  z.object({ lastRunAt: z.string(), lastSuccessAt: z.nullable(z.string()), lastError: z.nullable(z.string()) }),
+);
+export const adminMetaJobSchema = z.object({ job: jobSummarySchema });
+export const adminMetaImportSchema = z.object({
+  result: z.discriminatedUnion("status", [
+    z.object({ status: z.literal("imported"), events: z.number(), decks: z.number(), unreadable: z.array(z.string()) }),
+    z.object({ status: z.literal("failed"), reason: z.string() }),
+  ]),
+  job: jobSummarySchema,
+});
 export const shopDirectorySchema = z.object({
   total: z.number(),
   page: z.number(),
