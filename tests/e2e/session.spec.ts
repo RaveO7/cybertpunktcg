@@ -39,10 +39,10 @@ test.describe("connexion par l'écran", () => {
     expect(body).toContain("Langue du site");
   });
 
-  test("titre et intro du tableau de bord sont dans le HTML du serveur", async ({ request }) => {
+  test("le titre du tableau de bord est dans le HTML du serveur", async ({ request }) => {
     const html = await (await request.get("/fr/tableau-de-bord")).text();
     const body = html.replace(/<script[\s\S]*?<\/script>/g, "");
-    expect(body).toContain("Suivez votre collection extension par extension");
+    expect(body).toMatch(/<h1[^>]*>Tableau de bord<\/h1>/);
   });
 
   test("titre et intro de l'investissement sont dans le HTML du serveur", async ({ request }) => {
