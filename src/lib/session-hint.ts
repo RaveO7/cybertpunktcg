@@ -18,7 +18,8 @@ function isAuthUser(value: unknown): value is AuthUser {
     typeof user.id === "string" &&
     user.id.length > 0 &&
     typeof user.displayName === "string" &&
-    typeof user.email === "string"
+    typeof user.email === "string" &&
+    typeof user.isAdmin === "boolean"
   );
 }
 
@@ -29,7 +30,7 @@ export function readSessionUser(storage: HintStorage | null | undefined): AuthUs
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isAuthUser(parsed)) return null;
-    return { id: parsed.id, displayName: parsed.displayName, email: parsed.email };
+    return { id: parsed.id, displayName: parsed.displayName, email: parsed.email, isAdmin: parsed.isAdmin };
   } catch {
     return null;
   }
@@ -39,7 +40,7 @@ export function writeSessionUser(storage: HintStorage | null | undefined, user: 
   try {
     storage?.setItem(
       SESSION_USER_KEY,
-      JSON.stringify({ id: user.id, displayName: user.displayName, email: user.email }),
+      JSON.stringify({ id: user.id, displayName: user.displayName, email: user.email, isAdmin: user.isAdmin }),
     );
   } catch {
     // Stockage indisponible (navigation privée…) : le démarrage attendra la vérification.

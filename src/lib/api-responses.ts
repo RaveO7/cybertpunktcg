@@ -37,6 +37,8 @@ export const authUserSchema = z.object({
   id: z.string(),
   email: z.string(),
   displayName: z.string(),
+  /** Affiche les liens d'administration ; chaque page et route admin revérifie le rôle côté serveur. */
+  isAdmin: z.boolean(),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
