@@ -1,0 +1,81 @@
+import { randomBytes } from "node:crypto";
+import { prisma } from "@/lib/prisma";
+import { expect, expectNoHorizontalScroll, settle, test } from "./fixtures";
+
+/**
+ * Onglet Méta (cf. specs/decks/meta) : un deck méta créé pour le test (daté de 2099 pour passer en tête du
+ * tri « Récents »), supprimé à la fin même en cas d'échec.
+ */
+async function withMetaDeck(run: (legends: { id: string; name: string; printingId: string }[]) => Promise<void>) {
+  const suffix = randomBytes(4).toString("hex");
+  const cards = await prisma.card.findMany({
+    where: { cardType: "Legend", printings: { some: { isActive: true } } },
+    select: { id: true, name: true, printings: { where: { isActive: true }, select: { id: true }, take: 1 } },
+    orderBy: { id: "asc" },
+    take: 3,
+  });
+  expect(cards).toHaveLength(3);
+  const date = new Date("2099-01-01T00:00:00.000Z");
+  const event = await prisma.metaEvent.create({
+    data: { slug: `e2e-${suffix}`, kind: "tournament", name: `Tournoi E2E ${suffix}`, date, sourceUrl: `https://cyberpunk-tcg-sim.online/meta/e2e-${suffix}`, importedAt: date },
+  });
+  const deck = await prisma.metaDeck.create({
+    data: {
+      fingerprint: `e2e-${suffix}`,
+      lastPlacedAt: date,
+      appearanceCount: 1,
+      cards: { create: [...cards.map((card) => ({ cardId: card.id, quantity: 1 })), { unknownName: "carte e2e", quantity: 2 }] },
+      appearances: { create: { eventId: event.id, placement: 1 } },
+    },
+  });
+  try {
+    await run(cards.map((card) => ({ id: card.id, name: card.name, printingId: card.printings[0].id })));
+  } finally {
+    await prisma.metaDeck.deleteMany({ where: { id: deck.id } });
+    await prisma.metaEvent.deleteMany({ where: { id: event.id } });
+  }
+}
+
+test("deck méta : complétion, grisé et copie dans mes decks", async ({ page, account }) => {
+  await withMetaDeck(async (legends) => {
+    const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
+    await prisma.collectionItem.create({ data: { userId: account.id, printingId: legends[0].printingId, conditionId: condition.id, quantity: 1 } });
+
+    await page.goto("/fr/decks/meta");
+    await settle(page);
+    const card = page.getByRole("listitem").filter({ hasText: "1er · Tournoi" }).first();
+    // 1 exemplaire possédé sur 5 (3 Legends + 2 cartes inconnues, comptées manquantes).
+    await expect(card.getByRole("img", { name: /Possédé à 20/ })).toBeVisible();
+    await expect(card.getByText("4 manquantes", { exact: true })).toBeVisible();
+    await expect(card.getByText("2 cartes inconnues du catalogue")).toBeVisible();
+    await expect(card.locator("[style*='grayscale(0.8)']")).toHaveCount(1);
+    await expect(card.getByRole("link", { name: /1er · Tournoi/ })).toHaveAttribute("href", /cyberpunk-tcg-sim\.online\/meta\/e2e-/);
+    await expectNoHorizontalScroll(page);
+
+    await card.getByRole("button", { name: "Copier dans mes decks" }).click();
+    await expect(card.getByRole("status")).toContainText("2 cartes inconnues non copiées.");
+    const copies = await prisma.deck.findMany({ where: { userId: account.id }, select: { cards: { select: { cardId: true } } } });
+    expect(copies.map((deck) => deck.cards.map((line) => line.cardId).sort())).toEqual([legends.map((legend) => legend.id).sort()]);
+
+    // Mes decks : barre de complétion (1 sur 3).
+    await card.getByRole("link", { name: "Ouvrir" }).click();
+    await page.getByRole("link", { name: "Mes decks" }).first().click();
+    await expect(page.getByRole("img", { name: /Possédé à 33/ })).toBeVisible();
+  });
+});
+
+test.describe("visiteur", () => {
+  test.use({ signedIn: false });
+
+  test("l'onglet Méta se lit sans compte, sans complétion ni copie", async ({ page }) => {
+    await withMetaDeck(async () => {
+      await page.goto("/fr/decks/meta");
+      await settle(page);
+      const card = page.getByRole("listitem").filter({ hasText: "1er · Tournoi" }).first();
+      await expect(card).toBeVisible();
+      await expect(page.getByText("Connectez-vous pour voir ce qu’il vous manque.")).toBeVisible();
+      await expect(card.getByRole("button", { name: "Copier dans mes decks" })).toHaveCount(0);
+      await expect(card.getByRole("img", { name: /Possédé/ })).toHaveCount(0);
+    });
+  });
+});

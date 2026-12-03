@@ -112,5 +112,30 @@
   "sharedTotal": "{n, plural, one {# carte} other {# cartes}}",
   "copyToMyDecks": "Copier dans mes decks",
   "copyToMyDecksLogin": "Se connecter pour copier ce deck",
-  "copyingDeck": "Copie…"
+  "copyingDeck": "Copie…",
+  "completion": "Possédé à {percent}",
+  "tabMine": "Mes decks",
+  "tabMeta": "Méta",
+  "meta": {
+    "title": "Decks méta",
+    "subtitle": "Les listes des tops hebdo, des tournois et des saisons classées de cyberpunk-tcg-sim.online (parties sur simulateur), mises à jour chaque jour. Les noms des joueurs ne sont pas affichés.",
+    "sortLabel": "Trier",
+    "sortRecent": "Récents",
+    "sortPlayed": "Les plus joués",
+    "played": "{n, plural, one {Joué # fois} other {Joué # fois}}",
+    "placement": "{n, selectordinal, one {#er} other {#e}}",
+    "kindWeekly": "Top 10 hebdo",
+    "kindTournament": "Tournoi",
+    "kindSeason": "Saison classée",
+    "source": "Rapport source (nouvel onglet)",
+    "morePlacements": "{n, plural, one {+ # autre classement} other {+ # autres classements}}",
+    "unknownCards": "{n, plural, one {# carte inconnue du catalogue} other {# cartes inconnues du catalogue}}",
+    "list": "Voir la liste",
+    "copied": "Deck copié dans Mes decks.",
+    "openCopy": "Ouvrir",
+    "copySkipped": "{n, plural, one {# carte inconnue non copiée.} other {# cartes inconnues non copiées.}}",
+    "signIn": "Connectez-vous pour voir ce qu’il vous manque.",
+    "empty": "Aucun deck méta pour l’instant : ils arrivent avec le prochain import quotidien.",
+    "more": "Afficher plus"
+  }
 }

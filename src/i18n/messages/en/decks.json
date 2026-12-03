@@ -112,5 +112,30 @@
   "sharedTotal": "{n, plural, one {# card} other {# cards}}",
   "copyToMyDecks": "Copy to my decks",
   "copyToMyDecksLogin": "Sign in to copy this deck",
-  "copyingDeck": "Copying…"
+  "copyingDeck": "Copying…",
+  "completion": "{percent} owned",
+  "tabMine": "My decks",
+  "tabMeta": "Meta",
+  "meta": {
+    "title": "Meta decks",
+    "subtitle": "Lists from the weekly tops, tournaments and ranked seasons of cyberpunk-tcg-sim.online (simulator games), updated daily. Player names are not shown.",
+    "sortLabel": "Sort",
+    "sortRecent": "Recent",
+    "sortPlayed": "Most played",
+    "played": "{n, plural, one {Played once} other {Played # times}}",
+    "placement": "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+    "kindWeekly": "Weekly top 10",
+    "kindTournament": "Tournament",
+    "kindSeason": "Ranked season",
+    "source": "Source report (new tab)",
+    "morePlacements": "{n, plural, one {+ # more placement} other {+ # more placements}}",
+    "unknownCards": "{n, plural, one {# card not in the catalog} other {# cards not in the catalog}}",
+    "list": "Show list",
+    "copied": "Deck copied to My decks.",
+    "openCopy": "Open",
+    "copySkipped": "{n, plural, one {# unknown card not copied.} other {# unknown cards not copied.}}",
+    "signIn": "Sign in to see what you are missing.",
+    "empty": "No meta decks yet: they arrive with the next daily import.",
+    "more": "Show more"
+  }
 }
