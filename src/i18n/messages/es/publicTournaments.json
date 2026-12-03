@@ -28,7 +28,10 @@
   "kinds": {
     "brawl": "Night City Brawl",
     "showdown": "Showdown",
-    "prerelease": "Presentación"
+    "prerelease": "Presentación",
+    "gauntlet": "Gauntlet",
+    "league": "Liga",
+    "casual": "Casual"
   },
   "price": "Precio",
   "anyPrice": "Cualquier precio",
@@ -125,7 +128,7 @@
   "source": "Origen",
   "sources": {
     "all": "Todos los torneos",
-    "site": "Creados en este sitio",
+    "site": "Creados en la app",
     "official": "Oficiales (Melee)"
   },
   "officialSource": "Torneos oficiales: web oficial del juego y Melee, actualizados el {date}.",

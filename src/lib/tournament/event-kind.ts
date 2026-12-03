@@ -1,8 +1,9 @@
 // Type d'événement d'un tournoi (Night City Brawl, Showdown, avant-première…), déduit de son nom : les
 // sources ne le donnent pas, mais les boutiques reprennent le nom du programme officiel (relevé du
-// 2026-12-03 : 64 % de « Brawl », 10 % de « Showdown », 1 % d'avant-premières).
+// 2026-12-03 : 64 % de « Brawl », 10 % de « Showdown », 1 % d'avant-premières, quelques dizaines de
+// Gauntlet, ligues et parties Casual).
 
-export const EVENT_KINDS = ["brawl", "showdown", "prerelease"] as const;
+export const EVENT_KINDS = ["brawl", "showdown", "prerelease", "gauntlet", "league", "casual"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 /** Mots du nom (en minuscules) qui désignent chaque type. */
@@ -10,6 +11,10 @@ const KEYWORDS: Record<EventKind, string[]> = {
   brawl: ["brawl"],
   showdown: ["showdown"],
   prerelease: ["prerelease", "pre-release", "pre release", "avant-première", "avant-premiere"],
+  gauntlet: ["gauntlet"],
+  // « liga » / « lega » en mot entier seulement : « Mulligan » contient « liga », « Legacy » « lega ».
+  league: ["league", "ligue", " liga", "liga ", " lega ", "tappa lega", "di lega"],
+  casual: ["casual"],
 };
 
 export function nameMatchesKind(name: string, kind: EventKind) {
