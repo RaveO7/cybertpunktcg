@@ -6,14 +6,14 @@ Aider un joueur à trouver les tournois publics qui l'intéressent, près de che
 ## Requirements
 
 ### Requirement: Annuaire des tournois publics
-Une page publique, consultable sans compte, MUST lister les tournois publics à venir ou en cours, c'est-à-dire non terminés, non annulés et dont la date de début date de moins de 12 heures. Les tournois privés MUST NOT y apparaître. Chaque entrée MUST montrer nom, date, ville, distance (si un point de recherche est connu), prix, places restantes, format et boutique.
+Une page publique, consultable sans compte, MUST lister les tournois publics à venir, c'est-à-dire non terminés, non annulés et dont l'heure de début n'est pas encore passée. L'heure de début est un instant absolu (saisie dans le fuseau du lieu) : un tournoi disparaît au même moment pour tous les visiteurs, quel que soit leur fuseau. Les tournois privés MUST NOT y apparaître. Chaque entrée MUST montrer nom, date, ville, distance (si un point de recherche est connu), prix, places restantes, format et boutique.
 
 #### Scenario: Tournoi privé
 - **WHEN** un visiteur consulte l'annuaire
 - **THEN** aucun tournoi privé n'y figure
 
 #### Scenario: Tournoi passé
-- **WHEN** un tournoi public a commencé il y a 14 heures et n'a pas été clôturé
+- **WHEN** l'heure de début d'un tournoi public est passée, même s'il n'a pas été clôturé
 - **THEN** il n'apparaît plus dans l'annuaire
 
 ### Requirement: Filtres de lieu
@@ -86,7 +86,7 @@ La page « Tournois » MUST proposer un accès à l'annuaire public, y compris p
 - **THEN** il peut atteindre l'annuaire des tournois publics sans créer de compte
 
 ### Requirement: Tournois officiels dans l'annuaire
-L'annuaire MUST lister, avec les tournois publics du site, les tournois officiels importés qui sont à venir ou en cours depuis moins de 12 heures. Ils MUST être triés avec les autres (par date, ou par distance). Chaque tournoi officiel MUST montrer le badge « Officiel », son nom, sa date, sa boutique, son adresse, sa distance si un point de recherche est connu, son prix, son format de jeu et sa limite de joueurs si elle est connue.
+L'annuaire MUST lister, avec les tournois publics du site, les tournois officiels importés dont l'heure de début n'est pas encore passée (heure de la source, avec son fuseau). Ils MUST être triés avec les autres (par date, ou par distance). Chaque tournoi officiel MUST montrer le badge « Officiel », son nom, sa date, sa boutique, son adresse, sa distance si un point de recherche est connu, son prix, son format de jeu et sa limite de joueurs si elle est connue.
 
 #### Scenario: Recherche autour d'une ville
 - **WHEN** un joueur cherche à 25 km autour de Lyon

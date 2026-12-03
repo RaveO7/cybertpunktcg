@@ -3,6 +3,7 @@
 import { APP_USER_AGENT } from "@/lib/app-user-agent";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
+import { listedWhere } from "@/lib/tournament/directory";
 import { createGeocoder, GEOCODE_CACHE_TTL_MS, type CitySuggestion } from "./geocode";
 import { cityKey } from "./location";
 
@@ -41,15 +42,9 @@ export async function purgeGeocodeCache(now = new Date()) {
 export async function knownCities(query: string, now = new Date(), limit = 8): Promise<CitySuggestion[]> {
   const prefix = cityKey(query);
   if (prefix.length < 2) return [];
-  const since = new Date(now.getTime() - 12 * 60 * 60_000);
   const [tournaments, shops] = await Promise.all([
     prisma.tournament.findMany({
-      where: {
-        visibility: "public",
-        status: { notIn: ["termine", "annule"] },
-        startsAt: { gte: since },
-        cityKey: { startsWith: prefix },
-      },
+      where: { AND: [listedWhere(now), { cityKey: { startsWith: prefix } }] },
       select: { city: true, cityKey: true, region: true, country: true, lat: true, lng: true },
       take: 200,
     }),
