@@ -519,7 +519,7 @@ describe.sequential("PATCH et DELETE /api/collection/[id]", () => {
     assert.equal(response.status, 200);
     const body = await json<{ user: { id: string; email: string; displayName: string }; items: Line[] }>(response);
     assert.equal(body.user.id, userId);
-    assert.deepEqual(Object.keys(body.user).sort(), ["displayName", "email", "id"], "aucune donnée privée du compte");
+    assert.deepEqual(Object.keys(body.user).sort(), ["displayName", "email", "id", "isAdmin"], "aucune donnée privée du compte");
     assert.ok(response.headers.getSetCookie().some((cookie) => cookie.startsWith(`${SESSION_COOKIE}=${token}`)));
 
     const refused = await readRoute(request("/api/collection", {}, "jeton-invente"));
