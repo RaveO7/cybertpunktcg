@@ -21,6 +21,15 @@
   "to": "Bis",
   "anyFormat": "Alle Formate",
   "anyMatch": "Bo1 und Bo3",
+  "game": "Spielart",
+  "anyGame": "Alle Spielarten",
+  "kind": "Event",
+  "anyKind": "Alle Events",
+  "kinds": {
+    "brawl": "Night City Brawl",
+    "showdown": "Showdown",
+    "prerelease": "Prerelease"
+  },
   "price": "Preis",
   "anyPrice": "Alle Preise",
   "free": "Kostenlos",
