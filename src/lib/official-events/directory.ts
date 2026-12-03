@@ -4,6 +4,7 @@
 import type { Prisma } from "@prisma/client";
 import { boundingBox, haversineKm, roundDistanceKm, type Point } from "@/lib/geo/distance";
 import { prisma } from "@/lib/prisma";
+import { kindNameVariants, type EventKind } from "@/lib/tournament/event-kind";
 import type { OfficialFormat, OfficialStatus } from "./mapping";
 
 export type OfficialTournamentSummary = {
@@ -34,6 +35,8 @@ export type OfficialQuery = {
   to?: Date;
   price?: "free" | "paid";
   openOnly?: boolean;
+  game?: OfficialFormat;
+  kind?: EventKind;
 };
 
 /** Plafond de lignes lues pour une recherche par point ou pour la carte. */
@@ -63,6 +66,8 @@ function buildWhere(query: OfficialQuery): Prisma.OfficialEventWhereInput {
   if (query.price === "free") and.push({ entryFee: 0 });
   if (query.price === "paid") and.push({ entryFee: { gt: 0 } });
   if (query.openOnly) and.push({ status: "open" });
+  if (query.game) and.push({ format: query.game });
+  if (query.kind) and.push({ OR: kindNameVariants(query.kind).map((variant) => ({ name: { contains: variant } })) });
   const store: Prisma.OfficialStoreWhereInput = {};
   if (query.country) store.country = query.country;
   if (query.near) {
