@@ -15,7 +15,10 @@ describe("type d'événement d'après le nom", () => {
     assert.ok(nameMatchesKind("Cyberpunk TCG - League Tournament 4/12 - SKG", "league"));
     assert.ok(nameMatchesKind("Ligue Cyberpunk 01/12/26", "league"));
     assert.ok(nameMatchesKind("store tournament tappa di lega dicembre", "league"));
+    assert.ok(nameMatchesKind("Store tournament settimanale - tappa lega", "league"));
     assert.ok(!nameMatchesKind("Mulligan Grind Weekly Play", "league"));
+    assert.ok(!nameMatchesKind("Night City Showdown @ Legacy Games", "league"));
+    assert.ok(!nameMatchesKind("Night City Brawl TCG Legacy: Torneo Domingo", "league"));
     assert.ok(nameMatchesKind("(Retail) Casual-Abend", "casual"));
   });
 

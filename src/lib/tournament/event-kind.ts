@@ -12,8 +12,8 @@ const KEYWORDS: Record<EventKind, string[]> = {
   showdown: ["showdown"],
   prerelease: ["prerelease", "pre-release", "pre release", "avant-première", "avant-premiere"],
   gauntlet: ["gauntlet"],
-  // « liga » / « lega » en mot entier seulement : « Mulligan » contient « liga ».
-  league: ["league", "ligue", " liga", "liga ", " lega", "lega "],
+  // « liga » / « lega » en mot entier seulement : « Mulligan » contient « liga », « Legacy » « lega ».
+  league: ["league", "ligue", " liga", "liga ", " lega ", "tappa lega", "di lega"],
   casual: ["casual"],
 };
 
