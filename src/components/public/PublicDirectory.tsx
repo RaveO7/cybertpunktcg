@@ -14,6 +14,7 @@ import { LazyMap, type MapMarker } from "@/components/geo/LazyMap";
 import { localizedPath } from "@/i18n/paths";
 import { buttonClass, MY_TOURNAMENTS_ID, panelClass } from "@/components/tournament/ui";
 import type { DirectoryResult } from "@/lib/tournament/directory";
+import { DEFAULT_TOURNAMENT_RADIUS_KM } from "@/lib/tournament/listing";
 import { DirectoryFilters } from "./DirectoryFilters";
 import { apiParams, cleanParams, type DirectoryParams } from "./directory-params";
 import { formatStart } from "./format";
@@ -42,7 +43,7 @@ function nearOf(params: DirectoryParams): NearPoint | null {
   const lat = Number(params.lat);
   const lng = Number(params.lng);
   if (!params.lat || !params.lng || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  return { lat, lng, radius: Number(params.radius) || 25, label: params.place || "" };
+  return { lat, lng, radius: Number(params.radius) || DEFAULT_TOURNAMENT_RADIUS_KM, label: params.place || "" };
 }
 
 export function PublicDirectory({

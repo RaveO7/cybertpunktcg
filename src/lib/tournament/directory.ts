@@ -11,7 +11,9 @@ import { cityKey } from "@/lib/geo/location";
 import { lastJobSuccess } from "@/lib/job-status";
 import { officialCountries, searchOfficialEvents, type OfficialQuery, type OfficialTournamentSummary } from "@/lib/official-events/directory";
 import { OFFICIAL_IMPORT_JOB } from "@/lib/official-events/import";
+import type { OfficialFormat } from "@/lib/official-events/mapping";
 import { prisma } from "@/lib/prisma";
+import { nameMatchesKind, type EventKind } from "./event-kind";
 import { buildPublicSummary, buildPublicView, type PublicTournamentSummary } from "./public-view";
 import { loadTournament } from "./repository";
 
@@ -37,6 +39,9 @@ export type DirectoryQuery = {
   format?: "boutique" | "competitif";
   matchType?: "bo1" | "bo3";
   price?: "free" | "paid";
+  /** Type de jeu (construit, scellé, libre) : seuls les tournois officiels le renseignent. */
+  game?: OfficialFormat;
+  kind?: EventKind;
   seatsOnly?: boolean;
   openOnly?: boolean;
   shop?: string;
@@ -113,6 +118,8 @@ export function directoryQueryFromParams(params: z.output<typeof directoryQueryS
     format: params.format,
     matchType: params.match,
     price: params.price,
+    game: params.game,
+    kind: params.kind,
     seatsOnly: params.seats,
     openOnly: params.open,
     shop: params.shop,
@@ -133,6 +140,8 @@ export function officialQueryFor(query: DirectoryQuery, now: Date): OfficialQuer
     to: query.to,
     price: query.price,
     openOnly: query.openOnly,
+    game: query.game,
+    kind: query.kind,
   };
 }
 
@@ -176,7 +185,7 @@ export function sortEntries(rows: DirectoryEntry[], sort: "date" | "distance") {
 
 /** Tournois du site correspondant aux filtres (volume modeste : tout est lu, plafonné). */
 async function searchSiteTournaments(query: DirectoryQuery, now: Date): Promise<DirectoryEntry[]> {
-  if (query.source === "official") return [];
+  if (query.source === "official" || query.game) return [];
   const rows: SummaryRow[] = await prisma.tournament.findMany({
     where: buildWhere(query, now),
     select: summarySelect,
@@ -194,6 +203,8 @@ async function searchSiteTournaments(query: DirectoryQuery, now: Date): Promise<
   });
   if (query.seatsOnly) summaries = summaries.filter((row) => row.seatsLeft === null || row.seatsLeft > 0);
   if (query.openOnly) summaries = summaries.filter((row) => row.registrationOpen);
+  const kind = query.kind;
+  if (kind) summaries = summaries.filter((row) => nameMatchesKind(row.name, kind));
   return summaries.map((row) => ({ source: "site", ...row }));
 }
 

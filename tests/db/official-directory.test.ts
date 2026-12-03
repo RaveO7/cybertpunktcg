@@ -32,15 +32,15 @@ async function list(query: string) {
   return { ...body, officialIds: body.entries.flatMap((entry) => (entry.source === "official" ? [entry.id] : [])) };
 }
 
-async function event(id: string, storeId: string, data: { startsAt: Date; entryFee?: number | null; status?: string }) {
+async function event(id: string, storeId: string, data: { startsAt: Date; entryFee?: number | null; status?: string; name?: string; format?: string }) {
   await prisma.officialEvent.create({
     data: {
       id,
       storeId,
-      name: `Tournoi ${id}`,
+      name: data.name ?? `Tournoi ${id}`,
       startsAt: data.startsAt,
       timeZone: "Europe/Paris",
-      format: "constructed",
+      format: data.format ?? "constructed",
       entryFee: data.entryFee === undefined ? 5 : data.entryFee,
       currency: "EUR",
       playerCap: 16,
@@ -63,6 +63,7 @@ beforeAll(async () => {
       { id: "lyon", name: "Boutique Lyon", address: "1 rue de Lyon", country: "FR", ...LYON },
       { id: "paris", name: "Boutique Paris", address: "1 rue de Paris", country: "FR", lat: 48.8566, lng: 2.3522 },
       { id: "brux", name: "Boutique Bruxelles", address: "1 rue Neuve", country: "BE", lat: 50.8503, lng: 4.3517 },
+      { id: "berlin", name: "Laden Berlin", address: "1 Alexanderplatz", country: "DE", lat: 52.52, lng: 13.405 },
     ],
   });
   await event("lyon-free", "lyon", { startsAt: new Date(now + DAY), entryFee: 0 });
@@ -72,6 +73,11 @@ beforeAll(async () => {
   await event("lyon-old", "lyon", { startsAt: new Date(now - 13 * HOUR) });
   await event("paris-1", "paris", { startsAt: new Date(now + DAY) });
   // 60 tournois à Bruxelles : deux blocs de « Voir plus ».
+  // Types d'événement et de jeu, à Berlin (pays à part pour ne pas changer les autres comptes).
+  await event("berlin-brawl", "berlin", { startsAt: new Date(now + DAY), name: "NIGHT CITY BRAWL 06-12" });
+  await event("berlin-brawl-2", "berlin", { startsAt: new Date(now + 2 * DAY), name: "Kelpie City Brawl", format: "freeform" });
+  await event("berlin-showdown", "berlin", { startsAt: new Date(now + 3 * DAY), name: "Night City Showdown" });
+  await event("berlin-pre", "berlin", { startsAt: new Date(now + 4 * DAY), name: "Pre-Release Edgerunners", format: "sealed" });
   for (let i = 0; i < 60; i++) await event(`brux-${String(i).padStart(2, "0")}`, "brux", { startsAt: new Date(now + (i + 1) * HOUR) });
 });
 
@@ -153,6 +159,34 @@ describe("tournois officiels dans l'annuaire", () => {
       assert.equal(new Set(pages.flatMap((res) => res.entries.map((entry) => `${entry.source}:${entry.id}`))).size, pages[0].entries.length + pages[1].entries.length);
     } finally {
       await prisma.tournament.deleteMany({ where: { id: { in: siteIds } } });
+    }
+  });
+
+  it("type d'événement d'après le nom (toutes casses) et type de jeu", async () => {
+    assert.deepEqual((await list("country=DE&kind=brawl")).officialIds, ["berlin-brawl", "berlin-brawl-2"]);
+    assert.deepEqual((await list("country=DE&kind=showdown")).officialIds, ["berlin-showdown"]);
+    assert.deepEqual((await list("country=DE&kind=prerelease")).officialIds, ["berlin-pre"]);
+    assert.deepEqual((await list("country=DE&game=sealed")).officialIds, ["berlin-pre"]);
+    assert.deepEqual((await list("country=DE&game=freeform&kind=brawl")).officialIds, ["berlin-brawl-2"]);
+  });
+
+  it("type d'événement filtre aussi les tournois du site par leur nom ; type de jeu les masque", async () => {
+    const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const ids: string[] = [];
+    for (const [i, name] of ["Brawl du jeudi", "Tournoi amical"].entries()) {
+      const row = await prisma.tournament.create({
+        data: { code: `KND${stamp}${i}`.toUpperCase(), name, visibility: "public", startsAt: new Date(now + DAY), city: "Berlin", cityKey: "berlin", country: "DE", lat: 52.5, lng: 13.4 },
+        select: { id: true },
+      });
+      ids.push(row.id);
+    }
+    try {
+      const site = (res: Awaited<ReturnType<typeof list>>) => res.entries.filter((entry) => ids.includes(entry.id)).map((entry) => entry.id);
+      assert.deepEqual(site(await list("country=DE&kind=brawl")), [ids[0]]);
+      assert.deepEqual(site(await list("country=DE")), ids);
+      assert.deepEqual(site(await list("country=DE&game=constructed")), []);
+    } finally {
+      await prisma.tournament.deleteMany({ where: { id: { in: ids } } });
     }
   });
 

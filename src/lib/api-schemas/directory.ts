@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiMessage as m } from "../app-error";
+import { EVENT_KINDS } from "../tournament/event-kind";
 import { SEARCH_RADII_KM } from "../tournament/listing";
 import { countrySchema } from "./geo";
 
@@ -48,6 +49,8 @@ export const directoryQuerySchema = z
     format: param(z.enum(["boutique", "competitif"], { error: m("tournaments.invalidFormat") })),
     match: param(z.enum(["bo1", "bo3"], { error: m("tournaments.invalidMatchType") })),
     price: param(z.enum(["free", "paid"], { error: m("directory.invalidPriceFilter") })),
+    game: param(z.enum(["constructed", "sealed", "freeform"], { error: m("common.invalidParam") })),
+    kind: param(z.enum(EVENT_KINDS, { error: m("common.invalidParam") })),
     seats: flagParam,
     open: flagParam,
     shop: param(z.string().trim().toLowerCase().max(60)),
