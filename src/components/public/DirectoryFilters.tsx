@@ -23,7 +23,7 @@ const toggleClass =
 
 function Chevron({ up }: { up: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-4 ${up ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-4 text-cyan ${up ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M3 6l5 5 5-5" />
     </svg>
   );
@@ -44,7 +44,7 @@ export function DirectoryFilters({
   const period: Period = isPeriod(params.period) ? params.period : "any";
   const hasFilters = Object.keys(params).some((key) => key !== "view");
   const activeCount = FOLDED_KEYS.filter((key) => params[key]).length;
-  // Volet fermé à l'ouverture de la page ; le bouton « Filtres » disparaît une fois ouvert, une flèche le referme.
+  // Volet fermé à l'ouverture de la page ; ouvert, le bouton « Filtres » passe en bas à droite pour le refermer.
   const [open, setOpen] = useState(false);
   const panelId = useId();
 
@@ -189,7 +189,8 @@ export function DirectoryFilters({
                 {t("publicTournaments.openOnly")}
               </label>
             </div>
-            <button type="button" aria-expanded aria-controls={panelId} aria-label={t("publicTournaments.hideFilters")} className={`${toggleClass} shrink-0 px-2`} onClick={() => setOpen(false)}>
+            <button type="button" aria-expanded aria-controls={panelId} className={`${toggleClass} shrink-0 gap-2 text-sm`} onClick={() => setOpen(false)}>
+              {t("publicTournaments.filters")}
               <Chevron up />
             </button>
           </div>
