@@ -268,6 +268,14 @@ export function deckShortfall(
   return result;
 }
 
+/**
+ * Part possédée d'un deck, de 0 à 1 (null pour un deck vide). Sert à la barre de complétion et au grisé
+ * du visuel, proportionnel à la part manquante (cf. specs/decks/completion).
+ */
+export function ownedShare(shortfall: Pick<Shortfall, "ownedCopies" | "totalCopies">) {
+  return shortfall.totalCopies === 0 ? null : shortfall.ownedCopies / shortfall.totalCopies;
+}
+
 /** Liste texte « 3 Nom: Sous-titre », Legends d'abord (partage, import dans un autre outil). */
 export function deckToText(lines: DeckLine[]) {
   return [...lines]

@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DecksScreen, DecksSkeleton } from "@/components/DecksScreen";
+import { DecksTabs } from "@/components/decks/DecksTabs";
 import { NewDeckButton } from "@/components/decks/NewDeckButton";
 import { RequireUser } from "@/components/site/RequireUser";
 import { privateMetadata } from "@/lib/seo/metadata";
@@ -24,6 +25,9 @@ export default async function DecksPage() {
           <p className="mt-1 max-w-2xl text-sm text-muted">{t("subtitle")}</p>
         </div>
         <NewDeckButton />
+        <div className="w-full">
+          <DecksTabs current="mine" />
+        </div>
       </div>
       <RequireUser pending={<DecksSkeleton />}>
         <Suspense fallback={<DecksSkeleton />}>

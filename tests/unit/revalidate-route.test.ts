@@ -2,7 +2,7 @@
  * Route de revalidation du catalogue (src/app/api/revalidate/route.ts), appelée après /sync-prod.
  * revalidateTag est simulé (hors requête Next) : aucun cache réel touché.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ revalidateTag: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidateTag: mocks.revalidateTag, unstable_cache: <T>(fn: T) => fn }));
@@ -10,8 +10,15 @@ vi.mock("next/cache", () => ({ revalidateTag: mocks.revalidateTag, unstable_cach
 const SECRET = "revalidate-secret-test";
 const saved = process.env.REVALIDATE_SECRET;
 
+let POST: typeof import("@/app/api/revalidate/route").POST;
+
+// Chargement à froid de la route (Prisma, catalogue) hors du délai de 5 s des tests : sous la charge de la
+// suite complète, il le dépassait et l'appel en retard faussait le test suivant.
+beforeAll(async () => {
+  ({ POST } = await import("@/app/api/revalidate/route"));
+}, 60_000);
+
 const call = async (authorization?: string) => {
-  const { POST } = await import("@/app/api/revalidate/route");
   return POST(
     new Request("http://127.0.0.1/api/revalidate", {
       method: "POST",
