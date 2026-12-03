@@ -1,0 +1,59 @@
+## ADDED Requirements
+
+### Requirement: Import quotidien des decks méta
+L'application MUST importer chaque jour, depuis cyberpunk-tcg-sim.online, les decks des rapports de top 10 hebdomadaire (`/meta/weekly-meta-AAAA-wNN`), de top 8 des tournois et de top 10 de saison classée (`/meta/<rapport>`) découvertes par le plan du site `/meta/sitemap.xml`. Les requêtes MUST porter l'identité de l'application (`CyberpunkTCG/1.0 (<url du site>)`), respecter les chemins interdits du robots.txt et être espacées d'au moins une seconde. Une page déjà importée n'est relue que si son événement date de moins de 14 jours. Un refus ou une réponse illisible du site MUST faire échouer l'import sans toucher aux données déjà importées et l'enregistrer dans le journal des tâches. Le même import MUST pouvoir être lancé à la main par un script.
+
+#### Scenario: Nouvelle semaine publiée
+- **WHEN** le plan du site liste une page `weekly-meta-2026-w49` jamais importée
+- **THEN** ses 10 decks sont importés avec leur classement et la date de la semaine
+
+#### Scenario: Site inaccessible
+- **WHEN** le site répond 403 ou que la page ne contient aucun deck lisible
+- **THEN** l'import est noté en échec dans le journal des tâches et les decks existants restent affichés
+
+#### Scenario: Ancienne page déjà importée
+- **WHEN** une page de tournoi de plus de 14 jours a déjà été importée
+- **THEN** elle n'est pas relue
+
+### Requirement: Dédoublonnage des decks
+Deux decks dont les listes de cartes (cartes et quantités) sont identiques MUST être un seul deck méta, avec une apparition par classement obtenu (événement, place, date). Les cartes sont rapprochées du catalogue par leur nom ; une carte introuvable MUST être conservée par son nom d'origine et signalée « carte inconnue ».
+
+#### Scenario: Même liste dans deux tops
+- **WHEN** la même liste de 40 cartes finit 2e du top hebdo et 1re d'un tournoi
+- **THEN** un seul deck méta existe, « joué 2 fois », avec ses deux classements
+
+#### Scenario: Carte introuvable
+- **WHEN** un nom de carte de la page ne correspond à aucune carte du catalogue
+- **THEN** le deck est importé et la carte apparaît comme « carte inconnue » avec son nom d'origine
+
+### Requirement: Pseudos masqués et lien vers la source
+L'application MUST NOT lire, stocker ni afficher le pseudo des joueurs. Chaque deck méta MUST afficher son archétype (ses Legends), ses classements avec leur date, et pour chaque classement un lien vers la page source.
+
+#### Scenario: Fiche d'un deck méta
+- **WHEN** un visiteur consulte un deck méta
+- **THEN** il voit les Legends, « 1er — Tournoi X — 28 nov. » avec un lien vers la page du tournoi, et aucun nom de joueur
+
+### Requirement: Onglet Méta
+La page Decks MUST proposer un onglet public « Méta » listant les decks méta, triés d'abord par date de leur dernier classement (le plus récent en premier) puis par nombre d'apparitions ; un tri « Les plus joués » MUST inverser cette priorité. Un visiteur non connecté voit les decks sans complétion.
+
+#### Scenario: Visiteur
+- **WHEN** un visiteur non connecté ouvre `/decks/meta`
+- **THEN** il voit la liste des decks méta, sans barre de complétion ni bouton de copie
+
+#### Scenario: Tri « Les plus joués »
+- **WHEN** l'utilisateur choisit « Les plus joués »
+- **THEN** le deck joué 5 fois passe avant celui joué 2 fois, même si ce dernier est plus récent
+
+### Requirement: Complétion des decks méta
+Pour un utilisateur connecté, chaque deck méta MUST afficher une barre de complétion (exemplaires possédés / total, tous tirages confondus, comme `decks/completion`) et son visuel MUST être grisé en proportion de la part manquante (0 % manquant : en couleur ; 100 % manquant : entièrement gris). Une carte inconnue compte comme manquante.
+
+#### Scenario: Deck possédé à 75 %
+- **WHEN** l'utilisateur possède 30 des 40 exemplaires d'un deck méta
+- **THEN** la barre indique 75 % et le visuel est grisé à 25 %
+
+### Requirement: Copier un deck méta
+Un utilisateur connecté MUST pouvoir copier un deck méta dans ses decks en une action ; la copie porte le nom de l'archétype et contient les cartes connues. Les cartes inconnues MUST être signalées comme non copiées.
+
+#### Scenario: Copie
+- **WHEN** l'utilisateur copie un deck méta
+- **THEN** un nouveau deck apparaît dans « Mes decks » avec les mêmes cartes et ses manquantes calculées

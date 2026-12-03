@@ -28,3 +28,12 @@ export const deckPatchSchema = z.object({
   notes: notesSchema,
   cards: deckCardsSchema.optional(),
 });
+
+/** Pages affichées au plus dans l'onglet Méta : au-delà, « Afficher plus » disparaît. */
+export const META_MAX_PAGES = 20;
+
+/** Onglet Méta : tri et nombre de pages affichées (« Afficher plus »). Valeur illisible : valeurs par défaut. */
+export const metaDecksQuerySchema = z.object({
+  sort: z.enum(["recent", "played"]).catch("recent"),
+  pages: z.coerce.number().int().min(1).max(META_MAX_PAGES).catch(1),
+});

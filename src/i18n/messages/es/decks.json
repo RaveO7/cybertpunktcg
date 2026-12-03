@@ -112,5 +112,30 @@
   "sharedTotal": "{n, plural, one {# carta} other {# cartas}}",
   "copyToMyDecks": "Copiar a mis mazos",
   "copyToMyDecksLogin": "Inicia sesión para copiar este mazo",
-  "copyingDeck": "Copiando…"
+  "copyingDeck": "Copiando…",
+  "completion": "{percent} en tu colección",
+  "tabMine": "Mis mazos",
+  "tabMeta": "Meta",
+  "meta": {
+    "title": "Mazos meta",
+    "subtitle": "Listas de los tops semanales, torneos y temporadas clasificatorias de cyberpunk-tcg-sim.online (partidas en simulador), actualizadas cada día. No se muestran los nombres de los jugadores.",
+    "sortLabel": "Ordenar",
+    "sortRecent": "Recientes",
+    "sortPlayed": "Más jugados",
+    "played": "{n, plural, one {Jugado # vez} other {Jugado # veces}}",
+    "placement": "{n}.º",
+    "kindWeekly": "Top 10 semanal",
+    "kindTournament": "Torneo",
+    "kindSeason": "Temporada clasificatoria",
+    "source": "Informe de origen (nueva pestaña)",
+    "morePlacements": "{n, plural, one {+ # clasificación más} other {+ # clasificaciones más}}",
+    "unknownCards": "{n, plural, one {# carta fuera del catálogo} other {# cartas fuera del catálogo}}",
+    "list": "Ver la lista",
+    "copied": "Mazo copiado en Mis mazos.",
+    "openCopy": "Abrir",
+    "copySkipped": "{n, plural, one {# carta desconocida no copiada.} other {# cartas desconocidas no copiadas.}}",
+    "signIn": "Inicia sesión para ver lo que te falta.",
+    "empty": "Aún no hay mazos meta: llegarán con la próxima importación diaria.",
+    "more": "Mostrar más"
+  }
 }

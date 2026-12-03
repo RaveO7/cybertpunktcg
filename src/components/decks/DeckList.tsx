@@ -8,6 +8,7 @@ import { intlLocale } from "@/i18n/config";
 import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/CardTile";
 import { useCollection } from "@/components/CollectionProvider";
+import { completionFilter, DeckCompletion } from "@/components/decks/DeckCompletion";
 import { useDeckCatalog } from "@/components/decks/hooks";
 import { DeleteDeckDialog, PencilIcon, ValidityBadge, buttonClass, primaryClass } from "@/components/decks/ui";
 import {
@@ -15,6 +16,7 @@ import {
   analyzeDeck,
   deckShortfall,
   ownedCopiesByCard,
+  ownedShare,
   type DeckAnalysis,
   type DeckEntry,
   type Shortfall,
@@ -119,9 +121,10 @@ function DeckSummaryCard({
   const [confirming, setConfirming] = useState(false);
   const slots = Array.from({ length: DECK_RULES.legends }, (_, position) => analysis.legends[position]);
   const secondary = `${buttonClass} relative z-10 h-9 px-3 text-xs`;
+  const share = ownedShare(shortfall);
   return (
     <li className="group relative flex flex-col overflow-hidden border border-line bg-panel transition hover:border-cyan active:bg-panel-2">
-      <div className="grid grid-cols-3 gap-1.5 p-3 pb-0" aria-hidden="true">
+      <div className="grid grid-cols-3 gap-1.5 p-3 pb-0" aria-hidden="true" style={completionFilter(share)}>
         {slots.map((line, position) => {
           const image = line ? preview.get(line.card.id)?.imagePath : null;
           return image ? (
@@ -181,6 +184,7 @@ function DeckSummaryCard({
             </dd>
           </div>
         </dl>
+        {share == null ? null : <DeckCompletion share={share} />}
         <p className="flex items-center justify-between gap-2 text-[12px] text-muted">
           <span>{t("decks.updated", { date: updated })}</span>
           {shortfall.totalCopies > 0 ? (

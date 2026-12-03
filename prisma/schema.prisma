@@ -199,6 +199,66 @@ model OfficialEvent {
   @@index([startsAt])
 }
 
+/// Rapport méta de cyberpunk-tcg-sim.online (top 10 hebdo, top 8 de tournoi, saison), cf. specs/decks/meta.
+/// Données publiques : aucun pseudo de joueur n'est stocké.
+model MetaEvent {
+  id          String               @id @default(cuid())
+  /// Slug de la page source (`weekly-meta-2026-w48`) : réimport idempotent.
+  slug        String               @unique
+  /// weekly | tournament | season
+  kind        String
+  name        String
+  date        DateTime
+  sourceUrl   String
+  importedAt  DateTime
+  appearances MetaDeckAppearance[]
+
+  @@index([date])
+}
+
+/// Deck méta unique : deux listes identiques (cartes et quantités) ne font qu'un deck.
+model MetaDeck {
+  id              String               @id @default(cuid())
+  /// SHA-256 de la liste triée (`deckFingerprint`).
+  fingerprint     String               @unique
+  /// Date du classement le plus récent (tri par défaut).
+  lastPlacedAt    DateTime
+  /// Nombre d'apparitions, dénormalisé pour le tri « Les plus joués ».
+  appearanceCount Int
+  cards           MetaDeckCard[]
+  appearances     MetaDeckAppearance[]
+
+  @@index([lastPlacedAt])
+  @@index([appearanceCount])
+}
+
+/// Ligne d'un deck méta : carte du catalogue, ou nom d'origine si la carte est introuvable.
+model MetaDeckCard {
+  id          String   @id @default(cuid())
+  deckId      String
+  cardId      String?
+  unknownName String?
+  quantity    Int
+  deck        MetaDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  card        Card?    @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([deckId])
+  @@index([cardId])
+}
+
+/// Classement d'un deck méta dans un rapport.
+model MetaDeckAppearance {
+  id        String    @id @default(cuid())
+  deckId    String
+  eventId   String
+  placement Int
+  deck      MetaDeck  @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  event     MetaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, placement])
+  @@index([deckId])
+}
+
 /// Extension officielle. Le code vient de la base (ex. welcometonightcityretail).
 /// `number` reste vide tant qu'aucun numéro d'extension officiel n'est publié.
 model Set {
@@ -247,6 +307,7 @@ model Card {
   keywords          CardKeyword[]
   printings         Printing[]
   deckCards         DeckCard[]
+  metaDeckCards     MetaDeckCard[]
 
   @@index([color])
   @@index([cardType])

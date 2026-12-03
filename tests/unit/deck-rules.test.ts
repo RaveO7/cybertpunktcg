@@ -8,6 +8,7 @@ import {
   extensionsByCard,
   OTHER_EXTENSION,
   ownedCopiesByCard,
+  ownedShare,
   parseDeckText,
   type DeckEntry,
 } from "../../src/lib/deck-rules";
@@ -208,5 +209,13 @@ describe("extensionsByCard", () => {
     const names = (cardId: string) => [...result.get(cardId)!];
     for (const cardId of ["booster", "fr", "starter", "promo", "mixte"]) assert.deepEqual(names(cardId), ["Welcome to Night City"]);
     assert.deepEqual(names("inconnue"), [OTHER_EXTENSION]);
+  });
+});
+
+describe("ownedShare", () => {
+  it("part possédée pour la barre et le grisé, null pour un deck vide", () => {
+    assert.equal(ownedShare({ ownedCopies: 10, totalCopies: 40 }), 0.25);
+    assert.equal(ownedShare({ ownedCopies: 40, totalCopies: 40 }), 1);
+    assert.equal(ownedShare({ ownedCopies: 0, totalCopies: 0 }), null);
   });
 });
