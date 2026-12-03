@@ -2,7 +2,7 @@
 
 // Annuaire des tournois publics (cf. specs/tournaments/discovery) : tournois du site et tournois
 // officiels (Melee), en liste complétée par « Voir plus » ou sur une carte. Le premier rendu vient du
-// serveur. Sur sa page (/tournois/publics), les filtres sont reflétés dans l'URL (lien partageable) ;
+// serveur. Sur la page Tournois (/tournois), les filtres sont reflétés dans l'URL (lien partageable) ;
 // intégré à l'accueil (`embedded`), ils restent locaux pour ne pas se mêler à l'annuaire des boutiques
 // affiché sur la même page.
 
@@ -12,15 +12,31 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LazyMap, type MapMarker } from "@/components/geo/LazyMap";
 import { localizedPath } from "@/i18n/paths";
-import { buttonClass, panelClass } from "@/components/tournament/ui";
+import { buttonClass, MY_TOURNAMENTS_ID, panelClass } from "@/components/tournament/ui";
 import type { DirectoryResult } from "@/lib/tournament/directory";
 import { DirectoryFilters } from "./DirectoryFilters";
 import { apiParams, cleanParams, type DirectoryParams } from "./directory-params";
 import { formatStart } from "./format";
 import type { NearPoint } from "./NearPicker";
 import { OfficialTournamentCard } from "./OfficialTournamentCard";
+import { sourceAccent } from "./source-accent";
 import { TournamentCard } from "./TournamentCard";
 import { useDirectoryResults } from "./use-directory-results";
+
+/** Légende du code couleur des cartes : tournois officiels et tournois créés sur l'app, mêlés par date. */
+function SourceLegend() {
+  const t = useTranslations("publicTournaments");
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+      {(["official", "site"] as const).map((source) => (
+        <span key={source} className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className={`h-3.5 ${sourceAccent[source]}`} />
+          {t(`sources.${source}`)}
+        </span>
+      ))}
+    </p>
+  );
+}
 
 function nearOf(params: DirectoryParams): NearPoint | null {
   const lat = Number(params.lat);
@@ -85,14 +101,17 @@ export function PublicDirectory({
       {/* Intégré à l'accueil : l'onglet tient lieu de titre. */}
       {embedded ? null : (
         <div className="flex flex-col gap-1">
-          <Link href="/tournois" className="text-xs text-muted hover:text-foreground">
-            ← {t("tournaments.title")}
-          </Link>
-          <h1 className="text-2xl text-yellow sm:text-4xl">{t("publicTournaments.title")}</h1>
+          <h1 className="text-2xl text-yellow sm:text-4xl">{t("tournaments.title")}</h1>
           <p className="max-w-2xl text-sm text-muted">{t("publicTournaments.subtitle")}</p>
-          <p className="flex flex-wrap gap-3 text-sm">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <a href={`#${MY_TOURNAMENTS_ID}`} className="text-cyan underline">
+              {t("tournaments.mineLink")} ↓
+            </a>
             <Link href="/boutiques" className="text-cyan underline">
               {t("publicTournaments.shopsLink")}
+            </Link>
+            <Link href="/compte/boutique" className="text-cyan underline">
+              {t("publicTournaments.myShopLink")}
             </Link>
           </p>
         </div>
@@ -101,9 +120,12 @@ export function PublicDirectory({
       <DirectoryFilters params={params} near={near} update={update} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="hud-label" aria-live="polite">
-          {loading ? t("common.loading") : total !== undefined ? t("publicTournaments.results", { n: total }) : ""}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p className="hud-label" aria-live="polite">
+            {loading ? t("common.loading") : total !== undefined ? t("publicTournaments.results", { n: total }) : ""}
+          </p>
+          <SourceLegend />
+        </div>
         <div className="flex border border-line" role="group">
           {(["list", "map"] as const).map((mode) => (
             <button

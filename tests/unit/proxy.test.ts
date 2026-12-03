@@ -95,6 +95,13 @@ describe("proxy : langue de l'URL", () => {
     assert.equal(rewrite(proxy(request("/de/boutiques", SESSION))), "/de/boutiques");
   });
 
+  it("ancien annuaire des tournois : compte connecté renvoyé vers la page Tournois, filtres compris", () => {
+    const response = proxy(request("/fr/tournois/publics?country=FR", SESSION));
+    assert.equal(response.status, 307);
+    assert.equal(location(response), "/fr/tournois?country=FR");
+    assert.equal(rewrite(proxy(request("/fr/tournois/publics/abc", SESSION))), "/fr/tournois/publics/abc");
+  });
+
   it("accueil : tableau de bord pour un compte connecté, présentation pour un visiteur", () => {
     assert.equal(rewrite(proxy(request("/fr", SESSION))), "/fr/tableau-de-bord");
     assert.equal(rewrite(proxy(request("/de?ref=a", SESSION))), "/de/tableau-de-bord?ref=a");

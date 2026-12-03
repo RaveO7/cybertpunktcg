@@ -262,7 +262,7 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", as
     try {
       const p = await ctx.newPage();
       // Annuaire public puis fiche.
-      await ready(p, "/fr/tournois/publics");
+      await ready(p, "/fr/tournois");
       await snap(p, "g-annuaire");
       const res = await p.goto(`/fr/tournois/publics/${id}`);
       await settle(p);

@@ -12,6 +12,6 @@ import { landingSections } from "@/i18n/routing";
 export function useDirectoryHref(section: "tournaments" | "shops"): LinkHref {
   const { user } = useCollection();
   const locale = useLocale();
-  if (user) return section === "tournaments" ? "/tournois/publics" : "/boutiques";
+  if (user) return section === "tournaments" ? "/tournois" : "/boutiques";
   return { pathname: "/", hash: landingSections[locale][section] };
 }

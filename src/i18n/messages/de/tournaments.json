@@ -1,6 +1,7 @@
 {
   "title": "Turniere",
   "subtitle": "Organisiere ein Turnier im Schweizer System auf deinem Handy oder tritt einem mit seinem Code bei.",
+  "mineLink": "Meine Turniere, beitreten oder erstellen",
   "joinTitle": "Einem Turnier beitreten",
   "joinHint": "Gib den 6-stelligen Code des Veranstalters ein oder scanne seinen QR-Code mit der Kamera.",
   "codeLabel": "Turniercode",
