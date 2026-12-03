@@ -137,5 +137,21 @@
     "signIn": "Inicia sesión para ver lo que te falta.",
     "empty": "Aún no hay mazos meta: llegarán con la próxima importación diaria.",
     "more": "Mostrar más"
+  },
+  "metaImport": {
+    "title": "Administración",
+    "shopsLink": "Verificar tiendas",
+    "importTitle": "Importación de mazos meta",
+    "importHint": "Lanza ahora mismo la misma importación que cada mañana (5:30 UTC). Puede tardar unos minutos: 1 segundo entre dos páginas.",
+    "run": "Importar ahora",
+    "running": "Importando…",
+    "never": "La importación aún no se ha ejecutado nunca.",
+    "lastRun": "Última ejecución: {date}",
+    "lastSuccess": "Último éxito: {date}",
+    "lastError": "Último error: {error}",
+    "imported": "{events, plural, one {# informe leído} other {# informes leídos}}, {decks, plural, one {# mazo guardado} other {# mazos guardados}}.",
+    "unreadable": "{n, plural, one {# página ilegible} other {# páginas ilegibles}}: {pages}",
+    "failed": "Importación rechazada: {reason}",
+    "runFailed": "La importación ha fallado."
   }
 }

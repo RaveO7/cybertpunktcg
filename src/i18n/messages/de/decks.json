@@ -137,5 +137,21 @@
     "signIn": "Melde dich an, um zu sehen, was dir fehlt.",
     "empty": "Noch keine Meta-Decks: Sie kommen mit dem nächsten täglichen Import.",
     "more": "Mehr anzeigen"
+  },
+  "metaImport": {
+    "title": "Administration",
+    "shopsLink": "Läden prüfen",
+    "importTitle": "Import der Meta-Decks",
+    "importHint": "Startet sofort denselben Import wie jeden Morgen (5:30 UTC). Er kann einige Minuten dauern: 1 Sekunde zwischen zwei Seiten.",
+    "run": "Jetzt importieren",
+    "running": "Import läuft…",
+    "never": "Der Import ist noch nie gelaufen.",
+    "lastRun": "Letzter Lauf: {date}",
+    "lastSuccess": "Letzter Erfolg: {date}",
+    "lastError": "Letzter Fehler: {error}",
+    "imported": "{events, plural, one {# Bericht gelesen} other {# Berichte gelesen}}, {decks, plural, one {# Deck gespeichert} other {# Decks gespeichert}}.",
+    "unreadable": "{n, plural, one {# unlesbare Seite} other {# unlesbare Seiten}}: {pages}",
+    "failed": "Import abgelehnt: {reason}",
+    "runFailed": "Der Import ist fehlgeschlagen."
   }
 }

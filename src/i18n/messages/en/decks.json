@@ -137,5 +137,21 @@
     "signIn": "Sign in to see what you are missing.",
     "empty": "No meta decks yet: they arrive with the next daily import.",
     "more": "Show more"
+  },
+  "metaImport": {
+    "title": "Administration",
+    "shopsLink": "Review shops",
+    "importTitle": "Meta deck import",
+    "importHint": "Runs the same import as every morning (5:30 UTC) right now. It can take a few minutes: 1 second between two pages.",
+    "run": "Import now",
+    "running": "Importing…",
+    "never": "The import has never run yet.",
+    "lastRun": "Last run: {date}",
+    "lastSuccess": "Last success: {date}",
+    "lastError": "Last error: {error}",
+    "imported": "{events, plural, one {# report read} other {# reports read}}, {decks, plural, one {# deck saved} other {# decks saved}}.",
+    "unreadable": "{n, plural, one {# unreadable page} other {# unreadable pages}}: {pages}",
+    "failed": "Import refused: {reason}",
+    "runFailed": "The import failed."
   }
 }

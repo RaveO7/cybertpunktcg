@@ -7,6 +7,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import type * as z from "zod/mini";
 import type {
   addressSuggestionSchema,
+  adminMetaImportSchema,
   adminShopSchema,
   citySuggestionsSchema,
   commandResultSchema,
@@ -25,6 +26,8 @@ import type {
   TournamentListItem,
   tournamentViewSchema,
 } from "../../src/lib/api-responses";
+import type { jobStatusSummary } from "../../src/lib/job-status";
+import type { MetaImportResult } from "../../src/lib/meta-decks/import";
 import type { AddressSuggestion, CitySuggestion } from "../../src/lib/geo/geocode";
 import type { Place } from "../../src/lib/geo/location";
 import type { PortfolioPurchase, loadReferencePrices } from "../../src/lib/investment-history";
@@ -46,6 +49,11 @@ describe("schémas des réponses = types du serveur", () => {
     expectTypeOf<z.infer<typeof ownedShopSchema>>().toEqualTypeOf<Flat<OwnedShop>>();
     expectTypeOf<z.infer<typeof adminShopSchema>>().toEqualTypeOf<Flat<AdminShop>>();
     expectTypeOf<z.infer<typeof attachedTournamentsSchema>["tournaments"]>().toEqualTypeOf<Awaited<ReturnType<typeof listAttachedTournaments>>>();
+  });
+
+  it("import des decks méta (administration)", () => {
+    expectTypeOf<z.infer<typeof adminMetaImportSchema>["result"]>().toEqualTypeOf<MetaImportResult>();
+    expectTypeOf<z.infer<typeof adminMetaImportSchema>["job"]>().toEqualTypeOf<Awaited<ReturnType<typeof jobStatusSummary>>>();
   });
 
   it("historique de la valeur", () => {

@@ -6,7 +6,7 @@
   "loadFailed": "Could not load stores.",
   "manageTitle": "My store",
   "manageSubtitle": "Showcase your store: it appears on its public tournaments and in the store directory.",
-  "adminLink": "Review stores",
+  "adminLink": "Administration",
   "empty": "You do not manage any store.",
   "create": "Create my store",
   "createTitle": "New store",

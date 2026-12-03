@@ -78,7 +78,7 @@ export function ShopManager() {
         <h1 className="text-2xl text-yellow sm:text-4xl">{t("shops.manageTitle")}</h1>
         <p className="max-w-2xl text-sm text-muted">{t("shops.manageSubtitle")}</p>
         {isAdmin ? (
-          <Link href="/admin/boutiques" className="text-sm text-cyan underline">
+          <Link href="/admin" className="text-sm text-cyan underline">
             {t("shops.adminLink")}
           </Link>
         ) : null}
