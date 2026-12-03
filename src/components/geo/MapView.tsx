@@ -101,7 +101,9 @@ export default function MapView({ markers, center, zoom = 13, circle, label, cla
 
   useEffect(() => {
     if (!container.current || map.current) return;
-    const instance = L.map(container.current, { scrollWheelZoom: false, attributionControl: true });
+    // Molette et pincement du pavé tactile (Ctrl+molette) zooment la carte sous le pointeur : désactivés,
+    // ils remontaient au navigateur, qui zoomait la page entière.
+    const instance = L.map(container.current, { scrollWheelZoom: true, attributionControl: true });
     L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(instance);
     layer.current = L.layerGroup().addTo(instance);
     clusters.current = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48, chunkedLoading: true, iconCreateFunction: clusterIcon }).addTo(instance);
