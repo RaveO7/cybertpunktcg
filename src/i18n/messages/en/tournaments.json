@@ -1,6 +1,7 @@
 {
   "title": "Tournaments",
   "subtitle": "Run a Swiss-round tournament from your phone, or join one with its code.",
+  "mineLink": "My tournaments, join or create",
   "joinTitle": "Join a tournament",
   "joinHint": "Enter the 6-character code given by the organizer, or scan their QR code with your camera.",
   "codeLabel": "Tournament code",

@@ -1,5 +1,5 @@
 // Tournois publics : fiche dans chaque langue (/tournois/publics/[id], /en/tournaments/[id]…),
-// annuaire affiché sur l'accueil des visiteurs et sur /tournois/publics pour les comptes connectés.
+// annuaire affiché sur l'accueil des visiteurs et en tête de la page Tournois pour les comptes connectés.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -32,7 +32,7 @@ export async function initialTournamentDirectory(raw: Record<string, string | st
   return { params, initial };
 }
 
-/** Annuaire complet, réservé aux comptes connectés (les visiteurs le voient sur l'accueil). */
+/** Annuaire complet de la page Tournois, réservée aux comptes connectés (les visiteurs le voient sur l'accueil). */
 export async function TournamentsDirectory({ searchParams }: { searchParams: SearchParams }) {
   const { params, initial } = await initialTournamentDirectory(await searchParams);
   return <PublicDirectory initialParams={params} initial={initial} />;
