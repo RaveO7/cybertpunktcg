@@ -11,6 +11,12 @@ describe("type d'événement d'après le nom", () => {
     assert.ok(nameMatchesKind("prerelease Edgerunners", "prerelease"));
     assert.ok(!nameMatchesKind("Cyberpunk TCG Retail Release Weekly Local Event", "prerelease"));
     assert.ok(!nameMatchesKind("Night City Showdown", "brawl"));
+    assert.ok(nameMatchesKind("Kelpie City Brawl - WTNC Gauntlet", "gauntlet"));
+    assert.ok(nameMatchesKind("Cyberpunk TCG - League Tournament 4/12 - SKG", "league"));
+    assert.ok(nameMatchesKind("Ligue Cyberpunk 01/12/26", "league"));
+    assert.ok(nameMatchesKind("store tournament tappa di lega dicembre", "league"));
+    assert.ok(!nameMatchesKind("Mulligan Grind Weekly Play", "league"));
+    assert.ok(nameMatchesKind("(Retail) Casual-Abend", "casual"));
   });
 
   it("variantes de casse cherchées en base", () => {
