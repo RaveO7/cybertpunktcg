@@ -45,6 +45,16 @@ export async function lastJobSuccess(name: string) {
   return row?.lastSuccessAt ?? null;
 }
 
+/** Dernier passage d'une tâche (dates en ISO), ou null si elle n'a jamais tourné. */
+export async function jobStatusSummary(name: string) {
+  const row = await prisma.jobStatus.findUnique({
+    where: { name },
+    select: { lastRunAt: true, lastSuccessAt: true, lastError: true },
+  });
+  if (!row) return null;
+  return { lastRunAt: row.lastRunAt.toISOString(), lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null, lastError: row.lastError };
+}
+
 /** Alerte si le dernier guide de prix Cardmarket importé est trop ancien. */
 export async function checkPriceGuideFreshness() {
   const source = await prisma.priceSource.findUnique({

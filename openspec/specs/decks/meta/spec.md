@@ -62,3 +62,14 @@ Un utilisateur connecté MUST pouvoir copier un deck méta dans ses decks en une
 #### Scenario: Copie
 - **WHEN** l'utilisateur copie un deck méta
 - **THEN** un nouveau deck apparaît dans « Mes decks » avec les mêmes cartes et ses manquantes calculées
+
+### Requirement: Import à la demande par un administrateur
+La page `/admin` MUST permettre à un administrateur de lancer tout de suite le même import que le cron quotidien, d'en voir le résultat et le dernier passage. Toute autre personne (visiteur, compte non administrateur) MUST recevoir un refus (403) sans qu'aucune requête ne parte vers le site source.
+
+#### Scenario: Import lancé par un administrateur
+- **WHEN** un administrateur clique sur « Importer maintenant »
+- **THEN** l'import tourne, son résultat s'affiche et le dernier passage est noté dans le journal des tâches
+
+#### Scenario: Compte non administrateur
+- **WHEN** un compte non administrateur appelle l'import
+- **THEN** la réponse est 403 et rien n'est lancé
