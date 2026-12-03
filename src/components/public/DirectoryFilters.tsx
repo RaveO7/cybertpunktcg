@@ -2,7 +2,7 @@
 // recherche toujours visible, autres filtres dans un volet repliable (fermé à l'ouverture de la page).
 // Composant client par son seul parent (PublicDirectory) : pas de directive propre.
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { countryName } from "@/components/geo/countries";
 import { inputClass, panelClass } from "@/components/tournament/ui";
@@ -17,6 +17,17 @@ import { NearPicker, type NearPoint } from "./NearPicker";
 /** Filtres du volet repliable, comptés sur son bouton (from/to font partie de la période). */
 const FOLDED_KEYS = ["source", "country", "region", "city", "period", "format", "game", "kind", "match", "price", "seats", "open"] as const;
 const OFFICIAL_FORMATS = ["constructed", "sealed", "freeform"] as const;
+/** Boutons d'ouverture et de fermeture du volet : sans bordure, texte discret. */
+const toggleClass =
+  "inline-flex h-9 items-center text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan";
+
+function Chevron({ up }: { up: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-4 ${up ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 6l5 5 5-5" />
+    </svg>
+  );
+}
 
 export function DirectoryFilters({
   params,
@@ -33,6 +44,9 @@ export function DirectoryFilters({
   const period: Period = isPeriod(params.period) ? params.period : "any";
   const hasFilters = Object.keys(params).some((key) => key !== "view");
   const activeCount = FOLDED_KEYS.filter((key) => params[key]).length;
+  // Volet fermé à l'ouverture de la page ; le bouton « Filtres » disparaît une fois ouvert, une flèche le referme.
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,15 +85,14 @@ export function DirectoryFilters({
           )
         }
       />
-      <details className="group">
-        <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 border border-line px-3 text-sm text-muted transition hover:border-cyan hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan [&::-webkit-details-marker]:hidden">
+      {!open ? (
+        <button type="button" aria-expanded={false} aria-controls={panelId} className={`${toggleClass} gap-2 self-end text-sm`} onClick={() => setOpen(true)}>
           {t("publicTournaments.filters")}
           {activeCount ? <span className="text-yellow">({activeCount})</span> : null}
-          <span aria-hidden="true" className="transition group-open:rotate-180">
-            ▾
-          </span>
-        </summary>
-        <div className="mt-3 flex flex-col gap-3">
+          <Chevron up={false} />
+        </button>
+      ) : (
+        <div id={panelId} className="flex flex-col gap-3">
           {/* Une seule grille : lieu, date et prix, puis nature du tournoi (deux rangées pleines sans pays choisi). */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {select(
@@ -165,18 +178,23 @@ export function DirectoryFilters({
               t("publicTournaments.anyMatch"),
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={params.seats === "1"} onChange={(event) => update({ seats: event.target.checked ? "1" : "" })} />
-              {t("publicTournaments.seatsOnly")}
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={params.open === "1"} onChange={(event) => update({ open: event.target.checked ? "1" : "" })} />
-              {t("publicTournaments.openOnly")}
-            </label>
+          <div className="flex items-end justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={params.seats === "1"} onChange={(event) => update({ seats: event.target.checked ? "1" : "" })} />
+                {t("publicTournaments.seatsOnly")}
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={params.open === "1"} onChange={(event) => update({ open: event.target.checked ? "1" : "" })} />
+                {t("publicTournaments.openOnly")}
+              </label>
+            </div>
+            <button type="button" aria-expanded aria-controls={panelId} aria-label={t("publicTournaments.hideFilters")} className={`${toggleClass} shrink-0 px-2`} onClick={() => setOpen(false)}>
+              <Chevron up />
+            </button>
           </div>
         </div>
-      </details>
+      )}
       {near || hasFilters ? (
         <div className="flex flex-wrap items-center gap-4 text-sm">
           {near ? (
