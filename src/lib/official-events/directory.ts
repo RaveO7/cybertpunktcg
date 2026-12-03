@@ -28,7 +28,8 @@ export type OfficialTournamentSummary = {
 };
 
 export type OfficialQuery = {
-  listedSince: Date;
+  /** Seuls les tournois qui commencent après cet instant sont listés. */
+  listedAfter: Date;
   country?: string;
   near?: Point & { radiusKm: number };
   from?: Date;
@@ -59,7 +60,7 @@ const select = {
 type Row = Prisma.OfficialEventGetPayload<{ select: typeof select }>;
 
 function buildWhere(query: OfficialQuery): Prisma.OfficialEventWhereInput {
-  const and: Prisma.OfficialEventWhereInput[] = [{ startsAt: { gte: query.listedSince } }];
+  const and: Prisma.OfficialEventWhereInput[] = [{ startsAt: { gt: query.listedAfter } }];
   if (query.from) and.push({ startsAt: { gte: query.from } });
   if (query.to) and.push({ startsAt: { lt: query.to } });
   // Prix inconnu (null) : ni gratuit ni payant.
@@ -124,11 +125,11 @@ export async function searchOfficialEvents(query: OfficialQuery, take?: number):
   return { rows: summaries, total: summaries.length };
 }
 
-/** Pays ayant des tournois officiels listés. */
-export async function officialCountries(listedSince: Date) {
+/** Pays ayant des tournois officiels à venir. */
+export async function officialCountries(listedAfter: Date) {
   const rows = await prisma.officialStore.findMany({
     // « XX » : pays inconnu de la source, sans libellé à proposer.
-    where: { country: { not: "XX" }, events: { some: { startsAt: { gte: listedSince } } } },
+    where: { country: { not: "XX" }, events: { some: { startsAt: { gt: listedAfter } } } },
     distinct: ["country"],
     select: { country: true },
   });
