@@ -167,18 +167,20 @@ test("tournois : filtres mémorisés sur le compte puis réinitialisés", async 
   response = saved();
   await page.getByRole("button", { name: "Réinitialiser les filtres" }).click();
   expect((await response).status()).toBe(200);
-  await page.waitForURL((url) => !url.search);
   expect((await prisma.user.findUnique({ where: { id: account.id }, select: { tournamentFilters: true } }))?.tournamentFilters).toBeNull();
-  await ready(page, "/fr/tournois");
-  await openFilters();
-  await expect(page.getByRole("combobox", { name: "Prix" })).toHaveValue("");
+  // Nouvel onglet du même compte : l'URL ne change pas à la réinitialisation, et WebKit interrompait un
+  // page.goto lancé pendant le router.replace de la page.
+  const again = await page.context().newPage();
+  await ready(again, "/fr/tournois");
+  await again.getByRole("button", { name: /^Filtres/ }).first().click();
+  await expect(again.getByRole("combobox", { name: "Prix" })).toHaveValue("");
   // Avec une ville : tri par date d'abord, sur la barre du bas avec la réinitialisation et le volet.
-  await ready(page, "/fr/tournois?lat=43.58&lng=7.12&radius=25&place=Antibes");
-  await expect(page.getByRole("combobox", { name: "Tri" })).toHaveValue("date");
-  await snap(page, "g-tournois-barre-filtres");
-  await openFilters();
-  await snap(page, "g-tournois-barre-filtres-ouverte");
-  await expectNoHorizontalScroll(page);
+  await ready(again, "/fr/tournois?lat=43.58&lng=7.12&radius=25&place=Antibes");
+  await expect(again.getByRole("combobox", { name: "Tri" })).toHaveValue("date");
+  await snap(again, "g-tournois-barre-filtres");
+  await again.getByRole("button", { name: /^Filtres/ }).first().click();
+  await snap(again, "g-tournois-barre-filtres-ouverte");
+  await expectNoHorizontalScroll(again);
 });
 
 test.describe("visiteur", () => {
