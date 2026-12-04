@@ -78,4 +78,34 @@ test.describe("visiteur", () => {
       await expect(card.getByRole("img", { name: /Possédé/ })).toHaveCount(0);
     });
   });
+
+  test("page d'un deck : cartes par type, fiche d'une carte au clic", async ({ page }) => {
+    await withMetaDeck(async (legends) => {
+      await page.goto("/fr/decks/meta");
+      await settle(page);
+      const card = page.getByRole("listitem").filter({ hasText: "1er · Tournoi" }).first();
+      await card.getByRole("link", { name: /^Voir les cartes du deck/ }).click();
+      await expect(page).toHaveURL(/\/fr\/decks\/meta\/[a-z0-9]+$/);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Légendes/ })).toBeVisible();
+      await expect(page.getByText("2 cartes inconnues du catalogue")).toBeVisible();
+      await expectNoHorizontalScroll(page);
+
+      await page.locator("section[aria-labelledby='deck-Legend'] button").first().click();
+      const dialog = page.getByRole("dialog");
+      // Cartes triées par coût puis nom : on vérifie seulement que la fiche est celle d'une des Legends.
+      expect(legends.map((legend) => legend.name)).toContain(await dialog.getByRole("heading", { level: 2 }).textContent());
+      await expect(dialog.getByText("1 / 3")).toBeVisible();
+      await page.keyboard.press("ArrowRight");
+      await expect(dialog.getByText("2 / 3")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    });
+  });
+
+  test("page d'un starter deck", async ({ page }) => {
+    await page.goto("/fr/decks/meta/the-heist");
+    await expect(page.getByRole("heading", { level: 1, name: "The Heist" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Unités/ })).toBeVisible();
+  });
 });

@@ -27,7 +27,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
   // Deck partagé (/deck/…) : lisible sans compte, comme le classeur partagé.
   const isSharedDeck = pathname.startsWith("/deck/");
   // Decks méta : données publiques, la complétion s'ajoute seulement pour un compte connecté.
-  const isMetaDecks = pathname === "/decks/meta";
+  const isMetaDecks = pathname === "/decks/meta" || pathname.startsWith("/decks/meta/");
   // Pages joueur d'un tournoi (/t/…), pages publiques bilingues (accueil, catalogue, tutoriel, tournois
   // publics, boutiques), connexion et pages légales : ouvertes aux invités sans compte. L'accueil
   // protège lui-même le tableau de bord des utilisateurs connectés.

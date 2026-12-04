@@ -6,6 +6,7 @@ import { useNumberFormat } from "@/i18n/number-format";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 import { CardImage } from "@/components/CardImage";
 import { toAmount } from "@/components/card-modal/shared";
+import { colorDotClass } from "@/components/card-color";
 
 export function chipColor(color: string | null | undefined) {
   switch ((color ?? "").toLowerCase()) {
@@ -19,21 +20,6 @@ export function chipColor(color: string | null | undefined) {
       return "var(--cp-card-yellow)";
     default:
       return "var(--cyan)";
-  }
-}
-
-export function colorDotClass(color: string | null | undefined) {
-  switch ((color ?? "").toLowerCase()) {
-    case "red":
-      return "bg-card-red";
-    case "blue":
-      return "bg-card-blue";
-    case "green":
-      return "bg-card-green";
-    case "yellow":
-      return "bg-card-yellow";
-    default:
-      return "bg-cyan";
   }
 }
 
