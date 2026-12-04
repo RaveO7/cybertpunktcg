@@ -146,7 +146,11 @@ async function findAccount(token: string) {
 
 export async function userFromRequest(request: Request) {
   const token = readSessionToken(request);
-  if (!token) return null;
+  return token ? userFromSessionToken(token) : null;
+}
+
+/** Compte d'une session lue hors d'une route API (cookie d'un composant serveur). */
+export async function userFromSessionToken(token: string) {
   const session = await findAccount(token);
   return session?.user ?? null;
 }

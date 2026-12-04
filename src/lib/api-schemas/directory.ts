@@ -68,3 +68,10 @@ export const shopDirectoryQuerySchema = z
     page: numberParam(1, 1000),
   })
   .transform((value, ctx) => withNear(value, ctx));
+
+/** Filtres de /tournois à mémoriser sur le compte (paramètres d'URL de la page, nettoyés par la route). */
+export const savedDirectoryFiltersSchema = z.object({
+  filters: z
+    .record(z.string().max(20), z.string().max(120))
+    .refine((filters) => Object.keys(filters).length <= 30, m("common.invalidParam")),
+});

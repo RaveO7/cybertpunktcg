@@ -149,6 +149,40 @@ test("préférences : tri par défaut et filtres du catalogue", async ({ page, a
   await expect(page.getByRole("combobox", { name: "Tri par défaut" })).toHaveValue(/number/i);
 });
 
+test("tournois : filtres mémorisés sur le compte puis réinitialisés", async ({ page, account }) => {
+  const saved = () => page.waitForResponse((r) => r.url().endsWith("/api/tournaments/filters") && r.request().method() === "PUT");
+  const openFilters = () => page.getByRole("button", { name: /^Filtres/ }).first().click();
+  await ready(page, "/fr/tournois");
+  await openFilters();
+  let response = saved();
+  await page.getByRole("combobox", { name: "Prix" }).selectOption("free");
+  expect((await response).status()).toBe(200);
+  // URL mise à jour par le routeur avant de repartir (sinon WebKit interrompt la navigation suivante).
+  await page.waitForURL(/price=free/);
+  // Retour sur la page sans filtre dans l'URL : le filtre du compte est remis.
+  await ready(page, "/fr/tournois");
+  await openFilters();
+  await expect(page.getByRole("combobox", { name: "Prix" })).toHaveValue("free");
+  await snap(page, "g-tournois-filtres-memorises");
+  response = saved();
+  await page.getByRole("button", { name: "Réinitialiser les filtres" }).click();
+  expect((await response).status()).toBe(200);
+  expect((await prisma.user.findUnique({ where: { id: account.id }, select: { tournamentFilters: true } }))?.tournamentFilters).toBeNull();
+  // Nouvel onglet du même compte : l'URL ne change pas à la réinitialisation, et WebKit interrompait un
+  // page.goto lancé pendant le router.replace de la page.
+  const again = await page.context().newPage();
+  await ready(again, "/fr/tournois");
+  await again.getByRole("button", { name: /^Filtres/ }).first().click();
+  await expect(again.getByRole("combobox", { name: "Prix" })).toHaveValue("");
+  // Avec une ville : tri par date d'abord, sur la barre du bas avec la réinitialisation et le volet.
+  await ready(again, "/fr/tournois?lat=43.58&lng=7.12&radius=25&place=Antibes");
+  await expect(again.getByRole("combobox", { name: "Tri" })).toHaveValue("date");
+  await snap(again, "g-tournois-barre-filtres");
+  await again.getByRole("button", { name: /^Filtres/ }).first().click();
+  await snap(again, "g-tournois-barre-filtres-ouverte");
+  await expectNoHorizontalScroll(again);
+});
+
 test.describe("visiteur", () => {
   test.use({ signedIn: false });
   test("liste de souhaits désactivée : 404 directe, sans écran de connexion", async ({ page, account }) => {
@@ -282,6 +316,8 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", as
       expect(await ics.text()).toContain("BEGIN:VCALENDAR");
       await p.getByRole("button", { name: /inscri|Rejoindre|Participer/i }).first().click();
       await expect.poll(() => prisma.tournamentPlayer.count({ where: { tournamentId: id, userId: other.id } }), { timeout: 15_000 }).toBe(1);
+      // Inscrit : l'app ouvre la page joueur ; l'attendre (WebKit interrompait la navigation suivante).
+      await p.waitForURL(/\/t\/[A-Z0-9]{6}/, { timeout: 15_000 });
       await snap(p, "g-tournoi-inscrit");
 
       // Invitation co-organisateur.

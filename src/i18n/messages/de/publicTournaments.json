@@ -43,6 +43,7 @@
   "sortDate": "Nach Datum",
   "sortDistance": "Nach Entfernung",
   "resetFilters": "Filter zurücksetzen",
+  "filtersNotSaved": "Filter nicht im Konto gespeichert: {error}",
   "results": "{n, plural, =0 {Keine Turniere} one {# Turnier} other {# Turniere}}",
   "noResults": "Kein Turnier entspricht diesen Filtern.",
   "loadFailed": "Turniere konnten nicht geladen werden.",
