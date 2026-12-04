@@ -184,10 +184,17 @@ test("boutique validée par un admin puis visible publiquement", async ({ page, 
     await press(page, page.getByRole("button", { name: "Enregistrer" }));
     await expect.poll(() => prisma.shop.findFirst({ where: { name } }).then((s) => s?.status), { timeout: 15_000 }).toBe("pending");
     const shop = (await prisma.shop.findFirst({ where: { name } }))!;
+    // Lien d'administration dans Paramètres : absent pour un compte ordinaire.
+    await ready(page, "/fr/parametres");
+    await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(0);
 
     const adminCtx = await phone(browser, baseURL, admin.id);
     try {
       const a = await adminCtx.newPage();
+      await ready(a, "/fr/parametres");
+      await a.getByRole("link", { name: "Administration" }).click();
+      await expect(a).toHaveURL(/\/fr\/admin$/);
+      await snap(a, "g-parametres-admin");
       await ready(a, "/fr/admin/boutiques");
       await expect(a.getByText(name)).toBeVisible();
       await snap(a, "g-admin-attente");

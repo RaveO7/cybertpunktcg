@@ -13,6 +13,7 @@ import { ShareSection } from "@/components/settings/ShareSection";
 import { SkeletonBlock } from "@/components/site/ScreenSkeleton";
 import { LANGUAGES, type Locale } from "@/i18n/config";
 import { chooseLocale } from "@/i18n/choose-locale";
+import { Link } from "@/i18n/navigation";
 
 export function SettingsScreen() {
   const { user, logout, catalog, pendingCount } = useCollection();
@@ -53,6 +54,15 @@ export function SettingsScreen() {
           <dd className="mt-1 break-all text-base text-foreground">{user ? user.email : <SkeletonBlock className="h-6 w-56" />}</dd>
         </div>
       </dl>
+
+      {user?.isAdmin ? (
+        <Link
+          href="/admin"
+          className="mt-6 flex h-12 w-full items-center justify-center border border-cyan text-sm text-cyan hover:bg-cyan/10"
+        >
+          {t("shops.adminLink")}
+        </Link>
+      ) : null}
 
       <section className="mt-8 border-t border-line pt-6">
         <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("settings.language")}</h2>

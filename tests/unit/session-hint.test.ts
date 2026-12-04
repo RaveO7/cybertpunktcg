@@ -34,7 +34,7 @@ const throwing: HintStorage = {
   },
 };
 
-const USER = { id: "u1", displayName: "Ada", email: "ada@example.com" };
+const USER = { id: "u1", displayName: "Ada", email: "ada@example.com", isAdmin: false };
 
 describe("session mémorisée", () => {
   it("fait l'aller-retour écriture puis lecture", () => {
@@ -60,7 +60,7 @@ describe("session mémorisée", () => {
   });
 
   it("renvoie null quand des champs manquent ou sont mal typés", () => {
-    for (const value of [{ id: "u1", displayName: "Ada" }, { ...USER, id: "" }, { ...USER, id: 3 }, null, "u1", [USER]]) {
+    for (const value of [{ id: "u1", displayName: "Ada" }, { id: "u1", displayName: "Ada", email: "ada@example.com" }, { ...USER, id: "" }, { ...USER, id: 3 }, null, "u1", [USER]]) {
       const { storage } = memoryStorage({ [SESSION_USER_KEY]: JSON.stringify(value) });
       assert.equal(readSessionUser(storage), null, JSON.stringify(value));
     }

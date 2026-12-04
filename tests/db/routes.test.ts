@@ -139,7 +139,7 @@ describe.sequential("session et déconnexion", () => {
     const response = await sessionRoute(request("/api/auth/session", account.token));
     assert.equal(response.status, 200);
     const body = authResponseSchema.parse(await json(response));
-    assert.deepEqual(body.user, { id: account.id, email: account.email, displayName: "Routes session" });
+    assert.deepEqual(body.user, { id: account.id, email: account.email, displayName: "Routes session", isAdmin: false });
     const line = sessionCookieLine(response);
     assert.ok(line);
     assert.match(line, new RegExp(`Max-Age=${SESSION_MAX_AGE_SECONDS}`));

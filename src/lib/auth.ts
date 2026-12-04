@@ -19,13 +19,15 @@ type AccountUser = {
   email: string | null;
   displayName: string;
   passwordHash: string | null;
+  role: string;
 };
 
-export function toPublicUser(user: { id: string; email: string | null; displayName: string }): AuthUser {
+export function toPublicUser(user: { id: string; email: string | null; displayName: string; role: string }): AuthUser {
   return {
     id: user.id,
     email: user.email ?? "",
     displayName: user.displayName,
+    isAdmin: user.role === "admin",
   };
 }
 
