@@ -7,6 +7,7 @@ import { useDeckCatalog, useDecks } from "@/components/decks/hooks";
 import { MetaDeckCard, type MetaCompletion } from "@/components/decks/meta/MetaDeckCard";
 import { Link } from "@/i18n/navigation";
 import { deckShortfall, ownedCopiesByCard, type DeckLine } from "@/lib/deck-rules";
+import { metaDeckCopy } from "@/lib/meta-decks/copy";
 import type { MetaDeckDTO, MetaSort } from "@/lib/meta-decks/read";
 import { SESSION_HINT_COOKIE } from "@/lib/session-cookie";
 
@@ -53,12 +54,7 @@ export function MetaDeckList({ decks, sort, pages, hasMore }: { decks: MetaDeckD
     return result;
   }, [user, catalog, items, decks, cardsById, printingsByCard]);
 
-  // Copie : nom de l'archétype (ses Legends), cartes connues du catalogue seulement.
-  const copyDeck = async (deck: MetaDeckDTO) => {
-    const name = deck.legends.map((legend) => legend.name).join(" / ").slice(0, 60) || t("title");
-    const created = await create({ name, cards: deck.cards.map(({ cardId, quantity }) => ({ cardId, quantity })) });
-    return created.id;
-  };
+  const copyDeck = async (deck: MetaDeckDTO) => (await create(metaDeckCopy(deck, t("title")))).id;
 
   const sortClass = (active: boolean) =>
     `border px-3 py-1.5 text-xs font-semibold transition ${active ? "border-yellow text-yellow" : "border-line text-muted hover:text-foreground"}`;
