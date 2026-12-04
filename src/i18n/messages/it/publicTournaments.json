@@ -43,6 +43,7 @@
   "sortDate": "Per data",
   "sortDistance": "Per distanza",
   "resetFilters": "Azzera i filtri",
+  "filtersNotSaved": "Filtri non salvati sull'account: {error}",
   "results": "{n, plural, =0 {Nessun torneo} one {# torneo} other {# tornei}}",
   "noResults": "Nessun torneo corrisponde a questi filtri.",
   "loadFailed": "Impossibile caricare i tornei.",

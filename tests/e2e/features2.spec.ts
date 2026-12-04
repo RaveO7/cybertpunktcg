@@ -149,6 +149,28 @@ test("préférences : tri par défaut et filtres du catalogue", async ({ page, a
   await expect(page.getByRole("combobox", { name: "Tri par défaut" })).toHaveValue(/number/i);
 });
 
+test("tournois : filtres mémorisés sur le compte puis réinitialisés", async ({ page, account }) => {
+  const saved = () => page.waitForResponse((r) => r.url().endsWith("/api/tournaments/filters") && r.request().method() === "PUT");
+  const openFilters = () => page.getByRole("button", { name: /^Filtres/ }).first().click();
+  await ready(page, "/fr/tournois");
+  await openFilters();
+  let response = saved();
+  await page.getByRole("combobox", { name: "Prix" }).selectOption("free");
+  expect((await response).status()).toBe(200);
+  // Retour sur la page sans filtre dans l'URL : le filtre du compte est remis.
+  await ready(page, "/fr/tournois");
+  await openFilters();
+  await expect(page.getByRole("combobox", { name: "Prix" })).toHaveValue("free");
+  await snap(page, "g-tournois-filtres-memorises");
+  response = saved();
+  await page.getByRole("button", { name: "Réinitialiser les filtres" }).click();
+  expect((await response).status()).toBe(200);
+  expect((await prisma.user.findUnique({ where: { id: account.id }, select: { tournamentFilters: true } }))?.tournamentFilters).toBeNull();
+  await ready(page, "/fr/tournois");
+  await openFilters();
+  await expect(page.getByRole("combobox", { name: "Prix" })).toHaveValue("");
+});
+
 test.describe("visiteur", () => {
   test.use({ signedIn: false });
   test("liste de souhaits désactivée : 404 directe, sans écran de connexion", async ({ page, account }) => {

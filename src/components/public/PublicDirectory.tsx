@@ -23,6 +23,7 @@ import { OfficialTournamentCard } from "./OfficialTournamentCard";
 import { sourceAccent } from "./source-accent";
 import { TournamentCard } from "./TournamentCard";
 import { useDirectoryResults } from "./use-directory-results";
+import { useSavedFilters } from "./use-saved-filters";
 
 /** Légende du code couleur des cartes : tournois officiels et tournois créés sur l'app, mêlés par date. */
 function SourceLegend() {
@@ -65,11 +66,13 @@ export function PublicDirectory({
   const near = nearOf(params);
   const apiQuery = apiParams(params, new Date()).toString();
   const { list, map, error, loading, loadingMore, remaining, updatedAt, loadMore } = useDirectoryResults({ apiQuery, view, initial, embedded });
+  const { save: saveFilters, error: saveError } = useSavedFilters(!embedded);
 
   function update(patch: DirectoryParams) {
     const next = cleanParams({ ...params, ...patch });
     setParams(next);
     if (embedded) return;
+    saveFilters(next);
     const qs = new URLSearchParams(next).toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
@@ -143,6 +146,7 @@ export function PublicDirectory({
       </div>
 
       {error ? <p className="text-sm text-danger">{t("publicTournaments.loadFailed")}</p> : null}
+      {saveError ? <p className="text-sm text-danger">{t("publicTournaments.filtersNotSaved", { error: saveError })}</p> : null}
 
       {view === "map" ? (
         <LazyMap markers={markers} circle={circle} label={t("geo.mapLabel")} className="h-[60vh] min-h-80" />

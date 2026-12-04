@@ -208,7 +208,7 @@ export function DirectoryFilters({
             </label>
           ) : null}
           {hasFilters ? (
-            <button type="button" className="text-xs text-muted underline" onClick={() => update({ ...Object.fromEntries(PAGE_KEYS.map((key) => [key, ""])), view: params.view ?? "" })}>
+            <button type="button" className="text-xs text-muted underline" onClick={() => update(Object.fromEntries(PAGE_KEYS.map((key) => [key, ""])))}>
               {t("publicTournaments.resetFilters")}
             </button>
           ) : null}
