@@ -47,7 +47,7 @@ La page Decks MUST proposer un onglet public « Méta » listant les decks méta
 
 #### Scenario: Cartes d'un deck en images
 - **WHEN** l'utilisateur clique sur le visuel d'un deck méta ou préconstruit, ou sur « Voir les cartes »
-- **THEN** une fenêtre montre toutes ses cartes en image avec leur quantité, Legends d'abord, et se ferme par « Fermer » ou Échap
+- **THEN** une fenêtre liste toutes ses cartes, Legends d'abord : image à gauche, quantité, nom et texte de règles dans la langue de la page à droite ; elle se ferme par « Fermer » ou Échap
 
 #### Scenario: Tri « Le plus de tops »
 - **WHEN** l'utilisateur choisit « Le plus de tops »

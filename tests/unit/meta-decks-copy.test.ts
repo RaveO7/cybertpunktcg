@@ -10,8 +10,8 @@ const deck: MetaDeckDTO = {
   averagePlacement: 3,
   legends: [legend("a", "Jackie Welles"), legend("b", "Padre")],
   cards: [
-    { cardId: "a", name: "Jackie Welles", quantity: 1, imagePath: null },
-    { cardId: "c", name: "Gun", quantity: 3, imagePath: null },
+    { cardId: "a", name: "Jackie Welles", quantity: 1, imagePath: null, rulesText: null },
+    { cardId: "c", name: "Gun", quantity: 3, imagePath: null, rulesText: null },
   ],
   unknownCards: [{ name: "Carte inconnue", quantity: 2 }],
   appearances: [],

@@ -143,7 +143,8 @@
     "sortBest": "Mejor puesto medio",
     "average": "puesto medio {avg, number, ::.#}",
     "showCards": "Ver las cartas del mazo {name}",
-    "cardCount": "{n, plural, one {# carta} other {# cartas}}"
+    "cardCount": "{n, plural, one {# carta} other {# cartas}}",
+    "noRulesText": "Sin texto de reglas."
   },
   "metaImport": {
     "title": "Administración",
