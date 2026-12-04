@@ -4,6 +4,8 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { z } from "zod";
 import type { metaDecksQuerySchema } from "@/lib/api-schemas";
+import { loadCardTranslations, localizedRulesText } from "@/i18n/cards";
+import type { Locale } from "@/i18n/config";
 import { hasOwnImage } from "@/lib/card-image";
 import { isLegend } from "@/lib/deck-rules";
 import type { MetaPageKind } from "./parse";
@@ -19,8 +21,8 @@ export type MetaDeckDTO = {
   /** Place moyenne sur tous ses classements (1 = toujours premier) ; null sans classement. */
   averagePlacement: number | null;
   legends: { cardId: string; name: string; color: string | null; imagePath: string | null }[];
-  /** Cartes du catalogue (Legends comprises), pour la complétion et la copie. */
-  cards: { cardId: string; name: string; quantity: number; imagePath: string | null }[];
+  /** Cartes du catalogue (Legends comprises) ; `rulesText` dans la langue de la page. */
+  cards: { cardId: string; name: string; quantity: number; imagePath: string | null; rulesText: string | null }[];
   unknownCards: { name: string; quantity: number }[];
   /** Classements, le plus récent en premier. */
   appearances: { placement: number; kind: MetaPageKind; name: string; date: string; sourceUrl: string }[];
@@ -45,10 +47,12 @@ const DECK_SELECT = {
       card: {
         select: {
           name: true,
+          slug: true,
+          rulesText: true,
           color: true,
           cardType: true,
           // Visuel de chaque carte : Legends sur la carte du deck, toutes dans la fenêtre « Voir les cartes ».
-          printings: { where: { isActive: true }, select: { imagePath: true, language: true } },
+          printings: { where: { isActive: true }, select: { imagePath: true, language: true, printedRulesText: true } },
         },
       },
     },
@@ -64,8 +68,16 @@ const DECK_SELECT = {
  * « best » : meilleure place moyenne, puis le plus de classements à égalité.
  * Renvoie un deck de plus que demandé pour savoir s'il reste une page.
  */
-export async function listMetaDecks(db: PrismaClient, sort: MetaSort, limit: number): Promise<{ decks: MetaDeckDTO[]; hasMore: boolean }> {
-  const rows = sort === "best" ? await bestPlacedRows(db, limit + 1) : await db.metaDeck.findMany({ orderBy: ORDER_BY[sort], take: limit + 1, select: DECK_SELECT });
+export async function listMetaDecks(
+  db: PrismaClient,
+  sort: MetaSort,
+  limit: number,
+  locale: Locale,
+): Promise<{ decks: MetaDeckDTO[]; hasMore: boolean }> {
+  const [rows, translations] = await Promise.all([
+    sort === "best" ? bestPlacedRows(db, limit + 1) : db.metaDeck.findMany({ orderBy: ORDER_BY[sort], take: limit + 1, select: DECK_SELECT }),
+    loadCardTranslations(locale),
+  ]);
   const decks = rows.slice(0, limit).map((row) => ({
     id: row.id,
     appearanceCount: row.appearanceCount,
@@ -76,7 +88,7 @@ export async function listMetaDecks(db: PrismaClient, sort: MetaSort, limit: num
         : [],
     ),
     cards: row.cards
-      .flatMap((line) => (line.cardId && line.card ? [{ cardId: line.cardId, name: line.card.name, quantity: line.quantity, imagePath: previewImage(line.card.printings) }] : []))
+      .flatMap((line) => (line.cardId && line.card ? [{ cardId: line.cardId, name: line.card.name, quantity: line.quantity, imagePath: previewImage(line.card.printings), rulesText: localizedRulesText(line.card, line.card.printings, locale, translations) }] : []))
       .sort((a, b) => a.name.localeCompare(b.name)),
     unknownCards: row.cards.flatMap((line) => (line.unknownName ? [{ name: line.unknownName, quantity: line.quantity }] : [])),
     appearances: row.appearances.flatMap(({ placement, event }) => {

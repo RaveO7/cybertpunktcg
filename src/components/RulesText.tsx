@@ -168,6 +168,13 @@ function renderRulesBody(text: string): ReactNode[] {
   return blocks;
 }
 
+/** Texte de règles mis en forme (mots-clés, symboles, choix), sans le cadre ni le titre de RulesText. */
+export function RulesTextBody({ text, className }: { text: string; className?: string }) {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  return <div className={className}>{renderRulesBody(trimmed)}</div>;
+}
+
 export function RulesText({
   text,
   label,

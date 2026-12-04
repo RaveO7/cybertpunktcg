@@ -3,10 +3,11 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
 import { buttonClass } from "@/components/decks/ui";
+import { RulesTextBody } from "@/components/RulesText";
 import { useModal } from "@/components/use-modal";
 import type { MetaDeckDTO } from "@/lib/meta-decks/read";
 
-/** Toutes les cartes d'un deck méta ou préconstruit en images, Legends d'abord, avec leur quantité. */
+/** Toutes les cartes d'un deck méta ou préconstruit en liste : image à gauche, quantité, nom et texte de règles à droite, Legends d'abord. */
 export function MetaDeckCardsDialog({ deck, title, onClose }: { deck: MetaDeckDTO; title: string; onClose: () => void }) {
   const t = useTranslations("decks");
   const titleId = useId();
@@ -24,7 +25,7 @@ export function MetaDeckCardsDialog({ deck, title, onClose }: { deck: MetaDeckDT
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-full w-full max-w-5xl flex-col border border-line bg-panel shadow-[0_30px_90px_rgba(0,0,0,0.6)]"
+        className="flex max-h-full w-full max-w-3xl flex-col border border-line bg-panel shadow-[0_30px_90px_rgba(0,0,0,0.6)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line p-4">
@@ -36,24 +37,32 @@ export function MetaDeckCardsDialog({ deck, title, onClose }: { deck: MetaDeckDT
           </button>
         </div>
         <div className="overflow-y-auto p-4">
-          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-6">
+          <ul className="flex flex-col divide-y divide-line/60">
             {lines.map((line) => (
-              <li key={line.cardId} className="min-w-0">
-                <div className="relative">
-                  {line.imagePath ? (
-                    <CardImage src={line.imagePath} alt={line.name} loading="lazy" className="aspect-[63/88] w-full rounded-md bg-black object-contain" />
-                  ) : (
-                    <span className="grid aspect-[63/88] w-full place-items-center rounded-md border border-dashed border-line p-1 text-center text-[11px] text-muted">
-                      {line.name}
-                    </span>
-                  )}
-                  <span className="absolute right-1 bottom-1 rounded-sm bg-black/85 px-1.5 py-0.5 font-mono text-xs font-bold text-yellow tabular-nums">
-                    ×{line.quantity}
+              <li key={line.cardId} className="flex gap-3 py-3 first:pt-0 sm:gap-4">
+                {line.imagePath ? (
+                  <CardImage
+                    src={line.imagePath}
+                    alt={line.name}
+                    loading="lazy"
+                    className="aspect-[63/88] w-24 shrink-0 self-start rounded-md bg-black object-contain sm:w-32"
+                  />
+                ) : (
+                  <span className="grid aspect-[63/88] w-24 shrink-0 place-items-center self-start rounded-md border border-dashed border-line p-1 text-center text-[11px] text-muted sm:w-32">
+                    {line.name}
                   </span>
+                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <p className="flex items-baseline gap-2 text-sm font-semibold text-foreground">
+                    <span className="font-mono text-yellow tabular-nums">{line.quantity}×</span>
+                    <span className="min-w-0">{line.name}</span>
+                  </p>
+                  {line.rulesText ? (
+                    <RulesTextBody text={line.rulesText} className="space-y-1 text-[13px] leading-relaxed text-foreground/85" />
+                  ) : (
+                    <p className="text-xs text-muted">{t("meta.noRulesText")}</p>
+                  )}
                 </div>
-                <p className="mt-1 truncate text-[12px]" title={line.name}>
-                  {line.name}
-                </p>
               </li>
             ))}
           </ul>
