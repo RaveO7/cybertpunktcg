@@ -5,17 +5,31 @@ import { useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { useDeckCatalog, useDecks } from "@/components/decks/hooks";
 import { MetaDeckCard, type MetaCompletion } from "@/components/decks/meta/MetaDeckCard";
+import { PreconDecks } from "@/components/decks/meta/PreconDecks";
 import { Link } from "@/i18n/navigation";
 import { deckShortfall, ownedCopiesByCard, type DeckLine } from "@/lib/deck-rules";
 import { metaDeckCopy } from "@/lib/meta-decks/copy";
 import type { MetaDeckDTO, MetaSort } from "@/lib/meta-decks/read";
+import type { PreconDeckDTO } from "@/lib/precon-decks/read";
 import { SESSION_HINT_COOKIE } from "@/lib/session-cookie";
 
 /**
  * Liste des decks méta. Connecté : catalogue et collection chargés pour la complétion de chaque deck
  * (les cartes inconnues du catalogue comptent comme manquantes). Visiteur : decks seuls.
  */
-export function MetaDeckList({ decks, sort, pages, hasMore }: { decks: MetaDeckDTO[]; sort: MetaSort; pages: number; hasMore: boolean }) {
+export function MetaDeckList({
+  decks,
+  precons,
+  sort,
+  pages,
+  hasMore,
+}: {
+  decks: MetaDeckDTO[];
+  precons: PreconDeckDTO[];
+  sort: MetaSort;
+  pages: number;
+  hasMore: boolean;
+}) {
   const t = useTranslations("decks.meta");
   const { user, session, catalog, items, requireCatalog, requireSession } = useCollection();
   const { cardsById, printingsByCard } = useDeckCatalog(user ? catalog : null);
@@ -34,7 +48,7 @@ export function MetaDeckList({ decks, sort, pages, hasMore }: { decks: MetaDeckD
     const result = new Map<string, MetaCompletion>();
     if (!user || !catalog) return result;
     const owned = ownedCopiesByCard(items, catalog.printings);
-    for (const deck of decks) {
+    for (const deck of [...decks, ...precons]) {
       const lines: DeckLine[] = deck.cards.flatMap(({ cardId, quantity }) => {
         const card = cardsById.get(cardId);
         return card ? [{ card, quantity }] : [];
@@ -52,7 +66,7 @@ export function MetaDeckList({ decks, sort, pages, hasMore }: { decks: MetaDeckD
       });
     }
     return result;
-  }, [user, catalog, items, decks, cardsById, printingsByCard]);
+  }, [user, catalog, items, decks, precons, cardsById, printingsByCard]);
 
   const copyDeck = async (deck: MetaDeckDTO) => (await create(metaDeckCopy(deck, t("title")))).id;
 
@@ -97,6 +111,8 @@ export function MetaDeckList({ decks, sort, pages, hasMore }: { decks: MetaDeckD
           {t("more")}
         </Link>
       ) : null}
+
+      <PreconDecks decks={precons} completions={completions} onCreate={user ? create : null} />
     </div>
   );
 }
