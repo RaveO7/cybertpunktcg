@@ -144,7 +144,9 @@
     "average": "puesto medio {avg, number, ::.#}",
     "showCards": "Ver las cartas del mazo {name}",
     "cardCount": "{n, plural, one {# carta} other {# cartas}}",
-    "noRulesText": "Sin texto de reglas."
+    "noRulesText": "Sin texto de reglas.",
+    "inDeck": "{n, plural, one {# copia en el mazo} other {# copias en el mazo}}",
+    "cardPage": "Ficha completa de la carta"
   },
   "metaImport": {
     "title": "Administración",

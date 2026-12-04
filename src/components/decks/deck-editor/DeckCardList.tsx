@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { Stepper, panelClass, primaryClass } from "@/components/decks/ui";
 import {
   DECK_RULES,

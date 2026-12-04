@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Translator } from "@/i18n/translator";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { useModal } from "@/components/use-modal";
 import { cardLabel, isLegal, type DeckAnalysis, type DeckIssue } from "@/lib/deck-rules";
 import type { CardDTO } from "@/lib/types";
