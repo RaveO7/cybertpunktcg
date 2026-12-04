@@ -20,7 +20,7 @@ export type MetaDeckDTO = {
   averagePlacement: number | null;
   legends: { cardId: string; name: string; color: string | null; imagePath: string | null }[];
   /** Cartes du catalogue (Legends comprises), pour la complétion et la copie. */
-  cards: { cardId: string; name: string; quantity: number }[];
+  cards: { cardId: string; name: string; quantity: number; imagePath: string | null }[];
   unknownCards: { name: string; quantity: number }[];
   /** Classements, le plus récent en premier. */
   appearances: { placement: number; kind: MetaPageKind; name: string; date: string; sourceUrl: string }[];
@@ -47,8 +47,8 @@ const DECK_SELECT = {
           name: true,
           color: true,
           cardType: true,
-          // Visuels des Legends seulement : les autres cartes n'en affichent pas.
-          printings: { where: { isActive: true, card: { cardType: "Legend" } }, select: { imagePath: true, language: true } },
+          // Visuel de chaque carte : Legends sur la carte du deck, toutes dans la fenêtre « Voir les cartes ».
+          printings: { where: { isActive: true }, select: { imagePath: true, language: true } },
         },
       },
     },
@@ -76,7 +76,7 @@ export async function listMetaDecks(db: PrismaClient, sort: MetaSort, limit: num
         : [],
     ),
     cards: row.cards
-      .flatMap((line) => (line.cardId && line.card ? [{ cardId: line.cardId, name: line.card.name, quantity: line.quantity }] : []))
+      .flatMap((line) => (line.cardId && line.card ? [{ cardId: line.cardId, name: line.card.name, quantity: line.quantity, imagePath: previewImage(line.card.printings) }] : []))
       .sort((a, b) => a.name.localeCompare(b.name)),
     unknownCards: row.cards.flatMap((line) => (line.unknownName ? [{ name: line.unknownName, quantity: line.quantity }] : [])),
     appearances: row.appearances.flatMap(({ placement, event }) => {

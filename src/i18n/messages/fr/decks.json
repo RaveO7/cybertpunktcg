@@ -130,7 +130,7 @@
     "source": "Rapport source (nouvel onglet)",
     "morePlacements": "{n, plural, one {+ # autre classement} other {+ # autres classements}}",
     "unknownCards": "{n, plural, one {# carte inconnue du catalogue} other {# cartes inconnues du catalogue}}",
-    "list": "Voir la liste",
+    "list": "Voir les cartes",
     "copied": "Deck copié dans Mes decks.",
     "openCopy": "Ouvrir",
     "copySkipped": "{n, plural, one {# carte inconnue non copiée.} other {# cartes inconnues non copiées.}}",
@@ -141,7 +141,9 @@
     "inspirationText": "Les decks méta qui ont fait le plus de tops : copiez-en un dans Mes decks pour partir d’une liste qui a fait ses preuves.",
     "inspirationAll": "Tous les decks méta",
     "sortBest": "Meilleure place moyenne",
-    "average": "place moy. {avg, number, ::.#}"
+    "average": "place moy. {avg, number, ::.#}",
+    "showCards": "Voir les cartes du deck {name}",
+    "cardCount": "{n, plural, one {# carte} other {# cartes}}"
   },
   "metaImport": {
     "title": "Administration",

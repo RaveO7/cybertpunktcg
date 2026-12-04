@@ -130,7 +130,7 @@
     "source": "Report di origine (nuova scheda)",
     "morePlacements": "{n, plural, one {+ # altro piazzamento} other {+ # altri piazzamenti}}",
     "unknownCards": "{n, plural, one {# carta assente dal catalogo} other {# carte assenti dal catalogo}}",
-    "list": "Mostra la lista",
+    "list": "Vedi le carte",
     "copied": "Mazzo copiato in I miei mazzi.",
     "openCopy": "Apri",
     "copySkipped": "{n, plural, one {# carta sconosciuta non copiata.} other {# carte sconosciute non copiate.}}",
@@ -141,7 +141,9 @@
     "inspirationText": "I mazzi meta con più top: copiane uno in I miei mazzi per partire da una lista collaudata.",
     "inspirationAll": "Tutti i mazzi meta",
     "sortBest": "Miglior posizione media",
-    "average": "posizione media {avg, number, ::.#}"
+    "average": "posizione media {avg, number, ::.#}",
+    "showCards": "Vedi le carte del mazzo {name}",
+    "cardCount": "{n, plural, one {# carta} other {# carte}}"
   },
   "metaImport": {
     "title": "Amministrazione",
