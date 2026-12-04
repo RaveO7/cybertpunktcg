@@ -2,6 +2,7 @@
 // annuaire affiché sur l'accueil des visiteurs et en tête de la page Tournois pour les comptes connectés.
 
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { apiParams, cleanParams } from "@/components/public/directory-params";
@@ -15,6 +16,8 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { eventLd } from "@/lib/seo/structured-data";
 import { directoryQueryFromParams, findPublicTournament, searchPublicTournaments } from "@/lib/tournament/directory";
 import { buildPublicView } from "@/lib/tournament/public-view";
+import { savedDirectoryFiltersOf } from "@/lib/tournament/saved-filters";
+import { SESSION_COOKIE } from "@/lib/session-cookie";
 import type { Locale } from "@/i18n/config";
 import { localizedPath } from "@/i18n/paths";
 import { translatorFor } from "@/i18n/server";
@@ -32,9 +35,15 @@ export async function initialTournamentDirectory(raw: Record<string, string | st
   return { params, initial };
 }
 
-/** Annuaire complet de la page Tournois, réservée aux comptes connectés (les visiteurs le voient sur l'accueil). */
+/**
+ * Annuaire complet de la page Tournois, réservée aux comptes connectés (les visiteurs le voient sur l'accueil).
+ * Sans filtre dans l'URL : derniers filtres mémorisés sur le compte (enregistrés par PublicDirectory).
+ */
 export async function TournamentsDirectory({ searchParams }: { searchParams: SearchParams }) {
-  const { params, initial } = await initialTournamentDirectory(await searchParams);
+  const query = await searchParams;
+  const fromUrl = Object.keys(cleanParams(query)).length > 0;
+  const saved = fromUrl ? null : await savedDirectoryFiltersOf((await cookies()).get(SESSION_COOKIE)?.value);
+  const { params, initial } = await initialTournamentDirectory(saved ?? query);
   return <PublicDirectory initialParams={params} initial={initial} />;
 }
 

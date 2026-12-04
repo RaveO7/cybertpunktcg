@@ -43,6 +43,7 @@
   "sortDate": "Par date",
   "sortDistance": "Par distance",
   "resetFilters": "Réinitialiser les filtres",
+  "filtersNotSaved": "Filtres non enregistrés sur le compte : {error}",
   "results": "{n, plural, =0 {Aucun tournoi} one {# tournoi} other {# tournois}}",
   "noResults": "Aucun tournoi ne correspond à ces filtres.",
   "loadFailed": "Impossible de charger les tournois.",

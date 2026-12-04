@@ -43,6 +43,7 @@
   "sortDate": "By date",
   "sortDistance": "By distance",
   "resetFilters": "Reset filters",
+  "filtersNotSaved": "Filters not saved to your account: {error}",
   "results": "{n, plural, =0 {No tournaments} one {# tournament} other {# tournaments}}",
   "noResults": "No tournament matches these filters.",
   "loadFailed": "Could not load tournaments.",
