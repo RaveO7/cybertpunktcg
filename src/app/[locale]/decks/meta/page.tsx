@@ -3,6 +3,7 @@ import { DecksTabs } from "@/components/decks/DecksTabs";
 import { MetaDeckList } from "@/components/decks/meta/MetaDeckList";
 import { META_MAX_PAGES, metaDecksQuerySchema } from "@/lib/api-schemas";
 import { listMetaDecks, META_PAGE_SIZE } from "@/lib/meta-decks/read";
+import { listPreconDecks } from "@/lib/precon-decks/read";
 import { prisma } from "@/lib/prisma";
 import { privateMetadata } from "@/lib/seo/metadata";
 
@@ -16,9 +17,10 @@ export default async function MetaDecksPage({ searchParams }: { searchParams: Se
   const raw = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const query = metaDecksQuerySchema.parse({ sort: first(raw.sort), pages: first(raw.pages) });
-  const [t, { decks, hasMore }] = await Promise.all([
+  const [t, { decks, hasMore }, precons] = await Promise.all([
     getTranslations("decks"),
     listMetaDecks(prisma, query.sort, query.pages * META_PAGE_SIZE),
+    listPreconDecks(prisma),
   ]);
   return (
     <div className="flex min-w-0 flex-col">
@@ -29,7 +31,7 @@ export default async function MetaDecksPage({ searchParams }: { searchParams: Se
         </div>
         <DecksTabs current="meta" />
       </div>
-      <MetaDeckList decks={decks} sort={query.sort} pages={query.pages} hasMore={hasMore && query.pages < META_MAX_PAGES} />
+      <MetaDeckList decks={decks} precons={precons} sort={query.sort} pages={query.pages} hasMore={hasMore && query.pages < META_MAX_PAGES} />
     </div>
   );
 }

@@ -5,13 +5,14 @@ import { DecksTabs } from "@/components/decks/DecksTabs";
 import { NewDeckButton } from "@/components/decks/NewDeckButton";
 import { RequireUser } from "@/components/site/RequireUser";
 import { listMetaDecks } from "@/lib/meta-decks/read";
+import { listPreconDecks } from "@/lib/precon-decks/read";
 import { prisma } from "@/lib/prisma";
 import { privateMetadata } from "@/lib/seo/metadata";
 
 // Page privée, derrière connexion ou ouverte par un lien à jeton : jamais indexée.
 export const metadata = privateMetadata;
 
-// Decks méta d'inspiration (montrés sans deck) : page statique régénérée chaque heure, l'import est quotidien.
+// Decks méta et starter decks d'inspiration (montrés sans deck) : page statique régénérée chaque heure, l'import est quotidien.
 export const revalidate = 3600;
 
 /** Decks méta proposés à un utilisateur qui n'a encore aucun deck. */
@@ -24,9 +25,10 @@ const INSPIRATION_DECKS = 3;
  * (`data-hides-page-header`).
  */
 export default async function DecksPage() {
-  const [t, { decks: metaDecks }] = await Promise.all([
+  const [t, { decks: metaDecks }, precons] = await Promise.all([
     getTranslations("decks"),
     listMetaDecks(prisma, "played", INSPIRATION_DECKS),
+    listPreconDecks(prisma),
   ]);
   return (
     <div className="group/decks flex min-w-0 flex-col">
@@ -42,7 +44,7 @@ export default async function DecksPage() {
       </div>
       <RequireUser pending={<DecksSkeleton />}>
         <Suspense fallback={<DecksSkeleton />}>
-          <DecksScreen metaDecks={metaDecks} />
+          <DecksScreen metaDecks={metaDecks} precons={precons} />
         </Suspense>
       </RequireUser>
     </div>

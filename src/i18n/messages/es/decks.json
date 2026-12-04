@@ -156,5 +156,10 @@
     "unreadable": "{n, plural, one {# página ilegible} other {# páginas ilegibles}}: {pages}",
     "failed": "Importación rechazada: {reason}",
     "runFailed": "La importación ha fallado."
+  },
+  "precon": {
+    "title": "Mazos preconstruidos",
+    "text": "Los mazos de inicio que se venden listos para jugar (3 Leyendas + 40 cartas), para copiar tal cual en Mis mazos.",
+    "badge": "Mazo de inicio"
   }
 }

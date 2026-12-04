@@ -156,5 +156,10 @@
     "unreadable": "{n, plural, one {# unlesbare Seite} other {# unlesbare Seiten}}: {pages}",
     "failed": "Import abgelehnt: {reason}",
     "runFailed": "Der Import ist fehlgeschlagen."
+  },
+  "precon": {
+    "title": "Vorkonstruierte Decks",
+    "text": "Die spielfertig verkauften Starter-Decks (3 Legenden + 40 Karten), unverändert in Meine Decks kopierbar.",
+    "badge": "Starter-Deck"
   }
 }

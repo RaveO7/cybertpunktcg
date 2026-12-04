@@ -22,7 +22,9 @@ import {
   type Shortfall,
 } from "@/lib/deck-rules";
 import { MetaInspiration } from "@/components/decks/meta/MetaInspiration";
+import { PreconDecks } from "@/components/decks/meta/PreconDecks";
 import type { MetaDeckDTO } from "@/lib/meta-decks/read";
+import type { PreconDeckDTO } from "@/lib/precon-decks/read";
 import type { CatalogDTO, DeckDTO, PrintingDTO } from "@/lib/types";
 
 export function DeckList({
@@ -31,10 +33,13 @@ export function DeckList({
   onCreate,
   onDelete,
   metaDecks,
+  precons,
 }: {
   decks: DeckDTO[];
   /** Montrés seulement sans deck, pour s'inspirer (cf. MetaInspiration). */
   metaDecks: MetaDeckDTO[];
+  /** Starter decks, montrés eux aussi seulement sans deck. */
+  precons: PreconDeckDTO[];
   /** null seulement sans deck (rien à résumer). */
   catalog: CatalogDTO | null;
   onCreate: (input: { name?: string; cards?: DeckEntry[] }) => Promise<DeckDTO>;
@@ -74,6 +79,7 @@ export function DeckList({
         <>
           <p className="border border-line bg-panel p-5 text-sm text-muted">{t("decks.empty")}</p>
           <MetaInspiration decks={metaDecks} onCreate={onCreate} />
+          <PreconDecks decks={precons} onCreate={onCreate} />
         </>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -156,5 +156,10 @@
     "unreadable": "{n, plural, one {# unreadable page} other {# unreadable pages}}: {pages}",
     "failed": "Import refused: {reason}",
     "runFailed": "The import failed."
+  },
+  "precon": {
+    "title": "Preconstructed decks",
+    "text": "The starter decks sold ready to play (3 Legends + 40 cards), to copy as is to My decks.",
+    "badge": "Starter deck"
   }
 }
