@@ -27,7 +27,7 @@ export type MetaDeckDTO = {
 const META_KINDS: MetaPageKind[] = ["weekly", "tournament", "season"];
 
 /** Visuel d'une Legend : un tirage anglais avec image de préférence (comme la liste des decks). */
-function previewImage(printings: { imagePath: string | null; language: string }[]) {
+export function previewImage(printings: { imagePath: string | null; language: string }[]) {
   const withImage = printings.filter((printing) => hasOwnImage(printing.imagePath));
   return (withImage.find((printing) => printing.language === "en") ?? withImage[0])?.imagePath ?? null;
 }

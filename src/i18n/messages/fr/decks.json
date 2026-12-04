@@ -156,5 +156,10 @@
     "unreadable": "{n, plural, one {# page illisible} other {# pages illisibles}} : {pages}",
     "failed": "Import refusé : {reason}",
     "runFailed": "L’import a échoué."
+  },
+  "precon": {
+    "title": "Decks préconstruits",
+    "text": "Les starter decks vendus prêts à jouer (3 Légendes + 40 cartes), à copier tels quels dans Mes decks.",
+    "badge": "Starter deck"
   }
 }

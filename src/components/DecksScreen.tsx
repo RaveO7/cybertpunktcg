@@ -11,14 +11,15 @@ import { BackLink } from "@/components/decks/ui";
 import { ScreenError, ScreenSkeleton, SkeletonBlock } from "@/components/site/ScreenSkeleton";
 import { usePreloadAfterLoad } from "@/components/use-preload-after-load";
 import type { MetaDeckDTO } from "@/lib/meta-decks/read";
+import type { PreconDeckDTO } from "@/lib/precon-decks/read";
 
 // Éditeur et ses panneaux chargés à l'ouverture d'un deck, pas avec la liste (premier chargement plus léger),
 // puis préchargés au repos pour rester disponibles hors ligne (usePreloadAfterLoad).
 const loadDeckEditor = () => import("@/components/decks/DeckEditor").then((module) => module.DeckEditor);
 const DeckEditor = dynamic(loadDeckEditor, { loading: () => <DecksSkeleton /> });
 
-/** `metaDecks` : decks méta proposés en inspiration tant que l'utilisateur n'a aucun deck. */
-export function DecksScreen({ metaDecks }: { metaDecks: MetaDeckDTO[] }) {
+/** `metaDecks`, `precons` : decks méta et starter decks proposés en inspiration tant que l'utilisateur n'a aucun deck. */
+export function DecksScreen({ metaDecks, precons }: { metaDecks: MetaDeckDTO[]; precons: PreconDeckDTO[] }) {
   const t = useTranslations();
   const searchParams = useSearchParams();
   const deckId = searchParams.get("deck");
@@ -46,7 +47,7 @@ export function DecksScreen({ metaDecks }: { metaDecks: MetaDeckDTO[] }) {
   // Aucun deck : la liste vide s'affiche sans le catalogue, qui ne sert qu'à résumer les decks (pas chargé
   // sur cette page tant qu'il n'est pas réclamé, cf. useCatalogGate).
   if (!needsCatalog) {
-    return <DeckList decks={decks.decks} catalog={null} onCreate={decks.create} onDelete={decks.remove} metaDecks={metaDecks} />;
+    return <DeckList decks={decks.decks} catalog={null} onCreate={decks.create} onDelete={decks.remove} metaDecks={metaDecks} precons={precons} />;
   }
   if (!collectionReady || !catalog) return <DecksSkeleton />;
 
@@ -62,7 +63,7 @@ export function DecksScreen({ metaDecks }: { metaDecks: MetaDeckDTO[] }) {
     }
     return <DeckEditor key={deck.id} deck={deck} catalog={catalog} onSaved={decks.replace} onDelete={decks.remove} />;
   }
-  return <DeckList decks={decks.decks} catalog={catalog} onCreate={decks.create} onDelete={decks.remove} metaDecks={metaDecks} />;
+  return <DeckList decks={decks.decks} catalog={catalog} onCreate={decks.create} onDelete={decks.remove} metaDecks={metaDecks} precons={precons} />;
 }
 
 /** Squelette de la grille des decks, sous l'en-tête de la page (jamais « aucun deck » avant les données). */

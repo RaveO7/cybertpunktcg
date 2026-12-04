@@ -23,8 +23,11 @@ export function MetaDeckCard({
   deck,
   completion,
   onCopy,
+  product,
 }: {
   deck: MetaDeckDTO;
+  /** Deck préconstruit : nom du produit en titre, badge « Starter deck » au lieu du nombre de classements. */
+  product?: string;
   /** null : visiteur, ou collection pas encore chargée. */
   completion: MetaCompletion | null;
   /** Absent pour un visiteur. */
@@ -37,6 +40,8 @@ export function MetaDeckCard({
   const share = completion ? ownedShare(completion) : null;
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const unknownCopies = deck.unknownCards.reduce((sum, line) => sum + line.quantity, 0);
+  // Titre de la carte : le nom du produit s'il y en a un, sinon les Legends.
+  const LegendsTag = product ? "p" : "h2";
   const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason") };
 
   async function runCopy(copyDeck: NonNullable<typeof onCopy>) {
@@ -63,16 +68,19 @@ export function MetaDeckCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
+        {product ? <h2 className="text-base font-semibold text-yellow">{product}</h2> : null}
         <div className="flex items-start justify-between gap-2">
-          <h2 className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm text-foreground">
+          <LegendsTag className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm text-foreground">
             {deck.legends.map((legend) => (
               <span key={legend.cardId} className="inline-flex items-center gap-1">
                 <span className={`h-2 w-2 rounded-full ${colorDotClass(legend.color)}`} aria-hidden="true" />
                 {legend.name}
               </span>
             ))}
-          </h2>
-          <span className="shrink-0 text-xs font-semibold text-cyan">{t("meta.played", { n: deck.appearanceCount })}</span>
+          </LegendsTag>
+          <span className="shrink-0 text-xs font-semibold text-cyan">
+            {product ? t("precon.badge") : t("meta.played", { n: deck.appearanceCount })}
+          </span>
         </div>
 
         <ul className="flex flex-col gap-1 text-xs text-muted">

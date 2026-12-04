@@ -156,5 +156,10 @@
     "unreadable": "{n, plural, one {# pagina illeggibile} other {# pagine illeggibili}}: {pages}",
     "failed": "Importazione rifiutata: {reason}",
     "runFailed": "L’importazione non è riuscita."
+  },
+  "precon": {
+    "title": "Mazzi precostruiti",
+    "text": "I mazzi starter venduti pronti da giocare (3 Leggende + 40 carte), da copiare così come sono in I miei mazzi.",
+    "badge": "Mazzo starter"
   }
 }
