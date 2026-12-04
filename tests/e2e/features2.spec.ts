@@ -157,6 +157,8 @@ test("tournois : filtres mémorisés sur le compte puis réinitialisés", async 
   let response = saved();
   await page.getByRole("combobox", { name: "Prix" }).selectOption("free");
   expect((await response).status()).toBe(200);
+  // URL mise à jour par le routeur avant de repartir (sinon WebKit interrompt la navigation suivante).
+  await page.waitForURL(/price=free/);
   // Retour sur la page sans filtre dans l'URL : le filtre du compte est remis.
   await ready(page, "/fr/tournois");
   await openFilters();
@@ -165,6 +167,7 @@ test("tournois : filtres mémorisés sur le compte puis réinitialisés", async 
   response = saved();
   await page.getByRole("button", { name: "Réinitialiser les filtres" }).click();
   expect((await response).status()).toBe(200);
+  await page.waitForURL((url) => !url.search);
   expect((await prisma.user.findUnique({ where: { id: account.id }, select: { tournamentFilters: true } }))?.tournamentFilters).toBeNull();
   await ready(page, "/fr/tournois");
   await openFilters();
@@ -311,6 +314,8 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", as
       expect(await ics.text()).toContain("BEGIN:VCALENDAR");
       await p.getByRole("button", { name: /inscri|Rejoindre|Participer/i }).first().click();
       await expect.poll(() => prisma.tournamentPlayer.count({ where: { tournamentId: id, userId: other.id } }), { timeout: 15_000 }).toBe(1);
+      // Inscrit : l'app ouvre la page joueur ; l'attendre (WebKit interrompait la navigation suivante).
+      await p.waitForURL(/\/t\/[A-Z0-9]{6}/, { timeout: 15_000 });
       await snap(p, "g-tournoi-inscrit");
 
       // Invitation co-organisateur.
