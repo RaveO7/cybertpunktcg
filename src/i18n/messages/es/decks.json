@@ -121,8 +121,8 @@
     "subtitle": "Listas de los tops semanales, torneos y temporadas clasificatorias de cyberpunk-tcg-sim.online (partidas en simulador), actualizadas cada día. No se muestran los nombres de los jugadores.",
     "sortLabel": "Ordenar",
     "sortRecent": "Recientes",
-    "sortPlayed": "Más jugados",
-    "played": "{n, plural, one {Jugado # vez} other {Jugado # veces}}",
+    "sortPlayed": "Más tops",
+    "played": "{n, plural, one {# top} other {# tops}}",
     "placement": "{n}.º",
     "kindWeekly": "Top 10 semanal",
     "kindTournament": "Torneo",
@@ -138,7 +138,7 @@
     "empty": "Aún no hay mazos meta: llegarán con la próxima importación diaria.",
     "more": "Mostrar más",
     "inspirationTitle": "¿Necesitas inspiración?",
-    "inspirationText": "Los mazos meta más jugados: copia uno en Mis mazos para partir de una lista probada.",
+    "inspirationText": "Los mazos meta con más tops: copia uno en Mis mazos para partir de una lista probada.",
     "inspirationAll": "Todos los mazos meta"
   },
   "metaImport": {
