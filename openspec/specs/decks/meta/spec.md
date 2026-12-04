@@ -45,6 +45,10 @@ La page Decks MUST proposer un onglet public « Méta » listant les decks méta
 - **WHEN** un visiteur non connecté ouvre `/decks/meta`
 - **THEN** il voit la liste des decks méta, sans barre de complétion ni bouton de copie
 
+#### Scenario: Cartes d'un deck en images
+- **WHEN** l'utilisateur clique sur le visuel d'un deck méta ou préconstruit, ou sur « Voir les cartes »
+- **THEN** une fenêtre montre toutes ses cartes en image avec leur quantité, Legends d'abord, et se ferme par « Fermer » ou Échap
+
 #### Scenario: Tri « Le plus de tops »
 - **WHEN** l'utilisateur choisit « Le plus de tops »
 - **THEN** le deck joué 5 fois passe avant celui joué 2 fois, même si ce dernier est plus récent
