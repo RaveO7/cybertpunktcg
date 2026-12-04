@@ -1,4 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
+import { loadCardTranslations, localizedRulesText } from "@/i18n/cards";
+import type { Locale } from "@/i18n/config";
 import { isLegend } from "@/lib/deck-rules";
 import { previewImage, type MetaDeckDTO } from "@/lib/meta-decks/read";
 import { PRECON_LISTS } from "./lists";
@@ -15,7 +17,8 @@ function collectorIndex(collectorNumber: string) {
  * Listes des starter decks résolues dans le catalogue (tirages anglais de leur set). Un deck dont une carte
  * manque au catalogue est écarté plutôt que montré incomplet.
  */
-export async function listPreconDecks(db: PrismaClient): Promise<PreconDeckDTO[]> {
+export async function listPreconDecks(db: PrismaClient, locale: Locale): Promise<PreconDeckDTO[]> {
+  const translations = await loadCardTranslations(locale);
   const printings = await db.printing.findMany({
     where: { language: "en", set: { code: { in: PRECON_LISTS.map((list) => list.setCode) } } },
     select: {
@@ -25,9 +28,11 @@ export async function listPreconDecks(db: PrismaClient): Promise<PreconDeckDTO[]
         select: {
           id: true,
           name: true,
+          slug: true,
+          rulesText: true,
           color: true,
           cardType: true,
-          printings: { where: { isActive: true }, select: { imagePath: true, language: true } },
+          printings: { where: { isActive: true }, select: { imagePath: true, language: true, printedRulesText: true } },
         },
       },
     },
@@ -51,7 +56,15 @@ export async function listPreconDecks(db: PrismaClient): Promise<PreconDeckDTO[]
           .filter(({ card }) => isLegend(card))
           .map(({ card }) => ({ cardId: card.id, name: card.name, color: card.color, imagePath: previewImage(card.printings) }))
           .sort((a, b) => a.name.localeCompare(b.name)),
-        cards: resolved.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity, imagePath: previewImage(card.printings) })).sort((a, b) => a.name.localeCompare(b.name)),
+        cards: resolved
+          .map(({ card, quantity }) => ({
+            cardId: card.id,
+            name: card.name,
+            quantity,
+            imagePath: previewImage(card.printings),
+            rulesText: localizedRulesText(card, card.printings, locale, translations),
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
       },
     ];
   });

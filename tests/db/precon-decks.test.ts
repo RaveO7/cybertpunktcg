@@ -15,7 +15,7 @@ describe("decks préconstruits", () => {
   beforeAll(assertFullCatalog);
 
   it("chaque starter deck se résout en 3 Legends et 40 cartes", async () => {
-    const decks = await listPreconDecks(prisma);
+    const decks = await listPreconDecks(prisma, "fr");
     assert.deepEqual(
       decks.map((deck) => deck.id),
       PRECON_LISTS.map((list) => list.id),
