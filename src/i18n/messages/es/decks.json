@@ -139,7 +139,9 @@
     "more": "Mostrar más",
     "inspirationTitle": "¿Necesitas inspiración?",
     "inspirationText": "Los mazos meta con más tops: copia uno en Mis mazos para partir de una lista probada.",
-    "inspirationAll": "Todos los mazos meta"
+    "inspirationAll": "Todos los mazos meta",
+    "sortBest": "Mejor puesto medio",
+    "average": "puesto medio {avg, number, ::.#}"
   },
   "metaImport": {
     "title": "Administración",

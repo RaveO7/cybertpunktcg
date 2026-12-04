@@ -139,7 +139,9 @@
     "more": "Afficher plus",
     "inspirationTitle": "Besoin d’inspiration ?",
     "inspirationText": "Les decks méta qui ont fait le plus de tops : copiez-en un dans Mes decks pour partir d’une liste qui a fait ses preuves.",
-    "inspirationAll": "Tous les decks méta"
+    "inspirationAll": "Tous les decks méta",
+    "sortBest": "Meilleure place moyenne",
+    "average": "place moy. {avg, number, ::.#}"
   },
   "metaImport": {
     "title": "Administration",

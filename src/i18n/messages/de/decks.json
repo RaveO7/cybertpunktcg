@@ -139,7 +139,9 @@
     "more": "Mehr anzeigen",
     "inspirationTitle": "Brauchst du Inspiration?",
     "inspirationText": "Die Meta-Decks mit den meisten Top-Platzierungen: Kopiere eines in Meine Decks, um mit einer bewährten Liste zu starten.",
-    "inspirationAll": "Alle Meta-Decks"
+    "inspirationAll": "Alle Meta-Decks",
+    "sortBest": "Beste Durchschnittsplatzierung",
+    "average": "Ø Platz {avg, number, ::.#}"
   },
   "metaImport": {
     "title": "Administration",

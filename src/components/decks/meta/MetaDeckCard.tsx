@@ -78,8 +78,11 @@ export function MetaDeckCard({
               </span>
             ))}
           </LegendsTag>
-          <span className="shrink-0 text-xs font-semibold text-cyan">
+          <span className="flex shrink-0 flex-col items-end text-xs font-semibold text-cyan">
             {product ? t("precon.badge") : t("meta.played", { n: deck.appearanceCount })}
+            {deck.averagePlacement != null ? (
+              <span className="font-normal text-muted">{t("meta.average", { avg: deck.averagePlacement })}</span>
+            ) : null}
           </span>
         </div>
 

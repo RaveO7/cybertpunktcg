@@ -34,6 +34,6 @@ export const META_MAX_PAGES = 20;
 
 /** Onglet Méta : tri et nombre de pages affichées (« Afficher plus »). Valeur illisible : valeurs par défaut. */
 export const metaDecksQuerySchema = z.object({
-  sort: z.enum(["recent", "played"]).catch("recent"),
+  sort: z.enum(["recent", "played", "best"]).catch("recent"),
   pages: z.coerce.number().int().min(1).max(META_MAX_PAGES).catch(1),
 });

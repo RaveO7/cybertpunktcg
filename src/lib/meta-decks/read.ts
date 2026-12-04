@@ -1,7 +1,7 @@
 // Lecture des decks méta pour l'onglet Méta (cf. specs/decks/meta). Données publiques : aucune donnée
 // d'utilisateur ; la complétion est calculée côté client à partir de la collection.
 
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import type { z } from "zod";
 import type { metaDecksQuerySchema } from "@/lib/api-schemas";
 import { hasOwnImage } from "@/lib/card-image";
@@ -16,6 +16,8 @@ export const META_PAGE_SIZE = 24;
 export type MetaDeckDTO = {
   id: string;
   appearanceCount: number;
+  /** Place moyenne sur tous ses classements (1 = toujours premier) ; null sans classement. */
+  averagePlacement: number | null;
   legends: { cardId: string; name: string; color: string | null; imagePath: string | null }[];
   /** Cartes du catalogue (Legends comprises), pour la complétion et la copie. */
   cards: { cardId: string; name: string; quantity: number }[];
@@ -32,46 +34,42 @@ export function previewImage(printings: { imagePath: string | null; language: st
   return (withImage.find((printing) => printing.language === "en") ?? withImage[0])?.imagePath ?? null;
 }
 
+const DECK_SELECT = {
+  id: true,
+  appearanceCount: true,
+  cards: {
+    select: {
+      cardId: true,
+      unknownName: true,
+      quantity: true,
+      card: {
+        select: {
+          name: true,
+          color: true,
+          cardType: true,
+          // Visuels des Legends seulement : les autres cartes n'en affichent pas.
+          printings: { where: { isActive: true, card: { cardType: "Legend" } }, select: { imagePath: true, language: true } },
+        },
+      },
+    },
+  },
+  appearances: {
+    orderBy: [{ event: { date: "desc" } }, { placement: "asc" }],
+    select: { placement: true, event: { select: { kind: true, name: true, date: true, sourceUrl: true } } },
+  },
+} satisfies Prisma.MetaDeckSelect;
+
 /**
- * Tri « recent » : dernier classement d'abord, puis nombre d'apparitions ; « played » : l'inverse.
+ * Tri « recent » : dernier classement d'abord, puis nombre d'apparitions ; « played » : l'inverse ;
+ * « best » : meilleure place moyenne, puis le plus de classements à égalité.
  * Renvoie un deck de plus que demandé pour savoir s'il reste une page.
  */
 export async function listMetaDecks(db: PrismaClient, sort: MetaSort, limit: number): Promise<{ decks: MetaDeckDTO[]; hasMore: boolean }> {
-  const orderBy =
-    sort === "recent"
-      ? [{ lastPlacedAt: "desc" as const }, { appearanceCount: "desc" as const }, { id: "asc" as const }]
-      : [{ appearanceCount: "desc" as const }, { lastPlacedAt: "desc" as const }, { id: "asc" as const }];
-  const rows = await db.metaDeck.findMany({
-    orderBy,
-    take: limit + 1,
-    select: {
-      id: true,
-      appearanceCount: true,
-      cards: {
-        select: {
-          cardId: true,
-          unknownName: true,
-          quantity: true,
-          card: {
-            select: {
-              name: true,
-              color: true,
-              cardType: true,
-              // Visuels des Legends seulement : les autres cartes n'en affichent pas.
-              printings: { where: { isActive: true, card: { cardType: "Legend" } }, select: { imagePath: true, language: true } },
-            },
-          },
-        },
-      },
-      appearances: {
-        orderBy: [{ event: { date: "desc" } }, { placement: "asc" }],
-        select: { placement: true, event: { select: { kind: true, name: true, date: true, sourceUrl: true } } },
-      },
-    },
-  });
+  const rows = sort === "best" ? await bestPlacedRows(db, limit + 1) : await db.metaDeck.findMany({ orderBy: ORDER_BY[sort], take: limit + 1, select: DECK_SELECT });
   const decks = rows.slice(0, limit).map((row) => ({
     id: row.id,
     appearanceCount: row.appearanceCount,
+    averagePlacement: averagePlacement(row.appearances.map((appearance) => appearance.placement)),
     legends: row.cards.flatMap((line) =>
       line.cardId && line.card && isLegend(line.card)
         ? [{ cardId: line.cardId, name: line.card.name, color: line.card.color, imagePath: previewImage(line.card.printings) }]
@@ -89,4 +87,27 @@ export async function listMetaDecks(db: PrismaClient, sort: MetaSort, limit: num
   }));
   decks.forEach((deck) => deck.legends.sort((a, b) => a.name.localeCompare(b.name)));
   return { decks, hasMore: rows.length > limit };
+}
+
+const ORDER_BY = {
+  recent: [{ lastPlacedAt: "desc" }, { appearanceCount: "desc" }, { id: "asc" }],
+  played: [{ appearanceCount: "desc" }, { lastPlacedAt: "desc" }, { id: "asc" }],
+} satisfies Record<Exclude<MetaSort, "best">, Prisma.MetaDeckOrderByWithRelationInput[]>;
+
+/** Moyenne des places, ou null sans classement. */
+export function averagePlacement(placements: number[]) {
+  return placements.length ? placements.reduce((sum, placement) => sum + placement, 0) / placements.length : null;
+}
+
+/** Tri par place moyenne : calculé par la base (groupBy), puis decks relus dans cet ordre. */
+async function bestPlacedRows(db: PrismaClient, take: number) {
+  const groups = await db.metaDeckAppearance.groupBy({
+    by: ["deckId"],
+    orderBy: [{ _avg: { placement: "asc" } }, { _count: { placement: "desc" } }, { deckId: "asc" }],
+    take,
+  });
+  const ids = groups.map((group) => group.deckId);
+  const rows = await db.metaDeck.findMany({ where: { id: { in: ids } }, select: DECK_SELECT });
+  const rank = new Map(ids.map((id, index) => [id, index]));
+  return rows.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
 }
