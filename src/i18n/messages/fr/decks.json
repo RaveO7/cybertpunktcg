@@ -121,8 +121,8 @@
     "subtitle": "Les listes des tops hebdo, des tournois et des saisons classées de cyberpunk-tcg-sim.online (parties sur simulateur), mises à jour chaque jour. Les noms des joueurs ne sont pas affichés.",
     "sortLabel": "Trier",
     "sortRecent": "Récents",
-    "sortPlayed": "Les plus joués",
-    "played": "{n, plural, one {Joué # fois} other {Joué # fois}}",
+    "sortPlayed": "Le plus de tops",
+    "played": "{n, plural, one {# top} other {# tops}}",
     "placement": "{n, selectordinal, one {#er} other {#e}}",
     "kindWeekly": "Top 10 hebdo",
     "kindTournament": "Tournoi",
@@ -138,7 +138,7 @@
     "empty": "Aucun deck méta pour l’instant : ils arrivent avec le prochain import quotidien.",
     "more": "Afficher plus",
     "inspirationTitle": "Besoin d’inspiration ?",
-    "inspirationText": "Les decks méta les plus joués : copiez-en un dans Mes decks pour partir d’une liste qui a fait ses preuves.",
+    "inspirationText": "Les decks méta qui ont fait le plus de tops : copiez-en un dans Mes decks pour partir d’une liste qui a fait ses preuves.",
     "inspirationAll": "Tous les decks méta"
   },
   "metaImport": {
