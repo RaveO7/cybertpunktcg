@@ -130,7 +130,7 @@
     "source": "Source report (new tab)",
     "morePlacements": "{n, plural, one {+ # more placement} other {+ # more placements}}",
     "unknownCards": "{n, plural, one {# card not in the catalog} other {# cards not in the catalog}}",
-    "list": "Show list",
+    "list": "View cards",
     "copied": "Deck copied to My decks.",
     "openCopy": "Open",
     "copySkipped": "{n, plural, one {# unknown card not copied.} other {# unknown cards not copied.}}",
@@ -141,7 +141,9 @@
     "inspirationText": "The meta decks with the most top finishes: copy one to My decks to start from a proven list.",
     "inspirationAll": "All meta decks",
     "sortBest": "Best average place",
-    "average": "avg. place {avg, number, ::.#}"
+    "average": "avg. place {avg, number, ::.#}",
+    "showCards": "View the cards of the {name} deck",
+    "cardCount": "{n, plural, one {# card} other {# cards}}"
   },
   "metaImport": {
     "title": "Administration",

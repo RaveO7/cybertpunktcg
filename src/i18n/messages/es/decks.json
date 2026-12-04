@@ -130,7 +130,7 @@
     "source": "Informe de origen (nueva pestaña)",
     "morePlacements": "{n, plural, one {+ # clasificación más} other {+ # clasificaciones más}}",
     "unknownCards": "{n, plural, one {# carta fuera del catálogo} other {# cartas fuera del catálogo}}",
-    "list": "Ver la lista",
+    "list": "Ver las cartas",
     "copied": "Mazo copiado en Mis mazos.",
     "openCopy": "Abrir",
     "copySkipped": "{n, plural, one {# carta desconocida no copiada.} other {# cartas desconocidas no copiadas.}}",
@@ -141,7 +141,9 @@
     "inspirationText": "Los mazos meta con más tops: copia uno en Mis mazos para partir de una lista probada.",
     "inspirationAll": "Todos los mazos meta",
     "sortBest": "Mejor puesto medio",
-    "average": "puesto medio {avg, number, ::.#}"
+    "average": "puesto medio {avg, number, ::.#}",
+    "showCards": "Ver las cartas del mazo {name}",
+    "cardCount": "{n, plural, one {# carta} other {# cartas}}"
   },
   "metaImport": {
     "title": "Administración",

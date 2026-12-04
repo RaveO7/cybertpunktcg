@@ -130,7 +130,7 @@
     "source": "Quellbericht (neuer Tab)",
     "morePlacements": "{n, plural, one {+ # weitere Platzierung} other {+ # weitere Platzierungen}}",
     "unknownCards": "{n, plural, one {# Karte nicht im Katalog} other {# Karten nicht im Katalog}}",
-    "list": "Liste anzeigen",
+    "list": "Karten ansehen",
     "copied": "Deck in Meine Decks kopiert.",
     "openCopy": "Öffnen",
     "copySkipped": "{n, plural, one {# unbekannte Karte nicht kopiert.} other {# unbekannte Karten nicht kopiert.}}",
@@ -141,7 +141,9 @@
     "inspirationText": "Die Meta-Decks mit den meisten Top-Platzierungen: Kopiere eines in Meine Decks, um mit einer bewährten Liste zu starten.",
     "inspirationAll": "Alle Meta-Decks",
     "sortBest": "Beste Durchschnittsplatzierung",
-    "average": "Ø Platz {avg, number, ::.#}"
+    "average": "Ø Platz {avg, number, ::.#}",
+    "showCards": "Karten des Decks {name} ansehen",
+    "cardCount": "{n, plural, one {# Karte} other {# Karten}}"
   },
   "metaImport": {
     "title": "Administration",

@@ -51,7 +51,7 @@ export async function listPreconDecks(db: PrismaClient): Promise<PreconDeckDTO[]
           .filter(({ card }) => isLegend(card))
           .map(({ card }) => ({ cardId: card.id, name: card.name, color: card.color, imagePath: previewImage(card.printings) }))
           .sort((a, b) => a.name.localeCompare(b.name)),
-        cards: resolved.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity })).sort((a, b) => a.name.localeCompare(b.name)),
+        cards: resolved.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity, imagePath: previewImage(card.printings) })).sort((a, b) => a.name.localeCompare(b.name)),
       },
     ];
   });

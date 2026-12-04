@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/CardTile";
 import { completionFilter, DeckCompletion } from "@/components/decks/DeckCompletion";
+import { MetaDeckCardsDialog } from "@/components/decks/meta/MetaDeckCardsDialog";
 import { buttonClass } from "@/components/decks/ui";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
@@ -37,6 +38,8 @@ export function MetaDeckCard({
   const locale = useLocale();
   const fmt = useNumberFormat();
   const [copy, setCopy] = useState<CopyState>({ status: "idle" });
+  const [showCards, setShowCards] = useState(false);
+  const title = product ?? deck.legends.map((legend) => legend.name).join(" / ");
   const share = completion ? ownedShare(completion) : null;
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const unknownCopies = deck.unknownCards.reduce((sum, line) => sum + line.quantity, 0);
@@ -55,7 +58,14 @@ export function MetaDeckCard({
 
   return (
     <li className="flex flex-col overflow-hidden border border-line bg-panel">
-      <div className="grid grid-cols-3 gap-1.5 p-3 pb-0" aria-hidden="true" style={completionFilter(share)}>
+      {/* Visuel cliquable : ouvre toutes les cartes du deck (même action que « Voir les cartes »). */}
+      <button
+        type="button"
+        className="grid grid-cols-3 gap-1.5 p-3 pb-0 transition hover:opacity-80"
+        style={completionFilter(share)}
+        aria-label={t("meta.showCards", { name: title })}
+        onClick={() => setShowCards(true)}
+      >
         {deck.legends.map((legend) =>
           legend.imagePath ? (
             <CardImage key={legend.cardId} src={legend.imagePath} alt="" loading="lazy" className="aspect-[63/52] w-full rounded-md bg-black object-cover object-top" />
@@ -65,7 +75,7 @@ export function MetaDeckCard({
             </span>
           ),
         )}
-      </div>
+      </button>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         {product ? <h2 className="text-base font-semibold text-yellow">{product}</h2> : null}
@@ -121,16 +131,10 @@ export function MetaDeckCard({
           </div>
         ) : null}
 
-        <details className="text-xs">
-          <summary className="cursor-pointer text-muted hover:text-cyan">{t("meta.list")}</summary>
-          <ul className="mt-2 columns-2 gap-3">
-            {[...deck.cards, ...deck.unknownCards.map((line) => ({ cardId: `?${line.name}`, ...line }))].map((line) => (
-              <li key={line.cardId} className="break-inside-avoid">
-                <span className="font-mono tabular-nums text-muted">{line.quantity}×</span> {line.name}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <button type="button" className="self-start text-xs text-muted hover:text-cyan hover:underline" onClick={() => setShowCards(true)}>
+          {t("meta.list")}
+        </button>
+        {showCards ? <MetaDeckCardsDialog deck={deck} title={title} onClose={() => setShowCards(false)} /> : null}
 
         {onCopy ? (
           <div className="mt-auto flex flex-col gap-1">
