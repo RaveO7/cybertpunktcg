@@ -136,7 +136,10 @@
     "copySkipped": "{n, plural, one {# unknown card not copied.} other {# unknown cards not copied.}}",
     "signIn": "Sign in to see what you are missing.",
     "empty": "No meta decks yet: they arrive with the next daily import.",
-    "more": "Show more"
+    "more": "Show more",
+    "inspirationTitle": "Need inspiration?",
+    "inspirationText": "The most-played meta decks: copy one to My decks to start from a proven list.",
+    "inspirationAll": "All meta decks"
   },
   "metaImport": {
     "title": "Administration",
