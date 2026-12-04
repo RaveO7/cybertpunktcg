@@ -169,6 +169,13 @@ test("tournois : filtres mémorisés sur le compte puis réinitialisés", async 
   await ready(page, "/fr/tournois");
   await openFilters();
   await expect(page.getByRole("combobox", { name: "Prix" })).toHaveValue("");
+  // Avec une ville : tri par date d'abord, sur la barre du bas avec la réinitialisation et le volet.
+  await ready(page, "/fr/tournois?lat=43.58&lng=7.12&radius=25&place=Antibes");
+  await expect(page.getByRole("combobox", { name: "Tri" })).toHaveValue("date");
+  await snap(page, "g-tournois-barre-filtres");
+  await openFilters();
+  await snap(page, "g-tournois-barre-filtres-ouverte");
+  await expectNoHorizontalScroll(page);
 });
 
 test.describe("visiteur", () => {

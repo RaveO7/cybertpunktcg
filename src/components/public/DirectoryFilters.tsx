@@ -80,18 +80,12 @@ export function DirectoryFilters({
         onChange={(point) =>
           update(
             point
-              ? { lat: String(point.lat), lng: String(point.lng), radius: String(point.radius), place: point.label, sort: params.sort || "distance" }
-              : { lat: "", lng: "", radius: "", place: "", sort: params.sort === "distance" ? "" : (params.sort ?? "") },
+              ? { lat: String(point.lat), lng: String(point.lng), radius: String(point.radius), place: point.label }
+              : { lat: "", lng: "", radius: "", place: "", sort: "" },
           )
         }
       />
-      {!open ? (
-        <button type="button" aria-expanded={false} aria-controls={panelId} className={`${toggleClass} gap-2 self-end text-sm`} onClick={() => setOpen(true)}>
-          {t("publicTournaments.filters")}
-          {activeCount ? <span className="text-yellow">({activeCount})</span> : null}
-          <Chevron up={false} />
-        </button>
-      ) : (
+      {open ? (
         <div id={panelId} className="flex flex-col gap-3">
           {/* Une seule grille : lieu, date et prix, puis nature du tournoi (deux rangées pleines sans pays choisi). */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -178,42 +172,42 @@ export function DirectoryFilters({
               t("publicTournaments.anyMatch"),
             )}
           </div>
-          <div className="flex items-end justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={params.seats === "1"} onChange={(event) => update({ seats: event.target.checked ? "1" : "" })} />
-                {t("publicTournaments.seatsOnly")}
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={params.open === "1"} onChange={(event) => update({ open: event.target.checked ? "1" : "" })} />
-                {t("publicTournaments.openOnly")}
-              </label>
-            </div>
-            <button type="button" aria-expanded aria-controls={panelId} className={`${toggleClass} shrink-0 gap-2 text-sm`} onClick={() => setOpen(false)}>
-              {t("publicTournaments.filters")}
-              <Chevron up />
-            </button>
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={params.seats === "1"} onChange={(event) => update({ seats: event.target.checked ? "1" : "" })} />
+              {t("publicTournaments.seatsOnly")}
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={params.open === "1"} onChange={(event) => update({ open: event.target.checked ? "1" : "" })} />
+              {t("publicTournaments.openOnly")}
+            </label>
           </div>
         </div>
-      )}
-      {near || hasFilters ? (
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          {near ? (
-            <label className="flex items-center gap-2">
-              <span className="hud-label">{t("publicTournaments.sort")}</span>
-              <select className={`${inputClass} h-8 w-auto`} value={params.sort === "date" ? "date" : "distance"} onChange={(event) => update({ sort: event.target.value })}>
-                <option value="distance">{t("publicTournaments.sortDistance")}</option>
-                <option value="date">{t("publicTournaments.sortDate")}</option>
-              </select>
-            </label>
-          ) : null}
+      ) : null}
+      {/* Barre du bas : tri (avec un point de recherche) à gauche ; réinitialisation et volet à droite. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+        {near ? (
+          <label className="flex items-center gap-2">
+            <span className="hud-label">{t("publicTournaments.sort")}</span>
+            <select className={`${inputClass} h-9 w-auto`} value={params.sort === "distance" ? "distance" : "date"} onChange={(event) => update({ sort: event.target.value === "date" ? "" : event.target.value })}>
+              <option value="date">{t("publicTournaments.sortDate")}</option>
+              <option value="distance">{t("publicTournaments.sortDistance")}</option>
+            </select>
+          </label>
+        ) : null}
+        <div className="ml-auto flex items-center gap-4">
           {hasFilters ? (
-            <button type="button" className="text-xs text-muted underline" onClick={() => update(Object.fromEntries(PAGE_KEYS.map((key) => [key, ""])))}>
+            <button type="button" className={`${toggleClass} underline`} onClick={() => update(Object.fromEntries(PAGE_KEYS.map((key) => [key, ""])))}>
               {t("publicTournaments.resetFilters")}
             </button>
           ) : null}
+          <button type="button" aria-expanded={open} aria-controls={panelId} className={`${toggleClass} gap-2`} onClick={() => setOpen(!open)}>
+            {t("publicTournaments.filters")}
+            {activeCount ? <span className="text-yellow">({activeCount})</span> : null}
+            <Chevron up={open} />
+          </button>
         </div>
-      ) : null}
+      </div>
     </section>
   );
 }

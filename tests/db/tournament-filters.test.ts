@@ -56,6 +56,11 @@ describe("filtres de tournois mémorisés", () => {
     assert.equal(await savedDirectoryFiltersOf(undefined), null);
   });
 
+  it("ne garde jamais la position de l'appareil (« Autour de moi », sans nom de ville)", async () => {
+    assert.equal(await save({ filters: { lat: "43.58", lng: "7.12", radius: "25", sort: "distance", price: "free" } }, first.token), 200);
+    assert.deepEqual(await savedDirectoryFiltersOf(first.token), { sort: "distance", price: "free" });
+  });
+
   it("remplace les filtres au changement suivant et les efface à la réinitialisation", async () => {
     assert.equal(await save({ filters: { price: "free" } }, first.token), 200);
     assert.deepEqual(await savedDirectoryFiltersOf(first.token), { price: "free" });

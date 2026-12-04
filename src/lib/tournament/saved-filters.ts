@@ -9,9 +9,15 @@ const storedFiltersSchema = z.record(z.string(), z.string());
 
 export type SavedDirectoryFilters = z.infer<typeof storedFiltersSchema>;
 
-/** Filtres enregistrés ; aucun filtre → colonne vide, la page s'ouvre sans filtre. */
+/**
+ * Filtres enregistrés ; aucun filtre → colonne vide, la page s'ouvre sans filtre. Point « Autour de moi »
+ * (position de l'appareil, sans nom de ville) jamais gardé : la spec discovery interdit d'enregistrer la
+ * position de l'utilisateur côté serveur. Une ville choisie, elle, est gardée avec son rayon.
+ */
 export async function saveDirectoryFilters(userId: string, filters: SavedDirectoryFilters) {
-  const tournamentFilters = Object.keys(filters).length ? JSON.stringify(filters) : null;
+  const { lat: _lat, lng: _lng, radius: _radius, ...withoutPoint } = filters;
+  const kept = filters.place ? filters : withoutPoint;
+  const tournamentFilters = Object.keys(kept).length ? JSON.stringify(kept) : null;
   await prisma.user.update({ where: { id: userId }, data: { tournamentFilters }, select: { id: true } });
 }
 
