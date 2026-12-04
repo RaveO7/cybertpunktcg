@@ -105,6 +105,7 @@ export const pathnames = {
   "/deck/[token]": "/deck/[token]",
   "/decks": "/decks",
   "/decks/meta": "/decks/meta",
+  "/decks/meta/[id]": "/decks/meta/[id]",
   "/investissement": "/investissement",
   "/parametres": "/parametres",
   "/souhaits": "/souhaits",

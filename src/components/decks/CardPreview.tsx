@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { RulesText } from "@/components/RulesText";
 import type { useDeckCatalog } from "@/components/decks/hooks";
 import { Stepper, primaryClass } from "@/components/decks/ui";

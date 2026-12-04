@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DecksScreen, DecksSkeleton } from "@/components/DecksScreen";
 import { DecksTabs } from "@/components/decks/DecksTabs";
@@ -25,11 +25,10 @@ const INSPIRATION_DECKS = 3;
  * (`data-hides-page-header`).
  */
 export default async function DecksPage() {
-  const locale = await getLocale();
   const [t, { decks: metaDecks }, precons] = await Promise.all([
     getTranslations("decks"),
-    listMetaDecks(prisma, "played", INSPIRATION_DECKS, locale),
-    listPreconDecks(prisma, locale),
+    listMetaDecks(prisma, "played", INSPIRATION_DECKS),
+    listPreconDecks(prisma),
   ]);
   return (
     <div className="group/decks flex min-w-0 flex-col">

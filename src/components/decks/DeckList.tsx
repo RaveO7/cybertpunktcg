@@ -6,7 +6,7 @@ import { useNumberFormat } from "@/i18n/number-format";
 import { Link } from "@/i18n/navigation";
 import { intlLocale } from "@/i18n/config";
 import { CardImage } from "@/components/CardImage";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { useCollection } from "@/components/CollectionProvider";
 import { completionFilter, DeckCompletion } from "@/components/decks/DeckCompletion";
 import { useDeckCatalog } from "@/components/decks/hooks";

@@ -45,9 +45,13 @@ La page Decks MUST proposer un onglet public « Méta » listant les decks méta
 - **WHEN** un visiteur non connecté ouvre `/decks/meta`
 - **THEN** il voit la liste des decks méta, sans barre de complétion ni bouton de copie
 
-#### Scenario: Cartes d'un deck en images
-- **WHEN** l'utilisateur clique sur le visuel d'un deck méta ou préconstruit, ou sur « Voir les cartes »
-- **THEN** une fenêtre liste toutes ses cartes, Legends d'abord : image à gauche, quantité, nom et texte de règles dans la langue de la page à droite ; elle se ferme par « Fermer » ou Échap
+#### Scenario: Page d'un deck
+- **WHEN** l'utilisateur (connecté ou non) clique sur le visuel d'un deck méta ou préconstruit, ou sur « Voir les cartes »
+- **THEN** la page `/decks/meta/<id>` s'ouvre : en-tête (Legends en fond, classements, place moyenne, nombre de cartes, copie), puis toutes les cartes en grandes images regroupées par type (Legends, Unités, Programmes, Équipements), quantité en badge
+
+#### Scenario: Fiche d'une carte du deck
+- **WHEN** l'utilisateur clique sur une carte de la page d'un deck
+- **THEN** une fenêtre (qui défile sur petit écran) montre son grand visuel, son type, sa quantité, coût, puissance, RAM et texte de règles dans la langue de la page, avec carte précédente / suivante (boutons ou flèches du clavier) et un lien vers la fiche complète ; elle se ferme par « Fermer » ou Échap
 
 #### Scenario: Tri « Le plus de tops »
 - **WHEN** l'utilisateur choisit « Le plus de tops »
