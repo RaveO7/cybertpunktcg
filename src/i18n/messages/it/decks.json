@@ -136,7 +136,10 @@
     "copySkipped": "{n, plural, one {# carta sconosciuta non copiata.} other {# carte sconosciute non copiate.}}",
     "signIn": "Accedi per vedere cosa ti manca.",
     "empty": "Ancora nessun mazzo meta: arriveranno con la prossima importazione giornaliera.",
-    "more": "Mostra altro"
+    "more": "Mostra altro",
+    "inspirationTitle": "Ti serve ispirazione?",
+    "inspirationText": "I mazzi meta più giocati: copiane uno in I miei mazzi per partire da una lista collaudata.",
+    "inspirationAll": "Tutti i mazzi meta"
   },
   "metaImport": {
     "title": "Amministrazione",

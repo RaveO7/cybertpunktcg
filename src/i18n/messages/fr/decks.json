@@ -136,7 +136,10 @@
     "copySkipped": "{n, plural, one {# carte inconnue non copiée.} other {# cartes inconnues non copiées.}}",
     "signIn": "Connectez-vous pour voir ce qu’il vous manque.",
     "empty": "Aucun deck méta pour l’instant : ils arrivent avec le prochain import quotidien.",
-    "more": "Afficher plus"
+    "more": "Afficher plus",
+    "inspirationTitle": "Besoin d’inspiration ?",
+    "inspirationText": "Les decks méta les plus joués : copiez-en un dans Mes decks pour partir d’une liste qui a fait ses preuves.",
+    "inspirationAll": "Tous les decks méta"
   },
   "metaImport": {
     "title": "Administration",
