@@ -43,6 +43,7 @@ export async function listPreconDecks(db: PrismaClient): Promise<PreconDeckDTO[]
       {
         id: list.id,
         appearanceCount: 0,
+        averagePlacement: null,
         appearances: [],
         unknownCards: [],
         name: list.name,

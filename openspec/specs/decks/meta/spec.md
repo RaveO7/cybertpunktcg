@@ -39,7 +39,7 @@ L'application MUST NOT lire, stocker ni afficher le pseudo des joueurs. Chaque d
 - **THEN** il voit les Legends, « 1er — Tournoi X — 28 nov. » avec un lien vers la page du tournoi, et aucun nom de joueur
 
 ### Requirement: Onglet Méta
-La page Decks MUST proposer un onglet public « Méta » listant les decks méta, triés d'abord par date de leur dernier classement (le plus récent en premier) puis par nombre d'apparitions ; un tri « Le plus de tops » MUST inverser cette priorité. Un visiteur non connecté voit les decks sans complétion.
+La page Decks MUST proposer un onglet public « Méta » listant les decks méta, triés d'abord par date de leur dernier classement (le plus récent en premier) puis par nombre d'apparitions ; un tri « Le plus de tops » MUST inverser cette priorité, et un tri « Meilleure place moyenne » MUST ranger par moyenne croissante des places obtenues (à égalité, le plus de classements d'abord). Chaque deck MUST afficher sa place moyenne. Un visiteur non connecté voit les decks sans complétion.
 
 #### Scenario: Visiteur
 - **WHEN** un visiteur non connecté ouvre `/decks/meta`
@@ -48,6 +48,10 @@ La page Decks MUST proposer un onglet public « Méta » listant les decks méta
 #### Scenario: Tri « Le plus de tops »
 - **WHEN** l'utilisateur choisit « Le plus de tops »
 - **THEN** le deck joué 5 fois passe avant celui joué 2 fois, même si ce dernier est plus récent
+
+#### Scenario: Tri « Meilleure place moyenne »
+- **WHEN** l'utilisateur choisit « Meilleure place moyenne »
+- **THEN** un deck classé 1er et 3e (moyenne 2) passe avant un deck classé 2e, 4e et 6e (moyenne 4)
 
 ### Requirement: Complétion des decks méta
 Pour un utilisateur connecté, chaque deck méta MUST afficher une barre de complétion (exemplaires possédés / total, tous tirages confondus, comme `decks/completion`) et son visuel MUST être grisé en proportion de la part manquante (0 % manquant : en couleur ; 100 % manquant : entièrement gris). Une carte inconnue compte comme manquante.

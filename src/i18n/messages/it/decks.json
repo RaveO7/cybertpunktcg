@@ -139,7 +139,9 @@
     "more": "Mostra altro",
     "inspirationTitle": "Ti serve ispirazione?",
     "inspirationText": "I mazzi meta con più top: copiane uno in I miei mazzi per partire da una lista collaudata.",
-    "inspirationAll": "Tutti i mazzi meta"
+    "inspirationAll": "Tutti i mazzi meta",
+    "sortBest": "Miglior posizione media",
+    "average": "posizione media {avg, number, ::.#}"
   },
   "metaImport": {
     "title": "Amministrazione",
