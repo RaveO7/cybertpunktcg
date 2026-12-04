@@ -144,7 +144,9 @@
     "average": "Ø Platz {avg, number, ::.#}",
     "showCards": "Karten des Decks {name} ansehen",
     "cardCount": "{n, plural, one {# Karte} other {# Karten}}",
-    "noRulesText": "Kein Regeltext."
+    "noRulesText": "Kein Regeltext.",
+    "inDeck": "{n, plural, one {# Exemplar im Deck} other {# Exemplare im Deck}}",
+    "cardPage": "Vollständige Kartenseite"
   },
   "metaImport": {
     "title": "Administration",

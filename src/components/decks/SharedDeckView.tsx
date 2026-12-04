@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePathname as useBrowserPathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { useCollection } from "@/components/CollectionProvider";
 import { readCached, writeCached } from "@/components/data-cache";
 import { buttonClass, copyText, issueText, panelClass, primaryClass, ValidityBadge } from "@/components/decks/ui";

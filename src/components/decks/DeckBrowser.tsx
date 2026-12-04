@@ -4,7 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { CardFacts, Stepper } from "@/components/decks/ui";
 import { cardLabel, isLegend, OTHER_EXTENSION, ramAllowed, type DeckAnalysis } from "@/lib/deck-rules";
 import { cardSearchEntry, rankBySearch, searchScore } from "@/lib/cards/search";

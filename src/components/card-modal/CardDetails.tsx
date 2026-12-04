@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useTranslations } from "next-intl";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { ICONIC_GRADIENT_SOFT, isIconicRarity, rarityColor } from "@/lib/rarity-color";
 import type { CardDTO, Filters, PrintingDTO } from "@/lib/types";
 

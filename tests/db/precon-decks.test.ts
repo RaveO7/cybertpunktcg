@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { DECK_RULES, isLegend } from "../../src/lib/deck-rules";
 import { PRECON_LISTS } from "../../src/lib/precon-decks/lists";
-import { listPreconDecks } from "../../src/lib/precon-decks/read";
+import { getPreconDeck, listPreconDecks } from "../../src/lib/precon-decks/read";
 import { prisma } from "../../src/lib/prisma";
 import { assertFullCatalog } from "../helpers/catalog";
 
@@ -15,7 +15,7 @@ describe("decks préconstruits", () => {
   beforeAll(assertFullCatalog);
 
   it("chaque starter deck se résout en 3 Legends et 40 cartes", async () => {
-    const decks = await listPreconDecks(prisma, "fr");
+    const decks = await listPreconDecks(prisma);
     assert.deepEqual(
       decks.map((deck) => deck.id),
       PRECON_LISTS.map((list) => list.id),
@@ -33,5 +33,14 @@ describe("decks préconstruits", () => {
       assert.equal(main.reduce((sum, line) => sum + line.quantity, 0), 40, deck.name);
       assert.ok(main.every((line) => line.quantity <= DECK_RULES.maxCopies), deck.name);
     }
+  });
+
+  it("page d'un starter : 20 cartes détaillées, texte en français ; identifiant inconnu : null", async () => {
+    const detail = await getPreconDeck(prisma, "the-heist", "fr");
+    assert.ok(detail);
+    assert.equal(detail.lines.length, 20);
+    assert.equal(detail.lines.reduce((sum, line) => sum + line.quantity, 0), 43);
+    assert.ok(detail.lines.some((line) => line.rulesText?.includes("Piochez")));
+    assert.equal(await getPreconDeck(prisma, "deck-inconnu", "fr"), null);
   });
 });

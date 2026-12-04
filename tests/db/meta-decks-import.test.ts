@@ -132,12 +132,12 @@ describe("lecture pour l'onglet Méta", () => {
     // Tournoi du 23 nov. ; la liste hebdo du 28 nov. est aussi celle de la semaine 47 (jouée 2 fois).
     await lib.importMetaDecks(prisma, site({ "weekly-meta-2026-w48": WEEKLY, "weekly-meta-2026-w47": WEEKLY, "collector-s-campus-online-friendly-brawl": TOURNAMENT }));
 
-    const played = await listMetaDecks(prisma, "played", 5, "fr");
+    const played = await listMetaDecks(prisma, "played", 5);
     assert.equal(played.decks.length, 5);
     assert.equal(played.hasMore, true);
     assert.ok(played.decks.every((deck) => deck.appearanceCount === 2));
 
-    const recent = await listMetaDecks(prisma, "recent", 100, "fr");
+    const recent = await listMetaDecks(prisma, "recent", 100);
     assert.equal(recent.hasMore, false);
     assert.equal(recent.decks.at(-1)?.appearances[0].kind, "tournament");
     const top = recent.decks[0];
@@ -148,7 +148,7 @@ describe("lecture pour l'onglet Méta", () => {
     assert.deepEqual(top.unknownCards, []);
 
     // Meilleure place moyenne : ordre croissant, moyennes cohérentes avec les classements affichés.
-    const best = await listMetaDecks(prisma, "best", 100, "fr");
+    const best = await listMetaDecks(prisma, "best", 100);
     assert.equal(best.decks.length, recent.decks.length);
     const averages = best.decks.map((deck) => deck.averagePlacement ?? Infinity);
     assert.deepEqual(averages, [...averages].sort((a, b) => a - b));
@@ -157,12 +157,21 @@ describe("lecture pour l'onglet Méta", () => {
       assert.equal(deck.averagePlacement, placements.reduce((sum, placement) => sum + placement, 0) / placements.length);
     }
     assert.equal(best.decks[0].averagePlacement, 1);
-    const page = await listMetaDecks(prisma, "best", 3, "fr");
+    const page = await listMetaDecks(prisma, "best", 3);
     assert.deepEqual(
       page.decks.map((deck) => deck.id),
       best.decks.slice(0, 3).map((deck) => deck.id),
     );
     assert.equal(page.hasMore, true);
+
+    // Page d'un deck : mêmes données que la liste, plus chaque carte détaillée (visuel, texte).
+    const { getMetaDeck } = await import("../../src/lib/meta-decks/read");
+    const detail = await getMetaDeck(prisma, top.id, "fr");
+    assert.ok(detail);
+    assert.deepEqual(detail.cards, top.cards);
+    assert.equal(detail.lines.reduce((sum, line) => sum + line.quantity, 0), 43);
+    assert.ok(detail.lines.every((line) => line.slug && line.imagePath));
+    assert.equal(await getMetaDeck(prisma, "deck-inexistant", "fr"), null);
   });
 });
 

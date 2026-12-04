@@ -1,12 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
-import { colorDotClass } from "@/components/CardTile";
+import { colorDotClass } from "@/components/card-color";
 import { completionFilter, DeckCompletion } from "@/components/decks/DeckCompletion";
-import { MetaDeckCardsDialog } from "@/components/decks/meta/MetaDeckCardsDialog";
-import { buttonClass } from "@/components/decks/ui";
+import { CopyDeckButton } from "@/components/decks/meta/CopyDeckButton";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
 import { useNumberFormat } from "@/i18n/number-format";
@@ -17,8 +15,6 @@ export type MetaCompletion = { ownedCopies: number; totalCopies: number; missing
 
 /** Classements montrés directement ; les autres sont résumés (« + 3 autres classements »). */
 const SHOWN_PLACEMENTS = 3;
-
-type CopyState = { status: "idle" | "copying" } | { status: "copied"; deckId: string } | { status: "error"; message: string };
 
 export function MetaDeckCard({
   deck,
@@ -37,34 +33,23 @@ export function MetaDeckCard({
   const t = useTranslations("decks");
   const locale = useLocale();
   const fmt = useNumberFormat();
-  const [copy, setCopy] = useState<CopyState>({ status: "idle" });
-  const [showCards, setShowCards] = useState(false);
   const title = product ?? deck.legends.map((legend) => legend.name).join(" / ");
   const share = completion ? ownedShare(completion) : null;
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const unknownCopies = deck.unknownCards.reduce((sum, line) => sum + line.quantity, 0);
   // Titre de la carte : le nom du produit s'il y en a un, sinon les Legends.
   const LegendsTag = product ? "p" : "h2";
+  const deckHref = { pathname: "/decks/meta/[id]" as const, params: { id: deck.id } };
   const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason") };
-
-  async function runCopy(copyDeck: NonNullable<typeof onCopy>) {
-    setCopy({ status: "copying" });
-    try {
-      setCopy({ status: "copied", deckId: await copyDeck(deck) });
-    } catch (error) {
-      setCopy({ status: "error", message: error instanceof Error ? error.message : t("failed") });
-    }
-  }
 
   return (
     <li className="flex flex-col overflow-hidden border border-line bg-panel">
-      {/* Visuel cliquable : ouvre toutes les cartes du deck (même action que « Voir les cartes »). */}
-      <button
-        type="button"
+      {/* Visuel cliquable : page du deck (même destination que « Voir les cartes »). */}
+      <Link
+        href={deckHref}
         className="grid grid-cols-3 gap-1.5 p-3 pb-0 transition hover:opacity-80"
         style={completionFilter(share)}
         aria-label={t("meta.showCards", { name: title })}
-        onClick={() => setShowCards(true)}
       >
         {deck.legends.map((legend) =>
           legend.imagePath ? (
@@ -75,7 +60,7 @@ export function MetaDeckCard({
             </span>
           ),
         )}
-      </button>
+      </Link>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         {product ? <h2 className="text-base font-semibold text-yellow">{product}</h2> : null}
@@ -131,32 +116,11 @@ export function MetaDeckCard({
           </div>
         ) : null}
 
-        <button type="button" className="self-start text-xs text-muted hover:text-cyan hover:underline" onClick={() => setShowCards(true)}>
-          {t("meta.list")}
-        </button>
-        {showCards ? <MetaDeckCardsDialog deck={deck} title={title} onClose={() => setShowCards(false)} /> : null}
+        <Link href={deckHref} className="self-start text-xs font-semibold text-cyan hover:underline">
+          {t("meta.list")} →
+        </Link>
 
-        {onCopy ? (
-          <div className="mt-auto flex flex-col gap-1">
-            <button type="button" className={`${buttonClass} h-9 px-3 text-xs`} disabled={copy.status === "copying"} onClick={() => void runCopy(onCopy)}>
-              {copy.status === "copying" ? t("copyingDeck") : t("copyToMyDecks")}
-            </button>
-            {copy.status === "copied" ? (
-              <p role="status" className="text-xs text-gain">
-                {t("meta.copied")}{" "}
-                {unknownCopies > 0 ? `${t("meta.copySkipped", { n: unknownCopies })} ` : null}
-                <Link href={{ pathname: "/decks", query: { deck: copy.deckId } }} className="underline">
-                  {t("meta.openCopy")}
-                </Link>
-              </p>
-            ) : null}
-            {copy.status === "error" ? (
-              <p role="alert" className="text-xs text-danger">
-                {copy.message}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {onCopy ? <CopyDeckButton className="mt-auto" unknownCopies={unknownCopies} onCopy={() => onCopy(deck)} /> : null}
       </div>
     </li>
   );

@@ -6,12 +6,12 @@ import { useCollection } from "@/components/CollectionProvider";
 import { useDeckCatalog, useDecks } from "@/components/decks/hooks";
 import { MetaDeckCard, type MetaCompletion } from "@/components/decks/meta/MetaDeckCard";
 import { PreconDecks } from "@/components/decks/meta/PreconDecks";
+import { useSessionHint } from "@/components/decks/meta/use-session-hint";
 import { Link } from "@/i18n/navigation";
 import { deckShortfall, ownedCopiesByCard, type DeckLine } from "@/lib/deck-rules";
 import { metaDeckCopy } from "@/lib/meta-decks/copy";
 import type { MetaDeckDTO, MetaSort } from "@/lib/meta-decks/read";
 import type { PreconDeckDTO } from "@/lib/precon-decks/read";
-import { SESSION_HINT_COOKIE } from "@/lib/session-cookie";
 
 /**
  * Liste des decks méta. Connecté : catalogue et collection chargés pour la complétion de chaque deck
@@ -31,15 +31,10 @@ export function MetaDeckList({
   hasMore: boolean;
 }) {
   const t = useTranslations("decks.meta");
-  const { user, session, catalog, items, requireCatalog, requireSession } = useCollection();
+  const { user, catalog, items, requireCatalog } = useCollection();
   const { cardsById, printingsByCard } = useDeckCatalog(user ? catalog : null);
   const { create } = useDecks();
-  // Page publique : la session n'est vérifiée d'elle-même que si elle est mémorisée sur l'appareil. Cookie
-  // de session présent sans mémoire locale (stockage vidé, autre onglet) : vérification demandée ; un vrai
-  // visiteur, sans cookie, n'envoie aucune requête.
-  useEffect(() => {
-    if (session === "guest" && new RegExp(`(?:^|;\\s*)${SESSION_HINT_COOKIE}=`).test(document.cookie)) requireSession();
-  }, [session, requireSession]);
+  useSessionHint();
   useEffect(() => {
     if (user) requireCatalog();
   }, [user, requireCatalog]);
