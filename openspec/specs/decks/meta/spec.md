@@ -39,14 +39,14 @@ L'application MUST NOT lire, stocker ni afficher le pseudo des joueurs. Chaque d
 - **THEN** il voit les Legends, « 1er — Tournoi X — 28 nov. » avec un lien vers la page du tournoi, et aucun nom de joueur
 
 ### Requirement: Onglet Méta
-La page Decks MUST proposer un onglet public « Méta » listant les decks méta, triés d'abord par date de leur dernier classement (le plus récent en premier) puis par nombre d'apparitions ; un tri « Les plus joués » MUST inverser cette priorité. Un visiteur non connecté voit les decks sans complétion.
+La page Decks MUST proposer un onglet public « Méta » listant les decks méta, triés d'abord par date de leur dernier classement (le plus récent en premier) puis par nombre d'apparitions ; un tri « Le plus de tops » MUST inverser cette priorité. Un visiteur non connecté voit les decks sans complétion.
 
 #### Scenario: Visiteur
 - **WHEN** un visiteur non connecté ouvre `/decks/meta`
 - **THEN** il voit la liste des decks méta, sans barre de complétion ni bouton de copie
 
-#### Scenario: Tri « Les plus joués »
-- **WHEN** l'utilisateur choisit « Les plus joués »
+#### Scenario: Tri « Le plus de tops »
+- **WHEN** l'utilisateur choisit « Le plus de tops »
 - **THEN** le deck joué 5 fois passe avant celui joué 2 fois, même si ce dernier est plus récent
 
 ### Requirement: Complétion des decks méta
