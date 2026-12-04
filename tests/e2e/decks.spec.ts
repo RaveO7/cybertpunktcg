@@ -5,7 +5,7 @@ import { requireRunId, runClientIp } from "./setup/paths";
 test("un deck créé par l'interface apparaît dans la liste", async ({ page, account }) => {
   void account;
   await page.goto("/fr/decks");
-  await expect(page.getByRole("heading", { name: "Decks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Decks", exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
 
   // Le deck est créé tout de suite et ouvert dans l'éditeur ; il part avec le compte.
