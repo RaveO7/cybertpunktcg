@@ -7,6 +7,7 @@ const legend = (cardId: string, name: string) => ({ cardId, name, color: null, i
 const deck: MetaDeckDTO = {
   id: "m1",
   appearanceCount: 2,
+  averagePlacement: 3,
   legends: [legend("a", "Jackie Welles"), legend("b", "Padre")],
   cards: [
     { cardId: "a", name: "Jackie Welles", quantity: 1 },

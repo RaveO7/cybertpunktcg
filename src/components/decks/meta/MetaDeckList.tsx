@@ -70,6 +70,7 @@ export function MetaDeckList({
 
   const copyDeck = async (deck: MetaDeckDTO) => (await create(metaDeckCopy(deck, t("title")))).id;
 
+  const sortLabel = { recent: t("sortRecent"), played: t("sortPlayed"), best: t("sortBest") };
   const sortClass = (active: boolean) =>
     `border px-3 py-1.5 text-xs font-semibold transition ${active ? "border-yellow text-yellow" : "border-line text-muted hover:text-foreground"}`;
 
@@ -77,7 +78,7 @@ export function MetaDeckList({
     <div className="mx-auto flex w-full min-w-0 max-w-[1100px] flex-col gap-4 px-3 pt-4 pb-24 sm:px-4 sm:pb-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2" role="group" aria-label={t("sortLabel")}>
-          {(["recent", "played"] as const).map((key) => (
+          {(["recent", "played", "best"] as const).map((key) => (
             <Link
               key={key}
               href={{ pathname: "/decks/meta", query: key === "recent" ? {} : { sort: key } }}
@@ -85,7 +86,7 @@ export function MetaDeckList({
               className={sortClass(sort === key)}
               scroll={false}
             >
-              {key === "recent" ? t("sortRecent") : t("sortPlayed")}
+              {sortLabel[key]}
             </Link>
           ))}
         </div>

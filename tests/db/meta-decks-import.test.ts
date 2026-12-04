@@ -146,6 +146,23 @@ describe("lecture pour l'onglet Méta", () => {
     assert.equal(top.appearances[0].sourceUrl.startsWith(`${SITE}/meta/weekly-meta-2026-w4`), true);
     assert.equal(top.cards.reduce((sum, card) => sum + card.quantity, 0), 43);
     assert.deepEqual(top.unknownCards, []);
+
+    // Meilleure place moyenne : ordre croissant, moyennes cohérentes avec les classements affichés.
+    const best = await listMetaDecks(prisma, "best", 100);
+    assert.equal(best.decks.length, recent.decks.length);
+    const averages = best.decks.map((deck) => deck.averagePlacement ?? Infinity);
+    assert.deepEqual(averages, [...averages].sort((a, b) => a - b));
+    for (const deck of best.decks) {
+      const placements = deck.appearances.map((appearance) => appearance.placement);
+      assert.equal(deck.averagePlacement, placements.reduce((sum, placement) => sum + placement, 0) / placements.length);
+    }
+    assert.equal(best.decks[0].averagePlacement, 1);
+    const page = await listMetaDecks(prisma, "best", 3);
+    assert.deepEqual(
+      page.decks.map((deck) => deck.id),
+      best.decks.slice(0, 3).map((deck) => deck.id),
+    );
+    assert.equal(page.hasMore, true);
   });
 });
 
