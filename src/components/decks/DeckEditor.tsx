@@ -15,6 +15,7 @@ import { ExportPanel, ImportPanel } from "@/components/decks/TransferPanels";
 import { ShareDeckPanel } from "@/components/decks/ShareDeckPanel";
 import { ShortfallPanel } from "@/components/decks/ShortfallPanel";
 import { useDeckCatalog, useDeckSaver } from "@/components/decks/hooks";
+import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass } from "@/components/decks/ui";
 import {
   DECK_RULES,
@@ -175,6 +176,7 @@ export function DeckEditor({
           <BackLink />
           <SaveIndicator status={saver.status} error={saver.error} onRetry={() => void saver.retry()} />
           <span className="ml-auto flex flex-wrap gap-2">
+            <PlayDeckButton cards={entries} />
             <button
               type="button"
               className={buttonClass}

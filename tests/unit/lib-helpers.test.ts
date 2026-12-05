@@ -240,7 +240,7 @@ describe("preferences", () => {
   });
 
   it("garde les valeurs valides et remplace chaque valeur invalide indépendamment", () => {
-    const valid = { theme: "light", currency: "USD", condition: "LP", sort: "rarity", collection: "missing", filtersPanel: "closed" };
+    const valid = { theme: "light", currency: "USD", condition: "LP", sort: "rarity", collection: "missing", filtersPanel: "closed", playLanguages: ["es", "it"] };
     assert.deepEqual(normalizePreferences(valid), valid);
     const mixed = normalizePreferences({ ...valid, currency: "JPY", condition: "lp", sort: "price", extra: 1 });
     assert.deepEqual(mixed, { ...valid, currency: "EUR", condition: "NM", sort: "number-asc" });

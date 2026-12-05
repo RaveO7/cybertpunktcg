@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { expect, expectNoHorizontalScroll, settle, test } from "./fixtures";
+import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures";
 
 /**
  * Onglet Méta (cf. specs/decks/meta) : un deck méta créé pour le test (daté de 2099 pour passer en tête du
@@ -114,6 +114,54 @@ test.describe("visiteur", () => {
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       expect(historyRequests).toEqual([]);
+    });
+  });
+
+  test("mode Play : une carte à la fois, bascule et paire de langues (cf. specs/decks/play)", async ({ page }) => {
+    await withMetaDeck(async (legends) => {
+      await page.goto("/fr/decks/meta");
+      await settle(page);
+      await page.getByRole("listitem").filter({ hasText: "1er · Tournoi" }).first().getByRole("link", { name: /^Voir les cartes du deck/ }).click();
+      const play = page.getByRole("button", { name: "Play", exact: true });
+      // Ouverture au clavier : sous WebKit un clic ne donne pas le focus au bouton, qui n'aurait rien à retrouver.
+      await play.focus();
+      await page.keyboard.press("Enter");
+
+      const dialog = page.getByRole("dialog");
+      const title = dialog.getByRole("heading", { level: 2 });
+      // 3 Legends connues, les 2 cartes inconnues sont ignorées.
+      await expect(dialog.getByText("1 / 3")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Carte précédente" })).toBeDisabled();
+      await expect(dialog.getByText("×1")).toBeVisible();
+      await page.keyboard.press("ArrowRight");
+      await expect(dialog.getByText("2 / 3")).toBeVisible();
+      await dialog.getByRole("button", { name: "Carte suivante" }).click();
+      await expect(dialog.getByText("3 / 3")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Carte suivante" })).toBeDisabled();
+      const english = (await title.textContent()) ?? "";
+      expect(legends.some((legend) => english.includes(legend.name))).toBe(true);
+      await expectNoHorizontalScroll(page);
+      await snap(page, "deck-play-en");
+
+      // Anglais ↔ français par défaut ; la touche L bascule aussi.
+      const toggle = dialog.getByRole("button", { name: "Afficher en Français" });
+      await toggle.click();
+      await expect(dialog.getByRole("button", { name: "Afficher en English" })).toBeVisible();
+      await snap(page, "deck-play-fr");
+      await expect(dialog.getByText("3 / 3")).toBeVisible();
+      await page.keyboard.press("l");
+      await expect(dialog.getByRole("button", { name: "Afficher en Français" })).toBeVisible();
+
+      // Paire réglée sur anglais ↔ allemand, gardée à la réouverture.
+      await dialog.getByRole("button", { name: "Langues" }).click();
+      await dialog.getByLabel("Autre langue").selectOption("de");
+      await expect(dialog.getByRole("button", { name: "Afficher en Deutsch" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(play).toBeFocused();
+      await play.click();
+      await expect(dialog.getByText("1 / 3")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Afficher en Deutsch" })).toBeVisible();
     });
   });
 

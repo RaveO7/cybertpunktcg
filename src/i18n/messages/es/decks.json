@@ -166,5 +166,18 @@
     "title": "Mazos preconstruidos",
     "text": "Los mazos de inicio que se venden listos para jugar (3 Leyendas + 40 cartas), para copiar tal cual en Mis mazos.",
     "badge": "Mazo de inicio"
+  },
+  "play": {
+    "open": "Play",
+    "title": "Modo Play",
+    "navigation": "Cartas del mazo",
+    "copies": "×{n}",
+    "toggle": "Mostrar en {language}",
+    "toggleHint": "Cambiar de idioma (tecla L)",
+    "languages": "Idiomas",
+    "firstLanguage": "Idioma al abrir",
+    "secondLanguage": "Otro idioma",
+    "siteTranslation": "Traducción del sitio (sin versión oficial en este idioma)",
+    "englishText": "Texto en inglés: no hay versión en este idioma"
   }
 }
