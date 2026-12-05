@@ -20,11 +20,14 @@ export function NearPicker({
   value,
   onChange,
   defaultRadius = 25,
+  showPoint = true,
 }: {
   value: NearPoint | null;
   onChange: (point: NearPoint | null) => void;
   /** Rayon affiché avant le choix d'un point (annuaire des tournois : 5 km, boutiques : 25 km). */
   defaultRadius?: number;
+  /** Ligne « Ville · 25 km — Effacer » ; masquée quand le parent montre déjà le point (étiquettes de l'annuaire). */
+  showPoint?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -132,7 +135,7 @@ export function NearPicker({
           </select>
         </label>
       </div>
-      {value ? (
+      {value && showPoint ? (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-cyan">{t("geo.around", { label: value.label || t("geo.aroundMe"), radius: value.radius })}</span>
           <button type="button" className="text-xs text-muted underline" onClick={() => onChange(null)}>
