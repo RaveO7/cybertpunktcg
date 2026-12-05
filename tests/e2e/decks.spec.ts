@@ -140,6 +140,11 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
   });
   await page.goto(`/fr/decks?deck=${deck.id}`);
   await settle(page);
+  // Mode Play depuis l'éditeur (cf. specs/decks/play).
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("dialog").getByText("1 / 3")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("button", { name: "Partager" }).click();
   await page.getByRole("button", { name: "Créer le lien" }).click();
   const address = page.getByLabel("Adresse du lien");
@@ -165,6 +170,10 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
     for (const secret of [secretNote, account.email, account.id, deck.id]) expect(html).not.toContain(secret);
     await expectNoHorizontalScroll(guest);
     await snap(guest, "deck-partage");
+    // Mode Play d'un visiteur : catalogue chargé au clic.
+    await guest.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(guest.getByRole("dialog").getByText("1 / 3")).toBeVisible();
+    await guest.keyboard.press("Escape");
 
     // Compte connecté : « Copier dans mes decks » crée un deck indépendant avec les mêmes cartes.
     await page.goto(sharedPath);

@@ -166,5 +166,18 @@
     "title": "Vorkonstruierte Decks",
     "text": "Die spielfertig verkauften Starter-Decks (3 Legenden + 40 Karten), unverändert in Meine Decks kopierbar.",
     "badge": "Starter-Deck"
+  },
+  "play": {
+    "open": "Play",
+    "title": "Play-Modus",
+    "navigation": "Karten des Decks",
+    "copies": "×{n}",
+    "toggle": "Auf {language} anzeigen",
+    "toggleHint": "Sprache wechseln (Taste L)",
+    "languages": "Sprachen",
+    "firstLanguage": "Sprache beim Öffnen",
+    "secondLanguage": "Andere Sprache",
+    "siteTranslation": "Übersetzung der Website (keine offizielle Version in dieser Sprache)",
+    "englishText": "Englischer Text: keine Version in dieser Sprache"
   }
 }

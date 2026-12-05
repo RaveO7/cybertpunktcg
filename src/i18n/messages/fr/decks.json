@@ -166,5 +166,18 @@
     "title": "Decks préconstruits",
     "text": "Les starter decks vendus prêts à jouer (3 Légendes + 40 cartes), à copier tels quels dans Mes decks.",
     "badge": "Starter deck"
+  },
+  "play": {
+    "open": "Play",
+    "title": "Mode Play",
+    "navigation": "Cartes du deck",
+    "copies": "×{n}",
+    "toggle": "Afficher en {language}",
+    "toggleHint": "Changer de langue (touche L)",
+    "languages": "Langues",
+    "firstLanguage": "Langue à l'ouverture",
+    "secondLanguage": "Autre langue",
+    "siteTranslation": "Traduction du site (pas de version officielle dans cette langue)",
+    "englishText": "Texte anglais : aucune version dans cette langue"
   }
 }
