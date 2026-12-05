@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   // Tests e2e : un dossier de build à part (NEXT_DIST_DIR=.next-e2e) permet de lancer leur serveur
   // pendant que le `next dev` habituel tourne (le verrou de next dev est rangé dans ce dossier).
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Version du déploiement, gravée dans le JS : l'app installée la compare à /api/version pour se
+  // recharger quand le service worker lui a servi une ancienne version (src/lib/client/app-update.ts).
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "dev" },
   experimental: {
     // Mise en page racine sous [locale] : la 404 des URL sans route est rendue à part.
     globalNotFound: true,
