@@ -1,0 +1,77 @@
+{
+  "title": "Statistics",
+  "loadFailed": "Could not load the statistics.",
+  "period": "Period",
+  "days": "{n} days",
+  "vsPrevious": "{change, select, none {no comparison} other {{change}% compared with the previous period}}",
+  "noData": "No data.",
+  "audience": {
+    "title": "Audience",
+    "hint": "In-house tracking, anonymous and cookie-free, kept for 90 days. A visitor counts once per day.",
+    "views": "Page views",
+    "visitors": "Visitors",
+    "chart": "Page views per day",
+    "chartDay": "{day}: {views, plural, one {# page view} other {# page views}}, {visitors, plural, one {# visitor} other {# visitors}}",
+    "paths": "Most viewed pages",
+    "referrers": "Sources",
+    "devices": "Devices",
+    "countries": "Countries",
+    "locales": "Languages",
+    "device": {
+      "mobile": "Phone",
+      "tablet": "Tablet",
+      "desktop": "Computer"
+    }
+  },
+  "vercel": {
+    "title": "Vercel Analytics",
+    "unconfigured": "Not configured: no Vercel token on this server.",
+    "error": "Vercel did not respond. Try again later.",
+    "window": "Since {date} (Vercel keeps 30 days on the free plan).",
+    "routes": "Most viewed pages (route templates)"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "total": "Accounts",
+    "created": "New accounts",
+    "active": "Active accounts",
+    "activeHint": "App opened during the period.",
+    "public": "Public collections",
+    "logins": "Sign-in methods",
+    "login": {
+      "password": "Password",
+      "google": "Google",
+      "apple": "Apple"
+    }
+  },
+  "activity": {
+    "title": "Activity",
+    "collectionLines": "Collection lines added or changed",
+    "decks": "Decks created",
+    "wishlist": "Wishlist items added",
+    "sales": "Sales recorded",
+    "sellAlerts": "Sell alerts created",
+    "shares": "Share links created",
+    "pushSubscriptions": "Notification subscriptions"
+  },
+  "tournaments": {
+    "title": "Tournaments and shops",
+    "created": "Tournaments created",
+    "players": "Player registrations",
+    "byStatus": "Tournaments by status",
+    "shops": "Shops",
+    "review": "Review shops",
+    "upcomingOfficial": "Upcoming official tournaments"
+  },
+  "health": {
+    "title": "Technical health",
+    "clientErrors": "Visitor JavaScript errors",
+    "topErrors": "Most frequent errors",
+    "jobs": "Scheduled jobs",
+    "lastRun": "Last run: {date}",
+    "lastSuccess": "Last success: {date}",
+    "neverSucceeded": "Never succeeded",
+    "failures": "{n, plural, one {# consecutive failure} other {# consecutive failures}}",
+    "speedInsights": "Real-world performance (Speed Insights)"
+  }
+}

@@ -107,6 +107,37 @@ model ClientError {
   @@index([createdAt])
 }
 
+/// Page vue du suivi d'audience maison (POST /api/stats/view, cf. specs/site/audience-tracking) : anonyme et sans
+/// cookie, ni IP, ni compte, ni paramètre d'URL. Lue par /admin/statistiques ; purgée après 90 jours par le cron quotidien.
+model PageView {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  /// Jour UTC (AAAA-MM-JJ) : celui du sel qui a servi à l'empreinte.
+  day         String
+  /// Route interne, la même dans toutes les langues (« /cartes/x », pas « /en/cards/x ») ; jetons et identifiants
+  /// remplacés par leur nom (« /classeur/[token] »), seuls les [slug] publics gardent leur valeur.
+  path        String
+  locale      String
+  /// Domaine de la source externe (« google.com »), null pour une navigation interne ou directe.
+  referrer    String?
+  /// mobile | tablet | desktop
+  device      String
+  country     String?
+  signedIn    Boolean
+  /// Empreinte du jour : sha256(sel du jour + IP + navigateur), irréversible une fois le sel effacé.
+  visitorHash String
+
+  @@index([createdAt])
+  @@index([day])
+}
+
+/// Sel aléatoire du jour pour l'empreinte des visiteurs : effacé le lendemain par le cron quotidien, pour qu'une
+/// empreinte ne puisse plus être recalculée ni reliée à celle d'un autre jour.
+model StatsSalt {
+  day   String @id
+  value String
+}
+
 /// Boutique de jeu : vitrine publique (/boutiques/[slug]) gérée par un compte. Le lieu est
 /// stocké à plat (mêmes colonnes que Tournament) pour filtrer par ville et par rayon.
 model Shop {

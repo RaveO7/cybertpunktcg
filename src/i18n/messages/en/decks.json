@@ -151,6 +151,7 @@
   "metaImport": {
     "title": "Administration",
     "shopsLink": "Review shops",
+    "statsLink": "Site statistics",
     "importTitle": "Meta deck import",
     "importHint": "Runs the same import as every morning (5:30 UTC) right now. It can take a few minutes: 1 second between two pages.",
     "run": "Import now",

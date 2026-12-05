@@ -1,0 +1,77 @@
+{
+  "title": "Estadísticas",
+  "loadFailed": "No se pudieron cargar las estadísticas.",
+  "period": "Periodo",
+  "days": "{n} días",
+  "vsPrevious": "{change, select, none {sin comparación} other {{change} % respecto al periodo anterior}}",
+  "noData": "Sin datos.",
+  "audience": {
+    "title": "Audiencia",
+    "hint": "Medición propia, anónima y sin cookies, conservada 90 días. Un visitante cuenta una vez al día.",
+    "views": "Páginas vistas",
+    "visitors": "Visitantes",
+    "chart": "Páginas vistas por día",
+    "chartDay": "{day}: {views, plural, one {# página vista} other {# páginas vistas}}, {visitors, plural, one {# visitante} other {# visitantes}}",
+    "paths": "Páginas más vistas",
+    "referrers": "Fuentes",
+    "devices": "Dispositivos",
+    "countries": "Países",
+    "locales": "Idiomas",
+    "device": {
+      "mobile": "Teléfono",
+      "tablet": "Tableta",
+      "desktop": "Ordenador"
+    }
+  },
+  "vercel": {
+    "title": "Vercel Analytics",
+    "unconfigured": "Sin configurar: no hay token de Vercel en este servidor.",
+    "error": "Vercel no ha respondido. Inténtalo más tarde.",
+    "window": "Desde el {date} (Vercel guarda 30 días en el plan gratuito).",
+    "routes": "Páginas más vistas (plantillas de ruta)"
+  },
+  "accounts": {
+    "title": "Cuentas",
+    "total": "Cuentas",
+    "created": "Cuentas nuevas",
+    "active": "Cuentas activas",
+    "activeHint": "Aplicación abierta durante el periodo.",
+    "public": "Colecciones públicas",
+    "logins": "Métodos de inicio de sesión",
+    "login": {
+      "password": "Contraseña",
+      "google": "Google",
+      "apple": "Apple"
+    }
+  },
+  "activity": {
+    "title": "Actividad",
+    "collectionLines": "Líneas de colección añadidas o modificadas",
+    "decks": "Mazos creados",
+    "wishlist": "Deseos añadidos",
+    "sales": "Ventas registradas",
+    "sellAlerts": "Alertas de venta creadas",
+    "shares": "Enlaces para compartir creados",
+    "pushSubscriptions": "Suscripciones a notificaciones"
+  },
+  "tournaments": {
+    "title": "Torneos y tiendas",
+    "created": "Torneos creados",
+    "players": "Inscripciones de jugadores",
+    "byStatus": "Torneos por estado",
+    "shops": "Tiendas",
+    "review": "Verificar tiendas",
+    "upcomingOfficial": "Próximos torneos oficiales"
+  },
+  "health": {
+    "title": "Salud técnica",
+    "clientErrors": "Errores JavaScript de los visitantes",
+    "topErrors": "Errores más frecuentes",
+    "jobs": "Tareas programadas",
+    "lastRun": "Última ejecución: {date}",
+    "lastSuccess": "Último éxito: {date}",
+    "neverSucceeded": "Nunca completada",
+    "failures": "{n, plural, one {# fallo consecutivo} other {# fallos consecutivos}}",
+    "speedInsights": "Rendimiento real (Speed Insights)"
+  }
+}

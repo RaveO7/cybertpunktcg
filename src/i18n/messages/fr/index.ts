@@ -1,6 +1,7 @@
 // Blocs de référence (français) : TypeScript en dérive le type des messages de toutes les langues.
 // Ajouter un bloc : un fichier JSON par langue, et une ligne ici.
 
+import adminStats from "./adminStats.json";
 import api from "./api.json";
 import auth from "./auth.json";
 import card from "./card.json";
@@ -37,6 +38,7 @@ import tournaments from "./tournaments.json";
 import wishlist from "./wishlist.json";
 
 const messages = {
+  adminStats,
   // Messages d'erreur des routes API : traduits côté serveur, jamais transmis au navigateur.
   api,
   auth,

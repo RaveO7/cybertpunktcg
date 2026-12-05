@@ -310,6 +310,52 @@ export const adminMetaImportSchema = z.object({
   ]),
   job: jobSummarySchema,
 });
+// Statistiques d'administration (GET /api/admin/statistics) : type écrit côté serveur (src/lib/admin-stats).
+const trendSchema = z.object({ current: z.number(), previous: z.number() });
+const rankedSchema = z.array(z.object({ key: z.string(), count: z.number() }));
+export const adminStatisticsSchema = z.object({
+  days: z.union([z.literal(7), z.literal(30), z.literal(90)]),
+  audience: z.object({
+    views: trendSchema,
+    visitors: trendSchema,
+    daily: z.array(z.object({ day: z.string(), views: z.number(), visitors: z.number() })),
+    paths: rankedSchema,
+    referrers: rankedSchema,
+    devices: rankedSchema,
+    countries: rankedSchema,
+    locales: rankedSchema,
+  }),
+  vercel: z.discriminatedUnion("status", [
+    z.object({ status: z.literal("unconfigured") }),
+    z.object({ status: z.literal("error") }),
+    z.object({
+      status: z.literal("ok"),
+      since: z.string(),
+      views: z.number(),
+      visitors: z.number(),
+      routes: z.array(z.object({ key: z.string(), views: z.number(), visitors: z.number() })),
+    }),
+  ]),
+  accounts: z.object({ total: z.number(), created: trendSchema, active: z.number(), public: z.number(), logins: rankedSchema }),
+  activity: z.object({
+    collectionLines: trendSchema,
+    decks: trendSchema,
+    wishlist: trendSchema,
+    sales: trendSchema,
+    sellAlerts: trendSchema,
+    shares: trendSchema,
+    pushSubscriptions: trendSchema,
+  }),
+  tournaments: z.object({ created: trendSchema, players: trendSchema, byStatus: rankedSchema, shops: rankedSchema, upcomingOfficial: z.number() }),
+  health: z.object({
+    speedInsightsUrl: z.nullable(z.string()),
+    clientErrors: trendSchema,
+    topErrors: rankedSchema,
+    jobs: z.array(
+      z.object({ name: z.string(), lastRunAt: z.string(), lastSuccessAt: z.nullable(z.string()), consecutiveFailures: z.number() }),
+    ),
+  }),
+});
 export const shopDirectorySchema = z.object({
   total: z.number(),
   page: z.number(),

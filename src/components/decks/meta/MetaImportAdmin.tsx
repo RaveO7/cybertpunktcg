@@ -1,6 +1,6 @@
 "use client";
 
-// Page /admin : lien vers la vérification des boutiques et import des decks méta à la demande
+// Page /admin : liens vers les statistiques et la vérification des boutiques, import des decks méta à la demande
 // (cf. specs/decks/meta). L'accès est vérifié par l'API : un compte non administrateur voit un refus.
 
 import { useEffect, useState } from "react";
@@ -59,9 +59,14 @@ export function MetaImportAdmin() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-[1000px] flex-col gap-4 px-3 py-4 sm:px-4 sm:py-6">
       <h1 className="text-2xl text-yellow sm:text-3xl">{t("title")}</h1>
-      <Link href="/admin/boutiques" className={`${buttonClass} self-start`}>
-        {t("shopsLink")}
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/admin/statistiques" className={buttonClass}>
+          {t("statsLink")}
+        </Link>
+        <Link href="/admin/boutiques" className={buttonClass}>
+          {t("shopsLink")}
+        </Link>
+      </div>
       <section className={`${panelClass} flex flex-col gap-3`} aria-labelledby="meta-import-title">
         <h2 id="meta-import-title" className="text-lg">
           {t("importTitle")}

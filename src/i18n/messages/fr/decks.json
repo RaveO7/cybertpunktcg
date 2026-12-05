@@ -151,6 +151,7 @@
   "metaImport": {
     "title": "Administration",
     "shopsLink": "Vérifier les boutiques",
+    "statsLink": "Statistiques du site",
     "importTitle": "Import des decks méta",
     "importHint": "Lance tout de suite le même import que celui de chaque matin (5 h 30 UTC). Il peut durer quelques minutes : 1 seconde entre deux pages lues.",
     "run": "Importer maintenant",

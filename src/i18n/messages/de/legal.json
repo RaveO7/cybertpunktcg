@@ -118,7 +118,7 @@
             "list": [
               "Ein unbedingt erforderliches Sitzungs-Cookie hält dich angemeldet (etwa ein Jahr, bei jedem Besuch verlängert).",
               "Der Browserspeicher bewahrt deine Einstellungen (Sprache, Design) und eine Offline-Kopie des Katalogs auf.",
-              "Die Reichweitenmessung (Vercel Web Analytics und Speed Insights) funktioniert ohne Cookies und liefert zusammengefasste, anonyme Statistiken."
+              "Die Reichweitenmessung (Vercel Web Analytics und Speed Insights) funktioniert ohne Cookies und liefert zusammengefasste, anonyme Statistiken. {site} zählt Seitenaufrufe zusätzlich selbst, ohne Cookies: Seite, Sprache, verweisende Website, Gerätetyp und Land, mit einem Tagesfingerabdruck (IP-Adresse und Browser, verschleiert durch einen am Folgetag gelöschten Zufallswert), der Sie weder identifiziert noch von einem Tag zum nächsten verfolgt."
             ]
           },
           "Es werden keine Werbe- oder Tracking-Cookies verwendet; daher wird keine Einwilligung abgefragt."
@@ -130,7 +130,7 @@
       },
       {
         "title": "Speicherdauer",
-        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht."]
+        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht. Seitenaufrufe der Reichweitenmessung werden nach 90 Tagen gelöscht."]
       },
       {
         "title": "Dein Konto löschen",
