@@ -33,7 +33,9 @@ function preferencesEqual(a: UserPreferences, b: UserPreferences) {
     a.condition === b.condition &&
     a.sort === b.sort &&
     a.collection === b.collection &&
-    a.filtersPanel === b.filtersPanel
+    a.filtersPanel === b.filtersPanel &&
+    a.playLanguages[0] === b.playLanguages[0] &&
+    a.playLanguages[1] === b.playLanguages[1]
   );
 }
 

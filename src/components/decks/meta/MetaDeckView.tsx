@@ -3,6 +3,7 @@ import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/card-color";
 import { DeckCardGallery, type DeckCardGroup } from "@/components/decks/meta/DeckCardGallery";
 import { MetaDeckCopy } from "@/components/decks/meta/MetaDeckCopy";
+import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
 import { metaDeckCopy } from "@/lib/meta-decks/copy";
@@ -94,6 +95,9 @@ export async function MetaDeckView({ deck, product }: { deck: MetaDeckDetail; pr
             </ul>
           ) : null}
 
+          <div className="flex flex-wrap items-center gap-2">
+            <PlayDeckButton cards={copy.cards} />
+          </div>
           <MetaDeckCopy name={copy.name} cards={copy.cards} unknownCopies={unknownCopies} />
         </div>
       </header>
