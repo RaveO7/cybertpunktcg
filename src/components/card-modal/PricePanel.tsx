@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 import { Link, useRouter, type Href } from "@/i18n/navigation";
 import { useNumberFormat } from "@/i18n/number-format";
+import { useCollection } from "@/components/CollectionProvider";
 import { PriceChart } from "@/components/PriceChart";
 import type { ChartPoint } from "@/components/price-chart/types";
 import { formatSignedMoney, formatSignedPercent } from "@/components/TrendBadge";
@@ -97,6 +98,8 @@ export function PricePanel({
   const priceHistory = history.points;
   const historyStale = history.id !== printing.id;
   const loadedOnceRef = useRef(false);
+  // L'historique est réservé aux comptes (401 sinon) : un visiteur voit le prix sans la courbe.
+  const signedIn = useCollection().session === "signed-in";
   // Type du dernier appui sur le graphique : seul un clic de souris y ouvre l'investissement (le doigt sert à lire la courbe).
   const chartPointerRef = useRef<string | null>(null);
   const [costHintOpen, setCostHintOpen] = useState(false);
@@ -128,6 +131,7 @@ export function PricePanel({
   const bothStats = totalValue != null && profit != null;
 
   useEffect(() => {
+    if (!signedIn) return;
     let cancelled = false;
     async function loadHistory() {
       try {
@@ -148,7 +152,7 @@ export function PricePanel({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [printing.id]);
+  }, [printing.id, signedIn]);
 
   const chart = useMemo(
     () => (
