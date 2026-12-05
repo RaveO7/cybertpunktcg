@@ -36,6 +36,14 @@ export function NearPicker({
   const [message, setMessage] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const radius = value?.radius ?? defaultRadius;
+  const suggestionsShown = cities.length > 0 && query.trim().length >= 2;
+
+  function pickCity(city: CitySuggestion) {
+    onChange({ lat: round2(city.lat), lng: round2(city.lng), radius, label: city.city });
+    setQuery("");
+    setCities([]);
+    setMessage(null);
+  }
 
   useEffect(() => {
     if (query.trim().length < 2) return;
@@ -94,21 +102,18 @@ export function NearPicker({
               setQuery(event.target.value);
               if (event.target.value.trim().length < 2) setCities([]);
             }}
+            onKeyDown={(event) => {
+              // Entrée : première suggestion de la liste affichée.
+              if (event.key !== "Enter" || !suggestionsShown) return;
+              event.preventDefault();
+              pickCity(cities[0]);
+            }}
           />
-          {cities.length && query.trim().length >= 2 ? (
+          {suggestionsShown ? (
             <ul className="absolute top-full right-0 left-0 z-20 flex flex-col border border-line bg-panel shadow-lg">
               {cities.map((city) => (
                 <li key={`${city.country}-${city.city}-${city.lat}`}>
-                  <button
-                    type="button"
-                    className="w-full px-3 py-2 text-left text-sm hover:bg-panel-2"
-                    onClick={() => {
-                      onChange({ lat: round2(city.lat), lng: round2(city.lng), radius, label: city.city });
-                      setQuery("");
-                      setCities([]);
-                      setMessage(null);
-                    }}
-                  >
+                  <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-panel-2" onClick={() => pickCity(city)}>
                     {city.city}
                     <span className="text-muted"> · {[city.region, countryName(city.country, locale)].filter(Boolean).join(", ")}</span>
                   </button>
