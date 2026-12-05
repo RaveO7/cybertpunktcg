@@ -123,7 +123,9 @@ test.describe("visiteur", () => {
       await settle(page);
       await page.getByRole("listitem").filter({ hasText: "1er · Tournoi" }).first().getByRole("link", { name: /^Voir les cartes du deck/ }).click();
       const play = page.getByRole("button", { name: "Play", exact: true });
-      await play.click();
+      // Ouverture au clavier : sous WebKit un clic ne donne pas le focus au bouton, qui n'aurait rien à retrouver.
+      await play.focus();
+      await page.keyboard.press("Enter");
 
       const dialog = page.getByRole("dialog");
       const title = dialog.getByRole("heading", { level: 2 });
