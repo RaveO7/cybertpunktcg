@@ -167,7 +167,15 @@ test("tournois : filtres mémorisés sur le compte, visibles en étiquettes, pui
   let response = saved(page);
   const cityInput = page.getByRole("textbox", { name: "Autour d'une ville" });
   await cityInput.fill("Antib");
-  await expect(page.getByRole("button", { name: /^Antibes · / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Antibes · / })).toHaveAttribute("aria-current", "true");
+  // Flèches : bas surligne la suivante, haut (deux fois, en boucle) revient sur la première.
+  await cityInput.press("ArrowDown");
+  await expect(page.getByRole("button", { name: /^Antibes-Juan · / })).toHaveAttribute("aria-current", "true");
+  await cityInput.press("ArrowUp");
+  await cityInput.press("ArrowUp");
+  await expect(page.getByRole("button", { name: /^Antibes-Juan · / })).toHaveAttribute("aria-current", "true");
+  await cityInput.press("ArrowDown");
+  await expect(page.getByRole("button", { name: /^Antibes · / })).toHaveAttribute("aria-current", "true");
   await cityInput.press("Enter");
   expect((await response).status()).toBe(200);
   await expect(chips(page).getByRole("listitem")).toHaveText(["Antibes · 5 km"]);

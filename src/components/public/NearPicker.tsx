@@ -35,6 +35,8 @@ export function NearPicker({
   const [cities, setCities] = useState<CitySuggestion[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  // Suggestion surlignée au clavier (flèches haut et bas), choisie par Entrée.
+  const [active, setActive] = useState(0);
   const radius = value?.radius ?? defaultRadius;
   const suggestionsShown = cities.length > 0 && query.trim().length >= 2;
 
@@ -52,6 +54,7 @@ export function NearPicker({
       try {
         const body = await api(`/api/geocode/cities?q=${encodeURIComponent(query.trim())}`, { schema: "citySuggestionsSchema", signal: controller.signal });
         setCities(body.cities);
+        setActive(0);
       } catch (reason) {
         // Annulée par une frappe plus récente : rien à faire. Autre échec : aucune suggestion.
         if (!isAbort(reason)) setCities([]);
@@ -103,17 +106,29 @@ export function NearPicker({
               if (event.target.value.trim().length < 2) setCities([]);
             }}
             onKeyDown={(event) => {
-              // Entrée : première suggestion de la liste affichée.
-              if (event.key !== "Enter" || !suggestionsShown) return;
-              event.preventDefault();
-              pickCity(cities[0]);
+              // Flèches : parcourir les suggestions (en boucle) ; Entrée : la suggestion surlignée.
+              if (!suggestionsShown) return;
+              const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+              if (step) {
+                event.preventDefault();
+                setActive((current) => (current + step + cities.length) % cities.length);
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                pickCity(cities[active]);
+              }
             }}
           />
           {suggestionsShown ? (
             <ul className="absolute top-full right-0 left-0 z-20 flex flex-col border border-line bg-panel shadow-lg">
-              {cities.map((city) => (
+              {cities.map((city, index) => (
                 <li key={`${city.country}-${city.city}-${city.lat}`}>
-                  <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-panel-2" onClick={() => pickCity(city)}>
+                  <button
+                    type="button"
+                    aria-current={index === active ? "true" : undefined}
+                    className={`w-full px-3 py-2 text-left text-sm hover:bg-panel-2 ${index === active ? "bg-panel-2" : ""}`}
+                    onMouseEnter={() => setActive(index)}
+                    onClick={() => pickCity(city)}
+                  >
                     {city.city}
                     <span className="text-muted"> · {[city.region, countryName(city.country, locale)].filter(Boolean).join(", ")}</span>
                   </button>
