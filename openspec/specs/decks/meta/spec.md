@@ -51,7 +51,7 @@ La page Decks MUST proposer un onglet public « Méta » listant les decks méta
 
 #### Scenario: Fiche d'une carte du deck
 - **WHEN** l'utilisateur clique sur une carte de la page d'un deck
-- **THEN** une fenêtre (qui défile sur petit écran) montre son grand visuel, son type, sa quantité, coût, puissance, RAM et texte de règles dans la langue de la page, avec carte précédente / suivante (boutons ou flèches du clavier) et un lien vers la fiche complète ; elle se ferme par « Fermer » ou Échap
+- **THEN** la fiche carte habituelle (celle du catalogue et de la collection) s'ouvre sur cette carte, en lecture seule pour un visiteur ; ses flèches passent à la carte précédente / suivante du deck
 
 #### Scenario: Tri « Le plus de tops »
 - **WHEN** l'utilisateur choisit « Le plus de tops »

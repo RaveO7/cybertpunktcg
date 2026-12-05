@@ -59,7 +59,7 @@ test("deck méta : complétion, grisé et copie dans mes decks", async ({ page, 
 
     // Mes decks : barre de complétion (1 sur 3).
     await card.getByRole("link", { name: "Ouvrir" }).click();
-    await page.getByRole("link", { name: "Mes decks" }).first().click();
+    await page.locator("[data-hides-page-header]").getByRole("link", { name: "Mes decks" }).click();
     await expect(page.getByRole("img", { name: /Possédé à 33/ })).toBeVisible();
   });
 });
@@ -92,12 +92,20 @@ test.describe("visiteur", () => {
       await expectNoHorizontalScroll(page);
 
       await page.locator("section[aria-labelledby='deck-Legend'] button").first().click();
+      // Fiche carte habituelle (CardModal) ; cartes triées par coût puis nom : on vérifie seulement que c'est une des Legends.
       const dialog = page.getByRole("dialog");
-      // Cartes triées par coût puis nom : on vérifie seulement que la fiche est celle d'une des Legends.
-      expect(legends.map((legend) => legend.name)).toContain(await dialog.getByRole("heading", { level: 2 }).textContent());
-      await expect(dialog.getByText("1 / 3")).toBeVisible();
+      const title = dialog.getByRole("heading", { level: 2 });
+      const isLegendTitle = async () => {
+        const text = (await title.textContent()) ?? "";
+        expect(legends.some((legend) => text.includes(legend.name))).toBe(true);
+        return text;
+      };
+      await expect(title).toBeVisible();
+      const first = await isLegendTitle();
+      await expect(dialog.getByRole("button", { name: "Carte précédente" })).toBeDisabled();
       await page.keyboard.press("ArrowRight");
-      await expect(dialog.getByText("2 / 3")).toBeVisible();
+      await expect(title).not.toHaveText(first);
+      await isLegendTitle();
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
     });
