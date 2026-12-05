@@ -1,6 +1,4 @@
 import type { PrismaClient } from "@prisma/client";
-import { loadCardTranslations } from "@/i18n/cards";
-import type { Locale } from "@/i18n/config";
 import { DECK_CARD_SELECT, deckCardLines, deckLegends, type MetaDeckDetail, type MetaDeckDTO } from "@/lib/meta-decks/read";
 import { PRECON_LISTS, type PreconList } from "./lists";
 
@@ -48,9 +46,9 @@ export async function listPreconDecks(db: PrismaClient): Promise<PreconDeckDTO[]
 }
 
 /** Un starter deck et ses cartes détaillées, ou null (identifiant inconnu ou carte absente du catalogue). */
-export async function getPreconDeck(db: PrismaClient, id: string, locale: Locale): Promise<PreconDeckDetail | null> {
+export async function getPreconDeck(db: PrismaClient, id: string): Promise<PreconDeckDetail | null> {
   const list = PRECON_LISTS.find((entry) => entry.id === id);
   if (!list) return null;
-  const [[resolved], translations] = await Promise.all([resolvePrecons(db, [list]), loadCardTranslations(locale)]);
-  return resolved ? { ...resolved.deck, lines: deckCardLines(resolved.rows, locale, translations) } : null;
+  const [resolved] = await resolvePrecons(db, [list]);
+  return resolved ? { ...resolved.deck, lines: deckCardLines(resolved.rows) } : null;
 }

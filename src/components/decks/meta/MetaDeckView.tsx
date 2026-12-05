@@ -18,10 +18,9 @@ async function cardGroups(lines: DeckCardLine[]): Promise<DeckCardGroup[]> {
     ...TYPE_ORDER.map((type) => ({
       key: type,
       label: t(`typePlurals.${type}`),
-      typeLabel: t(`types.${type}`),
       lines: lines.filter((line) => line.cardType === type),
     })),
-    { key: "other", label: t("other"), typeLabel: t("other"), lines: lines.filter((line) => !known(line.cardType)) },
+    { key: "other", label: t("other"), lines: lines.filter((line) => !known(line.cardType)) },
   ].filter((group) => group.lines.length > 0);
 }
 

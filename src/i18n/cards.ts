@@ -25,21 +25,6 @@ export function translatedRulesText(translations: CardTranslations, slug: string
   return entry && rulesText !== null && entry.source === rulesText ? entry.text : null;
 }
 
-/**
- * Texte de règles d'une carte dans la langue de la page : impression officielle dans cette langue, sinon
- * traduction du site à jour, sinon le texte anglais (même ordre que la fiche publique d'une carte).
- */
-export function localizedRulesText(
-  card: { slug: string; rulesText: string | null },
-  printings: { language: string; printedRulesText: string | null }[],
-  locale: Locale,
-  translations: CardTranslations,
-): string | null {
-  if (locale === CARD_TEXT_LOCALE) return card.rulesText;
-  const printed = printings.find((printing) => printing.language === locale && printing.printedRulesText?.trim())?.printedRulesText;
-  return printed ?? translatedRulesText(translations, card.slug, card.rulesText) ?? card.rulesText;
-}
-
 /** État de la traduction d'une carte : à jour, périmée (texte anglais modifié) ou absente. */
 export function translationStatus(translations: CardTranslations, slug: string, rulesText: string | null): "ok" | "stale" | "missing" {
   const entry = translations[slug];

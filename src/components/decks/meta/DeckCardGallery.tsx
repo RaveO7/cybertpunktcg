@@ -1,18 +1,62 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { CardImage } from "@/components/CardImage";
-import { DeckCardDialog } from "@/components/decks/meta/DeckCardDialog";
+import { useCollection } from "@/components/CollectionProvider";
+import { OverlaySkeleton } from "@/components/site/ScreenSkeleton";
+import { requestCatalog } from "@/lib/boot-requests";
+import { siblingPrintings } from "@/lib/cards/printings";
 import type { DeckCardLine } from "@/lib/meta-decks/read";
+import type { CatalogDTO } from "@/lib/types";
+
+// Fiche carte habituelle (catalogue, collection), chargée au premier clic.
+const CardModal = dynamic(() => import("@/components/CardModal").then((module) => module.CardModal), { loading: () => <OverlaySkeleton /> });
 
 /** Section de la page d'un deck : un type de carte (libellés traduits côté serveur, le bloc catalog n'est pas envoyé au navigateur). */
-export type DeckCardGroup = { key: string; label: string; typeLabel: string; lines: DeckCardLine[] };
+export type DeckCardGroup = { key: string; label: string; lines: DeckCardLine[] };
 
-/** Cartes d'un deck en grandes images, par type ; un clic ouvre la fiche de la carte. */
+/** Cartes d'un deck en grandes images, par type ; un clic ouvre la fiche carte habituelle. */
 export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
-  const [selected, setSelected] = useState<number | null>(null);
+  const t = useTranslations("errors");
+  const collection = useCollection();
+  // Visiteur : CollectionProvider ne charge pas le catalogue ; il est demandé au premier clic.
+  const [ownCatalog, setOwnCatalog] = useState<CatalogDTO | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const catalog = collection.catalog ?? ownCatalog;
+  const [selected, setSelected] = useState<string | null>(null);
   // Ordre de navigation de la fiche (flèches) : celui de l'affichage.
-  const ordered = groups.flatMap((group) => group.lines.map((line) => ({ line, typeLabel: group.typeLabel })));
+  const ordered = groups.flatMap((group) => group.lines);
+
+  /** Tirage ouvert pour une carte du deck : celui de l'image affichée, sinon le premier. */
+  function printingOf(source: CatalogDTO, line: DeckCardLine) {
+    const printings = source.printings.filter((printing) => printing.cardId === line.cardId);
+    return (printings.find((printing) => printing.imagePath === line.imagePath) ?? printings[0])?.id ?? null;
+  }
+
+  async function open(line: DeckCardLine) {
+    setLoadError(false);
+    let source = catalog;
+    if (!source) {
+      source = await requestCatalog().catch(() => null);
+      if (!source) {
+        setLoadError(true);
+        return;
+      }
+      setOwnCatalog(source);
+    }
+    setSelected(printingOf(source, line));
+  }
+
+  const printing = catalog && selected ? catalog.printings.find((entry) => entry.id === selected) : undefined;
+  const card = printing && catalog?.cards.find((entry) => entry.id === printing.cardId);
+  const position = card ? ordered.findIndex((line) => line.cardId === card.id) : -1;
+  const neighbor = (offset: number) => {
+    const line = ordered[position + offset];
+    return catalog && line && position >= 0 ? printingOf(catalog, line) : null;
+  };
+  const signedIn = Boolean(collection.user);
 
   return (
     <div className="flex flex-col gap-8">
@@ -28,7 +72,7 @@ export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
                 <button
                   type="button"
                   className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-cyan"
-                  onClick={() => setSelected(ordered.findIndex((entry) => entry.line === line))}
+                  onClick={() => void open(line)}
                 >
                   <span className="relative block transition duration-200 group-hover:-translate-y-1">
                     {line.imagePath ? (
@@ -57,12 +101,28 @@ export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
           </ul>
         </section>
       ))}
-      {selected !== null ? (
-        <DeckCardDialog
-          entries={ordered}
-          index={selected}
-          onNavigate={setSelected}
+      {loadError ? (
+        <p role="alert" className="text-sm text-yellow">
+          {t("body")}
+        </p>
+      ) : null}
+      {printing && card && catalog ? (
+        <CardModal
+          printing={printing}
+          card={card}
+          siblings={siblingPrintings(catalog.printings, printing)}
+          items={collection.items.filter((item) => item.printingId === printing.id)}
+          conditions={catalog.conditions}
+          ownedIds={new Set(collection.items.filter((item) => item.quantity > 0).map((item) => item.printingId))}
+          onOpen={setSelected}
           onClose={() => setSelected(null)}
+          prevId={neighbor(-1)}
+          nextId={neighbor(1)}
+          readOnly={!signedIn}
+          onSave={signedIn ? (input) => collection.saveLine({ ...input, printingId: printing.id, mode: "add" }) : undefined}
+          onPatch={signedIn ? collection.patchLine : undefined}
+          onDelete={signedIn ? collection.deleteLine : undefined}
+          pendingIds={signedIn ? collection.pendingIds : undefined}
         />
       ) : null}
     </div>
