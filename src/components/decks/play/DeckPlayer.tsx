@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
 import { RulesText } from "@/components/RulesText";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { PlayLanguagePanel } from "@/components/decks/play/PlayLanguagePanel";
 import { useModal } from "@/components/use-modal";
-import { language as languageInfo } from "@/i18n/config";
+import { language as languageInfo, type Locale } from "@/i18n/config";
 import { useNumberFormat } from "@/i18n/number-format";
 import { useCardTranslations } from "@/lib/client/use-card-translations";
 import { cardFace } from "@/lib/deck-play";
@@ -42,8 +43,12 @@ export function DeckPlayer({
   useModal(overlayRef, { onClose, initialFocus: closeRef });
 
   const { card, quantity } = lines[position];
-  const face = cardFace(card, printingsByCard.get(card.id) ?? [], language, translations);
+  const faceOf = (line: DeckLine, shown: Locale) => cardFace(line.card, printingsByCard.get(line.card.id) ?? [], shown, translations);
+  const face = faceOf(lines[position], language);
   const last = lines.length - 1;
+  // Images des cartes voisines et de l'autre langue demandées d'avance : passage d'une carte à l'autre sans attente.
+  const upcoming = [lines[position - 1], lines[position + 1]].flatMap((line) => (line ? [faceOf(line, language).imagePath] : []));
+  for (const src of [...upcoming, faceOf(lines[position], pair[side === 0 ? 1 : 0]).imagePath]) if (src) preload(src, { as: "image" });
   const go = (offset: number) => setPosition((current) => Math.min(last, Math.max(0, current + offset)));
   const toggle = () => setSide((current) => (current === 0 ? 1 : 0));
 
@@ -144,10 +149,12 @@ export function DeckPlayer({
               // Image d'origine (pas la miniature) : le texte de la carte doit rester lisible.
               // eslint-disable-next-line @next/next/no-img-element
               <img
+                // Nouvel élément à chaque carte : le navigateur garderait sinon l'image précédente pendant le chargement.
+                key={face.imagePath}
                 src={face.imagePath}
                 alt={face.name}
-                // Téléphone : la carte entière et le début de l'effet tiennent dans l'écran.
-                className="mx-auto max-h-[55dvh] w-auto rounded-xl bg-black object-contain md:max-h-none md:w-full"
+                // Format de carte réservé avant le chargement ; téléphone : la carte entière et le début de l'effet tiennent dans l'écran.
+                className="mx-auto aspect-[63/88] h-[55dvh] w-auto max-w-full rounded-xl bg-black object-contain md:h-auto md:w-full"
               />
             ) : (
               <span className="grid aspect-[63/88] w-full place-items-center rounded-xl bg-black text-sm text-muted">{face.name}</span>
