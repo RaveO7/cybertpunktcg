@@ -148,6 +148,7 @@
   "metaImport": {
     "title": "Administración",
     "shopsLink": "Verificar tiendas",
+    "statsLink": "Estadísticas del sitio",
     "importTitle": "Importación de mazos meta",
     "importHint": "Lanza ahora mismo la misma importación que cada mañana (5:30 UTC). Puede tardar unos minutos: 1 segundo entre dos páginas.",
     "run": "Importar ahora",

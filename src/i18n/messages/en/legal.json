@@ -118,7 +118,7 @@
             "list": [
               "A strictly necessary session cookie keeps you signed in (about one year, renewed on each visit).",
               "Browser storage keeps your preferences (language, theme) and an offline copy of the catalog.",
-              "Audience measurement (Vercel Web Analytics and Speed Insights) works without cookies and produces aggregated, anonymous statistics."
+              "Audience measurement (Vercel Web Analytics and Speed Insights) works without cookies and produces aggregated, anonymous statistics. {site} also counts page views itself, without cookies: page, language, referring site, device type and country, with a daily fingerprint (IP address and browser scrambled with a random value erased the next day) that can neither identify you nor follow you from one day to the next."
             ]
           },
           "No advertising or tracking cookies are used, so no consent is requested."
@@ -130,7 +130,7 @@
       },
       {
         "title": "Retention period",
-        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire."]
+        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire. Audience measurement page views are deleted after 90 days."]
       },
       {
         "title": "Delete your account",

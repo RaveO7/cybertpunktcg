@@ -118,7 +118,7 @@
             "list": [
               "Un cookie di sessione, strettamente necessario, ti mantiene connesso (circa un anno, rinnovato a ogni visita).",
               "L’archiviazione del browser conserva le tue preferenze (lingua, tema) e una copia offline del catalogo.",
-              "La misurazione del pubblico (Vercel Web Analytics e Speed Insights) funziona senza cookie e produce statistiche aggregate e anonime."
+              "La misurazione del pubblico (Vercel Web Analytics e Speed Insights) funziona senza cookie e produce statistiche aggregate e anonime. {site} conta anche da sé le pagine visualizzate, senza cookie: pagina, lingua, sito di provenienza, tipo di dispositivo e paese, con un’impronta del giorno (indirizzo IP e browser mescolati con un valore casuale cancellato il giorno dopo) che non permette né di identificarti né di seguirti da un giorno all’altro."
             ]
           },
           "Non viene utilizzato alcun cookie pubblicitario o di tracciamento: per questo non viene richiesto alcun consenso."
@@ -130,7 +130,7 @@
       },
       {
         "title": "Durata di conservazione",
-        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza."]
+        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza. Le pagine visualizzate della misurazione del pubblico vengono eliminate dopo 90 giorni."]
       },
       {
         "title": "Eliminare il tuo account",

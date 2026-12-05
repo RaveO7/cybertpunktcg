@@ -1,0 +1,24 @@
+// Statistiques de la page /admin/statistiques (cf. specs/admin/statistics) : un calcul par bloc, lancés ensemble.
+// Seul le bloc Vercel peut échouer sans faire échouer l'ensemble (il rend `{ status: "error" }`).
+import { accountStats } from "./accounts";
+import { activityStats } from "./activity";
+import { audienceStats } from "./audience";
+import { healthStats } from "./health";
+import { periodEnding, type PeriodDays } from "./period";
+import { tournamentStats } from "./tournaments";
+import { vercelStats } from "./vercel";
+
+export async function adminStatistics(days: PeriodDays, now = new Date()) {
+  const period = periodEnding(days, now);
+  const [audience, vercel, accounts, activity, tournaments, health] = await Promise.all([
+    audienceStats(period),
+    vercelStats(period),
+    accountStats(period),
+    activityStats(period),
+    tournamentStats(period),
+    healthStats(period),
+  ]);
+  return { days, audience, vercel, accounts, activity, tournaments, health };
+}
+
+export type AdminStatistics = Awaited<ReturnType<typeof adminStatistics>>;

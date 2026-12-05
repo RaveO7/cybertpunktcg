@@ -4,6 +4,7 @@ import { getMessages, getTimeZone } from "next-intl/server";
 import { AppFrame } from "@/components/AppFrame";
 import { BootScript } from "@/components/site/BootScript";
 import { DeferredAnalytics } from "@/components/site/DeferredAnalytics";
+import { PageViewTracker } from "@/components/site/PageViewTracker";
 import { BrowseSelectionProvider } from "@/components/BrowseSelection";
 import { CollectionProvider } from "@/components/CollectionProvider";
 import { ServiceWorkerRegister } from "@/components/OfflineSupport";
@@ -59,6 +60,7 @@ export async function SiteShell({ lang, preload, children }: { lang: Locale; pre
             </CollectionProvider>
           </PreferencesProvider>
           <ServiceWorkerRegister />
+          <PageViewTracker />
         </IntlClientProvider>
         <DeferredAnalytics />
         {/* Préchargements propres à la page (route parallèle @preload, hors de RequireUser) : des appels à

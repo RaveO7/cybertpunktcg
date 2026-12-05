@@ -96,6 +96,7 @@ export const pathnames = {
   // Écrans de l'application : même chemin dans toutes les langues (« /decks », « /de/decks »).
   "/admin": "/admin",
   "/admin/boutiques": "/admin/boutiques",
+  "/admin/statistiques": "/admin/statistiques",
   "/boutiques": "/boutiques",
   "/classeur/[token]": "/classeur/[token]",
   "/classeur/[token]/cartes": "/classeur/[token]/cartes",
