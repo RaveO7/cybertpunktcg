@@ -59,7 +59,7 @@ test("deck méta : complétion, grisé et copie dans mes decks", async ({ page, 
 
     // Mes decks : barre de complétion (1 sur 3).
     await card.getByRole("link", { name: "Ouvrir" }).click();
-    await page.getByRole("link", { name: "Mes decks" }).first().click();
+    await page.locator("[data-hides-page-header]").getByRole("link", { name: "Mes decks" }).click();
     await expect(page.getByRole("img", { name: /Possédé à 33/ })).toBeVisible();
   });
 });

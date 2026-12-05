@@ -16,7 +16,9 @@ test("un deck créé par l'interface apparaît dans la liste", async ({ page, ac
   await expectNoHorizontalScroll(page);
   await snap(page, "decks-editeur");
 
-  await page.getByRole("link", { name: "Mes decks" }).click();
+  // Lien de retour de l'éditeur : l'onglet « Mes decks » de la page, masqué sous l'éditeur, porte le même nom
+  // et reste visible tant que l'éditeur n'est pas affiché.
+  await page.locator("[data-hides-page-header]").getByRole("link", { name: "Mes decks" }).click();
   await expect(page.locator(`a[href*="deck=${deckId}"]`)).toBeVisible();
   await expectNoHorizontalScroll(page);
   await snap(page, "decks-liste");

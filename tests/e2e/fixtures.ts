@@ -68,7 +68,9 @@ export async function settle(page: Page) {
 /** Capture pleine page dans tests/e2e/screenshots/<appareil>/<nom>.png, pour relecture (pas de comparaison). */
 export async function snap(page: Page, name: string) {
   const project = test.info().project.name;
-  await page.screenshot({ path: path.join(SCREENSHOTS_DIR, project, `${name}.png`), fullPage: true });
+  // caret "initial" : par défaut Playwright masque le curseur en posant `caret-color: transparent` ; sous
+  // charge, cela tombe pendant une hydratation tardive et WebKit signale un faux écart serveur/client.
+  await page.screenshot({ path: path.join(SCREENSHOTS_DIR, project, `${name}.png`), fullPage: true, caret: "initial" });
 }
 
 /** La page ne défile pas horizontalement : rien ne déborde de la largeur de l'écran. */
