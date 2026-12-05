@@ -5,7 +5,7 @@
 //   d'un compte connecté (SHELL_PAGES) déjà en cache : la copie s'affiche aussitôt et la réponse réseau la
 //   remplace pour le lancement suivant. Ces pages ne contiennent aucune donnée (collection, catalogue et
 //   prix sont toujours redemandés) : seule une nouvelle version de l'app arrive avec un lancement de
-//   retard. Autre écran d'un compte connecté : le serveur n'est attendu qu'un instant.
+//   retard, rattrapé par l'app qui compare sa version à /api/version (src/lib/client/app-update.ts). Autre écran d'un compte connecté : le serveur n'est attendu qu'un instant.
 // - Catalogue public : réseau d'abord, copie en cache si le réseau échoue ou traîne. L'app lit aussi
 //   ces copies (et celle de la collection) pour s'afficher aussitôt au démarrage (src/lib/offline.ts).
 // - Données du compte (session, collection, stats…) : idem, cache vidé à la connexion/déconnexion

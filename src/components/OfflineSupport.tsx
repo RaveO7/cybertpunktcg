@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getPathname } from "@/i18n/navigation";
+import { useAppUpdate } from "@/lib/client/app-update";
 
 function subscribe(onChange: () => void) {
   window.addEventListener("online", onChange);
@@ -40,6 +41,7 @@ export function ServiceWorkerRegister() {
     body: t("body"),
     home: t("home"),
   }).toString();
+  useAppUpdate();
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     // Échec sans risque : le site fonctionne sans service worker (seul le mode hors ligne manque), et la prochaine visite réessaie.
