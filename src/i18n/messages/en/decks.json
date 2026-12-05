@@ -143,10 +143,7 @@
     "sortBest": "Best average place",
     "average": "avg. place {avg, number, ::.#}",
     "showCards": "View the cards of the {name} deck",
-    "cardCount": "{n, plural, one {# card} other {# cards}}",
-    "noRulesText": "No rules text.",
-    "inDeck": "{n, plural, one {# copy in the deck} other {# copies in the deck}}",
-    "cardPage": "Full card page"
+    "cardCount": "{n, plural, one {# card} other {# cards}}"
   },
   "metaImport": {
     "title": "Administration",

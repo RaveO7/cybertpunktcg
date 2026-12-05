@@ -143,10 +143,7 @@
     "sortBest": "Beste Durchschnittsplatzierung",
     "average": "Ø Platz {avg, number, ::.#}",
     "showCards": "Karten des Decks {name} ansehen",
-    "cardCount": "{n, plural, one {# Karte} other {# Karten}}",
-    "noRulesText": "Kein Regeltext.",
-    "inDeck": "{n, plural, one {# Exemplar im Deck} other {# Exemplare im Deck}}",
-    "cardPage": "Vollständige Kartenseite"
+    "cardCount": "{n, plural, one {# Karte} other {# Karten}}"
   },
   "metaImport": {
     "title": "Administration",

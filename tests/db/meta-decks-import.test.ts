@@ -164,14 +164,14 @@ describe("lecture pour l'onglet Méta", () => {
     );
     assert.equal(page.hasMore, true);
 
-    // Page d'un deck : mêmes données que la liste, plus chaque carte détaillée (visuel, texte).
+    // Page d'un deck : mêmes données que la liste, plus le visuel de chaque carte.
     const { getMetaDeck } = await import("../../src/lib/meta-decks/read");
-    const detail = await getMetaDeck(prisma, top.id, "fr");
+    const detail = await getMetaDeck(prisma, top.id);
     assert.ok(detail);
     assert.deepEqual(detail.cards, top.cards);
     assert.equal(detail.lines.reduce((sum, line) => sum + line.quantity, 0), 43);
-    assert.ok(detail.lines.every((line) => line.slug && line.imagePath));
-    assert.equal(await getMetaDeck(prisma, "deck-inexistant", "fr"), null);
+    assert.ok(detail.lines.every((line) => line.imagePath));
+    assert.equal(await getMetaDeck(prisma, "deck-inexistant"), null);
   });
 });
 

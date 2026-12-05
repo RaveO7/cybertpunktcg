@@ -35,12 +35,12 @@ describe("decks préconstruits", () => {
     }
   });
 
-  it("page d'un starter : 20 cartes détaillées, texte en français ; identifiant inconnu : null", async () => {
-    const detail = await getPreconDeck(prisma, "the-heist", "fr");
+  it("page d'un starter : 20 cartes avec visuel ; identifiant inconnu : null", async () => {
+    const detail = await getPreconDeck(prisma, "the-heist");
     assert.ok(detail);
     assert.equal(detail.lines.length, 20);
     assert.equal(detail.lines.reduce((sum, line) => sum + line.quantity, 0), 43);
-    assert.ok(detail.lines.some((line) => line.rulesText?.includes("Piochez")));
-    assert.equal(await getPreconDeck(prisma, "deck-inconnu", "fr"), null);
+    assert.ok(detail.lines.every((line) => line.imagePath));
+    assert.equal(await getPreconDeck(prisma, "deck-inconnu"), null);
   });
 });
