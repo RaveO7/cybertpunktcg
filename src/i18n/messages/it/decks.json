@@ -166,5 +166,18 @@
     "title": "Mazzi precostruiti",
     "text": "I mazzi starter venduti pronti da giocare (3 Leggende + 40 carte), da copiare così come sono in I miei mazzi.",
     "badge": "Mazzo starter"
+  },
+  "play": {
+    "open": "Play",
+    "title": "Modalità Play",
+    "navigation": "Carte del mazzo",
+    "copies": "×{n}",
+    "toggle": "Mostra in {language}",
+    "toggleHint": "Cambia lingua (tasto L)",
+    "languages": "Lingue",
+    "firstLanguage": "Lingua all'apertura",
+    "secondLanguage": "Altra lingua",
+    "siteTranslation": "Traduzione del sito (nessuna versione ufficiale in questa lingua)",
+    "englishText": "Testo inglese: nessuna versione in questa lingua"
   }
 }

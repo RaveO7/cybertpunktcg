@@ -1,6 +1,8 @@
 import { CONDITIONS, parseSortKey } from "@/lib/reference-data";
 import type { CollectionFilter, SortKey } from "@/lib/types";
 import { CURRENCIES, type CurrencyCode } from "@/lib/parse";
+import { isLocale } from "@/i18n/config";
+import type { PlayLanguages } from "@/lib/deck-play";
 
 export const PREFERENCES_STORAGE_KEY = "cptcg-preferences";
 
@@ -14,6 +16,8 @@ export type UserPreferences = {
   sort: SortKey;
   collection: CollectionFilter;
   filtersPanel: FiltersPanelMode;
+  /** Paire de langues du mode Play d'un deck. */
+  playLanguages: PlayLanguages;
 };
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
@@ -23,12 +27,21 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   sort: "number-asc",
   collection: "all",
   filtersPanel: "auto",
+  playLanguages: ["en", "fr"],
 };
 
 const CONDITION_CODES = new Set<string>(CONDITIONS.map((entry) => entry.code));
 const COLLECTION_FILTERS = new Set<CollectionFilter>(["all", "owned", "missing", "duplicates"]);
 const PANEL_MODES = new Set<FiltersPanelMode>(["auto", "open", "closed"]);
 const THEME_MODES = new Set<ThemeMode>(["dark", "light"]);
+
+/** Deux langues du site, différentes. */
+function parsePlayLanguages(value: unknown): PlayLanguages | null {
+  if (!Array.isArray(value) || value.length !== 2) return null;
+  const [first, second]: unknown[] = value;
+  if (typeof first !== "string" || typeof second !== "string" || !isLocale(first) || !isLocale(second) || first === second) return null;
+  return [first, second];
+}
 
 function isCurrency(value: unknown): value is CurrencyCode {
   return typeof value === "string" && (CURRENCIES as readonly string[]).includes(value);
@@ -82,6 +95,7 @@ export function normalizePreferences(raw: unknown): UserPreferences {
       typeof value.filtersPanel === "string" && PANEL_MODES.has(value.filtersPanel as FiltersPanelMode)
         ? (value.filtersPanel as FiltersPanelMode)
         : DEFAULT_PREFERENCES.filtersPanel,
+    playLanguages: parsePlayLanguages(value.playLanguages) ?? DEFAULT_PREFERENCES.playLanguages,
   };
 }
 

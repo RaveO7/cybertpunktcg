@@ -7,6 +7,7 @@ import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/card-color";
 import { useCollection } from "@/components/CollectionProvider";
 import { readCached, writeCached } from "@/components/data-cache";
+import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { buttonClass, copyText, issueText, panelClass, primaryClass, ValidityBadge } from "@/components/decks/ui";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useNumberFormat } from "@/i18n/number-format";
@@ -146,12 +147,12 @@ function SharedDeckActions({ name, text, cards }: { name: string; text: string; 
   const [copied, setCopied] = useState<boolean | null>(null);
   const [copying, setCopying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const entries: DeckEntry[] = cards.map((line) => ({ cardId: line.card.id, quantity: line.quantity }));
 
   async function copyToMyDecks() {
     setCopying(true);
     setError(null);
     try {
-      const entries: DeckEntry[] = cards.map((line) => ({ cardId: line.card.id, quantity: line.quantity }));
       const { deck } = await api("/api/decks", { body: { name, cards: entries }, schema: "deckResponseSchema" });
       // L'écran des decks affiche d'abord sa copie en cache : on y ajoute le nouveau deck.
       const cached = readCached<{ decks: DeckDTO[] }>("/api/decks");
@@ -177,6 +178,7 @@ function SharedDeckActions({ name, text, cards }: { name: string; text: string; 
       <button type="button" className={buttonClass} disabled={!text} onClick={() => void copyText(text).then(setCopied)}>
         {t("decks.copyList")}
       </button>
+      <PlayDeckButton cards={entries} />
       {copied != null ? (
         <span className={`text-xs ${copied ? "text-gain" : "text-danger"}`} aria-live="polite">
           {copied ? t("decks.copied") : t("decks.copyFailed")}
