@@ -12,6 +12,7 @@ import { EVENT_KINDS } from "@/lib/tournament/event-kind";
 import { DEFAULT_TOURNAMENT_RADIUS_KM } from "@/lib/tournament/listing";
 import { isPeriod, PERIODS, type Period } from "@/lib/tournament/periods";
 import { PAGE_KEYS, type DirectoryParams } from "./directory-params";
+import { ActiveFilterChips } from "./ActiveFilterChips";
 import { NearPicker, type NearPoint } from "./NearPicker";
 
 /** Filtres du volet repliable, comptés sur son bouton (from/to font partie de la période). */
@@ -84,7 +85,9 @@ export function DirectoryFilters({
               : { lat: "", lng: "", radius: "", place: "", sort: "" },
           )
         }
+        showPoint={false}
       />
+      <ActiveFilterChips params={params} near={near} facets={facets} update={update} />
       {open ? (
         <div id={panelId} className="flex flex-col gap-3">
           {/* Une seule grille : lieu, date et prix, puis nature du tournoi (deux rangées pleines sans pays choisi). */}

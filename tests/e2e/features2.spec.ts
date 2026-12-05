@@ -149,38 +149,42 @@ test("préférences : tri par défaut et filtres du catalogue", async ({ page, a
   await expect(page.getByRole("combobox", { name: "Tri par défaut" })).toHaveValue(/number/i);
 });
 
-test("tournois : filtres mémorisés sur le compte puis réinitialisés", async ({ page, account }) => {
-  const saved = () => page.waitForResponse((r) => r.url().endsWith("/api/tournaments/filters") && r.request().method() === "PUT");
-  const openFilters = () => page.getByRole("button", { name: /^Filtres/ }).first().click();
-  await ready(page, "/fr/tournois");
-  await openFilters();
-  let response = saved();
+test("tournois : filtres mémorisés sur le compte, visibles en étiquettes, puis réinitialisés", async ({ page, account }) => {
+  const saved = (target: Page) => target.waitForResponse((r) => r.url().endsWith("/api/tournaments/filters") && r.request().method() === "PUT");
+  const chips = (target: Page) => target.getByRole("list", { name: "Filtres actifs" });
+  await ready(page, "/fr/tournois?lat=43.58&lng=7.12&radius=25&place=Antibes");
+  await page.getByRole("button", { name: /^Filtres/ }).first().click();
+  let response = saved(page);
   await page.getByRole("combobox", { name: "Prix" }).selectOption("free");
   expect((await response).status()).toBe(200);
   // URL mise à jour par le routeur avant de repartir (sinon WebKit interrompt la navigation suivante).
   await page.waitForURL(/price=free/);
-  // Retour sur la page sans filtre dans l'URL : le filtre du compte est remis.
-  await ready(page, "/fr/tournois");
-  await openFilters();
-  await expect(page.getByRole("combobox", { name: "Prix" })).toHaveValue("free");
-  await snap(page, "g-tournois-filtres-memorises");
-  response = saved();
-  await page.getByRole("button", { name: "Réinitialiser les filtres" }).click();
+  await snap(page, "g-tournois-filtres-ouverts");
+
+  // Retour sur la page sans filtre dans l'URL (nouvel onglet du même compte) : ville et prix remis,
+  // visibles volet fermé.
+  const back = await page.context().newPage();
+  await ready(back, "/fr/tournois");
+  await expect(chips(back).getByRole("listitem")).toHaveText(["Antibes · 25 km", "Prix : Gratuit"]);
+  await expect(back.getByRole("combobox", { name: "Tri" })).toHaveValue("date");
+  await snap(back, "g-tournois-filtres-memorises");
+  await expectNoHorizontalScroll(back);
+
+  // Une étiquette retire son seul filtre, et le nouveau choix est enregistré.
+  response = saved(back);
+  await back.getByRole("button", { name: "Retirer le filtre « Prix : Gratuit »" }).click();
   expect((await response).status()).toBe(200);
+  await expect(chips(back).getByRole("listitem")).toHaveText(["Antibes · 25 km"]);
+
+  // « Réinitialiser les filtres » efface tout, sur la page comme sur le compte.
+  response = saved(back);
+  await back.getByRole("button", { name: "Réinitialiser les filtres" }).click();
+  expect((await response).status()).toBe(200);
+  await expect(chips(back)).toHaveCount(0);
   expect((await prisma.user.findUnique({ where: { id: account.id }, select: { tournamentFilters: true } }))?.tournamentFilters).toBeNull();
-  // Nouvel onglet du même compte : l'URL ne change pas à la réinitialisation, et WebKit interrompait un
-  // page.goto lancé pendant le router.replace de la page.
-  const again = await page.context().newPage();
-  await ready(again, "/fr/tournois");
-  await again.getByRole("button", { name: /^Filtres/ }).first().click();
-  await expect(again.getByRole("combobox", { name: "Prix" })).toHaveValue("");
-  // Avec une ville : tri par date d'abord, sur la barre du bas avec la réinitialisation et le volet.
-  await ready(again, "/fr/tournois?lat=43.58&lng=7.12&radius=25&place=Antibes");
-  await expect(again.getByRole("combobox", { name: "Tri" })).toHaveValue("date");
-  await snap(again, "g-tournois-barre-filtres");
-  await again.getByRole("button", { name: /^Filtres/ }).first().click();
-  await snap(again, "g-tournois-barre-filtres-ouverte");
-  await expectNoHorizontalScroll(again);
+  const fresh = await page.context().newPage();
+  await ready(fresh, "/fr/tournois");
+  await expect(chips(fresh)).toHaveCount(0);
 });
 
 test.describe("visiteur", () => {
