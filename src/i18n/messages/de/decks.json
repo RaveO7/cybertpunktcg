@@ -148,6 +148,7 @@
   "metaImport": {
     "title": "Administration",
     "shopsLink": "Läden prüfen",
+    "statsLink": "Website-Statistiken",
     "importTitle": "Import der Meta-Decks",
     "importHint": "Startet sofort denselben Import wie jeden Morgen (5:30 UTC). Er kann einige Minuten dauern: 1 Sekunde zwischen zwei Seiten.",
     "run": "Jetzt importieren",

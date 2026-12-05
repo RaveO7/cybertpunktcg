@@ -1,0 +1,77 @@
+{
+  "title": "Statistiken",
+  "loadFailed": "Die Statistiken konnten nicht geladen werden.",
+  "period": "Zeitraum",
+  "days": "{n} Tage",
+  "vsPrevious": "{change, select, none {kein Vergleich} other {{change} % gegenüber dem vorherigen Zeitraum}}",
+  "noData": "Keine Daten.",
+  "audience": {
+    "title": "Reichweite",
+    "hint": "Eigene Messung, anonym und ohne Cookies, 90 Tage aufbewahrt. Ein Besucher zählt einmal pro Tag.",
+    "views": "Seitenaufrufe",
+    "visitors": "Besucher",
+    "chart": "Seitenaufrufe pro Tag",
+    "chartDay": "{day}: {views, plural, one {# Seitenaufruf} other {# Seitenaufrufe}}, {visitors, plural, one {# Besucher} other {# Besucher}}",
+    "paths": "Meistbesuchte Seiten",
+    "referrers": "Quellen",
+    "devices": "Geräte",
+    "countries": "Länder",
+    "locales": "Sprachen",
+    "device": {
+      "mobile": "Smartphone",
+      "tablet": "Tablet",
+      "desktop": "Computer"
+    }
+  },
+  "vercel": {
+    "title": "Vercel Analytics",
+    "unconfigured": "Nicht eingerichtet: kein Vercel-Token auf diesem Server.",
+    "error": "Vercel hat nicht geantwortet. Später erneut versuchen.",
+    "window": "Seit {date} (Vercel speichert im kostenlosen Tarif 30 Tage).",
+    "routes": "Meistbesuchte Seiten (Routenvorlagen)"
+  },
+  "accounts": {
+    "title": "Konten",
+    "total": "Konten",
+    "created": "Neue Konten",
+    "active": "Aktive Konten",
+    "activeHint": "App im Zeitraum geöffnet.",
+    "public": "Öffentliche Sammlungen",
+    "logins": "Anmeldearten",
+    "login": {
+      "password": "Passwort",
+      "google": "Google",
+      "apple": "Apple"
+    }
+  },
+  "activity": {
+    "title": "Aktivität",
+    "collectionLines": "Sammlungszeilen hinzugefügt oder geändert",
+    "decks": "Erstellte Decks",
+    "wishlist": "Hinzugefügte Wünsche",
+    "sales": "Erfasste Verkäufe",
+    "sellAlerts": "Erstellte Verkaufsalarme",
+    "shares": "Erstellte Freigabelinks",
+    "pushSubscriptions": "Benachrichtigungsabos"
+  },
+  "tournaments": {
+    "title": "Turniere und Läden",
+    "created": "Erstellte Turniere",
+    "players": "Spieleranmeldungen",
+    "byStatus": "Turniere nach Status",
+    "shops": "Läden",
+    "review": "Läden prüfen",
+    "upcomingOfficial": "Kommende offizielle Turniere"
+  },
+  "health": {
+    "title": "Technischer Zustand",
+    "clientErrors": "JavaScript-Fehler der Besucher",
+    "topErrors": "Häufigste Fehler",
+    "jobs": "Geplante Aufgaben",
+    "lastRun": "Letzter Lauf: {date}",
+    "lastSuccess": "Letzter Erfolg: {date}",
+    "neverSucceeded": "Noch nie erfolgreich",
+    "failures": "{n, plural, one {# Fehlschlag in Folge} other {# Fehlschläge in Folge}}",
+    "speedInsights": "Reale Leistung (Speed Insights)"
+  }
+}

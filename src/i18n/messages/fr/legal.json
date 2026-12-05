@@ -118,7 +118,7 @@
             "list": [
               "Un cookie de session, strictement nécessaire, vous garde connecté (environ un an, renouvelé à chaque visite).",
               "Le stockage du navigateur conserve vos préférences (langue, thème) et une copie hors ligne du catalogue.",
-              "La mesure d’audience (Vercel Web Analytics et Speed Insights) fonctionne sans cookie et produit des statistiques agrégées et anonymes."
+              "La mesure d’audience (Vercel Web Analytics et Speed Insights) fonctionne sans cookie et produit des statistiques agrégées et anonymes. {site} compte aussi lui-même les pages vues, sans cookie : page, langue, site d’origine, type d’appareil et pays, avec une empreinte du jour (adresse IP et navigateur brouillés par une valeur aléatoire effacée le lendemain) qui ne permet ni de vous identifier ni de vous suivre d’un jour à l’autre."
             ]
           },
           "Aucun cookie publicitaire ou de pistage n’est utilisé : aucun consentement n’est donc demandé."
@@ -130,7 +130,7 @@
       },
       {
         "title": "Durée de conservation",
-        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration."]
+        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration. Les pages vues de la mesure d’audience sont supprimées après 90 jours."]
       },
       {
         "title": "Supprimer votre compte",

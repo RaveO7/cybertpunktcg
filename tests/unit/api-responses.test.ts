@@ -8,6 +8,7 @@ import type * as z from "zod/mini";
 import type {
   addressSuggestionSchema,
   adminMetaImportSchema,
+  adminStatisticsSchema,
   adminShopSchema,
   citySuggestionsSchema,
   commandResultSchema,
@@ -26,6 +27,7 @@ import type {
   TournamentListItem,
   tournamentViewSchema,
 } from "../../src/lib/api-responses";
+import type { AdminStatistics } from "../../src/lib/admin-stats";
 import type { jobStatusSummary } from "../../src/lib/job-status";
 import type { MetaImportResult } from "../../src/lib/meta-decks/import";
 import type { AddressSuggestion, CitySuggestion } from "../../src/lib/geo/geocode";
@@ -54,6 +56,10 @@ describe("schémas des réponses = types du serveur", () => {
   it("import des decks méta (administration)", () => {
     expectTypeOf<z.infer<typeof adminMetaImportSchema>["result"]>().toEqualTypeOf<MetaImportResult>();
     expectTypeOf<z.infer<typeof adminMetaImportSchema>["job"]>().toEqualTypeOf<Awaited<ReturnType<typeof jobStatusSummary>>>();
+  });
+
+  it("statistiques (administration)", () => {
+    expectTypeOf<z.infer<typeof adminStatisticsSchema>>().toEqualTypeOf<AdminStatistics>();
   });
 
   it("historique de la valeur", () => {

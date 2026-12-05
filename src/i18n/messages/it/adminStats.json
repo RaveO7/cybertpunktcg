@@ -1,0 +1,77 @@
+{
+  "title": "Statistiche",
+  "loadFailed": "Impossibile caricare le statistiche.",
+  "period": "Periodo",
+  "days": "{n} giorni",
+  "vsPrevious": "{change, select, none {nessun confronto} other {{change} % rispetto al periodo precedente}}",
+  "noData": "Nessun dato.",
+  "audience": {
+    "title": "Pubblico",
+    "hint": "Misurazione interna, anonima e senza cookie, conservata 90 giorni. Un visitatore conta una volta al giorno.",
+    "views": "Pagine visualizzate",
+    "visitors": "Visitatori",
+    "chart": "Pagine visualizzate al giorno",
+    "chartDay": "{day}: {views, plural, one {# pagina visualizzata} other {# pagine visualizzate}}, {visitors, plural, one {# visitatore} other {# visitatori}}",
+    "paths": "Pagine più viste",
+    "referrers": "Fonti",
+    "devices": "Dispositivi",
+    "countries": "Paesi",
+    "locales": "Lingue",
+    "device": {
+      "mobile": "Telefono",
+      "tablet": "Tablet",
+      "desktop": "Computer"
+    }
+  },
+  "vercel": {
+    "title": "Vercel Analytics",
+    "unconfigured": "Non configurato: nessun token Vercel su questo server.",
+    "error": "Vercel non ha risposto. Riprova più tardi.",
+    "window": "Dal {date} (Vercel conserva 30 giorni nel piano gratuito).",
+    "routes": "Pagine più viste (modelli di percorso)"
+  },
+  "accounts": {
+    "title": "Account",
+    "total": "Account",
+    "created": "Nuovi account",
+    "active": "Account attivi",
+    "activeHint": "App aperta durante il periodo.",
+    "public": "Collezioni pubbliche",
+    "logins": "Metodi di accesso",
+    "login": {
+      "password": "Password",
+      "google": "Google",
+      "apple": "Apple"
+    }
+  },
+  "activity": {
+    "title": "Attività",
+    "collectionLines": "Righe di collezione aggiunte o modificate",
+    "decks": "Mazzi creati",
+    "wishlist": "Desideri aggiunti",
+    "sales": "Vendite registrate",
+    "sellAlerts": "Avvisi di vendita creati",
+    "shares": "Link di condivisione creati",
+    "pushSubscriptions": "Iscrizioni alle notifiche"
+  },
+  "tournaments": {
+    "title": "Tornei e negozi",
+    "created": "Tornei creati",
+    "players": "Iscrizioni di giocatori",
+    "byStatus": "Tornei per stato",
+    "shops": "Negozi",
+    "review": "Verifica i negozi",
+    "upcomingOfficial": "Prossimi tornei ufficiali"
+  },
+  "health": {
+    "title": "Salute tecnica",
+    "clientErrors": "Errori JavaScript dei visitatori",
+    "topErrors": "Errori più frequenti",
+    "jobs": "Attività pianificate",
+    "lastRun": "Ultima esecuzione: {date}",
+    "lastSuccess": "Ultimo successo: {date}",
+    "neverSucceeded": "Mai riuscita",
+    "failures": "{n, plural, one {# errore consecutivo} other {# errori consecutivi}}",
+    "speedInsights": "Prestazioni reali (Speed Insights)"
+  }
+}

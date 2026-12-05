@@ -219,6 +219,22 @@ describe.sequential("cron import-prices : exécution et statut du job", () => {
     assert.deepEqual(left.map((row) => row.key), [rateLimitKeys[1]]);
   });
 
+  it("purge des pages vues de plus de 90 jours et des sels passés avant l'import", async () => {
+    const day = 86_400_000;
+    const view = { path: `/cron/${stamp}`, locale: "fr", device: "desktop", signedIn: false, visitorHash: "x", day: "2000-01-01" };
+    await prisma.pageView.createMany({
+      data: [
+        { ...view, createdAt: new Date(Date.now() - 91 * day) },
+        { ...view, createdAt: new Date(Date.now() - 89 * day) },
+      ],
+    });
+    await prisma.statsSalt.create({ data: { day: "2000-01-01", value: "old" } });
+    mocks.importPrices.mockResolvedValue({ status: "skipped", message: "" });
+    assert.equal((await call(`Bearer ${SECRET}`)).status, 200);
+    assert.equal(await prisma.pageView.count({ where: { path: view.path } }), 1);
+    assert.equal(await prisma.statsSalt.count({ where: { day: "2000-01-01" } }), 0);
+  });
+
   it("guide de prix trop ancien après un import réussi : alerte de fraîcheur", async () => {
     await prisma.priceSource.update({
       where: { code: "cardmarket" },

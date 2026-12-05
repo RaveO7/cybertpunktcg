@@ -64,6 +64,8 @@ export default defineConfig({
       // Compteurs du limiteur rangés par IP (x-forwarded-for propre au run), jamais sous « local ».
       TRUST_PROXY: "1",
       APP_URL: baseURL,
+      // Navigateurs émulés : aucune page vue du suivi d'audience écrite dans la base locale.
+      AUDIENCE_TRACKING: "off",
       // Clé publique VAPID de test (sans clé privée : rien n'est envoyé) pour afficher l'option des notifications.
       NEXT_PUBLIC_WISHLIST_ENABLED: process.env.NEXT_PUBLIC_WISHLIST_ENABLED,
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BPheSkC2TmA5sZbC_36IlVcYng93DYf4XST-8X2a_tS4WtSNR46Sx0IcKBZDiaxF2y_SiDX8rSwNDv1wVReJ5NA",
