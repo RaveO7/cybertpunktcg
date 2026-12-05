@@ -152,9 +152,31 @@ test("préférences : tri par défaut et filtres du catalogue", async ({ page, a
 test("tournois : filtres mémorisés sur le compte, visibles en étiquettes, puis réinitialisés", async ({ page, account }) => {
   const saved = (target: Page) => target.waitForResponse((r) => r.url().endsWith("/api/tournaments/filters") && r.request().method() === "PUT");
   const chips = (target: Page) => target.getByRole("list", { name: "Filtres actifs" });
-  await ready(page, "/fr/tournois?lat=43.58&lng=7.12&radius=25&place=Antibes");
-  await page.getByRole("button", { name: /^Filtres/ }).first().click();
+  // Suggestions de villes simulées (pas d'appel au service de géocodage) ; Entrée choisit la première.
+  await page.route("**/api/geocode/cities?**", (route) =>
+    route.fulfill({
+      json: {
+        cities: [
+          { city: "Antibes", region: "Provence-Alpes-Côte d'Azur", country: "FR", lat: 43.58, lng: 7.12 },
+          { city: "Antibes-Juan", region: null, country: "FR", lat: 43.57, lng: 7.11 },
+        ],
+      },
+    }),
+  );
+  await ready(page, "/fr/tournois");
   let response = saved(page);
+  const cityInput = page.getByRole("textbox", { name: "Autour d'une ville" });
+  await cityInput.fill("Antib");
+  await expect(page.getByRole("button", { name: /^Antibes · / })).toBeVisible();
+  await cityInput.press("Enter");
+  expect((await response).status()).toBe(200);
+  await expect(chips(page).getByRole("listitem")).toHaveText(["Antibes · 5 km"]);
+  response = saved(page);
+  await page.getByRole("combobox", { name: "Rayon" }).selectOption("25");
+  expect((await response).status()).toBe(200);
+  await page.waitForURL(/radius=25/);
+  await page.getByRole("button", { name: /^Filtres/ }).first().click();
+  response = saved(page);
   await page.getByRole("combobox", { name: "Prix" }).selectOption("free");
   expect((await response).status()).toBe(200);
   // URL mise à jour par le routeur avant de repartir (sinon WebKit interrompt la navigation suivante).
