@@ -80,6 +80,11 @@ test.describe("visiteur", () => {
   });
 
   test("page d'un deck : cartes par type, fiche d'une carte au clic", async ({ page }) => {
+    // Historique des prix réservé aux comptes : la fiche d'un visiteur ne le demande pas (sinon 401).
+    const historyRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/investment/history") historyRequests.push(request.url());
+    });
     await withMetaDeck(async (legends) => {
       await page.goto("/fr/decks/meta");
       await settle(page);
@@ -108,6 +113,7 @@ test.describe("visiteur", () => {
       await isLegendTitle();
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
+      expect(historyRequests).toEqual([]);
     });
   });
 
