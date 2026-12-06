@@ -20,6 +20,17 @@ L'application MUST importer chaque jour, depuis cyberpunk-tcg-sim.online, les de
 - **WHEN** une page de tournoi de plus de 14 jours a déjà été importée
 - **THEN** elle n'est pas relue
 
+### Requirement: Méta classée des Joueurs du Dimanche
+Le même import quotidien MUST aussi lire la « Méta classée » de lesjoueursdudimanche.fr (`/cardgame/cyberpunk`) : les trios dans l'ordre du classement, et pour chacun la liste de sa page `/cardgame/cyberpunk/decklist/meta-classee/<trio>` (Légendes et deck principal, sans le sideboard). Ce classement MUST être un seul rapport de type « ljd », mis à jour à chaque passage (date du relevé, places remplacées) plutôt qu'un nouveau rapport par relevé. Mêmes règles de politesse, de refus et de pseudos que l'autre source ; l'échec d'une des deux sources MUST NOT empêcher l'import de l'autre et MUST être noté dans le journal des tâches. Les « Decks de démarrage » du site ne sont pas repris : ce sont les starter decks déjà affichés par l'application.
+
+#### Scenario: Nouveau relevé LJD
+- **WHEN** la page du jeu annonce un relevé du 17 novembre avec les mêmes trios
+- **THEN** le rapport LJD prend la date du 17 novembre et chaque deck garde un seul classement LJD
+
+#### Scenario: LJD indisponible
+- **WHEN** lesjoueursdudimanche.fr refuse une page mais que cyberpunk-tcg-sim.online répond
+- **THEN** les decks du simulateur sont importés, rien n'est écrit pour LJD et l'échec est noté
+
 ### Requirement: Dédoublonnage des decks
 Deux decks dont les listes de cartes (cartes et quantités) sont identiques MUST être un seul deck méta, avec une apparition par classement obtenu (événement, place, date). Les cartes sont rapprochées du catalogue par leur nom ; une carte introuvable MUST être conservée par son nom d'origine et signalée « carte inconnue ».
 

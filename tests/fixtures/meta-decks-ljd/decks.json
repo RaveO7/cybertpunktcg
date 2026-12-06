@@ -1,0 +1,234 @@
+[
+  {
+    "slug": "adamsmasherpadrev",
+    "name": "Adam Smasher · Padre · V",
+    "sections": [
+      {
+        "name": "Légendes",
+        "sideboard": false,
+        "cards": [
+          {
+            "qty": 1,
+            "name": "Adam Smasher: Ender of Legends"
+          },
+          {
+            "qty": 1,
+            "name": "Padre: Man of the Cross"
+          },
+          {
+            "qty": 1,
+            "name": "V: Streetkid"
+          }
+        ]
+      },
+      {
+        "name": "Deck",
+        "sideboard": false,
+        "cards": [
+          {
+            "qty": 2,
+            "name": "Valentino Street Racer"
+          },
+          {
+            "qty": 3,
+            "name": "Meredith Stout: Stone Cold Corpo"
+          },
+          {
+            "qty": 3,
+            "name": "Pepe Najarro: Working Doubles"
+          },
+          {
+            "qty": 2,
+            "name": "MaxTac AV"
+          },
+          {
+            "qty": 2,
+            "name": "Animals Wrecker"
+          },
+          {
+            "qty": 3,
+            "name": "Yorinobu Arasaka: Steel Dragon"
+          },
+          {
+            "qty": 3,
+            "name": "Mantis Blades"
+          },
+          {
+            "qty": 1,
+            "name": "Arasaka Emergency Radioport"
+          },
+          {
+            "qty": 2,
+            "name": "Riot Shield"
+          },
+          {
+            "qty": 2,
+            "name": "Satori: Sword of Saburo"
+          },
+          {
+            "qty": 3,
+            "name": "Industrial Assembly"
+          },
+          {
+            "qty": 2,
+            "name": "Peace Offering"
+          },
+          {
+            "qty": 3,
+            "name": "Synapse Burnout"
+          },
+          {
+            "qty": 3,
+            "name": "Bonnie and Clyde"
+          },
+          {
+            "qty": 3,
+            "name": "Memory Relapse"
+          },
+          {
+            "qty": 3,
+            "name": "Carnage at the Colosseum"
+          }
+        ]
+      },
+      {
+        "name": "Sideboard",
+        "sideboard": true,
+        "cards": [
+          {
+            "qty": 1,
+            "name": "Corpo Security"
+          },
+          {
+            "qty": 2,
+            "name": "Maelstrom Zealots"
+          },
+          {
+            "qty": 1,
+            "name": "Nadia: Fighting Through Grief"
+          },
+          {
+            "qty": 1,
+            "name": "Saul Bright: Stormrider"
+          },
+          {
+            "qty": 2,
+            "name": "Detonate"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "jackiewellespadrev",
+    "name": "Jackie Welles · Padre · V",
+    "sections": [
+      {
+        "name": "Légendes",
+        "sideboard": false,
+        "cards": [
+          {
+            "qty": 1,
+            "name": "Padre: Man of the Cross"
+          },
+          {
+            "qty": 1,
+            "name": "V: Streetkid"
+          },
+          {
+            "qty": 1,
+            "name": "Jackie Welles: Mama's Favorite"
+          }
+        ]
+      },
+      {
+        "name": "Deck",
+        "sideboard": false,
+        "cards": [
+          {
+            "qty": 1,
+            "name": "Corpo Security"
+          },
+          {
+            "qty": 2,
+            "name": "La Llorona: Ghost of the Past"
+          },
+          {
+            "qty": 3,
+            "name": "MaxTac Squadron"
+          },
+          {
+            "qty": 3,
+            "name": "Meredith Stout: Stone Cold Corpo"
+          },
+          {
+            "qty": 3,
+            "name": "MaxTac AV"
+          },
+          {
+            "qty": 3,
+            "name": "Johnny Silverhand: Never Stop Fighting"
+          },
+          {
+            "qty": 3,
+            "name": "Mantis Blades"
+          },
+          {
+            "qty": 2,
+            "name": "Riot Shield"
+          },
+          {
+            "qty": 2,
+            "name": "Satori: Sword of Saburo"
+          },
+          {
+            "qty": 3,
+            "name": "Sandevistan"
+          },
+          {
+            "qty": 2,
+            "name": "Overwatch: Panam's Gift"
+          },
+          {
+            "qty": 3,
+            "name": "Peace Offering"
+          },
+          {
+            "qty": 1,
+            "name": "Fool on the Hill"
+          },
+          {
+            "qty": 3,
+            "name": "Memory Relapse"
+          },
+          {
+            "qty": 3,
+            "name": "Wild in the Streets"
+          },
+          {
+            "qty": 3,
+            "name": "(Don't Fear) The Reaper"
+          }
+        ]
+      },
+      {
+        "name": "Sideboard",
+        "sideboard": true,
+        "cards": [
+          {
+            "qty": 2,
+            "name": "Corpo Security"
+          },
+          {
+            "qty": 2,
+            "name": "Fool on the Hill"
+          },
+          {
+            "qty": 3,
+            "name": "Take Control"
+          }
+        ]
+      }
+    ]
+  }
+]

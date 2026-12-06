@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { openDatabaseCopy } from "../helpers/db-copy";
+import { LJD_DECKS, ljdDeckPage, ljdDeckPath, ljdHomePage } from "../helpers/ljd-pages";
 
 type Prisma = typeof import("../../src/lib/prisma").prisma;
 type ImportModule = typeof import("../../src/lib/meta-decks/import");
@@ -123,6 +124,54 @@ describe("import des decks méta", () => {
     const result = await lib.importMetaDecks(prisma, site({ "weekly-meta-2026-w48": WEEKLY, "season-1": "<html></html>" }));
     assert.equal(result.status === "imported" && result.events, 1);
     assert.equal(result.status === "imported" && result.unreadable.length, 1);
+  });
+});
+
+/** Site LJD simulé : page du jeu et pages de liste (chemin → HTML ou statut d'erreur). */
+function ljdSite(home: string, lists: Record<string, string | number>) {
+  const fetch = (async (input: string | URL | Request) => {
+    const { origin, pathname } = new URL(String(input));
+    assert.equal(origin, "https://www.lesjoueursdudimanche.fr");
+    if (pathname === "/robots.txt") return new Response("User-Agent: *\nAllow: /\nDisallow: /api/\n");
+    if (pathname === "/cardgame/cyberpunk") return new Response(home);
+    const page = lists[pathname];
+    if (page === undefined) return new Response("", { status: 404 });
+    return typeof page === "number" ? new Response("", { status: page }) : new Response(page);
+  }) as typeof globalThis.fetch;
+  return { fetch, userAgent: "test", sleep: async () => undefined };
+}
+
+describe("import de la Méta classée LJD", () => {
+  const lists = Object.fromEntries(LJD_DECKS.map((deck) => [ljdDeckPath(deck.slug), ljdDeckPage(deck)]));
+
+  it("un rapport « ljd » tenu à jour : trios classés, cartes reconnues, réimport sans doublon", async () => {
+    const result = await lib.importLjdMetaDecks(prisma, ljdSite(ljdHomePage(LJD_DECKS), lists));
+    assert.deepEqual(result, { status: "imported", events: 1, decks: LJD_DECKS.length, unreadable: [] });
+    const event = await prisma.metaEvent.findUniqueOrThrow({ where: { slug: lib.LJD_EVENT_SLUG }, select: { kind: true, date: true, sourceUrl: true } });
+    assert.deepEqual(event, { kind: "ljd", date: new Date("2026-11-16T00:00:00.000Z"), sourceUrl: "https://www.lesjoueursdudimanche.fr/cardgame/cyberpunk" });
+    assert.equal(await prisma.metaDeckCard.count({ where: { cardId: null } }), 0);
+
+    // Nouveau relevé : même rapport mis à jour (date), pas un deuxième classement des mêmes decks.
+    await lib.importLjdMetaDecks(prisma, ljdSite(ljdHomePage(LJD_DECKS, "2026-11-17"), lists));
+    assert.deepEqual(await counts(), { events: 1, decks: LJD_DECKS.length, appearances: LJD_DECKS.length });
+    assert.equal(await prisma.metaDeck.count({ where: { appearanceCount: 1, lastPlacedAt: new Date("2026-11-17T00:00:00.000Z") } }), LJD_DECKS.length);
+
+    const { listMetaDecks } = await import("../../src/lib/meta-decks/read");
+    const { decks } = await listMetaDecks(prisma, "best", 10);
+    assert.deepEqual(decks[0].appearances.map((appearance) => [appearance.kind, appearance.placement]), [["ljd", 1]]);
+  });
+
+  it("liste retirée : signalée, les autres importées ; refus du site : échec sans écriture", async () => {
+    const [first, second] = LJD_DECKS;
+    const gone = await lib.importLjdMetaDecks(prisma, ljdSite(ljdHomePage(LJD_DECKS), { [ljdDeckPath(first.slug)]: lists[ljdDeckPath(first.slug)] }));
+    assert.equal(gone.status === "imported" && gone.decks, 1);
+    assert.equal(gone.status === "imported" && gone.unreadable.length, 1);
+
+    await prisma.metaEvent.deleteMany();
+    await prisma.metaDeck.deleteMany();
+    const refused = await lib.importLjdMetaDecks(prisma, ljdSite(ljdHomePage(LJD_DECKS), { ...lists, [ljdDeckPath(second.slug)]: 403 }));
+    assert.equal(refused.status, "failed");
+    assert.deepEqual(await counts(), { events: 0, decks: 0, appearances: 0 });
   });
 });
 

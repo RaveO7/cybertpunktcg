@@ -118,7 +118,7 @@
   "tabMeta": "Meta",
   "meta": {
     "title": "Meta-Decks",
-    "subtitle": "Listen aus den Wochen-Tops, Turnieren und Ranglisten-Saisons von cyberpunk-tcg-sim.online (Simulator-Partien), täglich aktualisiert. Spielernamen werden nicht angezeigt.",
+    "subtitle": "Listen aus den Wochen-Tops, Turnieren und Ranglisten-Saisons von cyberpunk-tcg-sim.online sowie das Ranglisten-Meta von Les Joueurs du Dimanche (Simulator-Partien), täglich aktualisiert. Spielernamen werden nicht angezeigt.",
     "sortLabel": "Sortieren",
     "sortRecent": "Neueste",
     "sortPlayed": "Meiste Top-Platzierungen",
@@ -127,6 +127,7 @@
     "kindWeekly": "Wochen-Top 10",
     "kindTournament": "Turnier",
     "kindSeason": "Ranglisten-Saison",
+    "kindLjd": "Ranglisten-Meta",
     "source": "Quellbericht (neuer Tab)",
     "morePlacements": "{n, plural, one {+ # weitere Platzierung} other {+ # weitere Platzierungen}}",
     "unknownCards": "{n, plural, one {# Karte nicht im Katalog} other {# Karten nicht im Katalog}}",
