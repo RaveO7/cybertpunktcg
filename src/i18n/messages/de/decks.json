@@ -201,5 +201,19 @@
   "reasonSideboardFull": "Das Sideboard hat bereits {max} Karten (Maximum).",
   "reasonSideboardLegend": "Eine Legend darf nicht ins Sideboard.",
   "sideboardMissingTitle": "Sideboard zu kaufen",
-  "sideboardAllOwned": "Du besitzt alle Karten des Sideboards."
+  "sideboardAllOwned": "Du besitzt alle Karten des Sideboards.",
+  "completeCollection": {
+    "button": "Meine Sammlung vervollständigen",
+    "title": "Meine Sammlung vervollständigen",
+    "message": "Fügt deiner Sammlung {copies, plural, one {# fehlendes Exemplar} other {# fehlende Exemplare}} dieses Decks hinzu ({cards, plural, one {# Karte} other {# Karten}}), im Zustand Near Mint: Das Deck ist dann zu 100 % vollständig.",
+    "printing": "Druck:",
+    "choose": "Sprache und Edition wählen",
+    "language": "Sprache",
+    "edition": "Edition",
+    "english": "Englisch",
+    "french": "Französisch",
+    "frenchRetailOnly": "Französische Karten gibt es nur als Retail.",
+    "confirm": "Bestätigen",
+    "done": "{n, plural, one {# Exemplar} other {# Exemplare}} zur Sammlung hinzugefügt"
+  }
 }

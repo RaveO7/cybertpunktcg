@@ -201,5 +201,19 @@
   "reasonSideboardFull": "Il sideboard ha già {max} carte (massimo).",
   "reasonSideboardLegend": "Una Legend non può andare nel sideboard.",
   "sideboardMissingTitle": "Sideboard da comprare",
-  "sideboardAllOwned": "Possiedi tutte le carte del sideboard."
+  "sideboardAllOwned": "Possiedi tutte le carte del sideboard.",
+  "completeCollection": {
+    "button": "Completa la mia collezione",
+    "title": "Completa la mia collezione",
+    "message": "Aggiunge alla tua collezione {copies, plural, one {# copia mancante} other {# copie mancanti}} di questo mazzo ({cards, plural, one {# carta} other {# carte}}), in condizione Near Mint: il mazzo sarà completo al 100%.",
+    "printing": "Stampa:",
+    "choose": "Scegli lingua ed edizione",
+    "language": "Lingua",
+    "edition": "Edizione",
+    "english": "Inglese",
+    "french": "Francese",
+    "frenchRetailOnly": "Le carte in francese esistono solo in Retail.",
+    "confirm": "Conferma",
+    "done": "{n, plural, one {# copia aggiunta} other {# copie aggiunte}} alla tua collezione"
+  }
 }
