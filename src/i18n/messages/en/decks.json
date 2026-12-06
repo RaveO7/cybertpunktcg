@@ -177,7 +177,12 @@
     "languages": "Languages",
     "firstLanguage": "Opening language",
     "secondLanguage": "Other language",
-    "siteTranslation": "Site translation (no official version in this language)",
-    "englishText": "English text: no version in this language"
+    "siteTranslation": "Site translation",
+    "englishText": "English text",
+    "quit": "Leave Play mode",
+    "keywords": "Keywords and tags",
+    "faq": "Official FAQ",
+    "faqEnglish": "Official answers from the publisher, in English (the authoritative version).",
+    "faqKeywords": "General questions about its keywords"
   }
 }
