@@ -63,3 +63,20 @@ test("recherche : une faute de frappe trouve quand même la carte", async ({ pag
   await expect(page.getByRole("button", { name: /^V Streetkid/ }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Adam Smasher/ })).toHaveCount(0);
 });
+
+test("mode ajout : la tuile affiche le nombre d'exemplaires déjà possédés", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/cards");
+  await settle(page);
+  const tile = page.locator("[data-card-id]").first();
+  const printingId = await tile.getAttribute("data-card-id");
+  // Compte de test supprimé par la fixture : la ligne de collection part avec lui.
+  const response = await page.request.post("/api/collection", { data: { printingId, quantity: 3 } });
+  expect(response.ok()).toBeTruthy();
+  await page.reload();
+  await settle(page);
+  const owned = page.locator(`[data-card-id="${printingId}"]`).getByText("×3", { exact: true });
+  await expect(owned).toHaveCount(0);
+  await page.getByRole("button", { name: "Mode ajout", exact: true }).first().click();
+  await expect(owned).toBeVisible();
+});
