@@ -9,6 +9,7 @@
   "name": "Nom du deck",
   "open": "Ouvrir le deck {name}",
   "edit": "Modifier",
+  "doneEditing": "Terminer les modifications",
   "duplicate": "Dupliquer",
   "copyName": "{name} (copie)",
   "delete": "Supprimer",

@@ -9,7 +9,10 @@ import { DECK_RULES, cardLabel, type DeckAnalysis } from "@/lib/deck-rules";
 import { COLOR_ORDER } from "@/lib/reference-data";
 import type { PrintingDTO } from "@/lib/types";
 
-/** En-tête du deck : légalité, 3 emplacements de Legends, RAM par couleur et problèmes. */
+/**
+ * En-tête du deck : légalité, 3 emplacements de Legends, RAM par couleur et problèmes.
+ * Sans onQuantity / onBrowseLegends (deck hors modification), les Legends ne se retirent ni ne s'ajoutent.
+ */
 export function DeckOverview({
   analysis,
   preview,
@@ -19,8 +22,8 @@ export function DeckOverview({
 }: {
   analysis: DeckAnalysis;
   preview: Map<string, PrintingDTO>;
-  onQuantity: (cardId: string, quantity: number) => void;
-  onBrowseLegends: () => void;
+  onQuantity?: (cardId: string, quantity: number) => void;
+  onBrowseLegends?: () => void;
   onPreview: (cardId: string, list: string[]) => void;
 }) {
   const fmt = useNumberFormat();
@@ -70,17 +73,25 @@ export function DeckOverview({
                     <span className="grid aspect-[63/88] w-full place-items-center rounded-md bg-black text-xs text-muted">N/A</span>
                   )}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onQuantity(line.card.id, line.quantity - 1)}
-                  className="absolute top-1 right-1 grid h-7 w-7 place-items-center rounded-full bg-black/80 text-sm text-foreground hover:bg-danger"
-                  aria-label={t("decks.removeOne", { name: cardLabel(line.card) })}
-                >
-                  ×
-                </button>
+                {onQuantity ? (
+                  <button
+                    type="button"
+                    onClick={() => onQuantity(line.card.id, line.quantity - 1)}
+                    className="absolute top-1 right-1 grid h-7 w-7 place-items-center rounded-full bg-black/80 text-sm text-foreground hover:bg-danger"
+                    aria-label={t("decks.removeOne", { name: cardLabel(line.card) })}
+                  >
+                    ×
+                  </button>
+                ) : null}
                 <p className="mt-1 truncate text-[12px]" title={cardLabel(line.card)}>
                   {line.card.name}
                 </p>
+              </li>
+            ) : !onBrowseLegends ? (
+              <li key={`slot-${position}`} className="min-w-0">
+                <span className="grid aspect-[63/88] w-full place-items-center rounded-md border border-dashed border-line text-xs text-muted">
+                  Legend
+                </span>
               </li>
             ) : (
               <li key={`slot-${position}`} className="min-w-0">
