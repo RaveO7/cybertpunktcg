@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { useCachedJson } from "@/components/data-cache";
@@ -27,6 +28,10 @@ export function useDecks() {
     [mutate],
   );
 
+  // Decks supprimés pendant la visite : l'adresse d'un deck qu'on vient de supprimer mène à la liste,
+  // pas au message « deck introuvable », le temps que la navigation se fasse.
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(() => new Set());
+
   const replace = useCallback(
     (deck: DeckDTO) => setDecks((current) => [deck, ...current.filter((entry) => entry.id !== deck.id)]),
     [setDecks],
@@ -37,6 +42,7 @@ export function useDecks() {
     error: error ? t("loadDecks") : null,
     retry,
     decks,
+    deletedIds,
     replace,
     create: async (input: { name?: string; cards?: DeckEntry[]; sideboard?: DeckEntry[] }) => {
       const { deck } = await translated(api("/api/decks", { body: input, schema: "deckResponseSchema" }));
@@ -45,7 +51,12 @@ export function useDecks() {
     },
     remove: async (id: string) => {
       await translated(api(`/api/decks/${id}`, { method: "DELETE" }));
-      setDecks((current) => current.filter((deck) => deck.id !== id));
+      // Un seul rendu pour les deux : la liste vient d'un store externe (rendu synchrone), l'état React
+      // serait sinon appliqué un rendu plus tard et le deck ouvert s'afficherait « introuvable ».
+      flushSync(() => {
+        setDeletedIds((current) => new Set(current).add(id));
+        setDecks((current) => current.filter((deck) => deck.id !== id));
+      });
     },
   };
 }
@@ -86,6 +97,8 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
   const pending = useRef<DeckPatch | null>(null);
   const inFlight = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Suppression du deck en cours : rien ne part plus, et une réponse arrivée après ne remet pas le deck dans la liste.
+  const paused = useRef(false);
   const onSavedRef = useRef(onSaved);
   useEffect(() => {
     onSavedRef.current = onSaved;
@@ -94,16 +107,17 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    if (inFlight.current) return;
+    if (inFlight.current || paused.current) return;
     inFlight.current = true;
     try {
       // Les modifications arrivées pendant une requête partent juste après.
-      while (pending.current) {
+      while (pending.current && !paused.current) {
         const body: DeckPatch = pending.current;
         pending.current = null;
         setStatus("saving");
         try {
           const { deck } = await translated(api(`/api/decks/${deckId}`, { method: "PATCH", body, schema: "deckResponseSchema" }));
+          if (paused.current) return;
           onSavedRef.current(deck);
           setError(null);
           setStatus("saved");
@@ -133,7 +147,7 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
-      if (pending.current && !inFlight.current) {
+      if (pending.current && !inFlight.current && !paused.current) {
         // Écran quitté : plus personne pour afficher un échec, l'envoi est fait au mieux.
         void api(`/api/decks/${deckId}`, { method: "PATCH", body: pending.current, keepalive: true }).catch(() => undefined);
       }
@@ -146,7 +160,7 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
   // survit à la fermeture de la page).
   useEffect(() => {
     const sendNow = () => {
-      if (!pending.current || inFlight.current) return;
+      if (!pending.current || inFlight.current || paused.current) return;
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
       const body: DeckPatch = pending.current;
@@ -154,10 +168,11 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
       inFlight.current = true;
       api(`/api/decks/${deckId}`, { method: "PATCH", body, keepalive: true, schema: "deckResponseSchema" })
         .then(({ deck }) => {
+          inFlight.current = false;
+          if (paused.current) return;
           onSavedRef.current(deck);
           setError(null);
           setStatus("saved");
-          inFlight.current = false;
           // Modifications faites entre-temps (retour sur l'appli) : enregistrement normal.
           if (pending.current) void flush();
         })
@@ -180,5 +195,21 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
     };
   }, [deckId, flush]);
 
-  return { status, error, queue, retry: flush };
+  return {
+    status,
+    error,
+    queue,
+    retry: flush,
+    /** Avant de supprimer le deck : les modifications en attente sont gardées mais n'envoient plus rien. */
+    pause: () => {
+      paused.current = true;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    },
+    /** Suppression échouée : l'enregistrement reprend avec ce qui attendait. */
+    resume: () => {
+      paused.current = false;
+      if (pending.current) void flush();
+    },
+  };
 }

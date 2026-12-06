@@ -25,5 +25,9 @@ export async function DELETE(request: Request, context: Context) {
   const user = await requireUser(request);
   if (!user) return sessionRequired(request);
   const { id } = await context.params;
-  return NextResponse.json(await deleteDeck(user.id, id));
+  try {
+    return NextResponse.json(await deleteDeck(user.id, id));
+  } catch (error) {
+    return errorResponse(request, "deck-delete", error);
+  }
 }
