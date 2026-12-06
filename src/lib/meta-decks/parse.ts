@@ -5,7 +5,8 @@
 import { z } from "zod";
 import type { SourceResult } from "./source";
 
-export type MetaPageKind = "weekly" | "tournament" | "season";
+/** Type de rapport ; « ljd » : classement « Méta classée » de lesjoueursdudimanche.fr (cf. ljd-parse). */
+export type MetaPageKind = "weekly" | "tournament" | "season" | "ljd";
 
 export type ParsedMetaDeck = { placement: number; cards: { code: string; quantity: number }[] };
 

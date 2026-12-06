@@ -118,7 +118,7 @@
   "tabMeta": "Méta",
   "meta": {
     "title": "Decks méta",
-    "subtitle": "Les listes des tops hebdo, des tournois et des saisons classées de cyberpunk-tcg-sim.online (parties sur simulateur), mises à jour chaque jour. Les noms des joueurs ne sont pas affichés.",
+    "subtitle": "Les listes des tops hebdo, des tournois et des saisons classées de cyberpunk-tcg-sim.online, et la méta classée des Joueurs du Dimanche (parties sur simulateur), mises à jour chaque jour. Les noms des joueurs ne sont pas affichés.",
     "sortLabel": "Trier",
     "sortRecent": "Récents",
     "sortPlayed": "Le plus de tops",
@@ -127,6 +127,7 @@
     "kindWeekly": "Top 10 hebdo",
     "kindTournament": "Tournoi",
     "kindSeason": "Saison classée",
+    "kindLjd": "Méta classée",
     "source": "Rapport source (nouvel onglet)",
     "morePlacements": "{n, plural, one {+ # autre classement} other {+ # autres classements}}",
     "unknownCards": "{n, plural, one {# carte inconnue du catalogue} other {# cartes inconnues du catalogue}}",

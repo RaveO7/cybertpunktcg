@@ -38,7 +38,7 @@ export type DeckCardLine = {
 /** Page d'un deck : le deck et ses cartes détaillées. */
 export type MetaDeckDetail = MetaDeckDTO & { lines: DeckCardLine[] };
 
-const META_KINDS: MetaPageKind[] = ["weekly", "tournament", "season"];
+const META_KINDS: MetaPageKind[] = ["weekly", "tournament", "season", "ljd"];
 
 /** Visuel d'une carte : un tirage anglais avec image de préférence. */
 export function previewImage(printings: { imagePath: string | null; language: string }[]) {
