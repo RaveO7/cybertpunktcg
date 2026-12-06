@@ -8,7 +8,10 @@ import type { SourceResult } from "./source";
 /** Type de rapport ; « ljd » : classement « Méta classée » de lesjoueursdudimanche.fr (cf. ljd-parse). */
 export type MetaPageKind = "weekly" | "tournament" | "season" | "ljd";
 
-export type ParsedMetaDeck = { placement: number; cards: { code: string; quantity: number }[] };
+/** Statistiques publiées avec un classement (LJD seulement) : chacune null si la page ne la donne pas. */
+export type MetaDeckStats = { tier: string | null; winRate: number | null; games: number | null };
+
+export type ParsedMetaDeck = { placement: number; cards: { code: string; quantity: number }[]; stats?: MetaDeckStats };
 
 export type ParsedMetaPage = { kind: MetaPageKind; name: string; date: Date; decks: ParsedMetaDeck[] };
 

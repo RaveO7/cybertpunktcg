@@ -45,7 +45,7 @@ async function writePage(tx: Prisma.TransactionClient, { ref, page }: ReadPage, 
 
   const decks = page.decks.map((deck) => {
     const lines = match(deck.cards);
-    return { placement: deck.placement, lines, fingerprint: deckFingerprint(lines) };
+    return { placement: deck.placement, stats: deck.stats, lines, fingerprint: deckFingerprint(lines) };
   });
   const known = await tx.metaDeck.findMany({
     where: { fingerprint: { in: decks.map((deck) => deck.fingerprint) } },
@@ -67,7 +67,7 @@ async function writePage(tx: Prisma.TransactionClient, { ref, page }: ReadPage, 
       deckId = created.id;
       idByFingerprint.set(deck.fingerprint, deckId);
     }
-    await tx.metaDeckAppearance.create({ data: { deckId, eventId: event.id, placement: deck.placement } });
+    await tx.metaDeckAppearance.create({ data: { deckId, eventId: event.id, placement: deck.placement, ...deck.stats } });
   }
 
   // Compteurs et date du dernier classement recalculés ; un deck sans classement disparaît.
@@ -167,7 +167,7 @@ export async function importLjdMetaDecks(db: PrismaClient, deps: MetaSourceDeps,
     if (html.status === "error") return { status: "failed", reason: `LJD : ${html.reason}` };
     // Liste retirée (404) ou illisible : signalée, sans bloquer les autres trios.
     const cards = html.status === "gone" ? { status: "error" as const, reason: `LJD : ${html.reason}` } : parseLjdDecklist(html.value, trio.path);
-    if (cards.status === "ok") decks.push({ placement: trio.placement, cards: cards.value });
+    if (cards.status === "ok") decks.push({ placement: trio.placement, cards: cards.value, stats: trio.stats });
     else unreadable.push(cards.reason);
   }
   if (decks.length === 0) return { status: "failed", reason: `LJD : aucune liste lisible (${unreadable.join(" ; ")})` };
