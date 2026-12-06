@@ -42,16 +42,24 @@ describe("catalogue importé", () => {
     assert.ok(catalog.printings.length >= 600);
   });
 
-  it("aucun prix cloné vers le FR", async () => {
+  it("un tirage FR coté porte le prix toutes langues de son jumeau EN", async () => {
     const catalog = await loadCatalog();
-    const frLeaks = catalog.printings.filter(
-      (printing) => printing.setCode.endsWith("-fr") && printing.marketPrice != null,
+    // Le guide Cardmarket n'a qu'un prix par produit, toutes langues confondues : le tirage FR reprend
+    // celui du tirage EN de même carte et même numéro. La garantie beta/retail (pas de productId
+    // partagé) est vérifiée contre le guide dans cardmarket.test.ts.
+    const enByKey = new Map(
+      catalog.printings
+        .filter((printing) => !printing.setCode.endsWith("-fr"))
+        .map((printing) => [`${printing.setCode}|${printing.cardId}|${printing.collectorNumber}`, printing]),
     );
-    // FR printings only get prices from a dedicated match, never from EN cloning.
-    // Currently Cardmarket singles have no FR expansion mapping, so FR should be unpriced.
-    // Retail sets are priced only from their own Cardmarket expansions: the beta/retail
-    // no-shared-productId guarantee is checked against the price guide in cardmarket.test.ts.
-    assert.equal(frLeaks.length, 0, "French printings must not inherit English Cardmarket prices");
+    const frPriced = catalog.printings.filter(
+      (printing) => printing.setCode.endsWith("-fr") && printing.marketPrice != null && !printing.externalId.startsWith("cardmarket:"),
+    );
+    for (const printing of frPriced) {
+      const twin = enByKey.get(`${printing.setCode.slice(0, -"-fr".length)}|${printing.cardId}|${printing.collectorNumber}`);
+      assert.ok(twin, `FR price without EN twin: ${printing.setCode} ${printing.collectorNumber}`);
+      assert.equal(Number(printing.marketPrice), Number(twin.marketPrice));
+    }
     const finishes = new Set(catalog.printings.map((printing) => printing.officialFinish).filter(Boolean));
     assert.equal(finishes.size, 0);
   });

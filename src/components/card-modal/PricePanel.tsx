@@ -183,6 +183,10 @@ export function PricePanel({
       <p className="mt-1 font-mono text-[26px] font-semibold leading-none tabular-nums" aria-live="polite">
         {market != null ? fmt.money(market) : "—"}
       </p>
+      {/* Le guide Cardmarket n'a qu'un prix par produit : un tirage non anglais affiche le prix toutes langues. */}
+      {market != null && printing.language !== "en" ? (
+        <p className="mt-1 text-xs text-muted">{t("modal.allLanguagesPrice")}</p>
+      ) : null}
     </div>
   );
 
