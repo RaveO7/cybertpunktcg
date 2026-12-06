@@ -215,15 +215,20 @@ export function CardTile({
             </button>
           </div>
         ) : null}
-        {addMode && ownedQty > 0 ? (
-          // Exemplaires déjà en collection, pour savoir combien en ajouter sans ouvrir la fiche.
+        {addMode && ownedQty + queued > 0 ? (
+          // Exemplaires en collection une fois la sélection ajoutée (déjà possédés + en attente),
+          // pour savoir combien on en aura sans ouvrir la fiche.
           // Fond opaque : il masque le coût imprimé, qui reste lisible dans la ligne COST de la tuile.
           <div
             aria-hidden="true"
-            title={t("cards.ownedCount", { n: ownedQty })}
+            title={
+              queued > 0
+                ? `${t("cards.ownedCount", { n: ownedQty })} + ${t("cards.queuedCount", { n: queued })}`
+                : t("cards.ownedCount", { n: ownedQty })
+            }
             className="pointer-events-none absolute left-2 top-2 z-20 flex h-8 min-w-8 items-center justify-center border border-cyan/80 bg-background px-2 font-mono text-sm text-cyan"
           >
-            ×{ownedQty}
+            ×{ownedQty + queued}
           </div>
         ) : null}
         {queued > 0 ? (
