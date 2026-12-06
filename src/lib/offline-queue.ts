@@ -301,14 +301,20 @@ function settle(record: QueueRecord, sent: QueuedOp, serverId: string | null | u
   return { ...record, ops, aliases, sending: null };
 }
 
+/** Opération envoyée et retirée de la file : son résultat (null si refusée ou illisible) et la file restante. */
+export type Settled = { result: MutationResult | null; ops: QueuedOp[] };
+
 /**
  * Envoie les opérations du compte une par une, dans l'ordre. S'arrête sur une session refusée ou une erreur
  * temporaire ; une opération refusée définitivement est retirée et signalée.
+ * `onSettled` suit chaque retrait : la collection affichée doit recevoir le résultat en même temps que
+ * l'opération quitte la file, sinon l'exemplaire disparaît de l'écran jusqu'à la fin du passage.
  */
 export async function replayQueue(
   store: QueueStore,
   userId: string,
   send: (op: QueuedOp) => Promise<SendResponse>,
+  onSettled: (settled: Settled) => void = () => undefined,
 ): Promise<ReplayReport> {
   const report: ReplayReport = { applied: [], rejected: [], unverified: 0, corrupted: 0, stop: "done", remaining: [] };
   let schemas: ResponseSchemas;
@@ -351,14 +357,16 @@ export async function replayQueue(
       const result = readResult(schemas, response.body);
       if (result) report.applied.push({ op: sent, result });
       else report.unverified += 1;
-      await store.update(userId, (current) =>
+      const after = await store.update(userId, (current) =>
         settle(current, sent, sent.kind === "save" ? (result?.item?.id ?? null) : undefined),
       );
+      onSettled({ result, ops: readOps(after).ops });
     } else {
       const body = isObject(response.body) ? response.body : {};
       report.rejected.push({ op: sent, error: typeof body.error === "string" ? body.error : null });
       // Ajout refusé : les opérations suivantes sur cette ligne n'ont plus de cible.
-      await store.update(userId, (current) => settle(current, sent, sent.kind === "save" ? null : undefined));
+      const after = await store.update(userId, (current) => settle(current, sent, sent.kind === "save" ? null : undefined));
+      onSettled({ result: null, ops: readOps(after).ops });
     }
   }
 }
