@@ -7,6 +7,7 @@ import {
   DISTINCT_MARKET_SET_PAIRS,
   findSharedProductClones,
   languageMarketSetPairs,
+  languageTwinAssignments,
   RETAIL_PRICE_PROPAGATION,
 } from "../../src/lib/cardmarket/clones";
 import { matchCardmarketPrices } from "../../src/lib/cardmarket/match";
@@ -36,6 +37,9 @@ describe("prix Cardmarket du catalogue", () => {
   let languagePairs: ReturnType<typeof languageMarketSetPairs>;
   let coverage: ReturnType<typeof assignmentCoverage>;
   let byId: Map<string, (typeof report.assignments)[number]>;
+  // Ce que l'import écrit : l'association du matcher plus les jumeaux FR (prix toutes langues).
+  let written: typeof report.assignments;
+  let writtenById: typeof byId;
 
   beforeAll(async () => {
     await assertFullCatalog();
@@ -63,6 +67,18 @@ describe("prix Cardmarket du catalogue", () => {
     languagePairs = languageMarketSetPairs(locals.map((printing) => printing.setCode));
     coverage = assignmentCoverage(report.assignments);
     byId = new Map(report.assignments.map((row) => [row.printingId, row]));
+    written = [...report.assignments, ...languageTwinAssignments(report.assignments, locals)];
+    writtenById = new Map(written.map((row) => [row.printingId, row]));
+  });
+
+  it("les tirages FR reprennent le prix de leur jumeau EN", () => {
+    const frPriced = written.filter((row) => !byId.has(row.printingId));
+    assert.ok(frPriced.length > 0, "expected FR twins to receive the all-languages price");
+    const localById = new Map(locals.map((printing) => [printing.id, printing]));
+    for (const row of frPriced) {
+      assert.ok(localById.get(row.printingId)?.setCode.endsWith("-fr"));
+      assert.equal(row.amount, trends.get(row.productId)?.toFixed(2));
+    }
   });
 
   it("aucune propagation de prix configurée", () => {
@@ -165,8 +181,8 @@ describe("prix Cardmarket du catalogue", () => {
     const dbSingles = dbPrices.filter((row) => !sealedIds.has(row.printingId));
     assert.equal(
       dbSingles.length,
-      coverage.assignments,
-      `DB singles prices (${dbSingles.length}) must equal matched assignments (${coverage.assignments}) — cloning or missed imports`,
+      written.length,
+      `DB singles prices (${dbSingles.length}) must equal matched assignments + FR twins (${written.length}) — cloning or missed imports`,
     );
     assert.equal(
       new Set(dbSingles.map((row) => row.printingId)).size,
@@ -175,7 +191,7 @@ describe("prix Cardmarket du catalogue", () => {
     );
 
     for (const row of dbSingles) {
-      const expected = byId.get(row.printingId);
+      const expected = writtenById.get(row.printingId);
       assert.ok(expected, `DB price without match assignment for printing ${row.printingId}`);
       assert.equal(Number(row.amount.toString()), Number(expected.amount));
     }
@@ -186,7 +202,7 @@ describe("prix Cardmarket du catalogue", () => {
       ...languagePairs.flatMap(([en, fr]) => [en, fr]),
     ])) {
       const matchedIds = new Set(
-        locals.filter((printing) => printing.setCode === setCode && byId.has(printing.id)).map((printing) => printing.id),
+        locals.filter((printing) => printing.setCode === setCode && writtenById.has(printing.id)).map((printing) => printing.id),
       );
       const rows = await prisma.printing.findMany({
         where: { set: { code: setCode }, isActive: true },
