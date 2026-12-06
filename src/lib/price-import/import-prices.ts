@@ -11,6 +11,7 @@ import {
   parseProductFile,
   type GuideDetails,
 } from "../cardmarket/parse";
+import { languageTwinAssignments } from "../cardmarket/clones";
 import { matchCardmarketPrices } from "../cardmarket/match";
 import { parseSealedProductFile, type SealedProduct } from "../cardmarket-sealed";
 import { upsertPromoProducts } from "../cardmarket-promos";
@@ -66,18 +67,18 @@ export async function importPrices(prisma: PrismaClient, options: ImportPricesOp
       },
     }),
   ]);
-  const report = matchCardmarketPrices(
-    products,
-    trends,
-    sets,
-    printings.map((printing) => ({
-      id: printing.id,
-      setCode: printing.set.code,
-      collectorNumber: printing.collectorNumber,
-      name: printing.card.canonicalName,
-    })),
-  );
-  const assignments = [...report.assignments, ...sealedAssignments];
+  const locals = printings.map((printing) => ({
+    id: printing.id,
+    setCode: printing.set.code,
+    collectorNumber: printing.collectorNumber,
+    name: printing.card.canonicalName,
+  }));
+  const report = matchCardmarketPrices(products, trends, sets, locals);
+  const assignments = [
+    ...report.assignments,
+    ...languageTwinAssignments(report.assignments, locals),
+    ...sealedAssignments,
+  ];
   if (assignments.length === 0) {
     throw new Error(
       "Aucun prix tendance n'a pu être associé. Vérifiez que les fichiers sont bien ceux de Cyberpunk.",
