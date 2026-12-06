@@ -101,7 +101,7 @@ export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
                       {Array.from({ length: line.quantity }, (_, copy) => (
                         <span
                           key={copy}
-                          className={`relative block ${copy >= line.quantity - missing ? "opacity-45 grayscale" : ""}`}
+                          className={`relative block ${copy >= line.quantity - missing ? "brightness-50 grayscale" : ""}`}
                           style={copy > 0 ? { marginTop: STACK_OFFSET } : undefined}
                         >
                           {line.imagePath ? (
