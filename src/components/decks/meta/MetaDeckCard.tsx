@@ -43,14 +43,8 @@ export function MetaDeckCard({
   const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason"), ljd: t("meta.kindLjd") };
 
   return (
-    <li className="flex flex-col overflow-hidden border border-line bg-panel">
-      {/* Visuel cliquable : page du deck (même destination que « Voir les cartes »). */}
-      <Link
-        href={deckHref}
-        className="grid grid-cols-3 gap-1.5 p-3 pb-0 transition hover:opacity-80"
-        style={completionFilter(share)}
-        aria-label={t("meta.showCards", { name: title })}
-      >
+    <li className="group relative flex flex-col overflow-hidden border border-line bg-panel transition hover:border-cyan">
+      <div className="grid grid-cols-3 gap-1.5 p-3 pb-0" aria-hidden="true" style={completionFilter(share)}>
         {deck.legends.map((legend) =>
           legend.imagePath ? (
             <CardImage key={legend.cardId} src={legend.imagePath} alt="" loading="lazy" className="aspect-[63/52] w-full rounded-md bg-black object-cover object-top" />
@@ -60,7 +54,7 @@ export function MetaDeckCard({
             </span>
           ),
         )}
-      </Link>
+      </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         {product ? <h2 className="text-base font-semibold text-yellow">{product}</h2> : null}
@@ -88,7 +82,7 @@ export function MetaDeckCard({
                 href={appearance.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-cyan hover:underline"
+                className="relative z-10 hover:text-cyan hover:underline"
               >
                 <span className="font-semibold text-foreground">{t("meta.placement", { n: appearance.placement })}</span>
                 {" · "}
@@ -116,11 +110,16 @@ export function MetaDeckCard({
           </div>
         ) : null}
 
-        <Link href={deckHref} className="self-start text-xs font-semibold text-cyan hover:underline">
+        {/* Lien étiré : son ::after couvre toute la carte ; liens des classements et copie passent au-dessus (z-10). */}
+        <Link
+          href={deckHref}
+          aria-label={t("meta.showCards", { name: title })}
+          className="self-start text-xs font-semibold text-cyan group-hover:underline after:absolute after:inset-0 after:content-['']"
+        >
           {t("meta.list")} →
         </Link>
 
-        {onCopy ? <CopyDeckButton className="mt-auto" unknownCopies={unknownCopies} onCopy={() => onCopy(deck)} /> : null}
+        {onCopy ? <CopyDeckButton className="relative z-10 mt-auto" unknownCopies={unknownCopies} onCopy={() => onCopy(deck)} /> : null}
       </div>
     </li>
   );
