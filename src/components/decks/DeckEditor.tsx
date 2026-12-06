@@ -136,10 +136,13 @@ export function DeckEditor({
 
   async function remove() {
     setDeleteError(null);
+    saver.pause();
     try {
       await onDelete(deck.id);
-      router.push("/decks");
+      // replace : « Précédent » ne doit pas ramener à l'adresse du deck supprimé.
+      router.replace("/decks");
     } catch (error) {
+      saver.resume();
       setDeleteError(error instanceof Error ? error.message : t("decks.failed"));
     }
   }

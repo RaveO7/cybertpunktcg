@@ -22,9 +22,11 @@ const DeckEditor = dynamic(loadDeckEditor, { loading: () => <DecksSkeleton /> })
 export function DecksScreen({ metaDecks, precons }: { metaDecks: MetaDeckDTO[]; precons: PreconDeckDTO[] }) {
   const t = useTranslations();
   const searchParams = useSearchParams();
-  const deckId = searchParams.get("deck");
   const { catalog, ready: collectionReady, error: collectionError, retry, requireCatalog } = useCollection();
   const decks = useDecks();
+  // Deck supprimé depuis l'éditeur : la liste s'affiche aussitôt, sans attendre que l'adresse change.
+  const requestedId = searchParams.get("deck");
+  const deckId = requestedId !== null && !decks.deletedIds.has(requestedId) ? requestedId : null;
   usePreloadAfterLoad(loadDeckEditor);
   const needsCatalog = Boolean(deckId) || decks.decks.length > 0;
   useEffect(() => {
