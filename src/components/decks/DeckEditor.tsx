@@ -21,7 +21,7 @@ import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass, primaryClass } from "@/components/decks/ui";
 import { SideboardList } from "@/components/decks/deck-editor/SideboardList";
 import { useDeckEntries } from "@/components/decks/use-deck-entries";
-import { deckShortfall, ownedCopiesByCard, sideboardShortfall } from "@/lib/deck-rules";
+import { deckShortfall, ownedCopiesByCard, previewWithOwned, sideboardShortfall } from "@/lib/deck-rules";
 import type { CardDTO, CatalogDTO, DeckDTO } from "@/lib/types";
 
 type Pane = "deck" | "add";
@@ -47,6 +47,10 @@ export function DeckEditor({
   const { items } = useCollection();
   const index = useDeckCatalog(catalog);
   const owned = useMemo(() => ownedCopiesByCard(items, catalog.printings), [items, catalog.printings]);
+  const preview = useMemo(
+    () => previewWithOwned(index.preview, items, catalog.printings),
+    [index.preview, items, catalog.printings],
+  );
   const [name, setName] = useState(deck.name);
   // Hors modification, on ne voit que les cartes du deck ; un deck vide s'ouvre directement en modification.
   const [editing, setEditing] = useState(deck.cards.length === 0);
@@ -292,7 +296,7 @@ export function DeckEditor({
                   analysis={analysis}
                   quantities={quantities}
                   owned={owned}
-                  preview={index.preview}
+                  preview={preview}
                   canAdd={canAdd}
                   onQuantity={setQuantity}
                   onPreview={openPreview}
@@ -304,7 +308,7 @@ export function DeckEditor({
               >
                 <DeckOverview
                   analysis={analysis}
-                  preview={index.preview}
+                  preview={preview}
                   onQuantity={setQuantity}
                   onBrowseLegends={browseLegends}
                   onPreview={openPreview}
@@ -333,14 +337,14 @@ export function DeckEditor({
             <section aria-label={t("decks.deckTab")} className="min-w-0 lg:pt-5">
               <DeckCardGrid
                 analysis={analysis}
-                preview={index.preview}
+                preview={preview}
                 lineByCard={lineByCard}
                 sideboardLineByCard={sideLineByCard}
                 onPreview={openPreview}
               />
             </section>
             <aside className="scrollbar-hud flex min-w-0 flex-col gap-4 lg:pointer-fine:sticky lg:pointer-fine:top-0 lg:pointer-fine:max-h-[100cqh] lg:pointer-fine:overflow-y-auto lg:pointer-fine:py-5 lg:pointer-fine:pr-1">
-              <DeckOverview analysis={analysis} preview={index.preview} onPreview={openPreview} />
+              <DeckOverview analysis={analysis} preview={preview} onPreview={openPreview} />
               {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
               <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
             </aside>

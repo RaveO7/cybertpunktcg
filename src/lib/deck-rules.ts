@@ -2,6 +2,7 @@
 // et comparaison avec la collection. Module pur : utilisé par l'écran des decks et les tests.
 import { BLOCKS, COLOR_ORDER, TYPE_ORDER } from "./reference-data";
 import { normalizeText } from "./cards/search";
+import { hasOwnImage } from "./card-image";
 import type { CardDTO, CollectionItemDTO, PrintingDTO } from "./types";
 
 /** `maxCopies` vaut pour le deck et le sideboard réunis ; `sideboard` : exemplaires au plus, sans Legend. */
@@ -210,6 +211,29 @@ export function ownedCopiesByCard(items: CollectionItemDTO[], printings: Printin
     if (cardId) owned.set(cardId, (owned.get(cardId) ?? 0) + item.quantity);
   }
   return owned;
+}
+
+/**
+ * Visuel de chaque carte : le tirage possédé (avec image, le plus d'exemplaires) passe avant
+ * le visuel par défaut du catalogue, pour montrer la version qu'on a vraiment.
+ */
+export function previewWithOwned(
+  preview: Map<string, PrintingDTO>,
+  items: CollectionItemDTO[],
+  printings: PrintingDTO[],
+) {
+  const byId = new Map(printings.map((printing) => [printing.id, printing]));
+  const best = new Map<string, { printing: PrintingDTO; quantity: number }>();
+  for (const item of items) {
+    const printing = byId.get(item.printingId);
+    if (!printing || item.quantity <= 0 || !hasOwnImage(printing.imagePath)) continue;
+    const current = best.get(printing.cardId);
+    if (!current || item.quantity > current.quantity) best.set(printing.cardId, { printing, quantity: item.quantity });
+  }
+  if (best.size === 0) return preview;
+  const result = new Map(preview);
+  for (const [cardId, { printing }] of best) result.set(cardId, printing);
+  return result;
 }
 
 const toPrice = (value: string | null) => {

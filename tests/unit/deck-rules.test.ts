@@ -10,6 +10,7 @@ import {
   ownedCopiesByCard,
   ownedShare,
   parseDeckText,
+  previewWithOwned,
   sideboardShortfall,
   type DeckEntry,
 } from "../../src/lib/deck-rules";
@@ -183,6 +184,24 @@ describe("collection et prix", () => {
       ["u0", 2],
       ["green4", 5],
     ]);
+  });
+
+  it("montre le tirage possédé (avec image, le plus d'exemplaires) plutôt que le visuel par défaut", () => {
+    const withImage = (id: string, cardId: string) => ({ ...printing(id, cardId, null), imagePath: `/img/${id}.webp` });
+    const catalog = [withImage("v-base", "v"), withImage("v-alt", "v"), withImage("v-promo", "v"), printing("s-noimg", "s", null), withImage("s-base", "s")];
+    const preview = new Map([
+      ["v", catalog[0]],
+      ["s", catalog[4]],
+    ]);
+    const owned = [
+      { printingId: "v-alt", quantity: 1 },
+      { printingId: "v-promo", quantity: 2 },
+      { printingId: "s-noimg", quantity: 3 },
+    ] as CollectionItemDTO[];
+    const result = previewWithOwned(preview, owned, catalog);
+    assert.equal(result.get("v")?.id, "v-promo");
+    assert.equal(result.get("s")?.id, "s-base");
+    assert.equal(preview.get("v")?.id, "v-base");
   });
 
   it("choisit le tirage coté le moins cher", () => {
