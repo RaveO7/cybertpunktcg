@@ -116,10 +116,12 @@ const cardCode = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")}`;
 
-/** Liste d'un deck (Légendes et deck principal ; le sideboard n'est pas repris, comme pour l'autre source). */
-export function parseLjdDecklist(html: string, path: string): SourceResult<ParsedMetaDeck["cards"]> {
+/** Liste d'un deck : Légendes et deck principal, puis les sections marquées sideboard. */
+export function parseLjdDecklist(html: string, path: string): SourceResult<Pick<ParsedMetaDeck, "cards" | "sideboard">> {
   const sections = sectionsSchema.safeParse(jsonAt(rscPayload(html), "sections"));
   if (!sections.success) return { status: "error", reason: `LJD : liste illisible (${path})` };
-  const cards = sections.data.filter((section) => !section.sideboard).flatMap((section) => section.cards.map((card) => ({ code: cardCode(card.name), quantity: card.qty })));
-  return cards.length > 0 ? { status: "ok", value: cards } : { status: "error", reason: `LJD : liste vide (${path})` };
+  const entries = (sideboard: boolean) =>
+    sections.data.filter((section) => section.sideboard === sideboard).flatMap((section) => section.cards.map((card) => ({ code: cardCode(card.name), quantity: card.qty })));
+  const cards = entries(false);
+  return cards.length > 0 ? { status: "ok", value: { cards, sideboard: entries(true) } } : { status: "error", reason: `LJD : liste vide (${path})` };
 }

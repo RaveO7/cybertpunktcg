@@ -21,6 +21,9 @@ export type MetaDeckDTO = {
   legends: { cardId: string; name: string; color: string | null; imagePath: string | null }[];
   /** Cartes du catalogue (Legends comprises), pour la complétion et la copie. */
   cards: { cardId: string; name: string; quantity: number }[];
+  /** Sideboard publié avec la liste (cartes du catalogue), hors complétion et mode Play. */
+  sideboard: { cardId: string; name: string; quantity: number }[];
+  /** Cartes du deck principal introuvables dans le catalogue. */
   unknownCards: { name: string; quantity: number }[];
   /** Classements, le plus récent en premier. */
   appearances: { placement: number; kind: MetaPageKind; name: string; date: string; sourceUrl: string; stats: MetaDeckStats | null }[];
@@ -35,8 +38,8 @@ export type DeckCardLine = {
   cardType: string | null;
 };
 
-/** Page d'un deck : le deck et ses cartes détaillées. */
-export type MetaDeckDetail = MetaDeckDTO & { lines: DeckCardLine[] };
+/** Page d'un deck : le deck et ses cartes détaillées (deck principal, puis sideboard). */
+export type MetaDeckDetail = MetaDeckDTO & { lines: DeckCardLine[]; sideboardLines: DeckCardLine[] };
 
 const META_KINDS: MetaPageKind[] = ["weekly", "tournament", "season", "ljd"];
 
@@ -76,7 +79,7 @@ export function deckLegends(rows: { card: DeckCardRow }[]) {
 const DECK_SELECT = {
   id: true,
   appearanceCount: true,
-  cards: { select: { unknownName: true, quantity: true, card: { select: DECK_CARD_SELECT } } },
+  cards: { select: { unknownName: true, quantity: true, sideboard: true, card: { select: DECK_CARD_SELECT } } },
   appearances: {
     orderBy: [{ event: { date: "desc" } }, { placement: "asc" }],
     select: { placement: true, tier: true, winRate: true, games: true, event: { select: { kind: true, name: true, date: true, sourceUrl: true } } },
@@ -85,19 +88,27 @@ const DECK_SELECT = {
 
 type DeckRow = Prisma.MetaDeckGetPayload<{ select: typeof DECK_SELECT }>;
 
-function knownCards(row: DeckRow) {
-  return row.cards.flatMap(({ card, quantity }) => (card ? [{ card, quantity }] : []));
+/**
+ * Cartes du catalogue du deck principal ou du sideboard. Une carte du sideboard inconnue du catalogue n'est
+ * pas montrée : sa place reste vide.
+ */
+function knownCards(row: DeckRow, sideboard: boolean) {
+  return row.cards.flatMap(({ card, quantity, sideboard: side }) => (card && side === sideboard ? [{ card, quantity }] : []));
 }
 
+const byName = (rows: ReturnType<typeof knownCards>) =>
+  rows.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity })).sort((a, b) => a.name.localeCompare(b.name));
+
 function toMetaDeckDTO(row: DeckRow): MetaDeckDTO {
-  const known = knownCards(row);
+  const known = knownCards(row, false);
   return {
     id: row.id,
     appearanceCount: row.appearanceCount,
     averagePlacement: averagePlacement(row.appearances.map((appearance) => appearance.placement)),
     legends: deckLegends(known),
-    cards: known.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity })).sort((a, b) => a.name.localeCompare(b.name)),
-    unknownCards: row.cards.flatMap((line) => (line.unknownName ? [{ name: line.unknownName, quantity: line.quantity }] : [])),
+    cards: byName(known),
+    sideboard: byName(knownCards(row, true)),
+    unknownCards: row.cards.flatMap((line) => (line.unknownName && !line.sideboard ? [{ name: line.unknownName, quantity: line.quantity }] : [])),
     appearances: row.appearances.flatMap(({ placement, tier, winRate, games, event }) => {
       // `kind` est écrit par l'import (parseMetaPage) ; une valeur inconnue ne viendrait que d'une base modifiée à la main.
       const kind = META_KINDS.find((known) => known === event.kind);
@@ -121,7 +132,7 @@ export async function listMetaDecks(db: PrismaClient, sort: MetaSort, limit: num
 /** Un deck méta et ses cartes détaillées, ou null s'il n'existe pas (plus). */
 export async function getMetaDeck(db: PrismaClient, id: string): Promise<MetaDeckDetail | null> {
   const row = await db.metaDeck.findUnique({ where: { id }, select: DECK_SELECT });
-  return row ? { ...toMetaDeckDTO(row), lines: deckCardLines(knownCards(row)) } : null;
+  return row ? { ...toMetaDeckDTO(row), lines: deckCardLines(knownCards(row, false)), sideboardLines: deckCardLines(knownCards(row, true)) } : null;
 }
 
 const ORDER_BY = {

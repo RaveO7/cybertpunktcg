@@ -32,6 +32,8 @@ export function pagesToRead(pages: MetaPageRef[], imported: Map<string, Date>, n
     .slice(0, limit);
 }
 
+const cardRow = (line: MetaDeckLine, sideboard: boolean) => ({ cardId: line.cardId, unknownName: line.unknownName, quantity: line.quantity, sideboard });
+
 async function writePage(tx: Prisma.TransactionClient, { ref, page }: ReadPage, match: ReturnType<typeof createCardMatcher>, now: Date) {
   const event = await tx.metaEvent.upsert({
     where: { slug: ref.slug },
@@ -45,7 +47,8 @@ async function writePage(tx: Prisma.TransactionClient, { ref, page }: ReadPage, 
 
   const decks = page.decks.map((deck) => {
     const lines = match(deck.cards);
-    return { placement: deck.placement, stats: deck.stats, lines, fingerprint: deckFingerprint(lines) };
+    const sideboard = match(deck.sideboard);
+    return { placement: deck.placement, stats: deck.stats, lines, sideboard, fingerprint: deckFingerprint(lines, sideboard) };
   });
   const known = await tx.metaDeck.findMany({
     where: { fingerprint: { in: decks.map((deck) => deck.fingerprint) } },
@@ -60,7 +63,12 @@ async function writePage(tx: Prisma.TransactionClient, { ref, page }: ReadPage, 
           fingerprint: deck.fingerprint,
           lastPlacedAt: page.date,
           appearanceCount: 0,
-          cards: { create: deck.lines.map((line: MetaDeckLine) => ({ cardId: line.cardId, unknownName: line.unknownName, quantity: line.quantity })) },
+          cards: {
+            create: [
+              ...deck.lines.map((line) => cardRow(line, false)),
+              ...deck.sideboard.map((line) => cardRow(line, true)),
+            ],
+          },
         },
         select: { id: true },
       });
@@ -166,9 +174,9 @@ export async function importLjdMetaDecks(db: PrismaClient, deps: MetaSourceDeps,
     const html = await source.fetchPage(`${LJD_SITE}${trio.path}`);
     if (html.status === "error") return { status: "failed", reason: `LJD : ${html.reason}` };
     // Liste retirée (404) ou illisible : signalée, sans bloquer les autres trios.
-    const cards = html.status === "gone" ? { status: "error" as const, reason: `LJD : ${html.reason}` } : parseLjdDecklist(html.value, trio.path);
-    if (cards.status === "ok") decks.push({ placement: trio.placement, cards: cards.value, stats: trio.stats });
-    else unreadable.push(cards.reason);
+    const lists = html.status === "gone" ? { status: "error" as const, reason: `LJD : ${html.reason}` } : parseLjdDecklist(html.value, trio.path);
+    if (lists.status === "ok") decks.push({ placement: trio.placement, ...lists.value, stats: trio.stats });
+    else unreadable.push(lists.reason);
   }
   if (decks.length === 0) return { status: "failed", reason: `LJD : aucune liste lisible (${unreadable.join(" ; ")})` };
   const page: ParsedMetaPage = { kind: "ljd", name: LJD_EVENT_NAME, date: ranking.value.date, decks };

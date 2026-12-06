@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
 import { CardImage } from "@/components/CardImage";
-import { cardLabel, type DeckAnalysis, type DeckLine, type ShortfallLine } from "@/lib/deck-rules";
+import { DECK_RULES, cardLabel, type DeckAnalysis, type DeckLine, type ShortfallLine } from "@/lib/deck-rules";
 import { TYPE_ORDER } from "@/lib/reference-data";
 import type { PrintingDTO } from "@/lib/types";
 
@@ -39,12 +39,14 @@ export function DeckCardGrid({
       lines: analysis.main.filter((line) => !known.includes(line.card.cardType ?? "")),
       owned: lineByCard,
     },
-    { key: "sideboard", title: t("decks.sideboard"), lines: analysis.sideboard, owned: sideboardLineByCard },
   ].filter((group) => group.lines.length > 0);
+  if (groups.length === 0 && analysis.sideboard.length === 0) return <p className="py-8 text-sm text-muted">{t("decks.emptyDeck")}</p>;
+  // Sideboard toujours montré, ses places libres vides.
+  groups.push({ key: "sideboard", title: t("decks.sideboard"), lines: analysis.sideboard, owned: sideboardLineByCard });
   // Navigation de l'aperçu (flèches) : dans l'ordre de l'affichage.
   const order = groups.flatMap((group) => group.lines.map((line) => line.card.id));
+  const freeSlots = Math.max(0, DECK_RULES.sideboard - analysis.sideboardCount);
 
-  if (groups.length === 0) return <p className="py-8 text-sm text-muted">{t("decks.emptyDeck")}</p>;
   return (
     <div className="flex flex-col gap-8">
       {groups.map((group) => (
@@ -52,7 +54,9 @@ export function DeckCardGrid({
           <h2 id={`deck-group-${group.key}`} className="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-lg text-cyan">
             {group.title}
             <span className="font-mono text-sm text-muted tabular-nums">
-              {fmt.int(group.lines.reduce((sum, line) => sum + line.quantity, 0))}
+              {group.key === "sideboard"
+                ? `${fmt.int(analysis.sideboardCount)}/${fmt.int(DECK_RULES.sideboard)}`
+                : fmt.int(group.lines.reduce((sum, line) => sum + line.quantity, 0))}
             </span>
           </h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
@@ -65,6 +69,14 @@ export function DeckCardGrid({
                 onPreview={() => onPreview(line.card.id, order)}
               />
             ))}
+            {/* Places libres du sideboard : cadres vides, l'en-tête dit déjà « n/7 ». */}
+            {group.key === "sideboard"
+              ? Array.from({ length: freeSlots }, (_, slot) => (
+                  <li key={`free-${slot}`} aria-hidden="true">
+                    <span className="block aspect-[63/88] w-full rounded-lg border border-dashed border-cyan/40 bg-panel/60" />
+                  </li>
+                ))
+              : null}
           </ul>
         </section>
       ))}
