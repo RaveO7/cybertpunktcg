@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/card-color";
+import { AppearanceStats } from "@/components/decks/meta/AppearanceStats";
 import { DeckCardGallery, type DeckCardGroup } from "@/components/decks/meta/DeckCardGallery";
 import { MetaDeckCopy } from "@/components/decks/meta/MetaDeckCopy";
 import { DeckPlayArea } from "@/components/decks/play/DeckPlayArea";
@@ -90,6 +91,7 @@ export async function MetaDeckView({ deck, product }: { deck: MetaDeckDetail; pr
                       <span className="font-semibold text-foreground">{t("meta.placement", { n: appearance.placement })}</span>
                       {" · "}
                       {kindLabel[appearance.kind]} · {appearance.name} · {dateFormat.format(new Date(appearance.date))}
+                      {appearance.stats ? <AppearanceStats stats={appearance.stats} /> : null}
                       <span className="sr-only"> ({t("meta.source")})</span>
                     </a>
                   </li>

@@ -3,7 +3,7 @@
 // des trios sur la page du jeu, la liste de chaque deck sur sa page. Aucun pseudo de joueur n'est extrait.
 
 import { z } from "zod";
-import type { ParsedMetaDeck } from "./parse";
+import type { MetaDeckStats, ParsedMetaDeck } from "./parse";
 import type { SourceResult } from "./source";
 
 export const LJD_SITE = "https://www.lesjoueursdudimanche.fr";
@@ -53,11 +53,24 @@ const metasSchema = z.array(
   z.object({
     format: z.string(),
     lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    decks: z.array(z.object({ name: z.string().min(1) })).min(1),
+    decks: z.array(z.object({ name: z.string().min(1), tier: z.string().max(3).optional() })).min(1),
   }),
 );
 
-export type LjdRanking = { date: Date; trios: { placement: number; name: string; path: string }[] };
+export type LjdRanking = { date: Date; trios: { placement: number; name: string; path: string; stats: MetaDeckStats }[] };
+
+const trioCardSchema = z.object({
+  href: z.string().regex(DECKLIST_PATH),
+  stats: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
+});
+
+/** « 58,1 % » → 58.1 ; « 6 705 » (espaces fines comprises) → 6705 ; « — » → null. */
+export function parseFrenchNumber(value: string | undefined): number | null {
+  if (!value) return null;
+  const digits = value.replace(/[\s\u00a0\u202f%]/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(digits)) return null;
+  return Number(digits);
+}
 
 /** Classement des trios de la page du jeu, dans l'ordre affiché, avec le chemin de la liste de chacun. */
 export function parseLjdRanking(html: string): SourceResult<LjdRanking> {
@@ -68,10 +81,18 @@ export function parseLjdRanking(html: string): SourceResult<LjdRanking> {
   if (!ranked) return { status: "error", reason: `LJD : format « ${RANKED_FORMAT} » absent` };
 
   const trios: LjdRanking["trios"] = [];
-  for (const [index, { name }] of ranked.decks.entries()) {
-    // Fiche d'un trio : `"<Trio>":{"front":[…],…,"href":"/cardgame/cyberpunk/decklist/meta-classee/<slug>",…}`.
-    const card = z.object({ href: z.string().regex(DECKLIST_PATH) }).safeParse(jsonAt(text, name));
-    if (card.success) trios.push({ placement: index + 1, name: name.slice(0, 200), path: card.data.href });
+  for (const [index, { name, tier }] of ranked.decks.entries()) {
+    // Fiche d'un trio : `"<Trio>":{"front":[…],…,"href":"…/meta-classee/<slug>",…,"stats":[{"label":"Victoires","value":"58,1 %"},…]}`.
+    const card = trioCardSchema.safeParse(jsonAt(text, name));
+    if (!card.success) continue;
+    const stat = (label: string) => card.data.stats?.find((entry) => entry.label === label)?.value;
+    const games = parseFrenchNumber(stat("Parties"));
+    trios.push({
+      placement: index + 1,
+      name: name.slice(0, 200),
+      path: card.data.href,
+      stats: { tier: tier ?? null, winRate: parseFrenchNumber(stat("Victoires")), games: games == null ? null : Math.round(games) },
+    });
   }
   if (trios.length === 0) return { status: "error", reason: "LJD : aucune liste de deck liée au classement" };
   return { status: "ok", value: { date: new Date(`${ranked.lastReviewed}T00:00:00Z`), trios } };
