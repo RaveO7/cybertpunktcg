@@ -6,7 +6,7 @@ import type { z } from "zod";
 import type { metaDecksQuerySchema } from "@/lib/api-schemas";
 import { hasOwnImage } from "@/lib/card-image";
 import { isLegend } from "@/lib/deck-rules";
-import type { MetaPageKind } from "./parse";
+import type { MetaDeckStats, MetaPageKind } from "./parse";
 
 export type MetaSort = z.output<typeof metaDecksQuerySchema>["sort"];
 
@@ -23,7 +23,7 @@ export type MetaDeckDTO = {
   cards: { cardId: string; name: string; quantity: number }[];
   unknownCards: { name: string; quantity: number }[];
   /** Classements, le plus récent en premier. */
-  appearances: { placement: number; kind: MetaPageKind; name: string; date: string; sourceUrl: string }[];
+  appearances: { placement: number; kind: MetaPageKind; name: string; date: string; sourceUrl: string; stats: MetaDeckStats | null }[];
 };
 
 /** Carte d'un deck sur sa page ; sa fiche (CardModal) est lue dans le catalogue du navigateur. */
@@ -79,7 +79,7 @@ const DECK_SELECT = {
   cards: { select: { unknownName: true, quantity: true, card: { select: DECK_CARD_SELECT } } },
   appearances: {
     orderBy: [{ event: { date: "desc" } }, { placement: "asc" }],
-    select: { placement: true, event: { select: { kind: true, name: true, date: true, sourceUrl: true } } },
+    select: { placement: true, tier: true, winRate: true, games: true, event: { select: { kind: true, name: true, date: true, sourceUrl: true } } },
   },
 } satisfies Prisma.MetaDeckSelect;
 
@@ -98,10 +98,12 @@ function toMetaDeckDTO(row: DeckRow): MetaDeckDTO {
     legends: deckLegends(known),
     cards: known.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity })).sort((a, b) => a.name.localeCompare(b.name)),
     unknownCards: row.cards.flatMap((line) => (line.unknownName ? [{ name: line.unknownName, quantity: line.quantity }] : [])),
-    appearances: row.appearances.flatMap(({ placement, event }) => {
+    appearances: row.appearances.flatMap(({ placement, tier, winRate, games, event }) => {
       // `kind` est écrit par l'import (parseMetaPage) ; une valeur inconnue ne viendrait que d'une base modifiée à la main.
       const kind = META_KINDS.find((known) => known === event.kind);
-      return kind ? [{ placement, kind, name: event.name, date: event.date.toISOString(), sourceUrl: event.sourceUrl }] : [];
+      // Aucune statistique (rapports du simulateur) : null plutôt qu'un objet vide.
+      const stats = tier == null && winRate == null && games == null ? null : { tier, winRate, games };
+      return kind ? [{ placement, kind, name: event.name, date: event.date.toISOString(), sourceUrl: event.sourceUrl, stats }] : [];
     }),
   };
 }
