@@ -4,6 +4,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { createCardMatcher, deckFingerprint, type MetaDeckLine } from "./match";
 import { parseMetaPage, type ParsedMetaPage } from "./parse";
+import { LJD_GAME_PATH, LJD_SITE, parseLjdDecklist, parseLjdRanking } from "./ljd-parse";
 import { createMetaSource, type MetaPageRef, type MetaSourceDeps } from "./source";
 
 export const META_IMPORT_JOB = "meta-decks-import";
@@ -17,7 +18,8 @@ export type MetaImportResult =
   | { status: "imported"; events: number; decks: number; unreadable: string[] }
   | { status: "failed"; reason: string };
 
-type ReadPage = { ref: MetaPageRef; page: ParsedMetaPage };
+/** Rapport lu, prêt à écrire (slug et URL de la page source). */
+type ReadPage = { ref: Pick<MetaPageRef, "slug" | "url">; page: ParsedMetaPage };
 
 /** Pages à lire : jamais importées, ou importées et datées de moins de 14 jours. */
 export function pagesToRead(pages: MetaPageRef[], imported: Map<string, Date>, now: Date, limit = MAX_PAGES) {
@@ -113,11 +115,62 @@ export async function importMetaDecks(db: PrismaClient, deps: MetaSourceDeps, no
     else read.push({ ref, page: page.value });
   }
 
+  return { status: "imported", events: read.length, decks: await writePages(db, read, now), unreadable };
+}
+
+async function writePages(db: PrismaClient, read: ReadPage[], now: Date) {
   const catalog = await db.card.findMany({ select: { id: true, slug: true, name: true, subname: true } });
   const match = createCardMatcher(catalog);
   let decks = 0;
   for (const page of read) {
     decks += await db.$transaction((tx) => writePage(tx, page, match, now), { maxWait: 10_000, timeout: 60_000 });
   }
-  return { status: "imported", events: read.length, decks, unreadable };
+  return decks;
+}
+
+/**
+ * Issue commune des deux sources : l'échec de l'une n'empêche pas l'autre d'être importée, mais reste
+ * signalé (dans `unreadable`) pour finir dans le journal des tâches.
+ */
+export function mergeImportResults(results: MetaImportResult[]): MetaImportResult {
+  const imported = results.flatMap((result) => (result.status === "imported" ? [result] : []));
+  const failures = results.flatMap((result) => (result.status === "failed" ? [result.reason] : []));
+  if (imported.length === 0) return { status: "failed", reason: failures.join(" ; ") };
+  return {
+    status: "imported",
+    events: imported.reduce((sum, result) => sum + result.events, 0),
+    decks: imported.reduce((sum, result) => sum + result.decks, 0),
+    unreadable: [...failures, ...imported.flatMap((result) => result.unreadable)],
+  };
+}
+
+/** Rapport unique tenu à jour :le classement LJD est un instantané glissant, pas une suite de rapports. */
+export const LJD_EVENT_SLUG = "ljd-meta-classee";
+const LJD_EVENT_NAME = "Les Joueurs du Dimanche";
+
+/**
+ * « Méta classée » de lesjoueursdudimanche.fr : les trios de la page du jeu, chacun avec la liste de sa page.
+ * Comme pour l'autre source, tout est lu avant d'écrire ; un refus du site fait échouer l'import.
+ */
+export async function importLjdMetaDecks(db: PrismaClient, deps: MetaSourceDeps, now = new Date()): Promise<MetaImportResult> {
+  const source = createMetaSource(deps, LJD_SITE);
+  const url = `${LJD_SITE}${LJD_GAME_PATH}`;
+  const home = await source.fetchPage(url);
+  if (home.status !== "ok") return { status: "failed", reason: `LJD : ${home.reason}` };
+  const ranking = parseLjdRanking(home.value);
+  if (ranking.status === "error") return { status: "failed", reason: ranking.reason };
+
+  const decks: ParsedMetaPage["decks"] = [];
+  const unreadable: string[] = [];
+  for (const trio of ranking.value.trios) {
+    const html = await source.fetchPage(`${LJD_SITE}${trio.path}`);
+    if (html.status === "error") return { status: "failed", reason: `LJD : ${html.reason}` };
+    // Liste retirée (404) ou illisible : signalée, sans bloquer les autres trios.
+    const cards = html.status === "gone" ? { status: "error" as const, reason: `LJD : ${html.reason}` } : parseLjdDecklist(html.value, trio.path);
+    if (cards.status === "ok") decks.push({ placement: trio.placement, cards: cards.value });
+    else unreadable.push(cards.reason);
+  }
+  if (decks.length === 0) return { status: "failed", reason: `LJD : aucune liste lisible (${unreadable.join(" ; ")})` };
+  const page: ParsedMetaPage = { kind: "ljd", name: LJD_EVENT_NAME, date: ranking.value.date, decks };
+  return { status: "imported", events: 1, decks: await writePages(db, [{ ref: { slug: LJD_EVENT_SLUG, url }, page }], now), unreadable };
 }

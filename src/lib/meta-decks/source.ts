@@ -1,4 +1,4 @@
-// Lecture de cyberpunk-tcg-sim.online (decks méta, cf. specs/decks/meta). Le robot de l'application
+// Lecture de cyberpunk-tcg-sim.online et de lesjoueursdudimanche.fr (decks méta, cf. specs/decks/meta). Le robot de l'application
 // s'identifie honnêtement (APP_USER_AGENT) et ne demande que les chemins permis par le groupe
 // « User-agent: * » du robots.txt. Un refus du site est un échec, jamais un obstacle à contourner.
 
@@ -106,9 +106,10 @@ const decodeXml = (value: string) => value.replace(/&amp;/g, "&").replace(/&lt;/
 
 /**
  * Lecteur poli : robots.txt lu une fois, chemins interdits jamais demandés (redirections comprises),
- * une seconde au moins entre deux requêtes.
+ * une seconde au moins entre deux requêtes. `site` : origine lue (cyberpunk-tcg-sim.online, ou LJD pour
+ * `fetchPage` seul, `listPages` étant propre au plan du site du simulateur).
  */
-export function createMetaSource(deps: MetaSourceDeps) {
+export function createMetaSource(deps: MetaSourceDeps, site = META_SITE) {
   let robots: RobotsRules | null = null;
   let lastRequestAt = 0;
 
@@ -130,9 +131,9 @@ export function createMetaSource(deps: MetaSourceDeps) {
   }
 
   async function permission(url: string): Promise<SourceResult<true>> {
-    if (new URL(url).origin !== META_SITE) return { status: "error", reason: `redirection hors du site : ${url}` };
+    if (new URL(url).origin !== site) return { status: "error", reason: `redirection hors du site : ${url}` };
     if (!robots) {
-      const response = await request(`${META_SITE}/robots.txt`, "text/plain");
+      const response = await request(`${site}/robots.txt`, "text/plain");
       if (response.status === "error") return response;
       if (!response.value.ok) return { status: "error", reason: `HTTP ${response.value.status} sur robots.txt` };
       robots = parseRobots(await response.value.text());

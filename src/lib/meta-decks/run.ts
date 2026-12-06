@@ -4,14 +4,15 @@
 import { APP_USER_AGENT } from "@/lib/app-user-agent";
 import { recordJobFailure, recordJobSuccess } from "@/lib/job-status";
 import { prisma } from "@/lib/prisma";
-import { importMetaDecks, META_IMPORT_JOB, type MetaImportResult } from "./import";
+import { importLjdMetaDecks, importMetaDecks, META_IMPORT_JOB, mergeImportResults, type MetaImportResult } from "./import";
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Lance l'import et enregistre son issue ; une erreur inattendue est notée puis relancée. */
+/** Lance l'import (cyberpunk-tcg-sim.online puis LJD) et enregistre son issue ; une erreur inattendue est notée puis relancée. */
 export async function runMetaImport(): Promise<MetaImportResult> {
   try {
-    const result = await importMetaDecks(prisma, { fetch: (...args) => fetch(...args), userAgent: APP_USER_AGENT, sleep });
+    const deps = { fetch: (...args: Parameters<typeof fetch>) => fetch(...args), userAgent: APP_USER_AGENT, sleep };
+    const result = mergeImportResults([await importMetaDecks(prisma, deps), await importLjdMetaDecks(prisma, deps)]);
     console.info(JSON.stringify(result));
     // Decks déjà importés conservés ; le refus du site ou les pages illisibles restent dans le journal.
     if (result.status === "failed") await recordJobFailure(META_IMPORT_JOB, new Error(result.reason));

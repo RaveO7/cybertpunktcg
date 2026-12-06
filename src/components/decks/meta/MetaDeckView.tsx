@@ -36,7 +36,7 @@ export async function MetaDeckView({ deck, product }: { deck: MetaDeckDetail; pr
   const total = deck.lines.reduce((sum, line) => sum + line.quantity, 0) + unknownCopies;
   const copy = product ? { name: product, cards: deck.cards.map(({ cardId, quantity }) => ({ cardId, quantity })) } : metaDeckCopy(deck, t("meta.title"));
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason") };
+  const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason"), ljd: t("meta.kindLjd") };
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-[1100px] flex-col gap-6 px-3 pt-4 pb-24 sm:px-4 sm:pt-6 sm:pb-10">

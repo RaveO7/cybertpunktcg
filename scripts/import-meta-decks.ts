@@ -1,4 +1,4 @@
-// Decks méta de cyberpunk-tcg-sim.online (cf. specs/decks/meta), même code que le cron de production.
+// Decks méta de cyberpunk-tcg-sim.online et de LJD (cf. specs/decks/meta), même code que le cron de production.
 // Usage :
 //   npx tsx scripts/import-meta-decks.ts --dump   pages brutes dans data/meta-decks-dump/ (non versionné) et
 //                                                 extraits sans pseudo dans tests/fixtures/meta-decks/ (tests)
@@ -6,6 +6,7 @@
 //   npx tsx scripts/import-meta-decks.ts --dry-run   lit et analyse les pages à importer, liste les cartes
 //                                                 inconnues, n'écrit rien
 //   npx tsx scripts/import-meta-decks.ts             import dans la base locale (DATABASE_URL)
+//   npx tsx scripts/import-meta-decks.ts --ljd       import de la seule « Méta classée » de lesjoueursdudimanche.fr
 
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -78,13 +79,13 @@ async function fixtures() {
   }
 }
 
-async function run(dryRun: boolean) {
+async function run(dryRun: boolean, ljd: boolean) {
   requireLocalDatabase();
-  const [{ prisma }, { importMetaDecks }] = await Promise.all([import("../src/lib/prisma"), import("../src/lib/meta-decks/import")]);
+  const [{ prisma }, { importLjdMetaDecks, importMetaDecks }] = await Promise.all([import("../src/lib/prisma"), import("../src/lib/meta-decks/import")]);
   const deps = { fetch, userAgent: APP_USER_AGENT, sleep };
   try {
     if (!dryRun) {
-      const result = await importMetaDecks(prisma, deps);
+      const result = await (ljd ? importLjdMetaDecks : importMetaDecks)(prisma, deps);
       console.log(JSON.stringify(result, null, 2));
       if (result.status === "failed" || result.unreadable.length > 0) process.exitCode = 1;
       return;
@@ -121,7 +122,7 @@ async function main() {
   const args = new Set(process.argv.slice(2));
   if (args.has("--dump")) return dump();
   if (args.has("--fixtures")) return fixtures();
-  return run(args.has("--dry-run"));
+  return run(args.has("--dry-run"), args.has("--ljd"));
 }
 
 main().catch((error: unknown) => {

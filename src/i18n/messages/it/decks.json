@@ -118,7 +118,7 @@
   "tabMeta": "Meta",
   "meta": {
     "title": "Mazzi meta",
-    "subtitle": "Liste dei top settimanali, dei tornei e delle stagioni classificate di cyberpunk-tcg-sim.online (partite su simulatore), aggiornate ogni giorno. I nomi dei giocatori non sono mostrati.",
+    "subtitle": "Liste dei top settimanali, dei tornei e delle stagioni classificate di cyberpunk-tcg-sim.online, e il meta classificato di Les Joueurs du Dimanche (partite su simulatore), aggiornate ogni giorno. I nomi dei giocatori non sono mostrati.",
     "sortLabel": "Ordina",
     "sortRecent": "Recenti",
     "sortPlayed": "Più top",
@@ -127,6 +127,7 @@
     "kindWeekly": "Top 10 settimanale",
     "kindTournament": "Torneo",
     "kindSeason": "Stagione classificata",
+    "kindLjd": "Meta classificato",
     "source": "Report di origine (nuova scheda)",
     "morePlacements": "{n, plural, one {+ # altro piazzamento} other {+ # altri piazzamenti}}",
     "unknownCards": "{n, plural, one {# carta assente dal catalogo} other {# carte assenti dal catalogo}}",

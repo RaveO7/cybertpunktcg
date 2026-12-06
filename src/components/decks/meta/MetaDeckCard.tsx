@@ -40,7 +40,7 @@ export function MetaDeckCard({
   // Titre de la carte : le nom du produit s'il y en a un, sinon les Legends.
   const LegendsTag = product ? "p" : "h2";
   const deckHref = { pathname: "/decks/meta/[id]" as const, params: { id: deck.id } };
-  const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason") };
+  const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason"), ljd: t("meta.kindLjd") };
 
   return (
     <li className="flex flex-col overflow-hidden border border-line bg-panel">
