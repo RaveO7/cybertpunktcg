@@ -167,6 +167,37 @@ describe.sequential("decks (copie)", () => {
     assert.equal((await patch(owner.token, "inconnu", { name: "x" })).status, 404);
   });
 
+  it("sideboard : création, remplacement, conservation et refus (8 exemplaires, Legend)", async () => {
+    const created = await create(owner.token, { name: "Side", sideboard: [{ cardId: C.unit, quantity: 2 }] });
+    assert.equal(created.status, 200);
+    const id = created.body.deck!.id;
+    assert.deepEqual(created.body.deck?.sideboard, [{ cardId: C.unit, quantity: 2 }]);
+    assert.deepEqual(created.body.deck?.cards, []);
+
+    // Sans `sideboard`, la liste du deck change seule.
+    const cardsOnly = await patch(owner.token, id, { cards: [{ cardId: C.unit, quantity: 1 }] });
+    assert.deepEqual(cardsOnly.body.deck?.sideboard, [{ cardId: C.unit, quantity: 2 }]);
+    assert.deepEqual(cardsOnly.body.deck?.cards, [{ cardId: C.unit, quantity: 1 }]);
+
+    const replaced = await patch(owner.token, id, { sideboard: [{ cardId: C.unit, quantity: 1 }] });
+    assert.deepEqual(replaced.body.deck?.sideboard, [{ cardId: C.unit, quantity: 1 }]);
+    assert.deepEqual(replaced.body.deck?.cards, [{ cardId: C.unit, quantity: 1 }]);
+
+    const tooMany = await patch(owner.token, id, { sideboard: [{ cardId: C.unit, quantity: 3 }, { cardId: C.unit, quantity: 3 }, { cardId: C.unit, quantity: 2 }] });
+    assert.equal(tooMany.status, 400);
+    assert.equal(tooMany.body.error, "Le sideboard est limité à 7 cartes.");
+    const legend = await patch(owner.token, id, { sideboard: [{ cardId: C.legend, quantity: 1 }] });
+    assert.equal(legend.status, 400);
+    assert.equal(legend.body.error, "Une Legend ne peut pas aller dans le sideboard.");
+    assert.equal((await create(owner.token, { sideboard: [{ cardId: C.sealed, quantity: 1 }] })).status, 400);
+    assert.deepEqual((await list(owner.token)).find((deck) => deck.id === id)?.sideboard, [{ cardId: C.unit, quantity: 1 }]);
+
+    // Un autre compte ne touche pas au sideboard ; la suppression du deck l'emporte.
+    assert.equal((await patch(other.token, id, { sideboard: [] })).status, 404);
+    await routes.item.DELETE(request(`/api/decks/${id}`, owner.token, { method: "DELETE" }), params(id));
+    assert.equal(await prisma.deckSideboardCard.count({ where: { deckId: id } }), 0);
+  });
+
   it("isolation : un autre compte ne voit, ne modifie ni ne supprime les decks", async () => {
     assert.deepEqual(await list(other.token), []);
     const [deck] = await list(owner.token);

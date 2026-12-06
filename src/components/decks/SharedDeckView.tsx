@@ -31,7 +31,9 @@ export function SharedDeckView({ name, ownerName, summary, legendImages }: Props
   const t = useTranslations();
   const fmt = useNumberFormat();
   const { analysis, groups } = summary;
-  const entries: DeckEntry[] = [...analysis.legends, ...analysis.main].map((line) => ({ cardId: line.card.id, quantity: line.quantity }));
+  const toEntries = (lines: DeckLine[]): DeckEntry[] => lines.map((line) => ({ cardId: line.card.id, quantity: line.quantity }));
+  const entries = toEntries([...analysis.legends, ...analysis.main]);
+  const sideboard = toEntries(analysis.sideboard);
   return (
     <DeckPlayArea name={name} cards={entries}>
       <div className="mx-auto flex w-full min-w-0 max-w-[900px] flex-col gap-5 px-3 pt-4 pb-24 sm:gap-6 sm:px-4 sm:py-6">
@@ -50,7 +52,7 @@ export function SharedDeckView({ name, ownerName, summary, legendImages }: Props
               {summary.unpricedCopies > 0 ? <span className="text-muted"> {t("decks.unpriced", { n: summary.unpricedCopies })}</span> : null}
             </span>
           </div>
-          <SharedDeckActions name={name} text={summary.text} entries={entries} />
+          <SharedDeckActions name={name} text={summary.text} entries={entries} sideboard={sideboard} />
         </header>
 
         {analysis.issues.length > 0 ? (
@@ -117,6 +119,20 @@ export function SharedDeckView({ name, ownerName, summary, legendImages }: Props
             ))}
           </section>
         ) : null}
+
+        {analysis.sideboard.length > 0 ? (
+          // Bordure cyan, comme dans l'éditeur : le sideboard se distingue du deck principal.
+          <section className="border border-cyan/40 bg-panel" aria-labelledby="shared-deck-sideboard">
+            <h2 id="shared-deck-sideboard" className="hud-label px-3 pt-3 pb-1">
+              <span className="text-cyan">{t("decks.sideboardHeading", { n: analysis.sideboardCount })}</span>
+            </h2>
+            <ul className="pb-1.5">
+              {analysis.sideboard.map((line) => (
+                <SharedDeckRow key={line.card.id} line={line} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </DeckPlayArea>
   );
@@ -133,7 +149,7 @@ function SharedDeckRow({ line }: { line: DeckLine }) {
         {cardLabel(card)}
       </span>
       {card.cost != null ? (
-        <span className="shrink-0 text-xs text-muted tabular-nums" title={t("decks.cost")}>
+        <span className="shrink-0 text-xs text-muted tabular-nums" title={t("decks.cost", { n: card.cost })}>
           {card.cost}
         </span>
       ) : null}
@@ -142,7 +158,7 @@ function SharedDeckRow({ line }: { line: DeckLine }) {
 }
 
 /** Copie de la liste texte, et copie du deck dans ses decks (connexion d'abord pour un visiteur). */
-function SharedDeckActions({ name, text, entries }: { name: string; text: string; entries: DeckEntry[] }) {
+function SharedDeckActions({ name, text, entries, sideboard }: { name: string; text: string; entries: DeckEntry[]; sideboard: DeckEntry[] }) {
   const t = useTranslations();
   const router = useRouter();
   const requestError = useApiErrorMessage();
@@ -155,7 +171,7 @@ function SharedDeckActions({ name, text, entries }: { name: string; text: string
     setCopying(true);
     setError(null);
     try {
-      const { deck } = await api("/api/decks", { body: { name, cards: entries }, schema: "deckResponseSchema" });
+      const { deck } = await api("/api/decks", { body: { name, cards: entries, sideboard }, schema: "deckResponseSchema" });
       // L'écran des decks affiche d'abord sa copie en cache : on y ajoute le nouveau deck.
       const cached = readCached<{ decks: DeckDTO[] }>("/api/decks");
       if (cached) writeCached("/api/decks", { decks: [deck, ...cached.decks] });

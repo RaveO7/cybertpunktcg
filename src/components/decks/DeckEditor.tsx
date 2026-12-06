@@ -18,15 +18,9 @@ import { useDeckCatalog, useDeckSaver } from "@/components/decks/hooks";
 import { DeckPlayArea } from "@/components/decks/play/DeckPlayArea";
 import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass } from "@/components/decks/ui";
-import {
-  DECK_RULES,
-  analyzeDeck,
-  deckShortfall,
-  isLegend,
-  maxCopies,
-  ownedCopiesByCard,
-  type DeckEntry,
-} from "@/lib/deck-rules";
+import { SideboardList } from "@/components/decks/deck-editor/SideboardList";
+import { useDeckEntries } from "@/components/decks/use-deck-entries";
+import { deckShortfall, ownedCopiesByCard, sideboardShortfall } from "@/lib/deck-rules";
 import type { CardDTO, CatalogDTO, DeckDTO } from "@/lib/types";
 
 type Pane = "deck" | "add";
@@ -53,7 +47,6 @@ export function DeckEditor({
   const index = useDeckCatalog(catalog);
   const owned = useMemo(() => ownedCopiesByCard(items, catalog.printings), [items, catalog.printings]);
   const [name, setName] = useState(deck.name);
-  const [entries, setEntries] = useState<DeckEntry[]>(deck.cards);
   const [pane, setPane] = useState<Pane>(deck.cards.length > 0 ? "deck" : "add");
   const [panel, setPanel] = useState<"none" | "export" | "import" | "share">("none");
   const [filters, setFilters] = useState<BrowserFilters>(DEFAULT_FILTERS);
@@ -62,30 +55,15 @@ export function DeckEditor({
   const saver = useDeckSaver(deck.id, onSaved);
   const browserRef = useRef<HTMLElement>(null);
 
-  const analysis = useMemo(() => analyzeDeck(entries, index.cardsById), [entries, index.cardsById]);
+  const deckEntries = useDeckEntries(deck, index.cardsById, saver.queue);
+  const { analysis, quantities, blockReason, setQuantity } = deckEntries;
   const allLines = useMemo(() => [...analysis.legends, ...analysis.main], [analysis]);
   const shortfall = useMemo(() => deckShortfall(allLines, index.printingsByCard, owned), [allLines, index.printingsByCard, owned]);
+  const sideShortfall = useMemo(
+    () => sideboardShortfall(analysis.sideboard, allLines, index.printingsByCard, owned),
+    [analysis.sideboard, allLines, index.printingsByCard, owned],
+  );
   const lineByCard = useMemo(() => new Map(shortfall.lines.map((line) => [line.card.id, line])), [shortfall]);
-  const quantities = useMemo(() => new Map(entries.map((entry) => [entry.cardId, entry.quantity])), [entries]);
-
-  function updateCards(next: DeckEntry[]) {
-    setEntries(next);
-    saver.queue({ cards: next });
-  }
-
-  function setQuantity(cardId: string, quantity: number) {
-    const rest = entries.filter((entry) => entry.cardId !== cardId);
-    updateCards(quantity > 0 ? [...rest, { cardId, quantity }] : rest);
-  }
-
-  /** Pourquoi une carte de plus est refusée (copies max, 3 Legends aux noms différents), ou null. */
-  const blockReason = (card: CardDTO) => {
-    const quantity = quantities.get(card.id) ?? 0;
-    if (quantity >= maxCopies(card)) return isLegend(card) ? t("decks.reasonLegendCopy") : t("decks.reasonCopies");
-    if (!isLegend(card)) return null;
-    if (analysis.legendCount >= DECK_RULES.legends) return t("decks.reasonLegendFull");
-    return analysis.legends.some((line) => line.card.name === card.name) ? t("decks.reasonLegendName", { name: card.name }) : null;
-  };
   const canAdd = (card: CardDTO) => blockReason(card) === null;
 
   // Carte affichée en aperçu et liste dans laquelle on navigue (résultats de recherche ou deck).
@@ -163,7 +141,7 @@ export function DeckEditor({
   }
 
   return (
-    <DeckPlayArea name={name} cards={entries}>
+    <DeckPlayArea name={name} cards={deckEntries.cards}>
       <div
         ref={rootRef}
         className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-3 pt-3 pb-8 sm:px-5 lg:pt-5"
@@ -241,13 +219,13 @@ export function DeckEditor({
           ) : null}
         </header>
 
-        {panel === "export" ? <ExportPanel lines={allLines} onClose={() => setPanel("none")} /> : null}
+        {panel === "export" ? <ExportPanel lines={allLines} sideboard={analysis.sideboard} onClose={() => setPanel("none")} /> : null}
         {panel === "share" ? <ShareDeckPanel deckId={deck.id} onClose={() => setPanel("none")} /> : null}
         {panel === "import" ? (
           <ImportPanel
             cards={catalog.cards}
             onApply={(next) => {
-              updateCards(next);
+              deckEntries.replace(next);
               setPanel("none");
             }}
             onClose={() => setPanel("none")}
@@ -325,8 +303,14 @@ export function DeckEditor({
               onBrowse={() => switchPane("add")}
               onPreview={openPreview}
             />
+            <SideboardList
+              analysis={analysis}
+              canAdd={(card) => deckEntries.sideboardBlockReason(card) === null}
+              onQuantity={deckEntries.setSideboardQuantity}
+              onPreview={openPreview}
+            />
             {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
-            <ShortfallPanel shortfall={shortfall} printingsByCard={index.printingsByCard} />
+            <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
           </aside>
         </div>
 
@@ -339,6 +323,11 @@ export function DeckEditor({
             owned={owned.get(previewCard.id) ?? 0}
             analysis={analysis}
             blockReason={blockReason(previewCard)}
+            sideboard={{
+              quantity: deckEntries.sideQuantities.get(previewCard.id) ?? 0,
+              blockReason: deckEntries.sideboardBlockReason(previewCard),
+              onQuantity: deckEntries.setSideboardQuantity,
+            }}
             onNavigate={navigatePreview}
             onQuantity={setQuantity}
             onClose={closePreview}

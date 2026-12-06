@@ -51,7 +51,9 @@
     "nameTooLong": "Nome del mazzo troppo lungo (massimo {max} caratteri).",
     "tooManyCards": "Troppe carte diverse nel mazzo.",
     "limitReached": "Numero massimo di mazzi raggiunto ({max}).",
-    "notFound": "Mazzo non trovato."
+    "notFound": "Mazzo non trovato.",
+    "sideboardTooMany": "Il sideboard è limitato a {max} carte.",
+    "sideboardLegend": "Una Legend non può andare nel sideboard."
   },
   "wishlist": {
     "full": "Lista dei desideri piena (massimo {max} carte).",

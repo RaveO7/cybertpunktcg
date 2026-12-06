@@ -29,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const deck = await loadSharedDeck(token);
   if (!deck) return new Response("Not found", { status: 404 });
   const [catalog, tDecks, tSite] = await Promise.all([loadCatalogCached(), translatorFor(locale, "decks"), translatorFor(locale, "site")]);
-  const summary = summarizeSharedDeck(deck.cards, catalog);
+  const summary = summarizeSharedDeck(deck.cards, deck.sideboard, catalog);
   const legends = summary.analysis.legends.slice(0, 3);
   const images = legendImages(legends, catalog.printings);
   const cards = await Promise.all(legends.map(async (line) => (images[line.card.id] ? cardPng(request, images[line.card.id]) : null)));

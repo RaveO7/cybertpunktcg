@@ -42,7 +42,7 @@ export function DeckList({
   precons: PreconDeckDTO[];
   /** null seulement sans deck (rien à résumer). */
   catalog: CatalogDTO | null;
-  onCreate: (input: { name?: string; cards?: DeckEntry[] }) => Promise<DeckDTO>;
+  onCreate: (input: { name?: string; cards?: DeckEntry[]; sideboard?: DeckEntry[] }) => Promise<DeckDTO>;
   onDelete: (id: string) => Promise<void>;
 }) {
   const t = useTranslations();
@@ -84,7 +84,7 @@ export function DeckList({
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {decks.map((deck) => {
-            const analysis = analyzeDeck(deck.cards, cardsById);
+            const analysis = analyzeDeck(deck.cards, cardsById, deck.sideboard);
             const shortfall = deckShortfall([...analysis.legends, ...analysis.main], printingsByCard, owned);
             return (
               <DeckSummaryCard
@@ -97,7 +97,7 @@ export function DeckList({
                 pending={pending}
                 onDuplicate={() =>
                   void run(async () => {
-                    await onCreate({ name: t("decks.copyName", { name: deck.name }).slice(0, 60), cards: deck.cards });
+                    await onCreate({ name: t("decks.copyName", { name: deck.name }).slice(0, 60), cards: deck.cards, sideboard: deck.sideboard });
                   })
                 }
                 onDelete={() => void run(() => onDelete(deck.id))}

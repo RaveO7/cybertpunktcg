@@ -156,6 +156,7 @@ export function Stepper({
   onQuantity,
   wide = false,
   compact = false,
+  sideboard = false,
 }: {
   card: CardDTO;
   quantity: number;
@@ -163,18 +164,23 @@ export function Stepper({
   onQuantity: (cardId: string, quantity: number) => void;
   wide?: boolean;
   compact?: boolean;
+  /** Quantité dans le sideboard : libellés d'accessibilité propres. */
+  sideboard?: boolean;
 }) {
   const t = useTranslations();
   const label = cardLabel(card);
+  const labels = sideboard
+    ? { remove: t("decks.removeOneSideboard", { name: label }), add: t("decks.addOneSideboard", { name: label }), count: t("decks.inSideboard", { n: quantity }) }
+    : { remove: t("decks.removeOne", { name: label }), add: t("decks.addOne", { name: label }), count: t("decks.inDeck", { n: quantity }) };
   const size = compact ? "h-7 w-7 text-sm" : "h-9 w-9 text-base";
   const step = `grid ${size} place-items-center border border-line text-muted hover:border-cyan hover:text-foreground disabled:opacity-40 disabled:hover:border-line disabled:hover:text-muted`;
   return (
     <span className={wide ? "flex w-full items-center justify-between" : "flex shrink-0 items-center"}>
-      <button type="button" className={step} disabled={quantity <= 0} onClick={() => onQuantity(card.id, quantity - 1)} aria-label={t("decks.removeOne", { name: label })}>
+      <button type="button" className={step} disabled={quantity <= 0} onClick={() => onQuantity(card.id, quantity - 1)} aria-label={labels.remove}>
         −
       </button>
       {compact ? null : (
-        <span className="w-8 text-center font-mono text-sm tabular-nums" aria-label={t("decks.inDeck", { n: quantity })}>
+        <span className="w-8 text-center font-mono text-sm tabular-nums" aria-label={labels.count}>
           {quantity}
         </span>
       )}
@@ -183,7 +189,7 @@ export function Stepper({
         className={`${step} ${compact ? "-ml-px" : ""}`}
         disabled={!canAdd}
         onClick={() => onQuantity(card.id, quantity + 1)}
-        aria-label={t("decks.addOne", { name: label })}
+        aria-label={labels.add}
       >
         +
       </button>

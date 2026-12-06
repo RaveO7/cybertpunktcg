@@ -340,6 +340,7 @@ model Card {
   keywords          CardKeyword[]
   printings         Printing[]
   deckCards         DeckCard[]
+  deckSideboardCards DeckSideboardCard[]
   metaDeckCards     MetaDeckCard[]
 
   @@index([color])
@@ -545,6 +546,7 @@ model Deck {
   updatedAt DateTime   @updatedAt
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   cards     DeckCard[]
+  sideboard DeckSideboardCard[]
   share     DeckShare?
 
   @@index([userId])
@@ -560,6 +562,19 @@ model DeckShare {
 }
 
 model DeckCard {
+  deckId   String
+  cardId   String
+  quantity Int
+  deck     Deck   @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  card     Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@id([deckId, cardId])
+  @@index([cardId])
+}
+
+/// Sideboard d'un deck : 7 exemplaires au plus, sans Legend (src/lib/deck-rules.ts). Table à part
+/// pour que les lecteurs du deck principal (mode Play, complétion, aperçu) n'aient rien à filtrer.
+model DeckSideboardCard {
   deckId   String
   cardId   String
   quantity Int
