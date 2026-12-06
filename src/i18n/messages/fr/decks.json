@@ -215,5 +215,21 @@
     "frenchRetailOnly": "Les cartes françaises n'existent qu'en Retail.",
     "confirm": "Valider",
     "done": "{n, plural, one {# exemplaire ajouté} other {# exemplaires ajoutés}} à votre collection"
+  },
+  "view": {
+    "groupBy": "Organiser par",
+    "by": {
+      "type": "Type",
+      "color": "Couleur",
+      "cost": "Coût"
+    },
+    "filters": "Filtrer les cartes du deck",
+    "costFilter": "Coût {cost}",
+    "shown": "{shown} / {total} cartes",
+    "total": "{total, plural, one {# carte} other {# cartes}}",
+    "reset": "Tout afficher",
+    "noMatch": "Aucune carte du deck ne correspond aux filtres.",
+    "noColor": "Sans couleur",
+    "noCost": "Sans coût"
   }
 }

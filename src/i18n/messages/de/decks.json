@@ -215,5 +215,21 @@
     "frenchRetailOnly": "Französische Karten gibt es nur als Retail.",
     "confirm": "Bestätigen",
     "done": "{n, plural, one {# Exemplar} other {# Exemplare}} zur Sammlung hinzugefügt"
+  },
+  "view": {
+    "groupBy": "Gruppieren nach",
+    "by": {
+      "type": "Typ",
+      "color": "Farbe",
+      "cost": "Kosten"
+    },
+    "filters": "Deckkarten filtern",
+    "costFilter": "Kosten {cost}",
+    "shown": "{shown} / {total} Karten",
+    "total": "{total, plural, one {# Karte} other {# Karten}}",
+    "reset": "Alle anzeigen",
+    "noMatch": "Keine Deckkarte entspricht den Filtern.",
+    "noColor": "Ohne Farbe",
+    "noCost": "Ohne Kosten"
   }
 }

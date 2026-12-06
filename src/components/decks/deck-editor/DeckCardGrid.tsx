@@ -4,15 +4,21 @@ import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
 import { CardImage } from "@/components/CardImage";
 import { cardLabel, type DeckAnalysis, type DeckLine, type ShortfallLine } from "@/lib/deck-rules";
-import { TYPE_ORDER } from "@/lib/reference-data";
+import { colorDotClass } from "@/components/card-color";
+import { DeckViewControls } from "@/components/decks/deck-editor/DeckViewControls";
+import { groupDeckLines, matchesDeckFilter, type DeckFilter, type DeckGroup, type DeckGroupBy } from "@/lib/deck-view";
 import type { PrintingDTO } from "@/lib/types";
 
-/** Vue du deck (hors modification) : ses cartes en images, par type, avec ce qu'on en possède. */
+/** Vue du deck (hors modification) : ses cartes en images, regroupées et filtrées, avec ce qu'on en possède. */
 export function DeckCardGrid({
   analysis,
   preview,
   lineByCard,
   sideboardLineByCard,
+  filter,
+  groupBy,
+  onFilter,
+  onGroupBy,
   onPreview,
 }: {
   analysis: DeckAnalysis;
@@ -20,40 +26,58 @@ export function DeckCardGrid({
   lineByCard: Map<string, ShortfallLine>;
   /** Possession du sideboard : un exemplaire sert d'abord au deck principal (cf. sideboardShortfall). */
   sideboardLineByCard: Map<string, ShortfallLine>;
+  filter: DeckFilter;
+  groupBy: DeckGroupBy;
+  onFilter: (filter: DeckFilter) => void;
+  onGroupBy: (groupBy: DeckGroupBy) => void;
   onPreview: (cardId: string, list: string[]) => void;
 }) {
   const t = useTranslations();
   const fmt = useNumberFormat();
-  const known = TYPE_ORDER as readonly string[];
+  const all = [...analysis.legends, ...analysis.main, ...analysis.sideboard];
+  const keep = (lines: DeckLine[]) => lines.filter((line) => matchesDeckFilter(line.card, filter));
+  const count = (lines: DeckLine[]) => lines.reduce((sum, line) => sum + line.quantity, 0);
+  const groupTitle = (group: DeckGroup) => {
+    if (group.value == null) {
+      return t(groupBy === "color" ? "decks.view.noColor" : groupBy === "cost" ? "decks.view.noCost" : "decks.otherCards");
+    }
+    if (groupBy === "cost") return t("decks.cost", { n: group.value === 7 ? "7+" : String(group.value) });
+    return String(group.value);
+  };
+  // Legends et sideboard restent à part ; seul le deck principal suit le regroupement choisi.
   const groups = [
-    { key: "Legend", title: t("decks.legends"), lines: analysis.legends, owned: lineByCard },
-    ...TYPE_ORDER.filter((type) => type !== "Legend").map((type) => ({
-      key: type,
-      title: type,
-      lines: analysis.main.filter((line) => line.card.cardType === type),
+    { key: "Legend", title: t("decks.legends"), color: null, lines: keep(analysis.legends), owned: lineByCard },
+    ...groupDeckLines(keep(analysis.main), groupBy).map((group) => ({
+      key: `${groupBy}-${group.key}`,
+      title: groupTitle(group),
+      color: groupBy === "color" && group.value != null ? String(group.value) : null,
+      lines: group.lines,
       owned: lineByCard,
     })),
-    {
-      key: "other",
-      title: t("decks.otherCards"),
-      lines: analysis.main.filter((line) => !known.includes(line.card.cardType ?? "")),
-      owned: lineByCard,
-    },
-    { key: "sideboard", title: t("decks.sideboard"), lines: analysis.sideboard, owned: sideboardLineByCard },
+    { key: "sideboard", title: t("decks.sideboard"), color: null, lines: keep(analysis.sideboard), owned: sideboardLineByCard },
   ].filter((group) => group.lines.length > 0);
   // Navigation de l'aperçu (flèches) : dans l'ordre de l'affichage.
   const order = groups.flatMap((group) => group.lines.map((line) => line.card.id));
 
-  if (groups.length === 0) return <p className="py-8 text-sm text-muted">{t("decks.emptyDeck")}</p>;
+  if (all.length === 0) return <p className="py-8 text-sm text-muted">{t("decks.emptyDeck")}</p>;
   return (
     <div className="flex flex-col gap-8">
+      <DeckViewControls
+        lines={all}
+        filter={filter}
+        groupBy={groupBy}
+        shown={count(groups.flatMap((group) => group.lines))}
+        total={count(all)}
+        onFilter={onFilter}
+        onGroupBy={onGroupBy}
+      />
+      {groups.length === 0 ? <p className="text-sm text-muted">{t("decks.view.noMatch")}</p> : null}
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`deck-group-${group.key}`}>
           <h2 id={`deck-group-${group.key}`} className="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-lg text-cyan">
+            {group.color ? <span className={`h-2.5 w-2.5 self-center rounded-full ${colorDotClass(group.color)}`} aria-hidden="true" /> : null}
             {group.title}
-            <span className="font-mono text-sm text-muted tabular-nums">
-              {fmt.int(group.lines.reduce((sum, line) => sum + line.quantity, 0))}
-            </span>
+            <span className="font-mono text-sm text-muted tabular-nums">{fmt.int(count(group.lines))}</span>
           </h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
             {group.lines.map((line) => (

@@ -215,5 +215,21 @@
     "frenchRetailOnly": "Las cartas en francés solo existen en Retail.",
     "confirm": "Confirmar",
     "done": "{n, plural, one {# copia añadida} other {# copias añadidas}} a tu colección"
+  },
+  "view": {
+    "groupBy": "Agrupar por",
+    "by": {
+      "type": "Tipo",
+      "color": "Color",
+      "cost": "Coste"
+    },
+    "filters": "Filtrar las cartas del mazo",
+    "costFilter": "Coste {cost}",
+    "shown": "{shown} / {total} cartas",
+    "total": "{total, plural, one {# carta} other {# cartas}}",
+    "reset": "Mostrar todo",
+    "noMatch": "Ninguna carta del mazo coincide con los filtros.",
+    "noColor": "Sin color",
+    "noCost": "Sin coste"
   }
 }
