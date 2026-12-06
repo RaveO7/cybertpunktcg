@@ -9,6 +9,7 @@ import {
   type QueuedOp,
   type QueueStore,
   type SendResponse,
+  type Settled,
   addOp,
   applyOps,
   indexedDbQueueStore,
@@ -125,7 +126,13 @@ export function useOfflineQueue({
       setQueued({ userId: current.id, ops: stored });
       if (stored.length === 0) return;
       setSyncing(true);
-      const run = () => replayQueue(store, current.id, sendOp);
+      // Résultat et file restante dans le même rendu : l'exemplaire envoyé reste affiché sans interruption.
+      const onSettled = ({ result, ops: remaining }: Settled) => {
+        if (userRef.current?.id !== current.id) return;
+        if (result) applyResult(result);
+        setQueued({ userId: current.id, ops: remaining });
+      };
+      const run = () => replayQueue(store, current.id, sendOp, onSettled);
       const report = navigator.locks
         ? await navigator.locks.request("cptcg-collection-queue", { ifAvailable: true }, (lock) => (lock ? run() : null))
         : await run();
@@ -141,7 +148,6 @@ export function useOfflineQueue({
       if (report.corrupted) {
         messages.push({ id: `corrupted:${Date.now()}`, userId: current.id, kind: "corrupted", card: null, message: errors("syncCorrupted") });
       }
-      for (const { result } of report.applied) applyResult(result);
       // Réponse illisible : la collection affichée est relue sur le serveur en fin de passage (file vide).
       if (report.unverified) console.error("Réponse au format inattendu", { url: "/api/collection", count: report.unverified });
       setQueued({ userId: current.id, ops: report.remaining });
