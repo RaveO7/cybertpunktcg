@@ -10,7 +10,7 @@ import { colorDotClass } from "@/components/card-color";
 import { useCollection } from "@/components/CollectionProvider";
 import { completionFilter, DeckCompletion } from "@/components/decks/DeckCompletion";
 import { useDeckCatalog } from "@/components/decks/hooks";
-import { DeleteDeckDialog, PencilIcon, ValidityBadge, buttonClass, primaryClass } from "@/components/decks/ui";
+import { DeleteDeckDialog, PencilIcon, ValidityBadge, buttonClass } from "@/components/decks/ui";
 import {
   DECK_RULES,
   analyzeDeck,
@@ -209,11 +209,12 @@ function DeckSummaryCard({
         </p>
 
         <div className="mt-auto flex flex-wrap items-center gap-2">
-          {/* Lien étiré : son ::after couvre toute la carte, les autres boutons passent au-dessus (z-10). */}
+          {/* Lien étiré : son ::after couvre toute la carte, les autres boutons passent au-dessus (z-10).
+              Pas de primaryClass : son « hover:brightness » (un filter) ramènerait le ::after à la taille du lien au survol. */}
           <Link
             href={{ pathname: "/decks", query: { deck: deck.id } }}
             aria-label={t("decks.open", { name: deck.name })}
-            className={`${primaryClass} h-9 flex-1 gap-1.5 after:absolute after:inset-0 after:content-['']`}
+            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 bg-yellow px-4 text-sm font-semibold text-black group-hover:bg-yellow/85 after:absolute after:inset-0 after:content-['']"
           >
             {t("decks.edit")}
             <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
