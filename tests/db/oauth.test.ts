@@ -288,7 +288,9 @@ describe("vérification du state", () => {
       ["vide", ""],
       ["sans signature", body],
       ["point initial", `.${signature}`],
-      ["signature modifiée", `${body}.${signature.slice(0, -2)}AA`],
+      // Premier caractère changé : ses 6 bits comptent tous, alors qu'un « AA » final pouvait redonner
+      // les mêmes octets (bits de remplissage) ou la signature d'origine, et rendre le test instable.
+      ["signature modifiée", `${body}.${signature[0] === "A" ? "B" : "A"}${signature.slice(1)}`],
       ["signature tronquée", `${body}.${signature.slice(0, 10)}`],
       ["corps modifié", `${Buffer.from(JSON.stringify({ n: "x", p: "google", l: null, e: future + 1 })).toString("base64url")}.${signature}`],
       ["autre secret", signedState({ n: "x", p: "google", l: null, e: future }, "un-autre-secret-assez-long")],
