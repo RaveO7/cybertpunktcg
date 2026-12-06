@@ -194,6 +194,26 @@ describe("file hors ligne de la collection : rejeu", () => {
     assert.equal(requestFor(ops[0]).url, "/api/collection/srv9");
   });
 
+  it("chaque opération retirée de la file est signalée avec son résultat, avant l'envoi suivant", async () => {
+    const store = memoryQueueStore();
+    await addOp(store, "u1", save(1));
+    await addOp(store, "u1", { kind: "patch", lineId: "srv1", payload: { quantity: 2 } });
+    const settled: { result: string | null; remaining: number[] }[] = [];
+    const { sent, send } = server({
+      save: { status: 200, body: { item: line("srv9", "p1", 1), deletedId: null } },
+      patch: { status: 404, body: { error: "introuvable" } },
+    });
+    await replayQueue(store, "u1", send, ({ result, ops }) => {
+      // Signalé avant l'envoi suivant : l'écran reçoit le résultat quand l'opération quitte la file.
+      settled.push({ result: result?.item?.id ?? null, remaining: ops.map((op) => op.seq) });
+      assert.equal(sent.length, settled.length);
+    });
+    assert.deepEqual(settled, [
+      { result: "srv9", remaining: [2] },
+      { result: null, remaining: [] },
+    ]);
+  });
+
   it("session refusée : s'arrête et garde la file", async () => {
     const store = memoryQueueStore();
     await addOp(store, "u1", save(1));
