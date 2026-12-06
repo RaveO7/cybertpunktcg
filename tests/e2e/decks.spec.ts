@@ -96,6 +96,7 @@ test("sideboard : ajout depuis la fiche, 3 exemplaires au plus avec le deck, man
   });
   await page.goto(`/fr/decks?deck=${deck.id}`);
   await settle(page);
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
   const sideboard = page.getByRole("region", { name: "Sideboard", exact: true });
   await expect(sideboard.getByText("Sideboard · 0/7")).toBeVisible();
 
@@ -127,6 +128,10 @@ test("les cartes manquantes s'ajoutent à la liste de souhaits en une fois", asy
   });
   await page.goto(`/fr/decks?deck=${deck.id}`);
   await settle(page);
+  // Vue du deck : ses 3 cartes seulement, chacune marquée comme manquante (collection vide).
+  const grid = page.getByRole("region", { name: "Deck", exact: true });
+  await expect(grid.getByRole("button", { name: /^Voir / })).toHaveCount(3);
+  await expect(grid.getByText("1 manquante", { exact: true })).toHaveCount(3);
   const button = page.getByRole("button", { name: "Ajouter les manquantes à ma liste de souhaits" });
 
   // Échec réseau : message d'erreur, aucune ligne ajoutée.
@@ -183,6 +188,9 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
   });
   await page.goto(`/fr/decks?deck=${deck.id}`);
   await settle(page);
+  // Hors modification, seules les cartes du deck s'affichent, sans recherche.
+  await expect(page.getByPlaceholder("Nom, texte, mot-clé…")).toHaveCount(0);
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
   // Mode Play depuis l'éditeur (cf. specs/decks/play) : en quittant, l'éditeur garde sa recherche.
   // Téléphone : la recherche est sous l'onglet « Ajouter des cartes », qui doit lui aussi rester ouvert.
   const addTab = page.getByRole("tab", { name: "Ajouter des cartes" });

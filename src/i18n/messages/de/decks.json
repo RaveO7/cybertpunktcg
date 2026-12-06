@@ -9,6 +9,7 @@
   "name": "Deckname",
   "open": "Deck {name} öffnen",
   "edit": "Bearbeiten",
+  "doneEditing": "Bearbeitung beenden",
   "duplicate": "Duplizieren",
   "copyName": "{name} (Kopie)",
   "delete": "Löschen",
