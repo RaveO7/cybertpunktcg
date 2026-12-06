@@ -259,3 +259,83 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
     await visitor.close();
   }
 });
+
+for (const timing of ["en attente", "en cours d'envoi"] as const) {
+  test(`un deck supprimé depuis l'éditeur avec une modification ${timing} ne revient pas`, async ({ page, account }) => {
+    const failures: string[] = [];
+    page.on("response", (response) => {
+      if (response.url().includes("/api/decks") && response.status() >= 400) failures.push(`${response.request().method()} ${response.status()}`);
+    });
+    // Repère le message « deck introuvable », même affiché un seul instant (innerText : texte affiché,
+    // pas les traductions embarquées dans les scripts de la page).
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        if (document.body?.innerText.includes("Ce deck n’existe plus.")) document.documentElement.dataset.sawNotFound = "1";
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    });
+    await page.goto("/fr/decks");
+    await settle(page);
+    await page.getByRole("button", { name: "Nouveau deck" }).click();
+    await page.waitForURL(/deck=/);
+    await settle(page);
+    if (timing === "en cours d'envoi") {
+      // Enregistrement lent : sa réponse arrive après celle de la suppression.
+      await page.route("**/api/decks/*", async (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        const response = await route.fetch();
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.fulfill({ response });
+      });
+    }
+    await page.getByRole("button", { name: "Ajouter un exemplaire de V: Streetkid" }).click();
+    if (timing === "en cours d'envoi") await page.waitForRequest((request) => request.method() === "PATCH");
+    await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+    await page.getByRole("button", { name: "Confirmer la suppression" }).click();
+
+    await expect(page).not.toHaveURL(/deck=/);
+    await expect(page.getByText("Aucun deck pour l’instant")).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(page.getByText("Aucun deck pour l’instant")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.dataset.sawNotFound ?? null)).toBeNull();
+    expect(await prisma.deck.count({ where: { userId: account.id } })).toBe(0);
+    expect(failures).toEqual([]);
+  });
+}
+
+test("une suppression refusée garde le deck et sa modification en attente", async ({ page, account }) => {
+  await page.goto("/fr/decks");
+  await settle(page);
+  await page.getByRole("button", { name: "Nouveau deck" }).click();
+  await page.waitForURL(/deck=/);
+  await settle(page);
+  await page.route("**/api/decks/*", (route) =>
+    route.request().method() === "DELETE" ? route.fulfill({ status: 500, json: { error: "Erreur serveur" } }) : route.fallback(),
+  );
+  await page.getByRole("button", { name: "Ajouter un exemplaire de V: Streetkid" }).click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await page.getByRole("button", { name: "Confirmer la suppression" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Erreur serveur" })).toBeVisible();
+  await expect(page).toHaveURL(/deck=/);
+  await expect
+    .poll(() => prisma.deckCard.count({ where: { deck: { userId: account.id } } }), { timeout: 10_000 })
+    .toBe(1);
+});
+
+test("un deck supprimé depuis la liste disparaît, les autres restent", async ({ page, account }) => {
+  await prisma.deck.createMany({
+    data: [
+      { userId: account.id, name: "Deck à garder" },
+      { userId: account.id, name: "Deck à supprimer" },
+    ],
+  });
+  await page.goto("/fr/decks");
+  const doomed = page.getByRole("listitem").filter({ hasText: "Deck à supprimer" });
+  await doomed.getByRole("button", { name: "Supprimer" }).click();
+  await page.getByRole("button", { name: "Confirmer la suppression" }).click();
+  await expect(doomed).toHaveCount(0);
+  await expect(page).not.toHaveURL(/deck=/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Deck à garder" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: "Deck à garder" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Deck à supprimer" })).toHaveCount(0);
+});
