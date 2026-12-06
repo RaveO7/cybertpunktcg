@@ -64,6 +64,38 @@ test("deck méta : complétion, grisé et copie dans mes decks", async ({ page, 
   });
 });
 
+test("starter deck : fiche en français (collection vide), « Compléter ma collection » en Beta anglaise", async ({ page, account }) => {
+  await page.goto("/fr/decks/meta/embracing-power");
+  await settle(page);
+  // Collection vide, app en français : tirage français du starter deck (pas le promo Alpha).
+  await page.getByRole("button", { name: /Corpo Security/ }).first().click();
+  const modal = page.getByRole("dialog");
+  await expect(modal.getByRole("button", { name: /^Tirage affiché #014 · Embracing Power — Retail Starter Deck — FR/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+
+  await page.getByRole("button", { name: "Compléter ma collection" }).click();
+  const dialog = page.getByRole("dialog", { name: "Compléter ma collection" });
+  await expect(dialog.getByText(/43 exemplaires manquants/)).toBeVisible();
+  await expect(dialog.getByText("Retail · Français")).toBeVisible();
+  await dialog.getByRole("button", { name: "Choisir la langue et l'édition" }).click();
+  await expect(dialog.getByRole("button", { name: "Beta" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Anglais" }).click();
+  // Starter deck : Beta par défaut dès que la langue le permet.
+  await expect(dialog.getByText("Beta · Anglais")).toBeVisible();
+  await snap(page, "deck-complete-dialog");
+  await dialog.getByRole("button", { name: "Valider" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "43 exemplaires ajoutés" })).toBeVisible();
+
+  const items = await prisma.collectionItem.findMany({
+    where: { userId: account.id },
+    select: { quantity: true, printing: { select: { set: { select: { code: true } } } } },
+  });
+  expect(items.reduce((sum, item) => sum + item.quantity, 0)).toBe(43);
+  expect(new Set(items.map((item) => item.printing.set.code))).toEqual(new Set(["embracingpowerbetastarterdeck"]));
+});
+
 test.describe("visiteur", () => {
   test.use({ signedIn: false });
 

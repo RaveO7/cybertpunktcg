@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { CardImage } from "@/components/CardImage";
 import { useCollection } from "@/components/CollectionProvider";
+import { CompleteDeckButton } from "@/components/decks/CompleteDeckButton";
 import { OverlaySkeleton } from "@/components/site/ScreenSkeleton";
 import { requestCatalog } from "@/lib/boot-requests";
+import { defaultChoice, pickPrinting, preferredLanguage } from "@/lib/cards/default-printing";
 import { siblingPrintings } from "@/lib/cards/printings";
 import { ownedCopiesByCard } from "@/lib/deck-rules";
 import type { DeckCardLine } from "@/lib/meta-decks/read";
-import type { CatalogDTO } from "@/lib/types";
+import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 
 // Fiche carte habituelle (catalogue, collection), chargée au premier clic.
 const CardModal = dynamic(() => import("@/components/CardModal").then((module) => module.CardModal), { loading: () => <OverlaySkeleton /> });
@@ -28,9 +30,10 @@ const STACK_OFFSET = "-127.7%";
  * Cartes d'un deck en grandes images, par type, les exemplaires empilés ; connecté, les exemplaires
  * absents de la collection sont grisés. Un clic ouvre la fiche carte habituelle.
  */
-export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
+export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[]; starterSet?: string }) {
   const t = useTranslations("errors");
   const tDecks = useTranslations("decks");
+  const locale = useLocale();
   const collection = useCollection();
   const { user, requireCatalog } = collection;
   useEffect(() => {
@@ -49,10 +52,27 @@ export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
   // Ordre de navigation de la fiche (flèches) : celui de l'affichage.
   const ordered = groups.flatMap((group) => group.lines);
 
-  /** Tirage ouvert pour une carte du deck : celui de l'image affichée, sinon le premier. */
+  // Tirages par carte, pour « Compléter ma collection ».
+  const printingsByCard = useMemo(() => {
+    const byCard = new Map<string, PrintingDTO[]>();
+    for (const printing of catalog?.printings ?? []) byCard.set(printing.cardId, [...(byCard.get(printing.cardId) ?? []), printing]);
+    return byCard;
+  }, [catalog]);
+  const missingCopies = owned
+    ? ordered.flatMap((line) => {
+        const quantity = Math.max(0, line.quantity - (owned.get(line.cardId) ?? 0));
+        return quantity > 0 ? [{ cardId: line.cardId, quantity }] : [];
+      })
+    : [];
+
+  /**
+   * Tirage ouvert pour une carte du deck : le plus logique pour ce deck (Beta pour un starter deck, Retail
+   * sinon), en français si la collection l'est surtout.
+   */
   function printingOf(source: CatalogDTO, line: DeckCardLine) {
     const printings = source.printings.filter((printing) => printing.cardId === line.cardId);
-    return (printings.find((printing) => printing.imagePath === line.imagePath) ?? printings[0])?.id ?? null;
+    const choice = defaultChoice(preferredLanguage(collection.items, source.printings, locale), starterSet);
+    return pickPrinting(printings, choice, starterSet)?.id ?? null;
   }
 
   async function open(line: DeckCardLine) {
@@ -80,6 +100,11 @@ export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
 
   return (
     <div className="flex flex-col gap-8">
+      {owned ? (
+        <div className="-mb-4 flex flex-wrap items-center gap-2 empty:hidden">
+          <CompleteDeckButton missing={missingCopies} printingsByCard={printingsByCard} starterSet={starterSet} />
+        </div>
+      ) : null}
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`deck-${group.key}`}>
           <h2 id={`deck-${group.key}`} className="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-lg text-cyan">
