@@ -285,6 +285,11 @@ model MetaDeckAppearance {
   deckId    String
   eventId   String
   placement Int
+  /// Statistiques du trio publiées avec le classement (LJD seulement ; vides pour les autres rapports).
+  tier      String?
+  /// Pourcentage de victoires (58.1 = 58,1 %).
+  winRate   Float?
+  games     Int?
   deck      MetaDeck  @relation(fields: [deckId], references: [id], onDelete: Cascade)
   event     MetaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
