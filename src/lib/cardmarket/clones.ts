@@ -55,7 +55,28 @@ export type SharedProductClone = {
   name: string;
 };
 
-/** Language twins (`set` / `set-fr`) must never share a Cardmarket productId either. */
+/**
+ * Prix des tirages FR : le guide Cardmarket n'a qu'un prix par produit, toutes langues confondues
+ * (la langue n'existe qu'au niveau des offres). Le tirage `set-fr` reprend donc le prix de son jumeau
+ * `set` (même carte, même numéro), avec le même productId ; l'interface le signale « toutes langues ».
+ */
+export function languageTwinAssignments(assignments: PriceAssignment[], printings: LocalPrinting[]): PriceAssignment[] {
+  const twinKey = (setCode: string, printing: LocalPrinting) =>
+    `${setCode}|${productNameKey(printing.name)}|${baseCollectorNumber(printing.collectorNumber)}`;
+  const assignmentByPrinting = new Map(assignments.map((row) => [row.printingId, row]));
+  const sourceByKey = new Map<string, PriceAssignment>();
+  for (const printing of printings) {
+    const assignment = assignmentByPrinting.get(printing.id);
+    if (assignment && !printing.setCode.endsWith("-fr")) sourceByKey.set(twinKey(printing.setCode, printing), assignment);
+  }
+  return printings.flatMap((printing) => {
+    if (!printing.setCode.endsWith("-fr") || assignmentByPrinting.has(printing.id)) return [];
+    const source = sourceByKey.get(twinKey(printing.setCode.slice(0, -"-fr".length), printing));
+    return source ? [{ ...source, printingId: printing.id }] : [];
+  });
+}
+
+/** Le matcher ne doit jamais attribuer lui-même un productId aux deux jumeaux de langue (`set` / `set-fr`). */
 export function languageMarketSetPairs(setCodes: Iterable<string>): Array<readonly [string, string]> {
   const codes = new Set(setCodes);
   const pairs: Array<readonly [string, string]> = [];

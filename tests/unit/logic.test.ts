@@ -4,6 +4,7 @@ import {
   assignmentCoverage,
   DISTINCT_MARKET_SET_PAIRS,
   findSharedProductClones,
+  languageTwinAssignments,
   RETAIL_PRICE_PROPAGATION,
 } from "../../src/lib/cardmarket/clones";
 import { matchCardmarketPrices } from "../../src/lib/cardmarket/match";
@@ -628,6 +629,21 @@ describe("Cardmarket", () => {
     );
     assert.equal(languageClone.length, 1);
     assert.equal(languageClone[0]?.rightSetCode, "welcometonightcityretail-fr");
+  });
+
+  it("les tirages FR reprennent le prix toutes langues de leur jumeau", () => {
+    const twins = languageTwinAssignments(
+      [{ printingId: "en1", amount: "9.00", productId: 5 }],
+      [
+        { id: "en1", setCode: "welcometonightcityretail", collectorNumber: "001", name: "Adam Smasher — Ender of Legends" },
+        { id: "fr1", setCode: "welcometonightcityretail-fr", collectorNumber: "001", name: "Adam Smasher — Ender of Legends" },
+        { id: "en2", setCode: "welcometonightcityretail", collectorNumber: "002", name: "Other" },
+        { id: "fr2", setCode: "welcometonightcityretail-fr", collectorNumber: "002", name: "Other" },
+        { id: "frb", setCode: "welcometonightcitybeta-fr", collectorNumber: "001", name: "Adam Smasher — Ender of Legends" },
+      ],
+    );
+    // Seul fr1 a un jumeau coté ; le beta FR ne prend pas le prix du retail.
+    assert.deepEqual(twins, [{ printingId: "fr1", amount: "9.00", productId: 5 }]);
   });
 
   it("mesure la couverture sans inflation", () => {
