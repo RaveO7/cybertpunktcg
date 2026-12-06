@@ -31,7 +31,16 @@ async function cardGroups(lines: DeckCardLine[]): Promise<DeckCardGroup[]> {
  * Page d'un deck méta ou préconstruit : en-tête (Legends en fond, classements, copie) puis toutes les
  * cartes en grandes images par type, chacune ouvrant sa fiche.
  */
-export async function MetaDeckView({ deck, product }: { deck: MetaDeckDetail; product?: string }) {
+export async function MetaDeckView({
+  deck,
+  product,
+  starterSet,
+}: {
+  deck: MetaDeckDetail;
+  product?: string;
+  /** Starter deck : son set Retail anglais (ses cartes s'ouvrent en Beta). */
+  starterSet?: string;
+}) {
   const [t, locale, groups] = await Promise.all([getTranslations("decks"), getLocale(), cardGroups(deck.lines)]);
   const title = product ?? deck.legends.map((legend) => legend.name).join(" / ");
   const unknownCopies = deck.unknownCards.reduce((sum, line) => sum + line.quantity, 0);
@@ -106,7 +115,7 @@ export async function MetaDeckView({ deck, product }: { deck: MetaDeckDetail; pr
           </div>
         </header>
 
-        <DeckCardGallery groups={groups} />
+        <DeckCardGallery groups={groups} starterSet={starterSet} />
 
         {deck.unknownCards.length > 0 ? (
           <section className="border border-yellow/40 bg-panel p-4">

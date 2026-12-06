@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
 import { useWishlist } from "@/components/WishlistProvider";
+import { CompleteDeckButton } from "@/components/decks/CompleteDeckButton";
 import { Stat, buttonClass, copyText } from "@/components/decks/ui";
 import { cardLabel, type Shortfall, type ShortfallLine } from "@/lib/deck-rules";
 import type { PrintingDTO } from "@/lib/types";
@@ -88,6 +89,10 @@ export function ShortfallPanel({
           <button type="button" className={`${buttonClass} h-8 px-2 text-xs`} disabled={wishing} onClick={() => void addToWishlist()}>
             {t("decks.addMissingToWishlist")}
           </button>
+          <CompleteDeckButton
+            missing={missing.map((line) => ({ cardId: line.card.id, quantity: line.missing }))}
+            printingsByCard={printingsByCard}
+          />
           {copied != null ? (
             <span className={`text-xs ${copied ? "text-gain" : "text-danger"}`} aria-live="polite">
               {copied ? t("decks.copied") : t("decks.copyFailed")}

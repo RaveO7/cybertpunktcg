@@ -201,5 +201,19 @@
   "reasonSideboardFull": "The sideboard already has {max} cards (maximum).",
   "reasonSideboardLegend": "A Legend can’t go in the sideboard.",
   "sideboardMissingTitle": "Sideboard to buy",
-  "sideboardAllOwned": "You own every card in the sideboard."
+  "sideboardAllOwned": "You own every card in the sideboard.",
+  "completeCollection": {
+    "button": "Complete my collection",
+    "title": "Complete my collection",
+    "message": "Adds the {copies, plural, one {# missing copy} other {# missing copies}} of this deck ({cards, plural, one {# card} other {# cards}}) to your collection, in Near Mint condition: the deck will be 100% complete.",
+    "printing": "Printing:",
+    "choose": "Choose language and edition",
+    "language": "Language",
+    "edition": "Edition",
+    "english": "English",
+    "french": "French",
+    "frenchRetailOnly": "French cards only exist in Retail.",
+    "confirm": "Confirm",
+    "done": "{n, plural, one {# copy added} other {# copies added}} to your collection"
+  }
 }

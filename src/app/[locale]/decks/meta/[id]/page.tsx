@@ -15,7 +15,7 @@ export const revalidate = 3600;
 export default async function MetaDeckPage({ params }: PageProps<"/[locale]/decks/meta/[id]">) {
   const { id } = await params;
   const precon = await getPreconDeck(prisma, id);
-  if (precon) return <MetaDeckView deck={precon} product={precon.name} />;
+  if (precon) return <MetaDeckView deck={precon} product={precon.name} starterSet={precon.setCode} />;
   const deck = await getMetaDeck(prisma, id);
   if (!deck) notFound();
   return <MetaDeckView deck={deck} />;

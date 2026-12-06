@@ -4,7 +4,8 @@ import { PRECON_LISTS, type PreconList } from "./lists";
 
 /** Deck préconstruit affiché comme un deck méta (même carte), sans classement. */
 export type PreconDeckDTO = MetaDeckDTO & { name: string };
-export type PreconDeckDetail = MetaDeckDetail & { name: string };
+/** `setCode` : set Retail anglais du starter deck (tirage par défaut de ses cartes). */
+export type PreconDeckDetail = MetaDeckDetail & { name: string; setCode: string };
 
 /** Numéro de collection « 010 », « 10 » ou « β010 » → 10 (le catalogue mélange les formats). */
 function collectorIndex(collectorNumber: string) {
@@ -50,5 +51,5 @@ export async function getPreconDeck(db: PrismaClient, id: string): Promise<Preco
   const list = PRECON_LISTS.find((entry) => entry.id === id);
   if (!list) return null;
   const [resolved] = await resolvePrecons(db, [list]);
-  return resolved ? { ...resolved.deck, lines: deckCardLines(resolved.rows) } : null;
+  return resolved ? { ...resolved.deck, setCode: list.setCode, lines: deckCardLines(resolved.rows) } : null;
 }
