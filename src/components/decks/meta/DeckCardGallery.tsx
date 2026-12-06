@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { CardImage } from "@/components/CardImage";
@@ -8,6 +8,7 @@ import { useCollection } from "@/components/CollectionProvider";
 import { OverlaySkeleton } from "@/components/site/ScreenSkeleton";
 import { requestCatalog } from "@/lib/boot-requests";
 import { siblingPrintings } from "@/lib/cards/printings";
+import { ownedCopiesByCard } from "@/lib/deck-rules";
 import type { DeckCardLine } from "@/lib/meta-decks/read";
 import type { CatalogDTO } from "@/lib/types";
 
@@ -17,10 +18,29 @@ const CardModal = dynamic(() => import("@/components/CardModal").then((module) =
 /** Section de la page d'un deck : un type de carte (libellés traduits côté serveur, le bloc catalog n'est pas envoyé au navigateur). */
 export type DeckCardGroup = { key: string; label: string; lines: DeckCardLine[] };
 
-/** Cartes d'un deck en grandes images, par type ; un clic ouvre la fiche carte habituelle. */
+/**
+ * Recouvrement des exemplaires d'une pile : marge négative en % de la largeur (hauteur d'une carte
+ * 88/63 ≈ 139,7 %), seule une bande de 12 % de chaque exemplaire du dessous reste visible.
+ */
+const STACK_OFFSET = "-127.7%";
+
+/**
+ * Cartes d'un deck en grandes images, par type, les exemplaires empilés ; connecté, les exemplaires
+ * absents de la collection sont grisés. Un clic ouvre la fiche carte habituelle.
+ */
 export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
   const t = useTranslations("errors");
+  const tDecks = useTranslations("decks");
   const collection = useCollection();
+  const { user, requireCatalog } = collection;
+  useEffect(() => {
+    if (user) requireCatalog();
+  }, [user, requireCatalog]);
+  // Exemplaires possédés par carte (tous tirages confondus) ; null pour un visiteur : rien n'est grisé.
+  const owned = useMemo(
+    () => (user && collection.catalog ? ownedCopiesByCard(collection.items, collection.catalog.printings) : null),
+    [user, collection.catalog, collection.items],
+  );
   // Visiteur : CollectionProvider ne charge pas le catalogue ; il est demandé au premier clic.
   const [ownCatalog, setOwnCatalog] = useState<CatalogDTO | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -56,7 +76,7 @@ export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
     const line = ordered[position + offset];
     return catalog && line && position >= 0 ? printingOf(catalog, line) : null;
   };
-  const signedIn = Boolean(collection.user);
+  const signedIn = Boolean(user);
 
   return (
     <div className="flex flex-col gap-8">
@@ -67,37 +87,50 @@ export function DeckCardGallery({ groups }: { groups: DeckCardGroup[] }) {
             <span className="font-mono text-sm text-muted tabular-nums">{group.lines.reduce((sum, line) => sum + line.quantity, 0)}</span>
           </h2>
           <ul className={`grid gap-3 sm:gap-4 ${group.key === "Legend" ? "grid-cols-3 sm:max-w-2xl" : "grid-cols-3 sm:grid-cols-4 lg:grid-cols-6"}`}>
-            {group.lines.map((line) => (
-              <li key={line.cardId}>
-                <button
-                  type="button"
-                  className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-cyan"
-                  onClick={() => void open(line)}
-                >
-                  <span className="relative block transition duration-200 group-hover:-translate-y-1">
-                    {line.imagePath ? (
-                      <CardImage
-                        src={line.imagePath}
-                        alt=""
-                        loading="lazy"
-                        sizes="(min-width: 1024px) 170px, (min-width: 640px) 25vw, 33vw"
-                        className="aspect-[63/88] w-full rounded-lg bg-black object-contain shadow-[0_8px_24px_rgba(0,0,0,0.5)] ring-1 ring-line transition group-hover:ring-2 group-hover:ring-cyan"
-                      />
-                    ) : (
-                      <span className="grid aspect-[63/88] w-full place-items-center rounded-lg border border-dashed border-line p-1 text-center text-[11px] text-muted">
-                        {line.name}
-                      </span>
-                    )}
-                    {line.quantity > 1 ? (
-                      <span className="absolute top-1.5 right-1.5 rounded-md border border-yellow/60 bg-black/85 px-1.5 py-0.5 font-mono text-xs font-bold text-yellow tabular-nums">
-                        ×{line.quantity}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="mt-1.5 block truncate text-[12px] text-foreground/85 group-hover:text-cyan">{line.name}</span>
-                </button>
-              </li>
-            ))}
+            {group.lines.map((line) => {
+              const missing = owned ? Math.max(0, line.quantity - (owned.get(line.cardId) ?? 0)) : 0;
+              return (
+                <li key={line.cardId}>
+                  <button
+                    type="button"
+                    className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-cyan"
+                    onClick={() => void open(line)}
+                  >
+                    <span className="relative block transition duration-200 group-hover:-translate-y-1">
+                      {/* Exemplaires possédés au fond, manquants devant : la carte entière visible dit s'il en manque. */}
+                      {Array.from({ length: line.quantity }, (_, copy) => (
+                        <span
+                          key={copy}
+                          className={`relative block ${copy >= line.quantity - missing ? "opacity-45 grayscale" : ""}`}
+                          style={copy > 0 ? { marginTop: STACK_OFFSET } : undefined}
+                        >
+                          {line.imagePath ? (
+                            <CardImage
+                              src={line.imagePath}
+                              alt=""
+                              loading="lazy"
+                              sizes="(min-width: 1024px) 170px, (min-width: 640px) 25vw, 33vw"
+                              className="aspect-[63/88] w-full rounded-lg bg-black object-contain shadow-[0_8px_24px_rgba(0,0,0,0.5)] ring-1 ring-line transition group-hover:ring-2 group-hover:ring-cyan"
+                            />
+                          ) : (
+                            <span className="grid aspect-[63/88] w-full place-items-center rounded-lg border border-dashed border-line bg-panel p-1 text-center text-[11px] text-muted">
+                              {line.name}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                      {line.quantity > 1 ? (
+                        <span className="absolute top-1.5 right-1.5 rounded-md border border-yellow/60 bg-black/85 px-1.5 py-0.5 font-mono text-xs font-bold text-yellow tabular-nums">
+                          ×{line.quantity}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="mt-1.5 block truncate text-[12px] text-foreground/85 group-hover:text-cyan">{line.name}</span>
+                    {missing > 0 ? <span className="block text-[11px] font-semibold text-yellow">{tDecks("missingCount", { n: missing })}</span> : null}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
