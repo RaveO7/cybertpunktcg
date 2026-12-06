@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/card-color";
 import { completionFilter, DeckCompletion } from "@/components/decks/DeckCompletion";
+import { AppearanceStats } from "@/components/decks/meta/AppearanceStats";
 import { CopyDeckButton } from "@/components/decks/meta/CopyDeckButton";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
@@ -87,6 +88,7 @@ export function MetaDeckCard({
                 <span className="font-semibold text-foreground">{t("meta.placement", { n: appearance.placement })}</span>
                 {" · "}
                 {kindLabel[appearance.kind]} · {appearance.name} · {dateFormat.format(new Date(appearance.date))}
+                {appearance.stats ? <AppearanceStats stats={appearance.stats} /> : null}
                 <span className="sr-only"> ({t("meta.source")})</span>
               </a>
             </li>
