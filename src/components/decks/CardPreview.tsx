@@ -24,6 +24,7 @@ export function CardPreview({
   owned,
   analysis,
   blockReason,
+  sideboard,
   onNavigate,
   onQuantity,
   onClose,
@@ -35,6 +36,7 @@ export function CardPreview({
   owned: number;
   analysis: DeckAnalysis;
   blockReason: string | null;
+  sideboard: { quantity: number; blockReason: string | null; onQuantity: (cardId: string, quantity: number) => void };
   onNavigate: (cardId: string) => void;
   onQuantity: (cardId: string, quantity: number) => void;
   onClose: () => void;
@@ -195,6 +197,28 @@ export function CardPreview({
                 </button>
               )}
               {blockReason ? <p className="text-xs text-muted">{blockReason}</p> : null}
+              {isLegend(card) ? null : (
+                <div className="flex flex-col gap-1 border-t border-cyan/30 pt-2">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm text-cyan">
+                      {sideboard.quantity > 0 ? t("decks.inSideboard", { n: sideboard.quantity }) : t("decks.addToSideboard")}
+                    </span>
+                    <span className="ml-auto w-44">
+                      <Stepper
+                        card={card}
+                        quantity={sideboard.quantity}
+                        canAdd={sideboard.blockReason === null}
+                        onQuantity={sideboard.onQuantity}
+                        wide
+                        sideboard
+                      />
+                    </span>
+                  </div>
+                  {sideboard.blockReason && sideboard.blockReason !== blockReason ? (
+                    <p className="text-xs text-muted">{sideboard.blockReason}</p>
+                  ) : null}
+                </div>
+              )}
             </div>
           </div>
         </div>

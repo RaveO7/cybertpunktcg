@@ -10,6 +10,7 @@ import {
   ownedCopiesByCard,
   ownedShare,
   parseDeckText,
+  sideboardShortfall,
   type DeckEntry,
 } from "../../src/lib/deck-rules";
 import type { CardDTO, CollectionItemDTO, PrintingDTO } from "../../src/lib/types";
@@ -82,7 +83,7 @@ const legal: DeckEntry[] = [
 
 describe("analyzeDeck", () => {
   it("accepte un deck légal et calcule la RAM par couleur (exemple des règles)", () => {
-    const analysis = analyzeDeck(legal.filter((entry) => entry.quantity > 0), cardsById);
+    const analysis = analyzeDeck(legal.filter((entry) => entry.quantity > 0), cardsById, []);
     assert.deepEqual(analysis.issues, []);
     assert.equal(analysis.valid, true);
     assert.equal(analysis.legendCount, 3);
@@ -104,6 +105,7 @@ describe("analyzeDeck", () => {
         { cardId: "disparue", quantity: 1 },
       ],
       cardsById,
+      [],
     );
     const codes = analysis.issues.map((issue) => issue.code).sort();
     assert.deepEqual(codes, ["copies", "deck-size", "legend-count", "legend-name", "not-legal", "ram", "ram", "ram", "unknown", "unknown"]);
@@ -114,8 +116,52 @@ describe("analyzeDeck", () => {
   });
 
   it("n'applique pas la RAM tant qu'aucune Legend n'est choisie", () => {
-    const analysis = analyzeDeck([{ cardId: "red3", quantity: 1 }], cardsById);
+    const analysis = analyzeDeck([{ cardId: "red3", quantity: 1 }], cardsById, []);
     assert.ok(!analysis.issues.some((issue) => issue.code === "ram"));
+  });
+});
+
+describe("sideboard", () => {
+  const main = legal.filter((entry) => entry.quantity > 0 && entry.cardId !== "u0");
+  const withU0 = [...main, { cardId: "u0", quantity: 2 }];
+
+  it("reste hors du compte du deck et de la RAM", () => {
+    const analysis = analyzeDeck(withU0, cardsById, [
+      { cardId: "u0", quantity: 1 },
+      { cardId: "red3", quantity: 3 },
+      { cardId: "box", quantity: 1 },
+      { cardId: "goro2", quantity: 1 },
+    ]);
+    assert.deepEqual(analysis.issues, []);
+    assert.equal(analysis.mainCount, 12 * 3 + 3 + 2);
+    assert.deepEqual(
+      analysis.sideboard.map((line) => line.card.id),
+      ["u0", "red3"],
+      "produit scellé et Legend ignorés",
+    );
+    assert.equal(analysis.sideboardCount, 4);
+  });
+
+  it("limite à 3 exemplaires deck et sideboard réunis", () => {
+    const analysis = analyzeDeck(withU0, cardsById, [{ cardId: "u0", quantity: 2 }]);
+    assert.deepEqual(analysis.issues, [{ code: "copies", cardId: "u0", name: "u0", quantity: 4 }]);
+    assert.equal(analysis.valid, false);
+  });
+
+  it("signale une carte non légale du sideboard", () => {
+    const analysis = analyzeDeck(withU0, cardsById, [{ cardId: "banned", quantity: 1 }]);
+    assert.deepEqual(
+      analysis.issues.map((issue) => issue.code),
+      ["not-legal"],
+    );
+  });
+
+  it("compte la possession d'abord pour le deck principal", () => {
+    const u0 = cardsById.get("u0")!;
+    const result = sideboardShortfall([{ card: u0, quantity: 1 }], [{ card: u0, quantity: 2 }], new Map(), new Map([["u0", 2]]));
+    assert.equal(result.missingCopies, 1);
+    const enough = sideboardShortfall([{ card: u0, quantity: 1 }], [{ card: u0, quantity: 2 }], new Map(), new Map([["u0", 3]]));
+    assert.equal(enough.missingCopies, 0);
   });
 });
 
@@ -169,13 +215,52 @@ describe("collection et prix", () => {
 
 describe("export et import texte", () => {
   it("aller-retour : la liste exportée se réimporte à l'identique", () => {
-    const lines = analyzeDeck(legal.filter((entry) => entry.quantity > 0), cardsById);
-    const text = deckToText([...lines.legends, ...lines.main]);
+    const lines = analyzeDeck(legal.filter((entry) => entry.quantity > 0), cardsById, []);
+    const text = deckToText([...lines.legends, ...lines.main], []);
     assert.ok(text.split("\n").includes("1 Goro Takemura: Hands Unclean"));
     const parsed = parseDeckText(text, all);
     assert.deepEqual(parsed.unmatched, []);
     const sort = (entries: DeckEntry[]) => [...entries].sort((a, b) => a.cardId.localeCompare(b.cardId));
     assert.deepEqual(sort(parsed.entries), sort(legal.filter((entry) => entry.quantity > 0)));
+    assert.deepEqual(parsed.sideboard, []);
+  });
+
+  it("aller-retour avec sideboard", () => {
+    const analysis = analyzeDeck(legal.filter((entry) => entry.quantity > 0), cardsById, [
+      { cardId: "red3", quantity: 2 },
+      { cardId: "banned", quantity: 1 },
+    ]);
+    const text = deckToText([...analysis.legends, ...analysis.main], analysis.sideboard);
+    assert.ok(text.endsWith("\n\nSideboard:\n1 banned\n2 red3") || text.endsWith("\n\nSideboard:\n2 red3\n1 banned"));
+    const parsed = parseDeckText(text, all);
+    assert.deepEqual(parsed.unmatched, []);
+    assert.equal(parsed.entries.length, 3 + 13 + 1);
+    assert.deepEqual(
+      [...parsed.sideboard].sort((a, b) => a.cardId.localeCompare(b.cardId)),
+      [
+        { cardId: "banned", quantity: 1 },
+        { cardId: "red3", quantity: 2 },
+      ],
+    );
+  });
+
+  it("en-têtes de sideboard, Legend refusée et plafond de 7", () => {
+    const parsed = parseDeckText(["3 u1", "", "RÉSERVE", "3 u2", "Saburo Arasaka", "3 u3", "3 u4"].join("\n"), all);
+    assert.deepEqual(parsed.entries, [{ cardId: "u1", quantity: 3 }]);
+    assert.deepEqual(parsed.sideboard, [
+      { cardId: "u2", quantity: 3 },
+      { cardId: "u3", quantity: 3 },
+      { cardId: "u4", quantity: 1 },
+    ]);
+    assert.deepEqual(parsed.unmatched, ["Saburo Arasaka"]);
+    // Plus de 3 exemplaires d'une carte (une ligne ou plusieurs) : ramené à 3.
+    assert.deepEqual(parseDeckText("Sideboard\n5 u6\n1 u7\n2 u7\n1 u7", all).sideboard, [
+      { cardId: "u6", quantity: 3 },
+      { cardId: "u7", quantity: 3 },
+    ]);
+    for (const header of ["Sideboard:", "side", "Side :"]) {
+      assert.deepEqual(parseDeckText(`${header}\n1 u5`, all).sideboard, [{ cardId: "u5", quantity: 1 }], header);
+    }
   });
 
   it("formats tolérés, noms ambigus et produits scellés refusés", () => {

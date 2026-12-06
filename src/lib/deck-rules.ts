@@ -4,7 +4,8 @@ import { BLOCKS, COLOR_ORDER, TYPE_ORDER } from "./reference-data";
 import { normalizeText } from "./cards/search";
 import type { CardDTO, CollectionItemDTO, PrintingDTO } from "./types";
 
-export const DECK_RULES = { legends: 3, minCards: 40, maxCards: 50, maxCopies: 3 } as const;
+/** `maxCopies` vaut pour le deck et le sideboard réunis ; `sideboard` : exemplaires au plus, sans Legend. */
+export const DECK_RULES = { legends: 3, minCards: 40, maxCards: 50, maxCopies: 3, sideboard: 7 } as const;
 
 /** Produits scellés et lots : présents au catalogue mais pas jouables. */
 const NON_DECK_TYPES = new Set(["Sealed", "Lot"]);
@@ -25,8 +26,11 @@ export type DeckIssue =
 export type DeckAnalysis = {
   legends: DeckLine[];
   main: DeckLine[];
+  /** Cartes échangées entre deux parties : hors du compte du deck, de la RAM et de la courbe. */
+  sideboard: DeckLine[];
   legendCount: number;
   mainCount: number;
+  sideboardCount: number;
   /** Plafond de RAM par couleur, somme des RAM des Legends de cette couleur. */
   ramLimits: Record<string, number>;
   issues: DeckIssue[];
@@ -58,6 +62,13 @@ export function maxCopies(card: Pick<CardDTO, "cardType">) {
   return isLegend(card) ? 1 : DECK_RULES.maxCopies;
 }
 
+/** Exemplaires de chaque carte, deck et sideboard réunis (plafond : maxCopies). */
+export function copiesByCard(cards: DeckEntry[], sideboard: DeckEntry[]) {
+  const totals = new Map<string, number>();
+  for (const { cardId, quantity } of [...cards, ...sideboard]) totals.set(cardId, (totals.get(cardId) ?? 0) + quantity);
+  return totals;
+}
+
 export function ramLimits(legends: DeckLine[]) {
   const limits: Record<string, number> = {};
   for (const { card, quantity } of legends) {
@@ -87,7 +98,7 @@ export function compareDeckLines(a: DeckLine, b: DeckLine) {
   );
 }
 
-export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO>): DeckAnalysis {
+export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO>, sideboardEntries: DeckEntry[]): DeckAnalysis {
   const issues: DeckIssue[] = [];
   const legends: DeckLine[] = [];
   const main: DeckLine[] = [];
@@ -102,6 +113,14 @@ export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO
   }
   legends.sort(compareDeckLines);
   main.sort(compareDeckLines);
+  // Legend ou carte inconnue : refusées à l'enregistrement (src/lib/decks.ts), simplement ignorées ici.
+  const sideboard: DeckLine[] = [];
+  for (const entry of sideboardEntries) {
+    const card = cardsById.get(entry.cardId);
+    if (entry.quantity > 0 && card && isDeckCard(card) && !isLegend(card)) sideboard.push({ card, quantity: entry.quantity });
+  }
+  sideboard.sort(compareDeckLines);
+  const sideboardCount = sideboard.reduce((sum, line) => sum + line.quantity, 0);
 
   const legendCount = legends.reduce((sum, line) => sum + line.quantity, 0);
   const mainCount = main.reduce((sum, line) => sum + line.quantity, 0);
@@ -115,7 +134,12 @@ export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO
   if (mainCount < DECK_RULES.minCards || mainCount > DECK_RULES.maxCards) issues.push({ code: "deck-size", count: mainCount });
 
   const limits = ramLimits(legends);
-  for (const { card, quantity } of [...legends, ...main]) {
+  // Une carte du deck et du sideboard n'est contrôlée qu'une fois, sur son total.
+  const totals = new Map<string, DeckLine>();
+  for (const { card, quantity } of [...legends, ...main, ...sideboard]) {
+    totals.set(card.id, { card, quantity: (totals.get(card.id)?.quantity ?? 0) + quantity });
+  }
+  for (const { card, quantity } of totals.values()) {
     const name = cardLabel(card);
     if (!isLegal(card)) issues.push({ code: "not-legal", cardId: card.id, name });
     if (!isLegend(card) && quantity > DECK_RULES.maxCopies) issues.push({ code: "copies", cardId: card.id, name, quantity });
@@ -141,8 +165,10 @@ export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO
   return {
     legends,
     main,
+    sideboard,
     legendCount,
     mainCount,
+    sideboardCount,
     ramLimits: limits,
     issues,
     valid: issues.length === 0,
@@ -268,6 +294,18 @@ export function deckShortfall(
   return result;
 }
 
+/** Manquantes du sideboard : un exemplaire possédé sert d'abord au deck principal, le reste au sideboard. */
+export function sideboardShortfall(
+  sideboard: DeckLine[],
+  main: DeckLine[],
+  printingsByCard: Map<string, PrintingDTO[]>,
+  owned: Map<string, number>,
+) {
+  const left = new Map(owned);
+  for (const line of main) left.set(line.card.id, Math.max((left.get(line.card.id) ?? 0) - line.quantity, 0));
+  return deckShortfall(sideboard, printingsByCard, left);
+}
+
 /**
  * Part possédée d'un deck, de 0 à 1 (null pour un deck vide). Sert à la barre de complétion et au grisé
  * du visuel, proportionnel à la part manquante (cf. specs/decks/completion).
@@ -276,19 +314,32 @@ export function ownedShare(shortfall: Pick<Shortfall, "ownedCopies" | "totalCopi
   return shortfall.totalCopies === 0 ? null : shortfall.ownedCopies / shortfall.totalCopies;
 }
 
-/** Liste texte « 3 Nom: Sous-titre », Legends d'abord (partage, import dans un autre outil). */
-export function deckToText(lines: DeckLine[]) {
-  return [...lines]
+const linesToText = (lines: DeckLine[]) =>
+  [...lines]
     .sort(compareDeckLines)
     .map((line) => `${line.quantity} ${cardLabel(line.card)}`)
     .join("\n");
+
+/** En-têtes de la section sideboard reconnus à l'import (après normalizeText). */
+const SIDEBOARD_HEADERS = new Set(["sideboard", "side", "reserve"]);
+
+/**
+ * Liste texte « 3 Nom: Sous-titre », Legends d'abord (partage, import dans un autre outil),
+ * puis, s'il y en a un, le sideboard après une ligne vide et l'en-tête « Sideboard: ».
+ */
+export function deckToText(lines: DeckLine[], sideboard: DeckLine[]) {
+  const main = linesToText(lines);
+  return sideboard.length === 0 ? main : `${main}\n\nSideboard:\n${linesToText(sideboard)}`;
 }
 
-export type ParsedDeckText = { entries: DeckEntry[]; unmatched: string[] };
+export type ParsedDeckText = { entries: DeckEntry[]; sideboard: DeckEntry[]; unmatched: string[] };
 
 /**
  * Lit une liste texte : une carte par ligne, « 3 Nom », « 3x Nom » ou « Nom » (1 exemplaire).
  * Les lignes vides, de commentaire (// ou #) et les en-têtes « Legends: » sont ignorées.
+ * Après un en-tête « Sideboard », « Side » ou « Réserve », les cartes vont au sideboard : une Legend y est
+ * refusée et les exemplaires au-delà de 7 au total, ou de 3 par carte, sont écartés (le serveur refuserait
+ * tout l'enregistrement).
  * Un nom sans sous-titre est accepté s'il ne désigne qu'une seule carte.
  */
 export function parseDeckText(text: string, cards: CardDTO[]): ParsedDeckText {
@@ -301,21 +352,37 @@ export function parseDeckText(text: string, cards: CardDTO[]): ParsedDeckText {
     byBase.set(base, [...(byBase.get(base) ?? []), card]);
   }
   const quantities = new Map<string, number>();
+  const sideQuantities = new Map<string, number>();
+  let sideCount = 0;
+  let inSideboard = false;
   const unmatched: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
+    if (SIDEBOARD_HEADERS.has(normalizeText(line))) {
+      inSideboard = true;
+      continue;
+    }
     if (!line || line.startsWith("//") || line.startsWith("#") || /:\s*$/.test(line)) continue;
     const match = line.match(/^(\d{1,2})\s*x?\s+(.+)$/i);
     const quantity = match ? Number(match[1]) : 1;
     // La ponctuation est ignorée : « V: Streetkid » et « V — Streetkid » se valent.
     const name = normalizeText(match ? match[2] : line);
     const card = byFull.get(name) ?? (byBase.get(name)?.length === 1 ? byBase.get(name)![0] : undefined);
-    if (!card || quantity <= 0) {
+    if (!card || quantity <= 0 || (inSideboard && isLegend(card))) {
       unmatched.push(line);
+      continue;
+    }
+    if (inSideboard) {
+      const kept = Math.min(quantity, DECK_RULES.sideboard - sideCount, DECK_RULES.maxCopies - (sideQuantities.get(card.id) ?? 0));
+      if (kept > 0) {
+        sideQuantities.set(card.id, (sideQuantities.get(card.id) ?? 0) + kept);
+        sideCount += kept;
+      }
       continue;
     }
     // 9 = maximum accepté par l'API ; au-delà de 3, la validation signale déjà l'excès.
     quantities.set(card.id, Math.min((quantities.get(card.id) ?? 0) + quantity, 9));
   }
-  return { entries: [...quantities].map(([cardId, quantity]) => ({ cardId, quantity })), unmatched };
+  const toEntries = (map: Map<string, number>) => [...map].map(([cardId, quantity]) => ({ cardId, quantity }));
+  return { entries: toEntries(quantities), sideboard: toEntries(sideQuantities), unmatched };
 }

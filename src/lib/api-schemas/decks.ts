@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiMessage as m } from "../app-error";
+import { DECK_RULES } from "../deck-rules";
 import { id, notesSchema } from "./common";
 
 const deckNameSchema = z
@@ -18,15 +19,33 @@ const deckCardsSchema = z
   )
   .max(150, m("decks.tooManyCards"));
 
+/** Sideboard complet (remplace l'existant) : 7 exemplaires au plus. Les Legends sont refusées par src/lib/decks.ts. */
+const deckSideboardSchema = z
+  .array(
+    z.object({
+      cardId: id,
+      quantity: z
+        .number({ error: m("collection.invalidQuantity") })
+        .int(m("collection.invalidQuantity"))
+        .min(1, m("collection.invalidQuantity"))
+        .max(DECK_RULES.maxCopies, m("collection.invalidQuantity")),
+    }),
+  )
+  .refine((entries) => entries.reduce((sum, entry) => sum + entry.quantity, 0) <= DECK_RULES.sideboard, {
+    error: m("decks.sideboardTooMany", { max: DECK_RULES.sideboard }),
+  });
+
 export const deckCreateSchema = z.object({
   name: deckNameSchema.optional(),
   cards: deckCardsSchema.optional(),
+  sideboard: deckSideboardSchema.optional(),
 });
 
 export const deckPatchSchema = z.object({
   name: deckNameSchema.optional(),
   notes: notesSchema,
   cards: deckCardsSchema.optional(),
+  sideboard: deckSideboardSchema.optional(),
 });
 
 /** Pages affichées au plus dans l'onglet Méta : au-delà, « Afficher plus » disparaît. */

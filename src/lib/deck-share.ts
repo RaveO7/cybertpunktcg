@@ -57,6 +57,7 @@ export type SharedDeck = {
   name: string;
   owner: { displayName: string };
   cards: DeckEntry[];
+  sideboard: DeckEntry[];
   updatedAt: string;
 };
 
@@ -75,6 +76,7 @@ export async function loadSharedDeck(token: string): Promise<SharedDeck | null> 
           updatedAt: true,
           user: { select: { displayName: true } },
           cards: { select: { cardId: true, quantity: true } },
+          sideboard: { select: { cardId: true, quantity: true } },
         },
       },
     },
@@ -85,6 +87,7 @@ export async function loadSharedDeck(token: string): Promise<SharedDeck | null> 
     name: deck.name,
     owner: { displayName: deck.user.displayName },
     cards: deck.cards.map(({ cardId, quantity }) => ({ cardId, quantity })),
+    sideboard: deck.sideboard.map(({ cardId, quantity }) => ({ cardId, quantity })),
     updatedAt: deck.updatedAt.toISOString(),
   };
 }
@@ -99,20 +102,24 @@ export type SharedDeckSummary = {
   /** Prix indicatif du deck complet (tirage le moins cher de chaque carte), hors cartes non cotées. */
   deckCost: number;
   unpricedCopies: number;
-  /** Liste texte, au format de l'export des decks. */
+  /** Liste texte, au format de l'export des decks (sideboard compris). */
   text: string;
 };
 
 /** Analyse, groupes, total et prix d'un deck partagé, à partir du catalogue (calcul côté serveur). */
-export function summarizeSharedDeck(cards: DeckEntry[], catalog: Pick<CatalogDTO, "cards" | "printings">): SharedDeckSummary {
-  const wanted = new Set(cards.map((entry) => entry.cardId));
+export function summarizeSharedDeck(
+  cards: DeckEntry[],
+  sideboard: DeckEntry[],
+  catalog: Pick<CatalogDTO, "cards" | "printings">,
+): SharedDeckSummary {
+  const wanted = new Set([...cards, ...sideboard].map((entry) => entry.cardId));
   const cardsById = new Map<string, CardDTO>();
   for (const card of catalog.cards) if (wanted.has(card.id)) cardsById.set(card.id, card);
   const printingsByCard = new Map<string, PrintingDTO[]>();
   for (const printing of catalog.printings) {
     if (wanted.has(printing.cardId)) printingsByCard.set(printing.cardId, [...(printingsByCard.get(printing.cardId) ?? []), printing]);
   }
-  const analysis = analyzeDeck(cards, cardsById);
+  const analysis = analyzeDeck(cards, cardsById, sideboard);
   const known = TYPE_ORDER as readonly string[];
   const groups = [
     ...TYPE_ORDER.filter((type) => type !== "Legend").map((type) => ({
@@ -129,7 +136,7 @@ export function summarizeSharedDeck(cards: DeckEntry[], catalog: Pick<CatalogDTO
     totalCards: analysis.legendCount + analysis.mainCount,
     deckCost: cost.deckCost,
     unpricedCopies: cost.deckUnpricedCopies,
-    text: deckToText(lines),
+    text: deckToText(lines, analysis.sideboard),
   };
 }
 
