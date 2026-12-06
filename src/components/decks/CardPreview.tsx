@@ -25,6 +25,7 @@ export function CardPreview({
   analysis,
   blockReason,
   sideboard,
+  editable,
   onNavigate,
   onQuantity,
   onClose,
@@ -38,6 +39,8 @@ export function CardPreview({
   blockReason: string | null;
   sideboard: { quantity: number; blockReason: string | null; onQuantity: (cardId: string, quantity: number) => void };
   onNavigate: (cardId: string) => void;
+  /** Faux hors modification du deck : l'aperçu ne propose ni ajout ni retrait. */
+  editable: boolean;
   onQuantity: (cardId: string, quantity: number) => void;
   onClose: () => void;
 }) {
@@ -174,52 +177,54 @@ export function CardPreview({
             ) : null}
 
             {/* Téléphone : action toujours visible en bas de l'aperçu. */}
-            <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-line/60 bg-panel px-4 pt-3 pb-4 sm:static sm:mx-0 sm:px-0 sm:pt-4 sm:pb-0">
-              {quantity > 0 ? (
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-cyan">{t("decks.inDeck", { n: quantity })}</span>
-                  <span className="ml-auto w-44">
-                    <Stepper card={card} quantity={quantity} canAdd={blockReason === null} onQuantity={onQuantity} wide />
-                  </span>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className={`${primaryClass} h-11 w-full`}
-                  disabled={blockReason !== null}
-                  onClick={() => {
-                    // Ajout fait : retour direct à la liste, sans clic de fermeture en plus.
-                    onQuantity(card.id, 1);
-                    onClose();
-                  }}
-                >
-                  {t("decks.addToDeck")}
-                </button>
-              )}
-              {blockReason ? <p className="text-xs text-muted">{blockReason}</p> : null}
-              {isLegend(card) ? null : (
-                <div className="flex flex-col gap-1 border-t border-cyan/30 pt-2">
+            {editable ? (
+              <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-line/60 bg-panel px-4 pt-3 pb-4 sm:static sm:mx-0 sm:px-0 sm:pt-4 sm:pb-0">
+                {quantity > 0 ? (
                   <div className="flex items-center gap-3">
-                    <span className="text-sm text-cyan">
-                      {sideboard.quantity > 0 ? t("decks.inSideboard", { n: sideboard.quantity }) : t("decks.addToSideboard")}
-                    </span>
+                    <span className="text-sm text-cyan">{t("decks.inDeck", { n: quantity })}</span>
                     <span className="ml-auto w-44">
-                      <Stepper
-                        card={card}
-                        quantity={sideboard.quantity}
-                        canAdd={sideboard.blockReason === null}
-                        onQuantity={sideboard.onQuantity}
-                        wide
-                        sideboard
-                      />
+                      <Stepper card={card} quantity={quantity} canAdd={blockReason === null} onQuantity={onQuantity} wide />
                     </span>
                   </div>
-                  {sideboard.blockReason && sideboard.blockReason !== blockReason ? (
-                    <p className="text-xs text-muted">{sideboard.blockReason}</p>
-                  ) : null}
-                </div>
-              )}
-            </div>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${primaryClass} h-11 w-full`}
+                    disabled={blockReason !== null}
+                    onClick={() => {
+                      // Ajout fait : retour direct à la liste, sans clic de fermeture en plus.
+                      onQuantity(card.id, 1);
+                      onClose();
+                    }}
+                  >
+                    {t("decks.addToDeck")}
+                  </button>
+                )}
+                {blockReason ? <p className="text-xs text-muted">{blockReason}</p> : null}
+                {isLegend(card) ? null : (
+                  <div className="flex flex-col gap-1 border-t border-cyan/30 pt-2">
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm text-cyan">
+                        {sideboard.quantity > 0 ? t("decks.inSideboard", { n: sideboard.quantity }) : t("decks.addToSideboard")}
+                      </span>
+                      <span className="ml-auto w-44">
+                        <Stepper
+                          card={card}
+                          quantity={sideboard.quantity}
+                          canAdd={sideboard.blockReason === null}
+                          onQuantity={sideboard.onQuantity}
+                          wide
+                          sideboard
+                        />
+                      </span>
+                    </div>
+                    {sideboard.blockReason && sideboard.blockReason !== blockReason ? (
+                      <p className="text-xs text-muted">{sideboard.blockReason}</p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

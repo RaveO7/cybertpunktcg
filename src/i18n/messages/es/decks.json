@@ -9,6 +9,7 @@
   "name": "Nombre del mazo",
   "open": "Abrir el mazo {name}",
   "edit": "Editar",
+  "doneEditing": "Terminar la edición",
   "duplicate": "Duplicar",
   "copyName": "{name} (copia)",
   "delete": "Eliminar",

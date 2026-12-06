@@ -91,6 +91,8 @@ test("deck : import et export d'une liste texte", async ({ page, account, isMobi
     .toBe(4);
   await page.reload();
   await settle(page);
+  // Rechargé avec ses cartes, le deck s'ouvre hors modification.
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
   await expectImported();
   void account;
   await page.getByRole("button", { name: "Exporter" }).click();

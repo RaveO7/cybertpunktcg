@@ -8,6 +8,7 @@ import { useCollection } from "@/components/CollectionProvider";
 import { CardPreview } from "@/components/decks/CardPreview";
 import { DEFAULT_FILTERS, DeckBrowser, type BrowserFilters } from "@/components/decks/DeckBrowser";
 import { CostCurve } from "@/components/decks/deck-editor/CostCurve";
+import { DeckCardGrid } from "@/components/decks/deck-editor/DeckCardGrid";
 import { DeckCardList } from "@/components/decks/deck-editor/DeckCardList";
 import { DeckOverview } from "@/components/decks/deck-editor/DeckOverview";
 import { SaveIndicator } from "@/components/decks/deck-editor/SaveIndicator";
@@ -17,7 +18,7 @@ import { ShortfallPanel } from "@/components/decks/ShortfallPanel";
 import { useDeckCatalog, useDeckSaver } from "@/components/decks/hooks";
 import { DeckPlayArea } from "@/components/decks/play/DeckPlayArea";
 import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
-import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass } from "@/components/decks/ui";
+import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass, primaryClass } from "@/components/decks/ui";
 import { SideboardList } from "@/components/decks/deck-editor/SideboardList";
 import { useDeckEntries } from "@/components/decks/use-deck-entries";
 import { deckShortfall, ownedCopiesByCard, sideboardShortfall } from "@/lib/deck-rules";
@@ -47,6 +48,8 @@ export function DeckEditor({
   const index = useDeckCatalog(catalog);
   const owned = useMemo(() => ownedCopiesByCard(items, catalog.printings), [items, catalog.printings]);
   const [name, setName] = useState(deck.name);
+  // Hors modification, on ne voit que les cartes du deck ; un deck vide s'ouvre directement en modification.
+  const [editing, setEditing] = useState(deck.cards.length === 0);
   const [pane, setPane] = useState<Pane>(deck.cards.length > 0 ? "deck" : "add");
   const [panel, setPanel] = useState<"none" | "export" | "import" | "share">("none");
   const [filters, setFilters] = useState<BrowserFilters>(DEFAULT_FILTERS);
@@ -64,6 +67,7 @@ export function DeckEditor({
     [analysis.sideboard, allLines, index.printingsByCard, owned],
   );
   const lineByCard = useMemo(() => new Map(shortfall.lines.map((line) => [line.card.id, line])), [shortfall]);
+  const sideLineByCard = new Map(sideShortfall.lines.map((line) => [line.card.id, line]));
   const canAdd = (card: CardDTO) => blockReason(card) === null;
 
   // Carte affichée en aperçu et liste dans laquelle on navigue (résultats de recherche ou deck).
@@ -156,6 +160,14 @@ export function DeckEditor({
             <BackLink />
             <SaveIndicator status={saver.status} error={saver.error} onRetry={() => void saver.retry()} />
             <span className="ml-auto flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={editing ? buttonClass : primaryClass}
+                aria-pressed={editing}
+                onClick={() => setEditing(!editing)}
+              >
+                {editing ? t("decks.doneEditing") : t("decks.edit")}
+              </button>
               <PlayDeckButton />
               <button
                 type="button"
@@ -232,87 +244,108 @@ export function DeckEditor({
           />
         ) : null}
 
-        {/* Téléphone / tablette : un onglet à la fois, barre d'onglets collée en haut. */}
-        <div ref={tabsRef} className="sticky top-0 z-20 -mx-3 bg-background px-3 py-2 sm:-mx-5 sm:px-5 lg:hidden">
-          <div className="flex border border-line" role="tablist" aria-label={t("decks.title")}>
-            {(["deck", "add"] as const).map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={pane === key}
-                className={`flex h-11 flex-1 items-center justify-center gap-2 text-sm ${pane === key ? "bg-yellow text-black" : "text-muted"}`}
-                onClick={() => switchPane(key)}
-              >
-                {key === "deck" ? (
-                  <>
-                    {t("decks.deckTab")}
-                    <span className="font-mono tabular-nums">
-                      {fmt.int(analysis.legendCount + analysis.mainCount)}
-                    </span>
-                    <span className={`h-2 w-2 rounded-full ${analysis.valid ? "bg-gain" : "bg-danger"}`} aria-hidden="true" />
-                  </>
-                ) : (
-                  t("decks.addCards")
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
+        {editing ? (
+          <>
+            {/* Téléphone / tablette : un onglet à la fois, barre d'onglets collée en haut. */}
+            <div ref={tabsRef} className="sticky top-0 z-20 -mx-3 bg-background px-3 py-2 sm:-mx-5 sm:px-5 lg:hidden">
+              <div className="flex border border-line" role="tablist" aria-label={t("decks.title")}>
+                {(["deck", "add"] as const).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={pane === key}
+                    className={`flex h-11 flex-1 items-center justify-center gap-2 text-sm ${pane === key ? "bg-yellow text-black" : "text-muted"}`}
+                    onClick={() => switchPane(key)}
+                  >
+                    {key === "deck" ? (
+                      <>
+                        {t("decks.deckTab")}
+                        <span className="font-mono tabular-nums">
+                          {fmt.int(analysis.legendCount + analysis.mainCount)}
+                        </span>
+                        <span className={`h-2 w-2 rounded-full ${analysis.valid ? "bg-gain" : "bg-danger"}`} aria-hidden="true" />
+                      </>
+                    ) : (
+                      t("decks.addCards")
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem]">
-          <section
-            ref={browserRef}
-            aria-labelledby="deck-picker"
-            // Onglet masqué : invisible mais toujours mis en page (pas de display: none), sinon la grille
-            // virtualisée mesure ses rangées à 0 px et perd sa hauteur (et la position de défilement).
-            className={`${
-              pane === "add" ? "deck-pane-from-right" : "pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
-            } min-w-0 scroll-mt-16 lg:pointer-events-auto lg:visible lg:static lg:h-auto lg:overflow-visible lg:scroll-mt-0`}
-          >
-            <DeckBrowser
-              pool={index.pool}
-              extensions={index.extensions}
-              filters={filters}
-              onFilters={setFilters}
-              analysis={analysis}
-              quantities={quantities}
-              owned={owned}
-              preview={index.preview}
-              canAdd={canAdd}
-              onQuantity={setQuantity}
-              onPreview={openPreview}
-            />
-          </section>
-          <aside
-            aria-label={t("decks.deckTab")}
-            className={`${pane === "deck" ? "flex" : "hidden"} deck-pane-from-left scrollbar-hud min-w-0 flex-col gap-4 lg:flex lg:pointer-fine:sticky lg:pointer-fine:top-0 lg:pointer-fine:max-h-[100cqh] lg:pointer-fine:overflow-y-auto lg:pointer-fine:py-5 lg:pointer-fine:pr-1`}
-          >
-            <DeckOverview
-              analysis={analysis}
-              preview={index.preview}
-              onQuantity={setQuantity}
-              onBrowseLegends={browseLegends}
-              onPreview={openPreview}
-            />
-            <DeckCardList
-              analysis={analysis}
-              lineByCard={lineByCard}
-              canAdd={canAdd}
-              onQuantity={setQuantity}
-              onBrowse={() => switchPane("add")}
-              onPreview={openPreview}
-            />
-            <SideboardList
-              analysis={analysis}
-              canAdd={(card) => deckEntries.sideboardBlockReason(card) === null}
-              onQuantity={deckEntries.setSideboardQuantity}
-              onPreview={openPreview}
-            />
-            {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
-            <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
-          </aside>
-        </div>
+            <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem]">
+              <section
+                ref={browserRef}
+                aria-labelledby="deck-picker"
+                // Onglet masqué : invisible mais toujours mis en page (pas de display: none), sinon la grille
+                // virtualisée mesure ses rangées à 0 px et perd sa hauteur (et la position de défilement).
+                className={`${
+                  pane === "add" ? "deck-pane-from-right" : "pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
+                } min-w-0 scroll-mt-16 lg:pointer-events-auto lg:visible lg:static lg:h-auto lg:overflow-visible lg:scroll-mt-0`}
+              >
+                <DeckBrowser
+                  pool={index.pool}
+                  extensions={index.extensions}
+                  filters={filters}
+                  onFilters={setFilters}
+                  analysis={analysis}
+                  quantities={quantities}
+                  owned={owned}
+                  preview={index.preview}
+                  canAdd={canAdd}
+                  onQuantity={setQuantity}
+                  onPreview={openPreview}
+                />
+              </section>
+              <aside
+                aria-label={t("decks.deckTab")}
+                className={`${pane === "deck" ? "flex" : "hidden"} deck-pane-from-left scrollbar-hud min-w-0 flex-col gap-4 lg:flex lg:pointer-fine:sticky lg:pointer-fine:top-0 lg:pointer-fine:max-h-[100cqh] lg:pointer-fine:overflow-y-auto lg:pointer-fine:py-5 lg:pointer-fine:pr-1`}
+              >
+                <DeckOverview
+                  analysis={analysis}
+                  preview={index.preview}
+                  onQuantity={setQuantity}
+                  onBrowseLegends={browseLegends}
+                  onPreview={openPreview}
+                />
+                <DeckCardList
+                  analysis={analysis}
+                  lineByCard={lineByCard}
+                  canAdd={canAdd}
+                  onQuantity={setQuantity}
+                  onBrowse={() => switchPane("add")}
+                  onPreview={openPreview}
+                />
+                <SideboardList
+                  analysis={analysis}
+                  canAdd={(card) => deckEntries.sideboardBlockReason(card) === null}
+                  onQuantity={deckEntries.setSideboardQuantity}
+                  onPreview={openPreview}
+                />
+                {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
+                <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
+              </aside>
+            </div>
+          </>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem]">
+            <section aria-label={t("decks.deckTab")} className="min-w-0 lg:pt-5">
+              <DeckCardGrid
+                analysis={analysis}
+                preview={index.preview}
+                lineByCard={lineByCard}
+                sideboardLineByCard={sideLineByCard}
+                onPreview={openPreview}
+              />
+            </section>
+            <aside className="scrollbar-hud flex min-w-0 flex-col gap-4 lg:pointer-fine:sticky lg:pointer-fine:top-0 lg:pointer-fine:max-h-[100cqh] lg:pointer-fine:overflow-y-auto lg:pointer-fine:py-5 lg:pointer-fine:pr-1">
+              <DeckOverview analysis={analysis} preview={index.preview} onPreview={openPreview} />
+              {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
+              <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
+            </aside>
+          </div>
+        )}
 
         {previewing && previewCard ? (
           <CardPreview
@@ -329,6 +362,7 @@ export function DeckEditor({
               onQuantity: deckEntries.setSideboardQuantity,
             }}
             onNavigate={navigatePreview}
+            editable={editing}
             onQuantity={setQuantity}
             onClose={closePreview}
           />
