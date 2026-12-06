@@ -140,11 +140,17 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
   });
   await page.goto(`/fr/decks?deck=${deck.id}`);
   await settle(page);
-  // Mode Play depuis l'éditeur (cf. specs/decks/play).
+  // Mode Play depuis l'éditeur (cf. specs/decks/play) : en quittant, l'éditeur garde sa recherche.
+  // Téléphone : la recherche est sous l'onglet « Ajouter des cartes », qui doit lui aussi rester ouvert.
+  const addTab = page.getByRole("tab", { name: "Ajouter des cartes" });
+  if (await addTab.isVisible()) await addTab.click();
+  const search = page.getByPlaceholder("Nom, texte, mot-clé…");
+  await search.fill("Takemura");
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(page.getByRole("dialog").getByText("1 / 3")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator("section[aria-labelledby='play-Legend'] li")).toHaveCount(3);
+  await expect(search).toBeHidden();
+  await page.getByRole("button", { name: "Quitter le mode Play" }).click();
+  await expect(search).toHaveValue("Takemura");
   await page.getByRole("button", { name: "Partager" }).click();
   await page.getByRole("button", { name: "Créer le lien" }).click();
   const address = page.getByLabel("Adresse du lien");
@@ -172,8 +178,9 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
     await snap(guest, "deck-partage");
     // Mode Play d'un visiteur : catalogue chargé au clic.
     await guest.getByRole("button", { name: "Play", exact: true }).click();
-    await expect(guest.getByRole("dialog").getByText("1 / 3")).toBeVisible();
-    await guest.keyboard.press("Escape");
+    await expect(guest.locator("section[aria-labelledby='play-Legend'] li")).toHaveCount(3);
+    await guest.getByRole("button", { name: "Quitter le mode Play" }).click();
+    await expect(guest.getByRole("heading", { name: "Deck partagé E2E" })).toBeVisible();
 
     // Compte connecté : « Copier dans mes decks » crée un deck indépendant avec les mêmes cartes.
     await page.goto(sharedPath);

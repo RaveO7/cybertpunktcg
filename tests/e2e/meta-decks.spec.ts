@@ -117,51 +117,61 @@ test.describe("visiteur", () => {
     });
   });
 
-  test("mode Play : une carte à la fois, bascule et paire de langues (cf. specs/decks/play)", async ({ page }) => {
+  test("mode Play : table de jeu, bascule de langue et fiche de jeu (cf. specs/decks/play)", async ({ page }) => {
     await withMetaDeck(async (legends) => {
       await page.goto("/fr/decks/meta");
       await settle(page);
       await page.getByRole("listitem").filter({ hasText: "1er · Tournoi" }).first().getByRole("link", { name: /^Voir les cartes du deck/ }).click();
+      await expect(page).toHaveURL(/\/fr\/decks\/meta\/[a-z0-9]+$/);
+      const pageTitle = page.getByRole("heading", { level: 1 });
+      await expect(pageTitle).toBeVisible();
+      const deckTitle = (await pageTitle.textContent()) ?? "";
       const play = page.getByRole("button", { name: "Play", exact: true });
       // Ouverture au clavier : sous WebKit un clic ne donne pas le focus au bouton, qui n'aurait rien à retrouver.
       await play.focus();
       await page.keyboard.press("Enter");
 
-      const dialog = page.getByRole("dialog");
-      const title = dialog.getByRole("heading", { level: 2 });
-      // 3 Legends connues, les 2 cartes inconnues sont ignorées.
-      await expect(dialog.getByText("1 / 3")).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Carte précédente" })).toBeDisabled();
-      await expect(dialog.getByText("×1")).toBeVisible();
-      await page.keyboard.press("ArrowRight");
-      await expect(dialog.getByText("2 / 3")).toBeVisible();
-      await dialog.getByRole("button", { name: "Carte suivante" }).click();
-      await expect(dialog.getByText("3 / 3")).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Carte suivante" })).toBeDisabled();
-      const english = (await title.textContent()) ?? "";
-      expect(legends.some((legend) => english.includes(legend.name))).toBe(true);
+      // Table de jeu à la place de la page : les 3 Legends connues, les 2 cartes inconnues ignorées.
+      await expect(page.getByRole("heading", { level: 1, name: deckTitle })).toBeVisible();
+      await expect(play).toBeHidden();
+      const legendCards = page.locator("section[aria-labelledby='play-Legend'] li button");
+      await expect(legendCards).toHaveCount(3);
+      await expect(page.getByRole("heading", { level: 2, name: /Legends/ })).toBeVisible();
       await expectNoHorizontalScroll(page);
-      await snap(page, "deck-play-en");
+      await snap(page, "deck-play-grid-en");
 
       // Anglais ↔ français par défaut ; la touche L bascule aussi.
-      const toggle = dialog.getByRole("button", { name: "Afficher en Français" });
-      await toggle.click();
-      await expect(dialog.getByRole("button", { name: "Afficher en English" })).toBeVisible();
-      await snap(page, "deck-play-fr");
-      await expect(dialog.getByText("3 / 3")).toBeVisible();
+      await page.getByRole("button", { name: "Afficher en Français" }).click();
+      await expect(page.getByRole("button", { name: "Afficher en English" })).toBeVisible();
+      await snap(page, "deck-play-grid-fr");
       await page.keyboard.press("l");
-      await expect(dialog.getByRole("button", { name: "Afficher en Français" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Afficher en Français" })).toBeVisible();
 
-      // Paire réglée sur anglais ↔ allemand, gardée à la réouverture.
-      await dialog.getByRole("button", { name: "Langues" }).click();
-      await dialog.getByLabel("Autre langue").selectOption("de");
-      await expect(dialog.getByRole("button", { name: "Afficher en Deutsch" })).toBeVisible();
+      // Fiche de jeu : carte voisine, puis Échap rend le focus à la carte affichée.
+      await legendCards.first().focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      const title = dialog.getByRole("heading", { level: 2 });
+      await expect(title).toBeVisible();
+      const first = (await title.textContent()) ?? "";
+      expect(legends.some((legend) => first.includes(legend.name))).toBe(true);
+      await expect(dialog.getByRole("button", { name: "Carte précédente" })).toBeDisabled();
+      await snap(page, "deck-play-card");
+      await page.keyboard.press("ArrowRight");
+      await expect(title).not.toHaveText(first);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
+      await expect(legendCards.nth(1)).toBeFocused();
+
+      // Paire réglée sur anglais ↔ allemand.
+      await page.getByRole("button", { name: "Langues" }).click();
+      await page.getByLabel("Autre langue").selectOption("de");
+      await expect(page.getByRole("button", { name: "Afficher en Deutsch" })).toBeVisible();
+
+      // Quitter : la page du deck revient, focus sur « Play ».
+      await page.getByRole("button", { name: "Quitter le mode Play" }).click();
+      await expect(page.getByRole("heading", { name: /Légendes/ })).toBeVisible();
       await expect(play).toBeFocused();
-      await play.click();
-      await expect(dialog.getByText("1 / 3")).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Afficher en Deutsch" })).toBeVisible();
     });
   });
 
@@ -169,5 +179,15 @@ test.describe("visiteur", () => {
     await page.goto("/fr/decks/meta/the-heist");
     await expect(page.getByRole("heading", { level: 1, name: "The Heist" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Unités/ })).toBeVisible();
+
+    // Mode Play depuis le bas de la page : en quittant, la page revient au même endroit.
+    const main = page.locator("main#contenu");
+    await main.evaluate((element) => element.scrollTo({ top: 600 }));
+    const scrolled = await main.evaluate((element) => element.scrollTop);
+    expect(scrolled).toBeGreaterThan(0);
+    // dispatchEvent : click() ramènerait d'abord le bouton à l'écran, donc la page en haut.
+    await page.getByRole("button", { name: "Play", exact: true }).dispatchEvent("click");
+    await page.getByRole("button", { name: "Quitter le mode Play" }).click();
+    await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(scrolled);
   });
 });
