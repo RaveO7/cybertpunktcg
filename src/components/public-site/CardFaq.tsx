@@ -3,44 +3,11 @@
 // carte, puis les questions générales sur les mots-clés de son texte.
 
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Fragment } from "react";
-import { cardFaq, cardFaqUpdatedAt, faqSegments, gameFaqFor, RULES_FAQ_URL, type FaqEntry } from "@/lib/rules-faq/card-faq";
+import { FaqList } from "@/components/FaqList";
+import { cardFaq, cardFaqUpdatedAt, gameFaqFor, RULES_FAQ_URL } from "@/lib/rules-faq/card-faq";
 import { loadPublicCards } from "@/lib/seo/catalog-data";
 import { CARD_TEXT_LOCALE } from "@/i18n/cards";
 import type { Locale } from "@/i18n/config";
-
-function FaqText({ text }: { text: string }) {
-  return (
-    <>
-      {faqSegments(text).map((segment, index) =>
-        segment.kind === "keyword" ? (
-          <strong key={index} className="text-foreground">
-            {segment.text}
-          </strong>
-        ) : (
-          <Fragment key={index}>{segment.text}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
-
-function FaqList({ entries }: { entries: FaqEntry[] }) {
-  return (
-    <dl className="flex max-w-3xl flex-col gap-3">
-      {entries.map((entry, index) => (
-        <div key={index} className="border-l-2 border-cyan/60 pl-3">
-          <dt lang="en" className="text-sm text-foreground">
-            <FaqText text={entry.question} />
-          </dt>
-          <dd lang="en" className="mt-1 text-sm text-muted">
-            <FaqText text={entry.answer} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 export async function CardFaq({ locale, slug }: { locale: Locale; slug: string }) {
   // Mots-clés lus dans le texte anglais : celui des impressions d'une autre langue les traduit.

@@ -15,6 +15,7 @@ import { ExportPanel, ImportPanel } from "@/components/decks/TransferPanels";
 import { ShareDeckPanel } from "@/components/decks/ShareDeckPanel";
 import { ShortfallPanel } from "@/components/decks/ShortfallPanel";
 import { useDeckCatalog, useDeckSaver } from "@/components/decks/hooks";
+import { DeckPlayArea } from "@/components/decks/play/DeckPlayArea";
 import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass } from "@/components/decks/ui";
 import {
@@ -162,186 +163,188 @@ export function DeckEditor({
   }
 
   return (
-    <div
-      ref={rootRef}
-      className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-3 pt-3 pb-8 sm:px-5 lg:pt-5"
-      data-swipe-zone=""
-      // Masque l'en-tête de la liste, rendu par la page (voir app/[locale]/decks/page.tsx).
-      data-hides-page-header=""
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-    >
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <BackLink />
-          <SaveIndicator status={saver.status} error={saver.error} onRetry={() => void saver.retry()} />
-          <span className="ml-auto flex flex-wrap gap-2">
-            <PlayDeckButton cards={entries} />
-            <button
-              type="button"
-              className={buttonClass}
-              aria-expanded={panel === "import"}
-              onClick={() => setPanel(panel === "import" ? "none" : "import")}
-            >
-              {t("decks.import")}
-            </button>
-            <button
-              type="button"
-              className={buttonClass}
-              aria-expanded={panel === "export"}
-              onClick={() => setPanel(panel === "export" ? "none" : "export")}
-            >
-              {t("decks.export")}
-            </button>
-            <button
-              type="button"
-              className={buttonClass}
-              aria-expanded={panel === "share"}
-              onClick={() => setPanel(panel === "share" ? "none" : "share")}
-            >
-              {t("decks.share")}
-            </button>
-            <button type="button" className={buttonClass} onClick={() => setConfirmDelete(true)}>
-              {t("decks.delete")}
-            </button>
-            {confirmDelete ? (
-              <DeleteDeckDialog
-                name={name}
-                onConfirm={() => {
-                  setConfirmDelete(false);
-                  void remove();
+    <DeckPlayArea name={name} cards={entries}>
+      <div
+        ref={rootRef}
+        className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-3 pt-3 pb-8 sm:px-5 lg:pt-5"
+        data-swipe-zone=""
+        // Masque l'en-tête de la liste, rendu par la page (voir app/[locale]/decks/page.tsx).
+        data-hides-page-header=""
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        <header className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <BackLink />
+            <SaveIndicator status={saver.status} error={saver.error} onRetry={() => void saver.retry()} />
+            <span className="ml-auto flex flex-wrap gap-2">
+              <PlayDeckButton />
+              <button
+                type="button"
+                className={buttonClass}
+                aria-expanded={panel === "import"}
+                onClick={() => setPanel(panel === "import" ? "none" : "import")}
+              >
+                {t("decks.import")}
+              </button>
+              <button
+                type="button"
+                className={buttonClass}
+                aria-expanded={panel === "export"}
+                onClick={() => setPanel(panel === "export" ? "none" : "export")}
+              >
+                {t("decks.export")}
+              </button>
+              <button
+                type="button"
+                className={buttonClass}
+                aria-expanded={panel === "share"}
+                onClick={() => setPanel(panel === "share" ? "none" : "share")}
+              >
+                {t("decks.share")}
+              </button>
+              <button type="button" className={buttonClass} onClick={() => setConfirmDelete(true)}>
+                {t("decks.delete")}
+              </button>
+              {confirmDelete ? (
+                <DeleteDeckDialog
+                  name={name}
+                  onConfirm={() => {
+                    setConfirmDelete(false);
+                    void remove();
+                  }}
+                  onCancel={() => setConfirmDelete(false)}
+                />
+              ) : null}
+            </span>
+          </div>
+          <label className="flex max-w-2xl flex-col gap-1.5">
+            <span className="hud-label">{t("decks.name")}</span>
+            <span className="flex items-center gap-2 border border-line-field bg-panel px-3 transition hover:border-muted focus-within:border-cyan">
+              <input
+                className="h-12 min-w-0 flex-1 bg-transparent text-xl text-yellow outline-none sm:text-2xl"
+                value={name}
+              maxLength={60}
+              onChange={(event) => setName(event.target.value)}
+              onBlur={commitName}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
                 }}
-                onCancel={() => setConfirmDelete(false)}
               />
-            ) : null}
-          </span>
-        </div>
-        <label className="flex max-w-2xl flex-col gap-1.5">
-          <span className="hud-label">{t("decks.name")}</span>
-          <span className="flex items-center gap-2 border border-line-field bg-panel px-3 transition hover:border-muted focus-within:border-cyan">
-            <input
-              className="h-12 min-w-0 flex-1 bg-transparent text-xl text-yellow outline-none sm:text-2xl"
-              value={name}
-            maxLength={60}
-            onChange={(event) => setName(event.target.value)}
-            onBlur={commitName}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
-              }}
-            />
-            <PencilIcon className="h-5 w-5 shrink-0 text-yellow/80" />
-          </span>
-        </label>
-        {deleteError ? (
-          <p role="alert" className="text-sm text-danger">
-            {deleteError}
-          </p>
+              <PencilIcon className="h-5 w-5 shrink-0 text-yellow/80" />
+            </span>
+          </label>
+          {deleteError ? (
+            <p role="alert" className="text-sm text-danger">
+              {deleteError}
+            </p>
+          ) : null}
+        </header>
+
+        {panel === "export" ? <ExportPanel lines={allLines} onClose={() => setPanel("none")} /> : null}
+        {panel === "share" ? <ShareDeckPanel deckId={deck.id} onClose={() => setPanel("none")} /> : null}
+        {panel === "import" ? (
+          <ImportPanel
+            cards={catalog.cards}
+            onApply={(next) => {
+              updateCards(next);
+              setPanel("none");
+            }}
+            onClose={() => setPanel("none")}
+          />
         ) : null}
-      </header>
 
-      {panel === "export" ? <ExportPanel lines={allLines} onClose={() => setPanel("none")} /> : null}
-      {panel === "share" ? <ShareDeckPanel deckId={deck.id} onClose={() => setPanel("none")} /> : null}
-      {panel === "import" ? (
-        <ImportPanel
-          cards={catalog.cards}
-          onApply={(next) => {
-            updateCards(next);
-            setPanel("none");
-          }}
-          onClose={() => setPanel("none")}
-        />
-      ) : null}
-
-      {/* Téléphone / tablette : un onglet à la fois, barre d'onglets collée en haut. */}
-      <div ref={tabsRef} className="sticky top-0 z-20 -mx-3 bg-background px-3 py-2 sm:-mx-5 sm:px-5 lg:hidden">
-        <div className="flex border border-line" role="tablist" aria-label={t("decks.title")}>
-          {(["deck", "add"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={pane === key}
-              className={`flex h-11 flex-1 items-center justify-center gap-2 text-sm ${pane === key ? "bg-yellow text-black" : "text-muted"}`}
-              onClick={() => switchPane(key)}
-            >
-              {key === "deck" ? (
-                <>
-                  {t("decks.deckTab")}
-                  <span className="font-mono tabular-nums">
-                    {fmt.int(analysis.legendCount + analysis.mainCount)}
-                  </span>
-                  <span className={`h-2 w-2 rounded-full ${analysis.valid ? "bg-gain" : "bg-danger"}`} aria-hidden="true" />
-                </>
-              ) : (
-                t("decks.addCards")
-              )}
-            </button>
-          ))}
+        {/* Téléphone / tablette : un onglet à la fois, barre d'onglets collée en haut. */}
+        <div ref={tabsRef} className="sticky top-0 z-20 -mx-3 bg-background px-3 py-2 sm:-mx-5 sm:px-5 lg:hidden">
+          <div className="flex border border-line" role="tablist" aria-label={t("decks.title")}>
+            {(["deck", "add"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={pane === key}
+                className={`flex h-11 flex-1 items-center justify-center gap-2 text-sm ${pane === key ? "bg-yellow text-black" : "text-muted"}`}
+                onClick={() => switchPane(key)}
+              >
+                {key === "deck" ? (
+                  <>
+                    {t("decks.deckTab")}
+                    <span className="font-mono tabular-nums">
+                      {fmt.int(analysis.legendCount + analysis.mainCount)}
+                    </span>
+                    <span className={`h-2 w-2 rounded-full ${analysis.valid ? "bg-gain" : "bg-danger"}`} aria-hidden="true" />
+                  </>
+                ) : (
+                  t("decks.addCards")
+                )}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem]">
-        <section
-          ref={browserRef}
-          aria-labelledby="deck-picker"
-          // Onglet masqué : invisible mais toujours mis en page (pas de display: none), sinon la grille
-          // virtualisée mesure ses rangées à 0 px et perd sa hauteur (et la position de défilement).
-          className={`${
-            pane === "add" ? "deck-pane-from-right" : "pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
-          } min-w-0 scroll-mt-16 lg:pointer-events-auto lg:visible lg:static lg:h-auto lg:overflow-visible lg:scroll-mt-0`}
-        >
-          <DeckBrowser
-            pool={index.pool}
-            extensions={index.extensions}
-            filters={filters}
-            onFilters={setFilters}
-            analysis={analysis}
-            quantities={quantities}
-            owned={owned}
-            preview={index.preview}
-            canAdd={canAdd}
-            onQuantity={setQuantity}
-            onPreview={openPreview}
-          />
-        </section>
-        <aside
-          aria-label={t("decks.deckTab")}
-          className={`${pane === "deck" ? "flex" : "hidden"} deck-pane-from-left scrollbar-hud min-w-0 flex-col gap-4 lg:flex lg:pointer-fine:sticky lg:pointer-fine:top-0 lg:pointer-fine:max-h-[100cqh] lg:pointer-fine:overflow-y-auto lg:pointer-fine:py-5 lg:pointer-fine:pr-1`}
-        >
-          <DeckOverview
-            analysis={analysis}
-            preview={index.preview}
-            onQuantity={setQuantity}
-            onBrowseLegends={browseLegends}
-            onPreview={openPreview}
-          />
-          <DeckCardList
-            analysis={analysis}
-            lineByCard={lineByCard}
-            canAdd={canAdd}
-            onQuantity={setQuantity}
-            onBrowse={() => switchPane("add")}
-            onPreview={openPreview}
-          />
-          {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
-          <ShortfallPanel shortfall={shortfall} printingsByCard={index.printingsByCard} />
-        </aside>
-      </div>
+        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem]">
+          <section
+            ref={browserRef}
+            aria-labelledby="deck-picker"
+            // Onglet masqué : invisible mais toujours mis en page (pas de display: none), sinon la grille
+            // virtualisée mesure ses rangées à 0 px et perd sa hauteur (et la position de défilement).
+            className={`${
+              pane === "add" ? "deck-pane-from-right" : "pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
+            } min-w-0 scroll-mt-16 lg:pointer-events-auto lg:visible lg:static lg:h-auto lg:overflow-visible lg:scroll-mt-0`}
+          >
+            <DeckBrowser
+              pool={index.pool}
+              extensions={index.extensions}
+              filters={filters}
+              onFilters={setFilters}
+              analysis={analysis}
+              quantities={quantities}
+              owned={owned}
+              preview={index.preview}
+              canAdd={canAdd}
+              onQuantity={setQuantity}
+              onPreview={openPreview}
+            />
+          </section>
+          <aside
+            aria-label={t("decks.deckTab")}
+            className={`${pane === "deck" ? "flex" : "hidden"} deck-pane-from-left scrollbar-hud min-w-0 flex-col gap-4 lg:flex lg:pointer-fine:sticky lg:pointer-fine:top-0 lg:pointer-fine:max-h-[100cqh] lg:pointer-fine:overflow-y-auto lg:pointer-fine:py-5 lg:pointer-fine:pr-1`}
+          >
+            <DeckOverview
+              analysis={analysis}
+              preview={index.preview}
+              onQuantity={setQuantity}
+              onBrowseLegends={browseLegends}
+              onPreview={openPreview}
+            />
+            <DeckCardList
+              analysis={analysis}
+              lineByCard={lineByCard}
+              canAdd={canAdd}
+              onQuantity={setQuantity}
+              onBrowse={() => switchPane("add")}
+              onPreview={openPreview}
+            />
+            {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
+            <ShortfallPanel shortfall={shortfall} printingsByCard={index.printingsByCard} />
+          </aside>
+        </div>
 
-      {previewing && previewCard ? (
-        <CardPreview
-          card={previewCard}
-          list={previewing.list}
-          index={index}
-          quantity={quantities.get(previewCard.id) ?? 0}
-          owned={owned.get(previewCard.id) ?? 0}
-          analysis={analysis}
-          blockReason={blockReason(previewCard)}
-          onNavigate={navigatePreview}
-          onQuantity={setQuantity}
-          onClose={closePreview}
-        />
-      ) : null}
-    </div>
+        {previewing && previewCard ? (
+          <CardPreview
+            card={previewCard}
+            list={previewing.list}
+            index={index}
+            quantity={quantities.get(previewCard.id) ?? 0}
+            owned={owned.get(previewCard.id) ?? 0}
+            analysis={analysis}
+            blockReason={blockReason(previewCard)}
+            onNavigate={navigatePreview}
+            onQuantity={setQuantity}
+            onClose={closePreview}
+          />
+        ) : null}
+      </div>
+    </DeckPlayArea>
   );
 }

@@ -178,7 +178,12 @@
     "languages": "Idiomas",
     "firstLanguage": "Idioma al abrir",
     "secondLanguage": "Otro idioma",
-    "siteTranslation": "Traducción del sitio (sin versión oficial en este idioma)",
-    "englishText": "Texto en inglés: no hay versión en este idioma"
+    "siteTranslation": "Traducción del sitio",
+    "englishText": "Texto en inglés",
+    "quit": "Salir del modo Play",
+    "keywords": "Palabras clave y etiquetas",
+    "faq": "FAQ oficial",
+    "faqEnglish": "Respuestas oficiales del editor, en inglés (versión de referencia).",
+    "faqKeywords": "Preguntas generales sobre sus palabras clave"
   }
 }

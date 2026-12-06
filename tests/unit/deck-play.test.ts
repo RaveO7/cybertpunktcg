@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { cardFace, playOrder, withPlayLanguage } from "../../src/lib/deck-play";
+import { cardFace, playOrder, playSections, withPlayLanguage } from "../../src/lib/deck-play";
 import { DEFAULT_PREFERENCES, normalizePreferences } from "../../src/lib/preferences";
 import { CARD_BACK_IMAGE } from "../../src/lib/card-image";
 import type { CardDTO, PrintingDTO } from "../../src/lib/types";
@@ -82,6 +82,29 @@ describe("playOrder", () => {
   });
 });
 
+describe("playSections", () => {
+  it("regroupe par type dans l'ordre Legend, Unit, Gear, Program, puis les autres, sans section vide", () => {
+    const lines = playOrder(
+      ["legend:Legend", "prog:Program", "u1:Unit", "u3:Unit", "box:Sealed"].map((entry) => ({ cardId: entry.split(":")[0], quantity: 1 })),
+      new Map(
+        ["legend:Legend", "prog:Program", "u1:Unit", "u3:Unit", "box:Sealed"].map((entry) => {
+          const [id, cardType] = entry.split(":");
+          return [id, card({ id, cardType, cost: id === "u3" ? 3 : 1 })];
+        }),
+      ),
+    );
+    assert.deepEqual(
+      playSections(lines).map((section) => [section.key, section.lines.map((line) => line.card.id)]),
+      [
+        ["Legend", ["legend"]],
+        ["Unit", ["u1", "u3"]],
+        ["Program", ["prog"]],
+        ["other", ["box"]],
+      ],
+    );
+  });
+});
+
 describe("cardFace", () => {
   const unit = card({ id: "unit", name: "Jackie", subname: "Welles", rulesText: "Draw a card." });
   const english = printing({ id: "en1", cardId: "unit" });
@@ -98,6 +121,7 @@ describe("cardFace", () => {
     assert.deepEqual(cardFace(unit, [french, english], "en", {}), {
       name: "Jackie: Welles",
       imagePath: english.imagePath,
+      imageInLanguage: true,
       rulesText: "Draw a card.",
       source: "official",
     });
@@ -107,6 +131,7 @@ describe("cardFace", () => {
     assert.deepEqual(cardFace(unit, [english, french], "fr", {}), {
       name: "Jackie : Welles",
       imagePath: french.imagePath,
+      imageInLanguage: true,
       rulesText: "Piochez une carte.",
       source: "official",
     });
@@ -117,12 +142,14 @@ describe("cardFace", () => {
     assert.equal(face.imagePath, english.imagePath);
     assert.equal(face.name, "Jackie : Welles");
     assert.equal(face.source, "official");
+    assert.equal(face.imageInLanguage, false);
   });
 
   it("allemand : traduction du site à jour, image et nom anglais", () => {
     assert.deepEqual(cardFace(unit, [english, french], "de", translations), {
       name: "Jackie: Welles",
       imagePath: english.imagePath,
+      imageInLanguage: false,
       rulesText: "Ziehe eine Karte.",
       source: "site",
     });
@@ -138,7 +165,13 @@ describe("cardFace", () => {
 
   it("impression officielle sans texte : nom et image de la langue, effet anglais signalé", () => {
     const face = cardFace(unit, [english, { ...french, printedRulesText: null }], "fr", {});
-    assert.deepEqual(face, { name: "Jackie : Welles", imagePath: french.imagePath, rulesText: "Draw a card.", source: "english" });
+    assert.deepEqual(face, {
+      name: "Jackie : Welles",
+      imagePath: french.imagePath,
+      imageInLanguage: true,
+      rulesText: "Draw a card.",
+      source: "english",
+    });
   });
 
   it("carte sans effet : rien à signaler", () => {

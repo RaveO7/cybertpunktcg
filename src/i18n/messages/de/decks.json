@@ -178,7 +178,12 @@
     "languages": "Sprachen",
     "firstLanguage": "Sprache beim Öffnen",
     "secondLanguage": "Andere Sprache",
-    "siteTranslation": "Übersetzung der Website (keine offizielle Version in dieser Sprache)",
-    "englishText": "Englischer Text: keine Version in dieser Sprache"
+    "siteTranslation": "Übersetzung der Website",
+    "englishText": "Englischer Text",
+    "quit": "Play-Modus verlassen",
+    "keywords": "Schlüsselwörter und Tags",
+    "faq": "Offizielle FAQ",
+    "faqEnglish": "Offizielle Antworten des Herausgebers, auf Englisch (maßgebliche Fassung).",
+    "faqKeywords": "Allgemeine Fragen zu ihren Schlüsselwörtern"
   }
 }
