@@ -143,7 +143,8 @@ describe.sequential("partage d'un deck", () => {
   it("la vue publique ne montre que le nom, le propriétaire et les cartes", async () => {
     const shared = await loadSharedDeck(firstToken);
     assert.ok(shared);
-    assert.deepEqual(Object.keys(shared).sort(), ["cards", "name", "owner", "updatedAt"]);
+    assert.deepEqual(Object.keys(shared).sort(), ["cards", "name", "owner", "sideboard", "updatedAt"]);
+    assert.deepEqual(shared.sideboard, []);
     assert.equal(shared.name, `Deck partagé ${stamp}`);
     assert.deepEqual(shared.owner, { displayName: "Decks proprio" });
     assert.deepEqual(shared.cards, [{ cardId: cardIds[0], quantity: 3 }]);
@@ -157,6 +158,22 @@ describe.sequential("partage d'un deck", () => {
     await prisma.deckCard.create({ data: { deckId, cardId: cardIds[1], quantity: 2 } });
     const shared = await loadSharedDeck(firstToken);
     assert.equal(shared?.cards.length, 2);
+  });
+
+  it("la vue publique lit le sideboard, hors du total des cartes", async () => {
+    const unit = await prisma.card.findFirstOrThrow({ where: { isActive: true, cardType: "Unit" }, select: { id: true } });
+    await prisma.deckSideboardCard.create({ data: { deckId, cardId: unit.id, quantity: 1 } });
+    try {
+      const shared = await loadSharedDeck(firstToken);
+      assert.deepEqual(shared?.sideboard, [{ cardId: unit.id, quantity: 1 }]);
+      const { summarizeSharedDeck } = await import("../../src/lib/deck-share");
+      const { loadCatalog } = await import("../../src/lib/catalog");
+      const summary = summarizeSharedDeck(shared.cards, shared.sideboard, await loadCatalog());
+      assert.equal(summary.analysis.sideboardCount, 1);
+      assert.match(summary.text, /\n\nSideboard:\n1 /);
+    } finally {
+      await prisma.deckSideboardCard.deleteMany({ where: { deckId } });
+    }
   });
 
   it("page /deck/[token] : noindex, titre et image d'aperçu ; 404 pour un lien inconnu", async () => {

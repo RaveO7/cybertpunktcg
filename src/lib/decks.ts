@@ -1,6 +1,6 @@
 // Decks enregistrés par compte. La validité (Legends, taille, RAM…) est calculée à l'affichage
 // (src/lib/deck-rules.ts) : un deck en cours de construction peut être incomplet.
-import { isDeckCard } from "./deck-rules";
+import { DECK_RULES, isDeckCard, isLegend } from "./deck-rules";
 import { prisma } from "./prisma";
 import type { DeckDTO } from "./types";
 import { fail } from "./app-error";
@@ -11,10 +11,11 @@ export const MAX_DECKS = 100;
 const DEFAULT_NAME = "Nouveau deck";
 
 type CardInput = { cardId: string; quantity: number };
-type CreateInput = { name?: string; cards?: CardInput[] };
-type PatchInput = { name?: string; notes?: string | null; cards?: CardInput[] };
+type CreateInput = { name?: string; cards?: CardInput[]; sideboard?: CardInput[] };
+type PatchInput = { name?: string; notes?: string | null; cards?: CardInput[]; sideboard?: CardInput[] };
 
-const include = { cards: { select: { cardId: true, quantity: true } } } as const;
+const cardSelect = { select: { cardId: true, quantity: true } } as const;
+const include = { cards: cardSelect, sideboard: cardSelect } as const;
 
 type Row = {
   id: string;
@@ -23,31 +24,46 @@ type Row = {
   createdAt: Date;
   updatedAt: Date;
   cards: CardInput[];
+  sideboard: CardInput[];
 };
+
+const toEntries = (rows: CardInput[]) => rows.map(({ cardId, quantity }) => ({ cardId, quantity }));
 
 function toDTO(row: Row): DeckDTO {
   return {
     id: row.id,
     name: row.name,
     notes: row.notes,
-    cards: row.cards.map(({ cardId, quantity }) => ({ cardId, quantity })),
+    cards: toEntries(row.cards),
+    sideboard: toEntries(row.sideboard),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
 
-/** Regroupe les doublons et vérifie que chaque carte existe et est jouable (pas un produit scellé). */
-async function resolveCards(cards: CardInput[]) {
+/** Regroupe les doublons d'une liste, chaque carte plafonnée à `max` exemplaires. */
+function merge(cards: CardInput[], max: number) {
   const quantities = new Map<string, number>();
-  for (const { cardId, quantity } of cards) quantities.set(cardId, Math.min((quantities.get(cardId) ?? 0) + quantity, 9));
-  if (quantities.size === 0) return [];
-  const known = await prisma.card.findMany({
-    where: { id: { in: [...quantities.keys()] }, isActive: true },
-    select: { id: true, cardType: true },
-  });
-  const playable = new Set(known.filter(isDeckCard).map((card) => card.id));
-  if (playable.size !== quantities.size) fail("common.cardNotFound");
-  return [...quantities].map(([cardId, quantity]) => ({ cardId, quantity }));
+  for (const { cardId, quantity } of cards) quantities.set(cardId, Math.min((quantities.get(cardId) ?? 0) + quantity, max));
+  return quantities;
+}
+
+/**
+ * Regroupe les doublons et vérifie que chaque carte existe et est jouable (pas un produit scellé) ;
+ * le sideboard refuse les Legends (sa taille est contrôlée par le schéma de la requête).
+ */
+async function resolveCards(cards: CardInput[], sideboard: CardInput[]) {
+  const main = merge(cards, 9);
+  const side = merge(sideboard, DECK_RULES.maxCopies);
+  const ids = new Set([...main.keys(), ...side.keys()]);
+  if (ids.size > 0) {
+    const known = await prisma.card.findMany({ where: { id: { in: [...ids] }, isActive: true }, select: { id: true, cardType: true } });
+    const playable = new Map(known.filter(isDeckCard).map((card) => [card.id, card]));
+    if (playable.size !== ids.size) fail("common.cardNotFound");
+    if ([...side.keys()].some((cardId) => isLegend(playable.get(cardId)!))) fail("decks.sideboardLegend");
+  }
+  const list = (map: Map<string, number>) => [...map].map(([cardId, quantity]) => ({ cardId, quantity }));
+  return { cards: list(main), sideboard: list(side) };
 }
 
 export async function loadDecks(userId: string) {
@@ -59,28 +75,32 @@ export async function createDeck(userId: string, input: CreateInput) {
   if ((await prisma.deck.count({ where: { userId } })) >= MAX_DECKS) {
     fail("decks.limitReached", 400, undefined, { max: MAX_DECKS });
   }
-  const cards = await resolveCards(input.cards ?? []);
+  const { cards, sideboard } = await resolveCards(input.cards ?? [], input.sideboard ?? []);
   const row = await prisma.deck.create({
-    data: { userId, name: input.name ?? DEFAULT_NAME, cards: { create: cards } },
+    data: { userId, name: input.name ?? DEFAULT_NAME, cards: { create: cards }, sideboard: { create: sideboard } },
     include,
   });
   return toDTO(row);
 }
 
-/** Renomme le deck et/ou remplace sa liste de cartes. */
+/** Renomme le deck et/ou remplace sa liste de cartes et/ou son sideboard (une liste absente est gardée). */
 export async function updateDeck(userId: string, id: string, input: PatchInput) {
   const existing = await prisma.deck.findFirst({ where: { id, userId }, select: { id: true } });
   if (!existing) fail("decks.notFound", 404);
-  const data: { name?: string; notes?: string | null; updatedAt: Date } = { updatedAt: new Date() };
-  if (input.name !== undefined) data.name = input.name;
-  if (input.notes !== undefined) data.notes = input.notes;
-  if (input.cards === undefined) return toDTO(await prisma.deck.update({ where: { id, userId }, data, include }));
-  const cards = await resolveCards(input.cards);
-  const [, , row] = await prisma.$transaction([
-    prisma.deckCard.deleteMany({ where: { deckId: id } }),
-    prisma.deckCard.createMany({ data: cards.map((card) => ({ deckId: id, ...card })) }),
-    prisma.deck.update({ where: { id, userId }, data, include }),
-  ]);
+  const resolved = await resolveCards(input.cards ?? [], input.sideboard ?? []);
+  // Écritures imbriquées : remplacement des listes et mise à jour du deck dans une seule opération atomique.
+  const replace = (list: CardInput[] | undefined, entries: CardInput[]) => (list === undefined ? undefined : { deleteMany: {}, create: entries });
+  const row = await prisma.deck.update({
+    where: { id, userId },
+    data: {
+      updatedAt: new Date(),
+      name: input.name,
+      notes: input.notes,
+      cards: replace(input.cards, resolved.cards),
+      sideboard: replace(input.sideboard, resolved.sideboard),
+    },
+    include,
+  });
   return toDTO(row);
 }
 

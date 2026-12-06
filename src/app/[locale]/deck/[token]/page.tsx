@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const deck = await loadDeck(token);
   if (!deck) return privateMetadata;
   const [t, catalog] = await Promise.all([translatorFor(locale, "decks"), loadCatalogCached()]);
-  const summary = summarizeSharedDeck(deck.cards, catalog);
+  const summary = summarizeSharedDeck(deck.cards, deck.sideboard, catalog);
   const legends = summary.analysis.legends.map((line) => cardLabel(line.card)).join(", ");
   const description = [t("sharedBy", { name: deck.owner.displayName }), t("sharedTotal", { n: summary.totalCards }), legends]
     .filter(Boolean)
@@ -44,7 +44,7 @@ export default async function SharedDeckPage({ params }: PageProps) {
   const deck = await loadDeck(token);
   if (!deck) notFound();
   const catalog = await loadCatalogCached();
-  const summary = summarizeSharedDeck(deck.cards, catalog);
+  const summary = summarizeSharedDeck(deck.cards, deck.sideboard, catalog);
   return (
     <SharedDeckView
       name={deck.name}

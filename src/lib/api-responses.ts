@@ -108,6 +108,8 @@ export const deckSchema = z.object({
   notes: z.nullable(z.string()),
   /** Cartes de jeu (Card.id) et nombre d'exemplaires, Legends comprises. */
   cards: z.array(z.object({ cardId: z.string(), quantity: z.number() })),
+  /** Sideboard (sans Legend). Absent des copies en cache enregistrées avant son ajout : vide. */
+  sideboard: z._default(z.array(z.object({ cardId: z.string(), quantity: z.number() })), []),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

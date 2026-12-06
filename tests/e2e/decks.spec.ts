@@ -79,6 +79,47 @@ test("la liste des decks ne charge le catalogue que pour résumer des decks", as
   await expect(summary.getByText("Aucune Legend")).toHaveCount(0);
 });
 
+/** Une carte Unit légale ayant un tirage actif (sideboard). */
+function unitCard() {
+  return prisma.card.findFirstOrThrow({
+    where: { cardType: "Unit", legality: { not: "not-legal" }, printings: { some: { isActive: true } } },
+    select: { id: true, name: true, subname: true },
+    orderBy: { id: "asc" },
+  });
+}
+
+test("sideboard : ajout depuis la fiche, 3 exemplaires au plus avec le deck, manquantes à part", async ({ page, account }) => {
+  const unit = await unitCard();
+  const label = unit.subname ? `${unit.name}: ${unit.subname}` : unit.name;
+  const deck = await prisma.deck.create({
+    data: { userId: account.id, name: "Deck sideboard", cards: { create: [{ cardId: unit.id, quantity: 2 }] } },
+  });
+  await page.goto(`/fr/decks?deck=${deck.id}`);
+  await settle(page);
+  const sideboard = page.getByRole("region", { name: "Sideboard", exact: true });
+  await expect(sideboard.getByText("Sideboard · 0/7")).toBeVisible();
+
+  await page.getByRole("complementary", { name: "Deck" }).getByRole("button", { name: `Voir ${label}` }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: `Ajouter un exemplaire de ${label} au sideboard` }).click();
+  // 2 dans le deck + 1 dans le sideboard : plus aucun exemplaire possible, ni d'un côté ni de l'autre.
+  await expect(dialog.getByRole("button", { name: `Ajouter un exemplaire de ${label} au sideboard` })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: `Ajouter un exemplaire de ${label}`, exact: true })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Fermer" }).click();
+
+  await expect(sideboard.getByText("Sideboard · 1/7")).toBeVisible();
+  await expect(page.getByText("Sideboard à acheter · 1")).toBeVisible();
+  await expect
+    .poll(() => prisma.deckSideboardCard.findMany({ where: { deckId: deck.id }, select: { cardId: true, quantity: true } }), { timeout: 10_000 })
+    .toEqual([{ cardId: unit.id, quantity: 1 }]);
+  await expectNoHorizontalScroll(page);
+  await page.getByText("Sideboard à acheter · 1").scrollIntoViewIfNeeded();
+  await snap(page, "deck-sideboard");
+
+  await page.getByRole("button", { name: "Exporter" }).click();
+  await expect(page.getByRole("textbox").filter({ hasText: "Sideboard:" })).toHaveValue(`2 ${label}\n\nSideboard:\n1 ${label}`);
+});
+
 test("les cartes manquantes s'ajoutent à la liste de souhaits en une fois", async ({ page, account }) => {
   const cards = await legendCards();
   const deck = await prisma.deck.create({
@@ -129,6 +170,7 @@ test("la liste des decks indique « Complet » ou le nombre de manquantes", asyn
 
 test("un deck partagé se lit sans compte, se copie dans ses decks et se révoque", async ({ page, account, browser, baseURL }) => {
   const cards = await legendCards();
+  const unit = await unitCard();
   const secretNote = `note-privee-${account.id}`;
   const deck = await prisma.deck.create({
     data: {
@@ -136,6 +178,7 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
       name: "Deck partagé E2E",
       notes: secretNote,
       cards: { create: cards.map((card) => ({ cardId: card.id, quantity: 1 })) },
+      sideboard: { create: [{ cardId: unit.id, quantity: 2 }] },
     },
   });
   await page.goto(`/fr/decks?deck=${deck.id}`);
@@ -171,6 +214,7 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
     await expect(guest.getByRole("heading", { name: "Deck partagé E2E" })).toBeVisible();
     await expect(guest.getByText(`Deck de ${account.displayName}`)).toBeVisible();
     await expect(guest.getByText("3 cartes", { exact: true })).toBeVisible();
+    await expect(guest.getByRole("heading", { name: "Sideboard · 2" })).toBeVisible();
     await expect(guest.getByRole("link", { name: "Se connecter pour copier ce deck" })).toBeVisible();
     const html = await guest.content();
     for (const secret of [secretNote, account.email, account.id, deck.id]) expect(html).not.toContain(secret);
@@ -189,7 +233,8 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
     const copyId = new URL(page.url()).searchParams.get("deck");
     expect(copyId).toBeTruthy();
     expect(copyId).not.toBe(deck.id);
-    const copy = await prisma.deck.findUniqueOrThrow({ where: { id: copyId! }, include: { cards: true } });
+    const copy = await prisma.deck.findUniqueOrThrow({ where: { id: copyId! }, include: { cards: true, sideboard: true } });
+    expect(copy.sideboard.map(({ cardId, quantity }) => ({ cardId, quantity }))).toEqual([{ cardId: unit.id, quantity: 2 }]);
     expect(copy.userId).toBe(account.id);
     expect(copy.name).toBe("Deck partagé E2E");
     expect(copy.notes).toBeNull();

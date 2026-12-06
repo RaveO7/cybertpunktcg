@@ -6,16 +6,16 @@ import { buttonClass, copyText, primaryClass } from "@/components/decks/ui";
 import { deckToText, parseDeckText, type DeckEntry, type DeckLine } from "@/lib/deck-rules";
 import type { CardDTO } from "@/lib/types";
 
-export function ExportPanel({ lines, onClose }: { lines: DeckLine[]; onClose: () => void }) {
+export function ExportPanel({ lines, sideboard, onClose }: { lines: DeckLine[]; sideboard: DeckLine[]; onClose: () => void }) {
   const t = useTranslations();
   const [copied, setCopied] = useState<boolean | null>(null);
-  const text = deckToText(lines);
+  const text = deckToText(lines, sideboard);
   return (
     <section className="flex flex-col gap-2 border border-line bg-panel p-3 sm:p-4" aria-label={t("decks.export")}>
       <textarea
         readOnly
         value={text}
-        rows={Math.min(12, Math.max(3, lines.length))}
+        rows={Math.min(12, Math.max(3, lines.length + (sideboard.length > 0 ? sideboard.length + 2 : 0)))}
         className="w-full resize-y border border-line-field bg-background p-2 font-mono text-xs outline-none focus:border-cyan"
         onFocus={(event) => event.currentTarget.select()}
       />
@@ -36,7 +36,15 @@ export function ExportPanel({ lines, onClose }: { lines: DeckLine[]; onClose: ()
   );
 }
 
-export function ImportPanel({ cards, onApply, onClose }: { cards: CardDTO[]; onApply: (entries: DeckEntry[]) => void; onClose: () => void }) {
+export function ImportPanel({
+  cards,
+  onApply,
+  onClose,
+}: {
+  cards: CardDTO[];
+  onApply: (lists: { cards: DeckEntry[]; sideboard: DeckEntry[] }) => void;
+  onClose: () => void;
+}) {
   const t = useTranslations();
   const [text, setText] = useState("");
   const parsed = useMemo(() => (text.trim() ? parseDeckText(text, cards) : null), [text, cards]);
@@ -49,7 +57,7 @@ export function ImportPanel({ cards, onApply, onClose }: { cards: CardDTO[]; onA
       <textarea
         value={text}
         rows={8}
-        placeholder={"3 V: Streetkid\n3 Japantown Jonin"}
+        placeholder={"3 V: Streetkid\n1 Japantown Jonin\n\nSideboard:\n2 Japantown Jonin"}
         onChange={(event) => setText(event.target.value)}
         className="w-full resize-y border border-line-field bg-background p-2 font-mono text-xs outline-none focus:border-cyan"
       />
@@ -67,10 +75,10 @@ export function ImportPanel({ cards, onApply, onClose }: { cards: CardDTO[]; onA
         <button
           type="button"
           className={primaryClass}
-          disabled={!parsed || parsed.entries.length === 0}
-          onClick={() => parsed && onApply(parsed.entries)}
+          disabled={!parsed || parsed.entries.length + parsed.sideboard.length === 0}
+          onClick={() => parsed && onApply({ cards: parsed.entries, sideboard: parsed.sideboard })}
         >
-          {parsed ? t("decks.importApply", { n: parsed.entries.reduce((sum, entry) => sum + entry.quantity, 0) }) : t("decks.importApply", { n: 0 })}
+          {t("decks.importApply", { n: parsed ? [...parsed.entries, ...parsed.sideboard].reduce((sum, entry) => sum + entry.quantity, 0) : 0 })}
         </button>
         <button type="button" className={buttonClass} onClick={onClose}>
           {t("decks.cancel")}

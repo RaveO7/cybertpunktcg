@@ -10,7 +10,7 @@ import { useTranslatedRequest } from "@/lib/client/use-api-error-message";
 import { compareDeckLines, extensionsByCard, isDeckCard, type DeckEntry } from "@/lib/deck-rules";
 import type { CardDTO, CatalogDTO, DeckDTO, PrintingDTO } from "@/lib/types";
 
-type DeckPatch = { name?: string; cards?: DeckEntry[] };
+type DeckPatch = { name?: string; cards?: DeckEntry[]; sideboard?: DeckEntry[] };
 
 const DECKS_URL = "/api/decks";
 const NO_DECKS: DeckDTO[] = [];
@@ -38,7 +38,7 @@ export function useDecks() {
     retry,
     decks,
     replace,
-    create: async (input: { name?: string; cards?: DeckEntry[] }) => {
+    create: async (input: { name?: string; cards?: DeckEntry[]; sideboard?: DeckEntry[] }) => {
       const { deck } = await translated(api("/api/decks", { body: input, schema: "deckResponseSchema" }));
       replace(deck);
       return deck;

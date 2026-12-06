@@ -51,7 +51,9 @@
     "nameTooLong": "Nom du deck trop long ({max} caractères maximum).",
     "tooManyCards": "Trop de cartes différentes dans le deck.",
     "limitReached": "Nombre maximum de decks atteint ({max}).",
-    "notFound": "Deck introuvable."
+    "notFound": "Deck introuvable.",
+    "sideboardTooMany": "Le sideboard est limité à {max} cartes.",
+    "sideboardLegend": "Une Legend ne peut pas aller dans le sideboard."
   },
   "wishlist": {
     "full": "Liste de souhaits pleine ({max} cartes maximum).",
