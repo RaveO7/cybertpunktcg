@@ -2,12 +2,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/card-color";
 import { AppearanceStats } from "@/components/decks/meta/AppearanceStats";
-import { DeckCardGallery, type DeckCardGroup } from "@/components/decks/meta/DeckCardGallery";
+import { DeckCardGallery, SIDEBOARD_GROUP, type DeckCardGroup } from "@/components/decks/meta/DeckCardGallery";
 import { MetaDeckCopy } from "@/components/decks/meta/MetaDeckCopy";
 import { DeckPlayArea } from "@/components/decks/play/DeckPlayArea";
 import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
+import { DECK_RULES } from "@/lib/deck-rules";
 import { metaDeckCopy } from "@/lib/meta-decks/copy";
 import type { DeckCardLine, MetaDeckDetail } from "@/lib/meta-decks/read";
 
@@ -41,11 +42,13 @@ export async function MetaDeckView({
   /** Starter deck : son set Retail anglais (ses cartes s'ouvrent en Beta). */
   starterSet?: string;
 }) {
-  const [t, locale, groups] = await Promise.all([getTranslations("decks"), getLocale(), cardGroups(deck.lines)]);
+  const [t, locale, typeGroups] = await Promise.all([getTranslations("decks"), getLocale(), cardGroups(deck.lines)]);
+  // Sideboard toujours montré, ses places libres vides (toutes pour un deck publié sans sideboard).
+  const groups = [...typeGroups, { key: SIDEBOARD_GROUP, label: t("sideboard"), lines: deck.sideboardLines, slots: DECK_RULES.sideboard }];
   const title = product ?? deck.legends.map((legend) => legend.name).join(" / ");
   const unknownCopies = deck.unknownCards.reduce((sum, line) => sum + line.quantity, 0);
   const total = deck.lines.reduce((sum, line) => sum + line.quantity, 0) + unknownCopies;
-  const copy = product ? { name: product, cards: deck.cards.map(({ cardId, quantity }) => ({ cardId, quantity })) } : metaDeckCopy(deck, t("meta.title"));
+  const copy = product ? { ...metaDeckCopy(deck, product), name: product } : metaDeckCopy(deck, t("meta.title"));
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason"), ljd: t("meta.kindLjd") };
 
@@ -111,7 +114,7 @@ export async function MetaDeckView({
             <div className="flex flex-wrap items-center gap-2">
               <PlayDeckButton />
             </div>
-            <MetaDeckCopy name={copy.name} cards={copy.cards} unknownCopies={unknownCopies} />
+            <MetaDeckCopy name={copy.name} cards={copy.cards} sideboard={copy.sideboard} unknownCopies={unknownCopies} />
           </div>
         </header>
 

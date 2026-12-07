@@ -36,13 +36,13 @@ describe("parseFrenchNumber", () => {
 });
 
 describe("parseLjdDecklist", () => {
-  it("Légendes et deck principal (43 cartes), sideboard écarté, codes au format cb-<nom>", () => {
+  it("Légendes et deck principal (43 cartes), sideboard à part (7), codes au format cb-<nom>", () => {
     const [deck] = LJD_DECKS;
     const result = parseLjdDecklist(ljdDeckPage(deck), ljdDeckPath(deck.slug));
     assert.ok(result.status === "ok");
-    // 3 Légendes + 40 cartes ; avec les 7 du sideboard on en compterait 50.
-    assert.equal(result.value.reduce((sum, card) => sum + card.quantity, 0), 43);
-    assert.ok(result.value.some((card) => card.code === "cb-adam-smasher-ender-of-legends"));
+    assert.equal(result.value.cards.reduce((sum, card) => sum + card.quantity, 0), 43);
+    assert.equal(result.value.sideboard.reduce((sum, card) => sum + card.quantity, 0), 7);
+    assert.ok(result.value.cards.some((card) => card.code === "cb-adam-smasher-ender-of-legends"));
   });
 
   it("page sans liste : erreur", () => {
