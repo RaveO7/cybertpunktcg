@@ -22,6 +22,7 @@ import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass, primaryClass } fro
 import { SideboardList } from "@/components/decks/deck-editor/SideboardList";
 import { useDeckEntries } from "@/components/decks/use-deck-entries";
 import { deckShortfall, ownedCopiesByCard, previewWithOwned, sideboardShortfall } from "@/lib/deck-rules";
+import { EMPTY_DECK_FILTER, toggleValue, type DeckFilter, type DeckGroupBy } from "@/lib/deck-view";
 import type { CardDTO, CatalogDTO, DeckDTO } from "@/lib/types";
 
 type Pane = "deck" | "add";
@@ -57,6 +58,9 @@ export function DeckEditor({
   const [pane, setPane] = useState<Pane>(deck.cards.length > 0 ? "deck" : "add");
   const [panel, setPanel] = useState<"none" | "export" | "import" | "share">("none");
   const [filters, setFilters] = useState<BrowserFilters>(DEFAULT_FILTERS);
+  // Vue hors modification : regroupement et filtres des cartes du deck.
+  const [viewFilter, setViewFilter] = useState<DeckFilter>(EMPTY_DECK_FILTER);
+  const [groupBy, setGroupBy] = useState<DeckGroupBy>("type");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const saver = useDeckSaver(deck.id, onSaved);
@@ -343,12 +347,28 @@ export function DeckEditor({
                 preview={preview}
                 lineByCard={lineByCard}
                 sideboardLineByCard={sideLineByCard}
+                filter={viewFilter}
+                groupBy={groupBy}
+                onFilter={setViewFilter}
+                onGroupBy={setGroupBy}
                 onPreview={openPreview}
               />
             </section>
             <aside className="scrollbar-hud flex min-w-0 flex-col gap-4 lg:pointer-fine:sticky lg:pointer-fine:top-0 lg:pointer-fine:max-h-[100cqh] lg:pointer-fine:overflow-y-auto lg:pointer-fine:py-5 lg:pointer-fine:pr-1">
-              <DeckOverview analysis={analysis} preview={preview} onPreview={openPreview} />
-              {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
+              <DeckOverview
+                analysis={analysis}
+                preview={preview}
+                onPreview={openPreview}
+                selectedColors={viewFilter.colors}
+                onToggleColor={(color) => setViewFilter({ ...viewFilter, colors: toggleValue(viewFilter.colors, color) })}
+              />
+              {analysis.mainCount > 0 ? (
+                <CostCurve
+                  curve={analysis.curve}
+                  selected={viewFilter.costs}
+                  onToggleCost={(cost) => setViewFilter({ ...viewFilter, costs: toggleValue(viewFilter.costs, cost) })}
+                />
+              ) : null}
               <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
             </aside>
           </div>
