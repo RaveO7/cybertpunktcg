@@ -5,7 +5,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/card-color";
-import { CardFacts, Stepper } from "@/components/decks/ui";
+import { CardFacts, Stepper, chipClass } from "@/components/decks/ui";
 import { cardLabel, isLegend, OTHER_EXTENSION, ramAllowed, type DeckAnalysis } from "@/lib/deck-rules";
 import { cardSearchEntry, rankBySearch, searchScore } from "@/lib/cards/search";
 import { BLOCKS, COLOR_ORDER, TYPE_ORDER } from "@/lib/reference-data";
@@ -69,10 +69,6 @@ export function DeckBrowser({
   });
   const results = rankBySearch(matched, query, cardSearchEntry);
   const update = (patch: Partial<BrowserFilters>) => onFilters({ ...filters, ...patch });
-  const chip = (active: boolean) =>
-    `inline-flex h-9 items-center gap-1.5 border px-2.5 text-xs transition ${
-      active ? "border-cyan bg-cyan/10 text-foreground" : "border-line text-muted hover:border-muted hover:text-foreground"
-    }`;
 
   return (
     <>
@@ -116,7 +112,7 @@ export function DeckBrowser({
                 key={color}
                 type="button"
                 aria-pressed={active}
-                className={chip(active)}
+                className={chipClass(active)}
                 onClick={() => update({ colors: active ? filters.colors.filter((entry) => entry !== color) : [...filters.colors, color] })}
               >
                 <span className={`h-2 w-2 rounded-full ${colorDotClass(color)}`} aria-hidden="true" />
@@ -130,7 +126,7 @@ export function DeckBrowser({
               key={entry}
               type="button"
               aria-pressed={filters.type === entry}
-              className={chip(filters.type === entry)}
+              className={chipClass(filters.type === entry)}
               onClick={() => update({ type: filters.type === entry ? "" : entry })}
             >
               {entry}

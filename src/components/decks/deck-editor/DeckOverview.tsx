@@ -12,6 +12,7 @@ import type { PrintingDTO } from "@/lib/types";
 /**
  * En-tête du deck : légalité, 3 emplacements de Legends, RAM par couleur et problèmes.
  * Sans onQuantity / onBrowseLegends (deck hors modification), les Legends ne se retirent ni ne s'ajoutent.
+ * Avec onToggleColor, les puces de RAM servent de filtre de couleur.
  */
 export function DeckOverview({
   analysis,
@@ -19,12 +20,17 @@ export function DeckOverview({
   onQuantity,
   onBrowseLegends,
   onPreview,
+  selectedColors = [],
+  onToggleColor,
 }: {
   analysis: DeckAnalysis;
   preview: Map<string, PrintingDTO>;
   onQuantity?: (cardId: string, quantity: number) => void;
   onBrowseLegends?: () => void;
   onPreview: (cardId: string, list: string[]) => void;
+  /** Hors modification : une puce de RAM filtre les cartes du deck sur sa couleur. */
+  selectedColors?: string[];
+  onToggleColor?: (color: string) => void;
 }) {
   const fmt = useNumberFormat();
   const t = useTranslations();
@@ -115,12 +121,31 @@ export function DeckOverview({
 
       <div className="flex flex-wrap gap-1.5">
         {colors.length > 0 ? (
-          colors.map((color) => (
-            <span key={color} className="inline-flex h-6 items-center gap-1.5 border border-line px-1.5 text-[12px]">
-              <span className={`h-2 w-2 rounded-full ${colorDotClass(color)}`} aria-hidden="true" />
-              {t("decks.ramLimit", { color, n: analysis.ramLimits[color] })}
-            </span>
-          ))
+          colors.map((color) => {
+            const content = (
+              <>
+                <span className={`h-2 w-2 rounded-full ${colorDotClass(color)}`} aria-hidden="true" />
+                {t("decks.ramLimit", { color, n: analysis.ramLimits[color] })}
+              </>
+            );
+            return onToggleColor ? (
+              <button
+                key={color}
+                type="button"
+                aria-pressed={selectedColors.includes(color)}
+                className={`inline-flex h-7 items-center gap-1.5 border px-1.5 text-[12px] transition ${
+                  selectedColors.includes(color) ? "border-cyan bg-cyan/10" : "border-line hover:border-muted"
+                }`}
+                onClick={() => onToggleColor(color)}
+              >
+                {content}
+              </button>
+            ) : (
+              <span key={color} className="inline-flex h-6 items-center gap-1.5 border border-line px-1.5 text-[12px]">
+                {content}
+              </span>
+            );
+          })
         ) : (
           <span className="text-[12px] text-muted">{t("decks.noRam")}</span>
         )}

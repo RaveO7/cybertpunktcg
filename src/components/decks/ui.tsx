@@ -24,6 +24,12 @@ export function BackLink() {
 
 export const buttonClass =
   "inline-flex h-10 items-center justify-center gap-1.5 border border-line px-3 text-sm text-muted transition hover:border-cyan hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan disabled:opacity-50";
+/** Puce de filtre (cochée = active). */
+export function chipClass(active: boolean) {
+  return `inline-flex h-9 items-center gap-1.5 border px-2.5 text-xs transition ${
+    active ? "border-cyan bg-cyan/10 text-foreground" : "border-line text-muted hover:border-muted hover:text-foreground"
+  }`;
+}
 export const primaryClass =
   "inline-flex h-10 items-center justify-center bg-yellow px-4 text-sm font-semibold text-black hover:brightness-110 disabled:opacity-50";
 

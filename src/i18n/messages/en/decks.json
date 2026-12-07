@@ -215,5 +215,21 @@
     "frenchRetailOnly": "French cards only exist in Retail.",
     "confirm": "Confirm",
     "done": "{n, plural, one {# copy added} other {# copies added}} to your collection"
+  },
+  "view": {
+    "groupBy": "Group by",
+    "by": {
+      "type": "Type",
+      "color": "Color",
+      "cost": "Cost"
+    },
+    "filters": "Filter deck cards",
+    "costFilter": "Cost {cost}",
+    "shown": "{shown} / {total} cards",
+    "total": "{total, plural, one {# card} other {# cards}}",
+    "reset": "Show all",
+    "noMatch": "No deck card matches the filters.",
+    "noColor": "No color",
+    "noCost": "No cost"
   }
 }

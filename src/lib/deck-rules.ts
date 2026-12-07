@@ -3,6 +3,7 @@
 import { BLOCKS, COLOR_ORDER, TYPE_ORDER } from "./reference-data";
 import { normalizeText } from "./cards/search";
 import { hasOwnImage } from "./card-image";
+import { costBucket } from "./deck-view";
 import type { CardDTO, CollectionItemDTO, PrintingDTO } from "./types";
 
 /** `maxCopies` vaut pour le deck et le sideboard réunis ; `sideboard` : exemplaires au plus, sans Legend. */
@@ -158,7 +159,7 @@ export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO
   const colorCounts: Record<string, number> = {};
   const typeCounts: Record<string, number> = {};
   for (const { card, quantity } of main) {
-    if (card.cost != null) curve[Math.min(Math.max(card.cost, 0), 7)] += quantity;
+    if (card.cost != null) curve[costBucket(card.cost)] += quantity;
     if (card.color) colorCounts[card.color] = (colorCounts[card.color] ?? 0) + quantity;
     if (card.cardType) typeCounts[card.cardType] = (typeCounts[card.cardType] ?? 0) + quantity;
   }
