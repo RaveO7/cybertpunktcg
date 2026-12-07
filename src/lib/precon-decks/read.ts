@@ -37,6 +37,8 @@ async function resolvePrecons(db: PrismaClient, lists: PreconList[]) {
       unknownCards: [],
       legends: deckLegends(rows),
       cards: rows.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity })).sort((a, b) => a.name.localeCompare(b.name)),
+      // Un starter deck est vendu sans sideboard : ses 7 places restent vides.
+      sideboard: [],
     };
     return [{ deck, rows }];
   });
@@ -51,5 +53,5 @@ export async function getPreconDeck(db: PrismaClient, id: string): Promise<Preco
   const list = PRECON_LISTS.find((entry) => entry.id === id);
   if (!list) return null;
   const [resolved] = await resolvePrecons(db, [list]);
-  return resolved ? { ...resolved.deck, setCode: list.setCode, lines: deckCardLines(resolved.rows) } : null;
+  return resolved ? { ...resolved.deck, setCode: list.setCode, lines: deckCardLines(resolved.rows), sideboardLines: [] } : null;
 }

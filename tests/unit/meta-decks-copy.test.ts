@@ -13,18 +13,20 @@ const deck: MetaDeckDTO = {
     { cardId: "a", name: "Jackie Welles", quantity: 1},
     { cardId: "c", name: "Gun", quantity: 3},
   ],
+  sideboard: [{ cardId: "d", name: "Shield", quantity: 2 }],
   unknownCards: [{ name: "Carte inconnue", quantity: 2 }],
   appearances: [],
 };
 
 describe("metaDeckCopy", () => {
-  it("nomme le deck d'après ses Legends et ne copie que les cartes connues", () => {
+  it("nomme le deck d'après ses Legends et copie deck et sideboard (cartes connues seulement)", () => {
     expect(metaDeckCopy(deck, "Deck méta")).toEqual({
       name: "Jackie Welles / Padre",
       cards: [
         { cardId: "a", quantity: 1 },
         { cardId: "c", quantity: 3 },
       ],
+      sideboard: [{ cardId: "d", quantity: 2 }],
     });
   });
 

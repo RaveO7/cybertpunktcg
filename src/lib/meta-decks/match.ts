@@ -42,8 +42,13 @@ export function createCardMatcher(catalog: CatalogCard[]) {
   };
 }
 
-/** Empreinte d'une liste : identique pour les mêmes cartes et quantités, quel que soit l'ordre. */
-export function deckFingerprint(lines: MetaDeckLine[]) {
-  const entries = lines.map((line) => `${line.cardId ?? `?${line.unknownName}`}:${line.quantity}`).sort();
+const entry = (line: MetaDeckLine) => `${line.cardId ?? `?${line.unknownName}`}:${line.quantity}`;
+
+/**
+ * Empreinte d'une liste : identique pour les mêmes cartes et quantités, quel que soit l'ordre. Le sideboard
+ * compte (préfixe `side:`) ; sans sideboard, l'empreinte reste celle d'avant son import.
+ */
+export function deckFingerprint(lines: MetaDeckLine[], sideboard: MetaDeckLine[]) {
+  const entries = [...lines.map(entry), ...sideboard.map((line) => `side:${entry(line)}`)].sort();
   return createHash("sha256").update(entries.join(",")).digest("hex");
 }

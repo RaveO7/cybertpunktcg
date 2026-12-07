@@ -272,6 +272,8 @@ model MetaDeckCard {
   cardId      String?
   unknownName String?
   quantity    Int
+  /// Carte du sideboard publié avec la liste (7 exemplaires au plus), hors du deck principal.
+  sideboard   Boolean  @default(false)
   deck        MetaDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
   card        Card?    @relation(fields: [cardId], references: [id], onDelete: Cascade)
 

@@ -160,6 +160,9 @@ describe("import de la Méta classée LJD", () => {
     const { decks } = await listMetaDecks(prisma, "best", 10);
     assert.deepEqual(decks[0].appearances.map((appearance) => [appearance.kind, appearance.placement]), [["ljd", 1]]);
     assert.deepEqual(decks[0].appearances[0].stats, { tier: "S", winRate: 56.8, games: 3034 });
+    // Sideboard de la page LJD (7 cartes), hors des 43 du deck principal.
+    assert.equal(decks[0].cards.reduce((sum, card) => sum + card.quantity, 0), 43);
+    assert.equal(decks[0].sideboard.reduce((sum, card) => sum + card.quantity, 0), 7);
   });
 
   it("liste retirée : signalée, les autres importées ; refus du site : échec sans écriture", async () => {
@@ -196,6 +199,8 @@ describe("lecture pour l'onglet Méta", () => {
     assert.equal(top.appearances.length, 2);
     assert.equal(top.appearances[0].sourceUrl.startsWith(`${SITE}/meta/weekly-meta-2026-w4`), true);
     assert.equal(top.cards.reduce((sum, card) => sum + card.quantity, 0), 43);
+    // Sideboard du lien « Open in deck builder », à part du deck principal.
+    assert.equal(top.sideboard.reduce((sum, card) => sum + card.quantity, 0), 7);
     assert.deepEqual(top.unknownCards, []);
 
     // Meilleure place moyenne : ordre croissant, moyennes cohérentes avec les classements affichés.
@@ -221,6 +226,7 @@ describe("lecture pour l'onglet Méta", () => {
     assert.ok(detail);
     assert.deepEqual(detail.cards, top.cards);
     assert.equal(detail.lines.reduce((sum, line) => sum + line.quantity, 0), 43);
+    assert.equal(detail.sideboardLines.reduce((sum, line) => sum + line.quantity, 0), 7);
     assert.ok(detail.lines.every((line) => line.imagePath));
     assert.equal(await getMetaDeck(prisma, "deck-inexistant"), null);
   });

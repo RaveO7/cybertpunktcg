@@ -29,6 +29,16 @@ describe("parseMetaPage", () => {
     for (const deck of page.decks) assert.equal(copies(deck.cards), 43);
   });
 
+  it("sideboard lu dans le paramètre `sideboard` du lien, à part du deck", () => {
+    const page = parsed("season-1");
+    assert.ok(page.decks.some((deck) => deck.sideboard.length > 0));
+    for (const deck of page.decks) assert.ok(copies(deck.sideboard) <= 7);
+    const html = fixture("weekly-meta-2026-w48").replace(/&amp;sideboard=[^&"]*/g, "");
+    const withoutSideboard = parseMetaPage(html, "weekly-meta-2026-w48");
+    assert.ok(withoutSideboard.status === "ok");
+    assert.ok(withoutSideboard.value.decks.every((deck) => deck.sideboard.length === 0));
+  });
+
   it("top 8 de tournoi : le bloc Champion n'est pas compté deux fois", () => {
     const page = parsed("collector-s-campus-online-friendly-brawl");
     assert.equal(page.kind, "tournament");
@@ -45,7 +55,7 @@ describe("parseMetaPage", () => {
 
   it("aucun champ joueur n'est extrait", () => {
     const page = parsed("collector-s-campus-online-friendly-brawl");
-    for (const deck of page.decks) assert.deepEqual(Object.keys(deck).sort(), ["cards", "placement"]);
+    for (const deck of page.decks) assert.deepEqual(Object.keys(deck).sort(), ["cards", "placement", "sideboard"]);
   });
 
   it("page sans deck ou sans en-tête : erreur", () => {
@@ -93,8 +103,16 @@ describe("createCardMatcher", () => {
     const one = match([{ code: "cb-floor-it", quantity: 2 }, { code: "cb-les-elemens", quantity: 3 }]);
     const two = match([{ code: "cb-les-elemens", quantity: 3 }, { code: "cb-floor-it", quantity: 2 }]);
     const three = match([{ code: "cb-les-elemens", quantity: 3 }, { code: "cb-floor-it", quantity: 3 }]);
-    assert.equal(deckFingerprint(one), deckFingerprint(two));
-    assert.notEqual(deckFingerprint(one), deckFingerprint(three));
+    assert.equal(deckFingerprint(one, []), deckFingerprint(two, []));
+    assert.notEqual(deckFingerprint(one, []), deckFingerprint(three, []));
+  });
+
+  it("le sideboard compte dans l'empreinte, distinct du deck", () => {
+    const deck = match([{ code: "cb-les-elemens", quantity: 3 }]);
+    const side = match([{ code: "cb-floor-it", quantity: 2 }]);
+    const merged = match([{ code: "cb-les-elemens", quantity: 3 }, { code: "cb-floor-it", quantity: 2 }]);
+    assert.notEqual(deckFingerprint(deck, side), deckFingerprint(deck, []));
+    assert.notEqual(deckFingerprint(deck, side), deckFingerprint(merged, []));
   });
 });
 

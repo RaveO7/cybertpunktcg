@@ -71,6 +71,20 @@ Le récapitulatif MUST afficher à part, avec un libellé « Sideboard » et une
 - **WHEN** seules des cartes du sideboard manquent et que l'utilisateur ajoute les manquantes à sa liste de souhaits
 - **THEN** ces cartes sont ajoutées à la liste de souhaits
 
+### Requirement: Sideboard dans la vue d'un deck
+La vue d'un deck (deck de l'utilisateur hors modification, deck méta, starter deck) MUST toujours montrer une section Sideboard après le deck principal, avec le nombre d'exemplaires sur 7 et une place vide par exemplaire manquant pour atteindre 7.
+
+#### Scenario: Deck sans sideboard
+- **WHEN** l'utilisateur ouvre un deck dont le sideboard est vide
+- **THEN** la section Sideboard affiche « 0/7 » et 7 places vides
+
+### Requirement: Sideboard des decks méta
+L'import des decks méta MUST garder le sideboard publié avec chaque liste (paramètre `sideboard` du lien « Open in deck builder » de cyberpunk-tcg-sim.online, sections marquées sideboard sur lesjoueursdudimanche.fr), à part du deck principal. Deux listes au même deck principal mais au sideboard différent MUST être deux decks. La complétion et le mode Play d'un deck méta MUST ignorer son sideboard ; « Copier dans mes decks » MUST copier deck et sideboard.
+
+#### Scenario: Deck LJD avec sideboard
+- **WHEN** la page d'un trio LJD liste 43 cartes de deck et 7 de sideboard
+- **THEN** la page du deck méta montre les 43 cartes par type et les 7 dans la section Sideboard
+
 ### Requirement: Mode Play sans sideboard
 Le mode Play MUST ne montrer que le deck principal (Legends comprises), jamais le sideboard.
 

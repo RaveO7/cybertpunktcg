@@ -17,8 +17,14 @@ import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 // Fiche carte habituelle (catalogue, collection), chargée au premier clic.
 const CardModal = dynamic(() => import("@/components/CardModal").then((module) => module.CardModal), { loading: () => <OverlaySkeleton /> });
 
-/** Section de la page d'un deck : un type de carte (libellés traduits côté serveur, le bloc catalog n'est pas envoyé au navigateur). */
-export type DeckCardGroup = { key: string; label: string; lines: DeckCardLine[] };
+/**
+ * Section de la page d'un deck : un type de carte, ou le sideboard (libellés traduits côté serveur, le bloc
+ * catalog n'est pas envoyé au navigateur). `slots` : places de la section, les libres montrées vides.
+ */
+export type DeckCardGroup = { key: string; label: string; lines: DeckCardLine[]; slots?: number };
+
+/** Clé de la section du sideboard : ses exemplaires possédés servent d'abord au deck principal. */
+export const SIDEBOARD_GROUP = "sideboard";
 
 /**
  * Recouvrement des exemplaires d'une pile : marge négative en % de la largeur (hauteur d'une carte
@@ -44,6 +50,13 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
     () => (user && collection.catalog ? ownedCopiesByCard(collection.items, collection.catalog.printings) : null),
     [user, collection.catalog, collection.items],
   );
+  // Exemplaires pris par le deck principal, déduits de ce qui reste pour le sideboard (cf. sideboardShortfall).
+  const mainCopies = new Map<string, number>();
+  for (const line of groups.filter((group) => group.key !== SIDEBOARD_GROUP).flatMap((group) => group.lines)) {
+    mainCopies.set(line.cardId, (mainCopies.get(line.cardId) ?? 0) + line.quantity);
+  }
+  const ownedFor = (group: DeckCardGroup, cardId: string) =>
+    Math.max(0, (owned?.get(cardId) ?? 0) - (group.key === SIDEBOARD_GROUP ? (mainCopies.get(cardId) ?? 0) : 0));
   // Visiteur : CollectionProvider ne charge pas le catalogue ; il est demandé au premier clic.
   const [ownCatalog, setOwnCatalog] = useState<CatalogDTO | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -58,11 +71,14 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
     for (const printing of catalog?.printings ?? []) byCard.set(printing.cardId, [...(byCard.get(printing.cardId) ?? []), printing]);
     return byCard;
   }, [catalog]);
+  // Sideboard compris, un exemplaire possédé servant d'abord au deck principal.
   const missingCopies = owned
-    ? ordered.flatMap((line) => {
-        const quantity = Math.max(0, line.quantity - (owned.get(line.cardId) ?? 0));
-        return quantity > 0 ? [{ cardId: line.cardId, quantity }] : [];
-      })
+    ? groups.flatMap((group) =>
+        group.lines.flatMap((line) => {
+          const quantity = Math.max(0, line.quantity - ownedFor(group, line.cardId));
+          return quantity > 0 ? [{ cardId: line.cardId, quantity }] : [];
+        }),
+      )
     : [];
 
   /**
@@ -105,15 +121,18 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
           <CompleteDeckButton missing={missingCopies} printingsByCard={printingsByCard} starterSet={starterSet} />
         </div>
       ) : null}
-      {groups.map((group) => (
+      {groups.map((group) => {
+        const count = group.lines.reduce((sum, line) => sum + line.quantity, 0);
+        const free = group.slots ? Math.max(0, group.slots - count) : 0;
+        return (
         <section key={group.key} aria-labelledby={`deck-${group.key}`}>
           <h2 id={`deck-${group.key}`} className="mb-3 flex items-baseline gap-2 border-b border-line pb-2 text-lg text-cyan">
             {group.label}
-            <span className="font-mono text-sm text-muted tabular-nums">{group.lines.reduce((sum, line) => sum + line.quantity, 0)}</span>
+            <span className="font-mono text-sm text-muted tabular-nums">{group.slots ? `${count}/${group.slots}` : count}</span>
           </h2>
           <ul className={`grid gap-3 sm:gap-4 ${group.key === "Legend" ? "grid-cols-3 sm:max-w-2xl" : "grid-cols-3 sm:grid-cols-4 lg:grid-cols-6"}`}>
             {group.lines.map((line) => {
-              const missing = owned ? Math.max(0, line.quantity - (owned.get(line.cardId) ?? 0)) : 0;
+              const missing = owned ? Math.max(0, line.quantity - ownedFor(group, line.cardId)) : 0;
               return (
                 <li key={line.cardId}>
                   <button
@@ -156,9 +175,16 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
                 </li>
               );
             })}
+            {/* Places libres (sideboard) : cadres vides, l'en-tête dit déjà « n/7 ». */}
+            {Array.from({ length: free }, (_, slot) => (
+              <li key={`free-${slot}`} aria-hidden="true">
+                <span className="block aspect-[63/88] w-full rounded-lg border border-dashed border-cyan/40 bg-panel/60" />
+              </li>
+            ))}
           </ul>
         </section>
-      ))}
+        );
+      })}
       {loadError ? (
         <p role="alert" className="text-sm text-yellow">
           {t("body")}

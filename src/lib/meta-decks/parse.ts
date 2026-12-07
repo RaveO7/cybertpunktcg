@@ -1,6 +1,6 @@
 // Analyse d'une page méta de cyberpunk-tcg-sim.online (cf. specs/decks/meta). Seuls sont lus : l'en-tête
 // du rapport (type, nom, date), le classement de chaque deck et sa liste, prise dans le lien
-// « Open in deck builder » (`deck=cb-<carte>:<quantité>,…`). Aucun pseudo de joueur n'est extrait.
+// « Open in deck builder » (`deck=cb-<carte>:<quantité>,…`, puis `sideboard=…`). Aucun pseudo de joueur n'est extrait.
 
 import { z } from "zod";
 import type { SourceResult } from "./source";
@@ -11,7 +11,11 @@ export type MetaPageKind = "weekly" | "tournament" | "season" | "ljd";
 /** Statistiques publiées avec un classement (LJD seulement) : chacune null si la page ne la donne pas. */
 export type MetaDeckStats = { tier: string | null; winRate: number | null; games: number | null };
 
-export type ParsedMetaDeck = { placement: number; cards: { code: string; quantity: number }[]; stats?: MetaDeckStats };
+/** Carte d'une liste, désignée par le code du site (`cb-<nom-sous-titre>`). */
+export type MetaCardEntry = { code: string; quantity: number };
+
+/** Deck classé : deck principal (Legends comprises) et sideboard publié avec lui (vide s'il n'y en a pas). */
+export type ParsedMetaDeck = { placement: number; cards: MetaCardEntry[]; sideboard: MetaCardEntry[]; stats?: MetaDeckStats };
 
 export type ParsedMetaPage = { kind: MetaPageKind; name: string; date: Date; decks: ParsedMetaDeck[] };
 
@@ -58,12 +62,15 @@ export function parseReportDate(label: string, slug: string): Date | null {
   return new Date(Date.UTC(year, month, Number(last[2])));
 }
 
-function parseDeckParam(href: string): ParsedMetaDeck["cards"] | null {
-  const query = decodeEntities(href).split("?")[1] ?? "";
-  const deck = new URLSearchParams(query).get("deck");
+/** Listes du lien « Open in deck builder » : `deck=…` et, s'il y en a un, `sideboard=…` (même format). */
+function parseDeckParam(href: string): Pick<ParsedMetaDeck, "cards" | "sideboard"> | null {
+  const params = new URLSearchParams(decodeEntities(href).split("?")[1] ?? "");
+  const deck = params.get("deck");
   if (!deck) return null;
-  const entries = z.array(deckEntrySchema).min(1).safeParse(deck.split(","));
-  return entries.success ? entries.data : null;
+  const cards = z.array(deckEntrySchema).min(1).safeParse(deck.split(","));
+  const side = params.get("sideboard");
+  const sideboard = z.array(deckEntrySchema).safeParse(side ? side.split(",") : []);
+  return cards.success && sideboard.success ? { cards: cards.data, sideboard: sideboard.data } : null;
 }
 
 /** Classement annoncé avant une liste : « #3 … » (top hebdo) ou numéro de rang (top 8, saison). */
@@ -96,10 +103,10 @@ export function parseMetaPage(html: string, slug: string): SourceResult<ParsedMe
     // Le bloc « Champion » répète la liste du 1er sans numéro de rang : ignoré, comme toute liste sans rang.
     const placement = lastPlacement(html.slice(from, link.index));
     from = end;
-    const cards = parseDeckParam(link[1]);
-    if (placement == null || !cards || seen.has(placement)) continue;
+    const lists = parseDeckParam(link[1]);
+    if (placement == null || !lists || seen.has(placement)) continue;
     seen.add(placement);
-    decks.push({ placement, cards });
+    decks.push({ placement, ...lists });
   }
   if (decks.length === 0) return { status: "error", reason: `${slug} : aucun deck lisible` };
   return { status: "ok", value: { kind, name, date, decks } };
