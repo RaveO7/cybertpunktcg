@@ -17,6 +17,7 @@ import {
   deckShortfall,
   ownedCopiesByCard,
   ownedShare,
+  previewWithOwned,
   type DeckAnalysis,
   type DeckEntry,
   type Shortfall,
@@ -48,7 +49,10 @@ export function DeckList({
   const t = useTranslations();
   const locale = useLocale();
   const { items } = useCollection();
-  const { cardsById, printingsByCard, preview } = useDeckCatalog(catalog);
+  const index = useDeckCatalog(catalog);
+  const { cardsById, printingsByCard } = index;
+  // Visuel des cartes : la version possédée en priorité, comme dans l'écran du deck.
+  const preview = useMemo(() => previewWithOwned(index.preview, items, catalog?.printings ?? []), [index.preview, items, catalog]);
   const owned = useMemo(() => ownedCopiesByCard(items, catalog?.printings ?? []), [items, catalog]);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
