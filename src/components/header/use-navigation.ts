@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useBrowseSelection } from "@/components/BrowseSelection";
 import { useCollection } from "@/components/CollectionProvider";
+import { activeNavMatch } from "@/components/header/active-nav-match";
 import { type Href } from "@/i18n/navigation";
 import { useInternalPathname } from "@/i18n/useInternalPathname";
 
@@ -55,7 +56,13 @@ export function useNavigation() {
   // Onglet cliqué : affiché comme actif dès le clic, sans attendre l'arrivée de la page. Oublié dès que
   // le chemin change (la page est arrivée).
   const [pending, setPending] = useState<{ from: string; match: string } | null>(null);
-  const activeMatch = pending && pending.from === pathname ? pending.match : pathname;
+  const activeMatch =
+    pending && pending.from === pathname
+      ? pending.match
+      : activeNavMatch(
+          pathname,
+          links.map((link) => link.match),
+        );
   const markPending = (match: string) => setPending({ from: pathname, match });
 
   return { pathname, user, session, t, isSharedView, shareToken, showNav, links, activeMatch, markPending };
