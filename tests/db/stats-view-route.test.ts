@@ -86,6 +86,23 @@ describe("POST /api/stats/view", () => {
     assert.equal(await prisma.pageView.count({ where: { path: { startsWith: "/admin" }, createdAt: { gte: new Date(Date.now() - 60_000) } } }), 0);
   });
 
+  it("n'enregistre pas les visites d'un administrateur, mais celles d'un membre", async () => {
+    const auth = await import("../../src/lib/auth");
+    const make = (label: string) =>
+      auth.registerAccount({ email: `stats.view.${label}.${stamp}@example.com`, password: "motdepasse-robuste", displayName: null });
+    const [admin, member] = await Promise.all([make("admin"), make("member")]);
+    try {
+      await prisma.user.update({ where: { id: admin.id }, data: { role: "admin" } });
+      const cookie = async (userId: string) => `${auth.SESSION_COOKIE}=${encodeURIComponent((await auth.createSession(userId)).token)}`;
+      assert.equal((await post({ path: `/cartes/admin-${stamp}`, locale: "fr" }, { cookie: await cookie(admin.id) })).status, 204);
+      assert.equal((await post({ path: `/cartes/membre-${stamp}`, locale: "fr" }, { cookie: await cookie(member.id) })).status, 204);
+      assert.equal(await prisma.pageView.count({ where: { path: `/cartes/admin-${stamp}` } }), 0);
+      assert.equal(await prisma.pageView.count({ where: { path: `/cartes/membre-${stamp}`, signedIn: true } }), 1);
+    } finally {
+      await prisma.user.deleteMany({ where: { id: { in: [admin.id, member.id] } } });
+    }
+  });
+
   it("n'enregistre rien quand le suivi est coupé (serveur des tests e2e)", async () => {
     process.env.AUDIENCE_TRACKING = "off";
     try {

@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Parsed } from "@/lib/client/api";
 import { RankList, StatBlock, StatGrid, StatTile } from "./StatParts";
+import { TrendChart } from "./TrendChart";
 
 type Statistics = Parsed<"adminStatisticsSchema">;
 
@@ -16,10 +17,17 @@ const SHOP_STATUSES = new Set(["pending", "verified", "rejected"]);
 export function AccountsBlock({ accounts }: { accounts: Statistics["accounts"] }) {
   const t = useTranslations("adminStats.accounts");
   return (
-    <StatBlock id="stats-accounts" title={t("title")}>
+    <StatBlock id="stats-accounts" title={t("title")} hint={t("hint")}>
+      <TrendChart
+        days={accounts.daily.map((day) => day.day)}
+        metrics={[
+          { key: "connections", label: t("connections"), trend: accounts.connections, values: accounts.daily.map((day) => day.connections) },
+          { key: "created", label: t("created"), trend: accounts.created, values: accounts.daily.map((day) => day.created) },
+        ]}
+      />
+      <p className="-mt-3 text-[11px] text-muted">{t("connectionsHint")}</p>
       <StatGrid>
         <StatTile label={t("total")} value={accounts.total} />
-        <StatTile label={t("created")} trend={accounts.created} />
         <StatTile label={t("active")} value={accounts.active} hint={t("activeHint")} />
         <StatTile label={t("public")} value={accounts.public} />
       </StatGrid>
@@ -90,7 +98,7 @@ export function HealthBlock({ health }: { health: Statistics["health"] }) {
       </StatGrid>
       <RankList title={t("topErrors")} rows={health.topErrors} />
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm text-foreground">{t("jobs")}</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{t("jobs")}</h3>
         {health.jobs.length === 0 ? <p className="text-xs text-muted">{tStats("noData")}</p> : null}
         <ul className="flex flex-col gap-2">
           {health.jobs.map((job) => (
