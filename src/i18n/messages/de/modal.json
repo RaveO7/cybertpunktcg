@@ -68,5 +68,7 @@
   "keyboardHint": "← → blättern · Esc schließen",
   "moreFields": "Einkaufspreis, Datum und Notizen",
   "editLine": "Zeile {code} bearbeiten",
-  "doneEditing": "Bearbeitung beenden"
+  "doneEditing": "Bearbeitung beenden",
+  "zoomCard": "{name} vergrößern",
+  "backToCards": "Zurück zu den Karten"
 }

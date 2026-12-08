@@ -68,5 +68,7 @@
   "keyboardHint": "← → sfoglia · Esc chiudi",
   "moreFields": "Prezzo, data d’acquisto e note",
   "editLine": "Modifica la riga {code}",
-  "doneEditing": "Fine modifica"
+  "doneEditing": "Fine modifica",
+  "zoomCard": "Ingrandisci {name}",
+  "backToCards": "Torna alle carte"
 }

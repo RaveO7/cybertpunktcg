@@ -68,5 +68,7 @@
   "keyboardHint": "← → naviguer · Échap fermer",
   "moreFields": "Prix, date d’achat et notes",
   "editLine": "Modifier la ligne {code}",
-  "doneEditing": "Terminer la modification"
+  "doneEditing": "Terminer la modification",
+  "zoomCard": "Agrandir {name}",
+  "backToCards": "Revenir aux cartes"
 }
