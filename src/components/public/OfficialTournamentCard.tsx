@@ -1,14 +1,15 @@
 "use client";
 
-// Tournoi officiel (importé de Melee) dans l'annuaire : pas de fiche chez nous, la carte ouvre
-// la page d'inscription Melee dans un nouvel onglet (cf. specs/tournaments/discovery). Le lien
-// d'inscription couvre toute la carte (::after) ; seul le lien Google Maps passe au-dessus.
+// Tournoi officiel (importé de Melee) dans l'annuaire : pas de fiche chez nous, la carte ouvre une
+// fenêtre avec la boutique (adresse, carte, Google Maps) et le lien d'inscription Melee
+// (cf. specs/tournaments/discovery).
 
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Tag } from "@/components/tournament/ui";
-import { googleMapsUrl } from "@/lib/geo/maps-link";
 import type { OfficialTournamentSummary } from "@/lib/official-events/directory";
 import { formatKm, formatOfficialFee, formatStart } from "./format";
+import { OfficialTournamentDialog } from "./OfficialTournamentDialog";
 import { sourceAccent } from "./source-accent";
 
 export function OfficialBadge() {
@@ -19,51 +20,47 @@ export function OfficialBadge() {
 export function OfficialTournamentCard({ tournament }: { tournament: OfficialTournamentSummary }) {
   const t = useTranslations();
   const locale = useLocale();
+  const [open, setOpen] = useState(false);
   const fee =
     tournament.entryFee === null
       ? t("publicTournaments.priceUnknown")
       : tournament.entryFee === 0
         ? t("publicTournaments.free")
         : formatOfficialFee(tournament.entryFee, tournament.currency, locale);
+  const tags = (
+    <span className="flex flex-wrap items-center gap-1">
+      {tournament.status === "started" ? <Tag tone="cyan">{t("publicTournaments.inProgress")}</Tag> : null}
+      <Tag tone="yellow">{fee}</Tag>
+      {tournament.format ? <Tag>{t(`publicTournaments.officialFormats.${tournament.format}`)}</Tag> : null}
+      {tournament.playerCap !== null ? <Tag>{t("publicTournaments.playerCap", { n: tournament.playerCap })}</Tag> : null}
+    </span>
+  );
   return (
-    <div className={`relative flex h-full flex-col gap-2 border border-line bg-panel p-3 transition hover:border-cyan has-[a:focus-visible]:border-cyan ${sourceAccent.official}`}>
-      <span className="flex items-start justify-between gap-2">
-        <a href={tournament.registrationUrl} target="_blank" rel="noopener noreferrer" className="text-base after:absolute after:inset-0">
-          {tournament.name}
-        </a>
-        <OfficialBadge />
-      </span>
-      {/* Base des fuseaux horaires du serveur parfois plus ancienne que celle du navigateur (ex. Alberta,
-          2026) : l'heure peut différer d'une heure au rendu, sans autre conséquence. */}
-      <span className="font-mono text-sm text-cyan" suppressHydrationWarning>
-        {formatStart(tournament.startsAt, tournament.timeZone, locale)}
-      </span>
-      <span className="text-sm text-muted">
-        {tournament.address}
-        {tournament.distanceKm !== null ? ` · ${t("geo.distance", { km: formatKm(tournament.distanceKm, locale) })}` : ""}
-      </span>
-      <a
-        href={googleMapsUrl(`${tournament.storeName}, ${tournament.address}`)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="relative z-10 self-start text-xs text-cyan underline"
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`flex h-full w-full flex-col gap-2 border border-line bg-panel p-3 text-left transition hover:border-cyan ${sourceAccent.official}`}
       >
-        {t("publicTournaments.openMap")} <span aria-hidden="true">↗</span>
-        <span className="sr-only"> ({t("publicTournaments.newTab")})</span>
-      </a>
-      <span className="flex flex-wrap items-center gap-1">
-        {tournament.status === "started" ? <Tag tone="cyan">{t("publicTournaments.inProgress")}</Tag> : null}
-        <Tag tone="yellow">{fee}</Tag>
-        {tournament.format ? <Tag>{t(`publicTournaments.officialFormats.${tournament.format}`)}</Tag> : null}
-        {tournament.playerCap !== null ? <Tag>{t("publicTournaments.playerCap", { n: tournament.playerCap })}</Tag> : null}
-      </span>
-      <span className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <span>{tournament.storeName}</span>
-        <span className="text-cyan">
-          {t("publicTournaments.registerOnMelee")} <span aria-hidden="true">↗</span>
-          <span className="sr-only"> ({t("publicTournaments.newTab")})</span>
+        <span className="flex w-full items-start justify-between gap-2">
+          <span className="text-base">{tournament.name}</span>
+          <OfficialBadge />
         </span>
-      </span>
-    </div>
+        {/* Base des fuseaux horaires du serveur parfois plus ancienne que celle du navigateur (ex. Alberta,
+            2026) : l'heure peut différer d'une heure au rendu, sans autre conséquence. */}
+        <span className="font-mono text-sm text-cyan" suppressHydrationWarning>
+          {formatStart(tournament.startsAt, tournament.timeZone, locale)}
+        </span>
+        {tags}
+        <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <span>
+            {tournament.storeName}
+            {tournament.distanceKm !== null ? ` · ${t("geo.distance", { km: formatKm(tournament.distanceKm, locale) })}` : ""}
+          </span>
+          <span className="text-cyan">{t("publicTournaments.storeDetails")}</span>
+        </span>
+      </button>
+      {open ? <OfficialTournamentDialog tournament={tournament} tags={tags} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
