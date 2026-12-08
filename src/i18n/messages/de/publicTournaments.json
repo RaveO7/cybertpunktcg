@@ -78,8 +78,6 @@
   "openMap": "In Google Maps öffnen",
   "googleHint": "Google-Eintrag: Öffnungszeiten, Telefon, Bewertungen und Route.",
   "registrationOpenLabel": "Anmeldung offen",
-  "storeUpcoming": "Nächste Turniere in diesem Laden",
-  "storeNoOther": "Derzeit kein weiteres Turnier geplant.",
   "storeDetails": "Laden-Infos",
   "shopContact": "Kontakt · {name}",
   "share": "Teilen",
@@ -133,6 +131,11 @@
     "constructed": "Constructed",
     "sealed": "Sealed",
     "freeform": "Freies Format"
+  },
+  "officialFormatRules": {
+    "constructed": "Jeder bringt sein eigenes, vorab gebautes Deck mit: 3 Legenden und 40 bis 50 Karten, höchstens 3 Exemplare jeder Karte.",
+    "sealed": "Jeder öffnet vor Ort vom Laden gestellte Booster und baut sein Deck nur aus diesen Karten. Kein eigenes Deck nötig.",
+    "freeform": "Regeln legt der Laden fest (Variante, Freundschaftsspiel…). Details auf der Melee-Seite des Turniers."
   },
   "playerCap": "{n, plural, one {max. # Spieler} other {max. # Spieler}}",
   "registerOnMelee": "Auf Melee anmelden",
