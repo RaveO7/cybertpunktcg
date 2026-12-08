@@ -193,8 +193,11 @@ const officialEntrySchema = z.object({
   status: z.enum(["open", "started"]),
   startsAt: z.string(),
   timeZone: z.string(),
+  storeId: z.string(),
   storeName: z.string(),
   address: z.string(),
+  storeWebsite: z.nullable(z.string()),
+  placeId: z.nullable(z.string()),
   country: z.string(),
   lat: z.number(),
   lng: z.number(),
@@ -205,6 +208,9 @@ const officialEntrySchema = z.object({
   registrationUrl: z.string(),
   distanceKm: z.nullable(z.number()),
 });
+
+/** Prochains tournois officiels d'une boutique. */
+export const officialStoreEventsSchema = z.object({ events: z.array(z.omit(officialEntrySchema, { source: true })) });
 
 export const publicDirectorySchema = z.object({
   total: z.number(),

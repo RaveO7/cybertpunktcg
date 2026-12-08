@@ -16,6 +16,10 @@ export const sourceStoreSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   country: z.string().regex(/^[A-Z]{2}$/),
+  /** Lien libre saisi par la boutique (site ou réseau), nettoyé par toStoreRow. */
+  socialWebsite: z.string().max(500).nullish().catch(null),
+  /** Identifiant Google Maps du lieu ; illisible : ignoré sans écarter la boutique. */
+  placeId: z.string().regex(/^[\w-]{10,300}$/).nullish().catch(null),
 });
 
 export const sourceEventSchema = z.object({
