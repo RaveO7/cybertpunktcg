@@ -68,5 +68,7 @@
   "keyboardHint": "← → browse · Esc close",
   "moreFields": "Purchase price, date and notes",
   "editLine": "Edit the {code} line",
-  "doneEditing": "Done editing"
+  "doneEditing": "Done editing",
+  "zoomCard": "Enlarge {name}",
+  "backToCards": "Back to the cards"
 }
