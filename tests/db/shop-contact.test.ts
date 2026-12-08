@@ -69,7 +69,7 @@ describe("findShopContact", () => {
       website: null,
       socials: [{ kind: "instagram", url: "https://instagram.com/x" }],
     });
-    assert.equal(contact.hasContact(found!), true);
+    assert.equal(contact.hasContact(found), true);
   });
 
   it("masque une boutique refusée", async () => {
