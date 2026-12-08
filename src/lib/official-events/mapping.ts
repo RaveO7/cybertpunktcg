@@ -6,7 +6,16 @@ import type { SourceEvent, SourceStore } from "./source";
 export type OfficialFormat = "constructed" | "sealed" | "freeform";
 export type OfficialStatus = "open" | "started";
 
-export type StoreRow = { id: string; name: string; address: string; country: string; lat: number; lng: number };
+export type StoreRow = {
+  id: string;
+  name: string;
+  address: string;
+  country: string;
+  lat: number;
+  lng: number;
+  website: string | null;
+  placeId: string | null;
+};
 
 export type EventRow = {
   id: string;
@@ -55,7 +64,34 @@ function isTimeZone(value: string) {
 }
 
 export function toStoreRow(store: SourceStore): StoreRow {
-  return { id: store.id, name: store.storeName, address: store.addressFormatted, country: store.country, lat: store.lat, lng: store.lng };
+  return {
+    id: store.id,
+    name: store.storeName,
+    address: store.addressFormatted,
+    country: store.country,
+    lat: store.lat,
+    lng: store.lng,
+    website: cleanWebsite(store.socialWebsite),
+    placeId: store.placeId ?? null,
+  };
+}
+
+/**
+ * Lien saisi librement par la boutique : premier lien http(s) du texte (« www.x.fr » accepté),
+ * sinon null. Jamais d'autre protocole (javascript:, mailto:…) : il est affiché comme lien.
+ */
+export function cleanWebsite(raw: string | null | undefined): string | null {
+  const text = raw?.trim();
+  if (!text) return null;
+  const candidate = text.match(/https?:\/\/[^\s,;]+/i)?.[0] ?? (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(text) ? `https://${text}` : null);
+  if (!candidate) return null;
+  try {
+    const url = new URL(candidate);
+    return (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".") ? url.href : null;
+  } catch {
+    // Texte qui ressemble à un lien sans en être un : la boutique reste sans site.
+    return null;
+  }
 }
 
 /** Tournoi publié (inscriptions ouvertes ou en cours) avec un lien Melee, sinon null. */
@@ -83,7 +119,7 @@ export function isTruncated(knownCount: number, incomingCount: number) {
 }
 
 function sameStore(a: StoreRow, b: StoreRow) {
-  return a.name === b.name && a.address === b.address && a.country === b.country && a.lat === b.lat && a.lng === b.lng;
+  return a.name === b.name && a.address === b.address && a.country === b.country && a.lat === b.lat && a.lng === b.lng && a.website === b.website && a.placeId === b.placeId;
 }
 
 export function planStoreChanges(existing: StoreRow[], incoming: StoreRow[]) {

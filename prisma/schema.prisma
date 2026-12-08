@@ -203,6 +203,10 @@ model OfficialStore {
   country  String
   lat      Float
   lng      Float
+  /// Site ou réseau social donné par la source (un seul lien, https).
+  website  String?
+  /// Identifiant Google Maps du lieu : lien direct vers la fiche Google (horaires, téléphone).
+  placeId  String?
   events   OfficialEvent[]
 
   @@index([country])
