@@ -379,6 +379,7 @@ export function DeckEditor({
             card={previewCard}
             list={previewing.list}
             index={index}
+            printing={preview.get(previewCard.id)}
             quantity={quantities.get(previewCard.id) ?? 0}
             owned={owned.get(previewCard.id) ?? 0}
             analysis={analysis}

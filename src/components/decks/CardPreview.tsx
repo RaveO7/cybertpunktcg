@@ -10,7 +10,7 @@ import { Stepper, primaryClass } from "@/components/decks/ui";
 import { useModal } from "@/components/use-modal";
 import { cardLabel, cheapestPrinting, isLegal, isLegend, ramAllowed, type DeckAnalysis } from "@/lib/deck-rules";
 import { resolveRulesText } from "@/lib/cards/printings";
-import type { CardDTO } from "@/lib/types";
+import type { CardDTO, PrintingDTO } from "@/lib/types";
 
 /**
  * Aperçu d'une carte avant de l'ajouter : grande image, caractéristiques, texte de règles,
@@ -20,6 +20,7 @@ export function CardPreview({
   card,
   list,
   index,
+  printing,
   quantity,
   owned,
   analysis,
@@ -33,6 +34,8 @@ export function CardPreview({
   card: CardDTO;
   list: string[];
   index: ReturnType<typeof useDeckCatalog>;
+  /** Tirage montré : le même que la vignette cliquée (tirage possédé de préférence). */
+  printing: PrintingDTO | undefined;
   quantity: number;
   owned: number;
   analysis: DeckAnalysis;
@@ -52,7 +55,6 @@ export function CardPreview({
   const position = list.indexOf(card.id);
   const prevId = position > 0 ? list[position - 1] : null;
   const nextId = position >= 0 && position < list.length - 1 ? list[position + 1] : null;
-  const printing = index.preview.get(card.id);
   const printings = index.printingsByCard.get(card.id) ?? [];
   const rules = printing
     ? resolveRulesText(card, printing, printings.filter((entry) => entry.id !== printing.id), locale).text

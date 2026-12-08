@@ -154,6 +154,30 @@ test("les cartes manquantes s'ajoutent à la liste de souhaits en une fois", asy
   expect([after.targetPrice?.toString(), after.notes]).toEqual(["1.5", "garder"]);
 });
 
+test("la fiche d'une carte du deck montre le tirage de sa vignette (celui possédé)", async ({ page, account }) => {
+  const legends = await prisma.card.findMany({
+    where: { cardType: "Legend" },
+    select: { id: true, name: true, subname: true, printings: { where: { isActive: true, imagePath: { not: null } }, select: { id: true, imagePath: true } } },
+    orderBy: { id: "asc" },
+  });
+  // Legend à plusieurs visuels : on possède le dernier, qui n'est pas celui montré par défaut.
+  const legend = legends.find((card) => new Set(card.printings.map((printing) => printing.imagePath)).size > 1);
+  if (!legend) throw new Error("aucune Legend à plusieurs visuels");
+  const owned = legend.printings.at(-1)!;
+  const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
+  await prisma.collectionItem.create({ data: { userId: account.id, printingId: owned.id, conditionId: condition.id, quantity: 1 } });
+  const deck = await prisma.deck.create({ data: { userId: account.id, name: "Deck tirage", cards: { create: [{ cardId: legend.id, quantity: 1 }] } } });
+  const label = legend.subname ? `${legend.name}: ${legend.subname}` : legend.name;
+  const stem = (src: string | null) => src?.split("/").at(-1)?.replace(/\.[^.]+$/, "");
+
+  await page.goto(`/fr/decks?deck=${deck.id}`);
+  await settle(page);
+  const thumb = page.getByRole("button", { name: `Voir ${label}` }).first();
+  await expect.poll(async () => stem(await thumb.locator("img").getAttribute("src"))).toBe(stem(owned.imagePath));
+  await thumb.click();
+  await expect.poll(async () => stem(await page.getByRole("dialog").locator("img").first().getAttribute("src"))).toBe(stem(owned.imagePath));
+});
+
 test("la liste des decks indique « Complet » ou le nombre de manquantes", async ({ page, account }) => {
   const cards = await legendCards();
   const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
