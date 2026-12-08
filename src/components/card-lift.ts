@@ -14,6 +14,8 @@ const GAP = 12;
 const MARGIN = 8;
 /** Hauteur estimée du texte sous l'image de la fiche, avant de pouvoir la mesurer. */
 const ZOOM_INFO = 96;
+/** Écart entre les fiches côte à côte (unité et Gear équipé) : `gap-2` de GameCard. */
+const ZOOM_GAP = 8;
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
 
@@ -35,12 +37,21 @@ export function liftRect(bbox: Rect, layoutWidth: number, viewport: Size): Rect 
 }
 
 /** Taille de la fiche zoom : `measuredHeight` (hauteur réelle une fois affichée) prime sur l'estimation. */
-export function zoomSize(viewport: Size, measuredHeight = 0): Size {
+export function zoomSize(viewport: Size, measuredHeight = 0, cards = 1): Size {
+  // Unité équipée : sa fiche et celle du Gear côte à côte, rétrécies ensemble pour tenir dans l'écran.
   const width = Math.max(
     110,
-    Math.min(240, Math.max(176, viewport.width * 0.14), (viewport.height - 2 * MARGIN - ZOOM_INFO) / CARD_RATIO),
+    Math.min(
+      240,
+      Math.max(176, viewport.width * 0.14),
+      (viewport.height - 2 * MARGIN - ZOOM_INFO) / CARD_RATIO,
+      (viewport.width - 2 * MARGIN - (cards - 1) * ZOOM_GAP) / cards,
+    ),
   );
-  return { width, height: Math.max(width * CARD_RATIO + ZOOM_INFO, measuredHeight) };
+  return {
+    width: width * cards + (cards - 1) * ZOOM_GAP,
+    height: Math.max(width * CARD_RATIO + ZOOM_INFO, measuredHeight),
+  };
 }
 
 /** Coin haut-gauche de la fiche zoom : au-dessus de la carte, sinon en dessous, sinon à côté. */

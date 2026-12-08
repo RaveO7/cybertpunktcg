@@ -97,7 +97,7 @@ export function GameCard({
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const lift = liftRect(el.getBoundingClientRect(), el.offsetWidth, viewport);
     // Hauteur réelle une fois la fiche affichée : un texte long (allemand…) dépasse l'estimation.
-    const size = zoomSize(viewport, tipRef.current?.offsetHeight ?? 0);
+    const size = zoomSize(viewport, tipRef.current?.offsetHeight ?? 0, equipped ? 2 : 1);
     const { x, y } = placeZoom(lift, size, viewport);
     const zoom = { left: x, top: y, ...size };
     const angle = visualAngle(el);
@@ -106,7 +106,7 @@ export function GameCard({
         ? prev
         : { lift, zoom, angle },
     );
-  }, []);
+  }, [equipped]);
 
   const startLift = useCallback(() => {
     setLeaving(false);
@@ -148,7 +148,6 @@ export function GameCard({
     };
   }, [hover, updatePos]);
 
-  const note = exampleNote(card);
   const clickable = Boolean(onClick);
   const lifted = (hover || leaving) && !faceDown;
 
@@ -315,18 +314,26 @@ export function GameCard({
                   visibility: layout ? undefined : "hidden",
                 }}
               >
-                <div className="overflow-hidden border border-cyan/50 bg-black shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={card.imagePath} alt={card.name} className="aspect-card w-full object-cover" />
-                  <div className="space-y-1 border-t border-line bg-panel p-2">
-                    <p className="text-xs font-medium leading-snug text-yellow">{card.name}</p>
-                    <p className="font-mono text-[0.65rem] uppercase tracking-wider text-cyan">
-                      {card.type}
-                      {card.cost != null ? ` · ${card.cost}€$` : ""}
-                      {card.power != null ? ` · P${card.power}` : ""}
-                    </p>
-                    <p className="text-[0.7rem] leading-snug text-muted">{note}</p>
-                  </div>
+                {/* Unité équipée : la fiche du Gear à côté de la sienne. */}
+                <div className={`grid items-start gap-2 ${equipped ? "grid-cols-2" : ""}`}>
+                  {(equipped ? [card, equipped] : [card]).map((shown) => (
+                    <div
+                      key={shown.href}
+                      className="overflow-hidden border border-cyan/50 bg-black shadow-[0_20px_50px_rgba(0,0,0,0.65)]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={shown.imagePath} alt={shown.name} className="aspect-card w-full object-cover" />
+                      <div className="space-y-1 border-t border-line bg-panel p-2">
+                        <p className="text-xs font-medium leading-snug text-yellow">{shown.name}</p>
+                        <p className="font-mono text-[0.65rem] uppercase tracking-wider text-cyan">
+                          {shown.type}
+                          {shown.cost != null ? ` · ${shown.cost}€$` : ""}
+                          {shown.power != null ? ` · P${shown.power}` : ""}
+                        </p>
+                        <p className="text-[0.7rem] leading-snug text-muted">{exampleNote(shown)}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
               ) : null}

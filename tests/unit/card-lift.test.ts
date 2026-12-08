@@ -94,6 +94,16 @@ describe("placeZoom", () => {
     assert.ok(inside(r));
   });
 
+  it("unité équipée : deux fiches côte à côte qui tiennent dans un écran de téléphone", () => {
+    const phone: Size = { width: 412, height: 915 };
+    const single = zoomSize(phone);
+    const pair = zoomSize(phone, 0, 2);
+    assert.ok(pair.width > single.width);
+    assert.ok(pair.width <= phone.width - 16);
+    const card = liftRect({ left: 150, top: 600, width: 90, height: 126 }, 90, phone);
+    assert.ok(inside(zoomRect(card, pair, phone), phone));
+  });
+
   it("la hauteur mesurée ne fait jamais descendre l'estimation", () => {
     assert.equal(zoomSize(SCREEN, 10).height, zoomSize(SCREEN).height);
   });
