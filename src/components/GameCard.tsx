@@ -158,7 +158,7 @@ export function GameCard({
       <div
         key={flips}
         className={[
-          "relative overflow-hidden border bg-black shadow-lg transition",
+          "relative z-[1] overflow-hidden border bg-black shadow-lg transition",
           inPlace && flips > 0 ? "dm-flip-in" : "",
           pulse
             ? "border-yellow shadow-[0_0_18px_rgba(245,230,66,0.55)]"
@@ -197,10 +197,12 @@ export function GameCard({
         ) : null}
       </div>
       {equipped ? (
-        <div data-equipped={inPlace ? "" : undefined} className="pointer-events-none absolute -right-2 -top-3 w-[55%] rotate-12">
+        // Glissé sous l'unité, comme sur la table : seul le bas dépasse (effet et bonus de puissance).
+        // -77 % de la largeur = 140 % (hauteur de la carte) - 63 % laissés visibles.
+        <div data-equipped={inPlace ? "" : undefined} className="pointer-events-none relative -mt-[77%]">
           <CardImage
             src={equipped.imagePath}
-            sizes={`${Math.ceil(CARD_MAX_WIDTH[size] * 0.55)}px`}
+            sizes={imageSizes}
             alt=""
             className="aspect-card w-full border border-cyan/50 object-cover shadow-md"
             draggable={false}
