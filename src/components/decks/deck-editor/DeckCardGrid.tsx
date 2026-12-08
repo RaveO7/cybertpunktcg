@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
 import { CardImage } from "@/components/CardImage";
+import { useCardTilt } from "@/lib/client/use-card-tilt";
 import { DECK_RULES, cardLabel, type DeckAnalysis, type DeckLine, type ShortfallLine } from "@/lib/deck-rules";
 import { colorDotClass } from "@/components/card-color";
 import { DeckViewControls } from "@/components/decks/deck-editor/DeckViewControls";
@@ -124,15 +125,17 @@ function DeckTile({
   const t = useTranslations();
   const label = cardLabel(line.card);
   const missing = Math.max(0, line.quantity - owned);
+  const tilt = useCardTilt<HTMLButtonElement>();
   return (
     <li className="min-w-0">
       <button
         type="button"
         onClick={onPreview}
+        {...tilt}
         aria-label={t("decks.viewCard", { name: label })}
         className="group block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-cyan"
       >
-        <span className="relative block">
+        <span className="card-tilt relative block">
           {printing?.imagePath ? (
             <CardImage
               src={printing.imagePath}

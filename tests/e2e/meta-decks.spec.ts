@@ -111,6 +111,25 @@ test.describe("visiteur", () => {
     });
   });
 
+  test("page d'un deck : la carte survolée s'incline vers la souris", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Effet réservé à la souris");
+    await page.goto("/fr/decks/meta/embracing-power");
+    await settle(page);
+    const button = page.getByRole("button", { name: /Corpo Security/ }).first();
+    const surface = button.locator(".card-tilt");
+    await button.scrollIntoViewIfNeeded();
+    const box = await button.boundingBox();
+    if (!box) throw new Error("Carte introuvable");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // Coin haut droit : penchée en arrière (rotateX > 0) et vers la droite (rotateY > 0).
+    await page.mouse.move(box.x + box.width - 2, box.y + 2, { steps: 5 });
+    const tilt = () => button.evaluate((element) => [element.style.getPropertyValue("--tilt-x"), element.style.getPropertyValue("--tilt-y")]);
+    await expect.poll(async () => (await tilt()).map((value) => parseFloat(value) > 4)).toEqual([true, true]);
+    await expect(surface).toHaveCSS("transform", /^matrix3d\(/);
+    await page.mouse.move(0, 0);
+    await expect.poll(tilt).toEqual(["0deg", "0deg"]);
+  });
+
   test("page d'un deck : cartes par type, fiche d'une carte au clic", async ({ page }) => {
     // Historique des prix réservé aux comptes : la fiche d'un visiteur ne le demande pas (sinon 401).
     const historyRequests: string[] = [];
