@@ -99,7 +99,7 @@ type SummaryRow = Prisma.TournamentGetPayload<{ select: typeof summarySelect }>;
  * de 4 h. `startsAt` est un instant absolu (saisi avec son décalage horaire), donc la comparaison vaut
  * quel que soit le fuseau du tournoi ou du visiteur.
  */
-export function listedSince(now: Date) {
+function listedSince(now: Date) {
   return new Date(now.getTime() - LISTED_AFTER_START_MS);
 }
 
