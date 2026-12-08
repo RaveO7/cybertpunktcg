@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useExampleNote } from "@/lib/rules/use-rules";
 import type { ExampleCard } from "@/lib/rules/examples";
 import { CardImage } from "@/components/CardImage";
+import { CardSheet } from "@/components/CardSheet";
+import { EquippedCardsDialog } from "@/components/EquippedCardsDialog";
 import { LIFT_SCALE, liftRect, placeZoom, zoomSize, type Rect } from "@/components/card-lift";
 
 /** Largeur maximale (px) de chaque taille de carte (classes et --dm-* de globals.css) : attribut sizes. */
@@ -30,7 +32,7 @@ export function GameCard({
   selected = false,
   pulse = false,
   dimmed = false,
-  equipped: equippedCard,
+  equipped,
   onClick,
   coachId,
 }: {
@@ -74,9 +76,8 @@ export function GameCard({
   // Carte « soulevée » (survol souris ou appui long) : copie agrandie dans un calque au-dessus du plateau,
   // que les conteneurs du plateau (overflow: hidden) ne peuvent pas rogner.
   const [hover, setHover] = useState(false);
-  // Unité équipée dépliée (clic) : le Gear sort de dessous et se pose à côté, survolable seul.
-  const [spread, setSpread] = useState(false);
-  const equipped = spread ? null : equippedCard;
+  // Unité équipée cliquée : ses cartes restent ouvertes dans une fenêtre (EquippedCardsDialog).
+  const [pinned, setPinned] = useState(false);
   // Fin du survol : la carte soulevée redescend vers sa place avant de disparaître.
   const [leaving, setLeaving] = useState(false);
   // Carte retournée (Legend appelée…) : on rejoue l'animation de flip.
@@ -227,13 +228,13 @@ export function GameCard({
             longPressed.current = false;
             return;
           }
-          // L'action attendue par le tutoriel passe avant le dépliage.
+          // L'action attendue par le tutoriel passe avant la fenêtre des cartes.
           if (onClick) {
             endLift(true);
-            setSpread(false);
             onClick();
-          } else if (equippedCard) {
-            setSpread((s) => !s);
+          } else if (equipped) {
+            endLift(true);
+            setPinned(true);
           }
         }}
         onPointerEnter={(e) => {
@@ -264,7 +265,7 @@ export function GameCard({
         className={[
           "group no-touch-callout relative shrink-0 text-left transition-transform duration-200",
           width,
-          clickable || pulse || equippedCard ? "cursor-pointer" : "cursor-default",
+          clickable || pulse || equipped ? "cursor-pointer" : "cursor-default",
           pulse ? "dm-target z-10 scale-105" : "",
           // Dépensée = carte « couchée », comme sur une vraie table.
           spent && !pulse ? "rotate-6" : "",
@@ -273,7 +274,7 @@ export function GameCard({
           spent ? "opacity-70" : "",
         ].join(" ")}
         aria-describedby={hover && !faceDown ? tipId : undefined}
-        aria-expanded={equippedCard && !onClick ? spread : undefined}
+        aria-haspopup={equipped && !onClick ? "dialog" : undefined}
         aria-label={card.name}
       >
         {/* Invisible pendant le soulèvement : le bouton garde sa place, le pointeur et le clic. */}
@@ -285,14 +286,7 @@ export function GameCard({
 
   return (
     <>
-      {equippedCard ? (
-        <div className="flex items-end gap-1">
-          {button}
-          {spread ? <GameCard card={equippedCard} size={size} onClick={() => setSpread(false)} /> : null}
-        </div>
-      ) : (
-        button
-      )}
+      {button}
 
       {lifted && typeof document !== "undefined"
         ? createPortal(
@@ -337,22 +331,7 @@ export function GameCard({
                 {/* Unité équipée : la fiche du Gear à côté de la sienne. */}
                 <div className={`grid items-start gap-2 ${equipped ? "grid-cols-2" : ""}`}>
                   {(equipped ? [card, equipped] : [card]).map((shown) => (
-                    <div
-                      key={shown.href}
-                      className="overflow-hidden border border-cyan/50 bg-black shadow-[0_20px_50px_rgba(0,0,0,0.65)]"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={shown.imagePath} alt={shown.name} className="aspect-card w-full object-cover" />
-                      <div className="space-y-1 border-t border-line bg-panel p-2">
-                        <p className="text-xs font-medium leading-snug text-yellow">{shown.name}</p>
-                        <p className="font-mono text-[0.65rem] uppercase tracking-wider text-cyan">
-                          {shown.type}
-                          {shown.cost != null ? ` · ${shown.cost}€$` : ""}
-                          {shown.power != null ? ` · P${shown.power}` : ""}
-                        </p>
-                        <p className="text-[0.7rem] leading-snug text-muted">{exampleNote(shown)}</p>
-                      </div>
-                    </div>
+                    <CardSheet key={shown.href} card={shown} note={exampleNote(shown)} />
                   ))}
                 </div>
               </div>
@@ -361,6 +340,7 @@ export function GameCard({
             document.body,
           )
         : null}
+      {pinned && equipped ? <EquippedCardsDialog cards={[card, equipped]} onClose={() => setPinned(false)} /> : null}
     </>
   );
 }
