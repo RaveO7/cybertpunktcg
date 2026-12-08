@@ -1,0 +1,117 @@
+MON DECK Smasher/Padre/V contre Jackie Mama / Padre / V Streetkid (victoire, 14 tours)
+
+[T0] J1 main de départ : Wild in the Streets, Memory Relapse, Peace Offering, Memory Relapse, MaxTac AV, Sandevistan
+[T0] J0 main de départ : Meredith Stout, Valentino Street Racer, Peace Offering, Pepe Najarro, Valentino Street Racer, MaxTac AV
+[T0] J0 mulligan → Animals Wrecker, Peace Offering, Mantis Blades, Satori, Arasaka Emergency Radioport, Yorinobu Arasaka
+[T1] --- Tour de J1 (gigs 0-0, main 7) ---
+[T1] J1 gagne un Gig d4 = 1
+[T1] J1 vend Wild in the Streets (Eddies 1)
+[T1] J1 appelle V
+[T2] --- Tour de J0 (gigs 0-1, main 7) ---
+[T2] J0 gagne un Gig d4 = 3
+[T2] J0 vend Peace Offering (Eddies 1)
+[T2] J0 joue Pepe Najarro
+[T3] --- Tour de J1 (gigs 1-1, main 8) ---
+[T3] J1 gagne un Gig d6 = 2
+[T3] J1 vend Memory Relapse (Eddies 2)
+[T3] J1 joue MaxTac AV
+[T4] --- Tour de J0 (gigs 1-2, main 6) ---
+[T4] J0 gagne un Gig d6 = 2
+[T4] Pepe Najarro (J0, 6) attaque les Gigs
+[T4] Pepe Najarro vole un Gig d6=2 (J0 3 - J1 1)
+[T4] J0 vend Mantis Blades (Eddies 2)
+[T4] J0 joue Satori → Pepe Najarro (J0)
+[T4] J0 joue Arasaka Emergency Radioport → Pepe Najarro (J0)
+[T4] J0 appelle Adam Smasher
+[T5] --- Tour de J1 (gigs 1-3, main 7) ---
+[T5] J1 gagne un Gig d8 = 3
+[T5] MaxTac AV (J1, 8) attaque les Gigs
+[T5] MaxTac AV vole un Gig d4=3 (J1 3 - J0 2)
+[T5] J1 vend Peace Offering (Eddies 3)
+[T5] J1 joue Johnny Silverhand
+[T6] --- Tour de J0 (gigs 2-3, main 4) ---
+[T6] J0 gagne un Gig d8 = 3
+[T6] Pepe Najarro (J0, 10) attaque les Gigs
+[T6] Pepe Najarro vole un Gig d8=3 (J0 4 - J1 2)
+[T6] Pepe Najarro vole un Gig d4=3 (J0 5 - J1 1)
+[T6] J0 vend Bonnie and Clyde (Eddies 3)
+[T6] J0 joue Animals Wrecker
+[T7] --- Tour de J1 (gigs 1-5, main 6) ---
+[T7] J1 gagne un Gig d10 = 2
+[T7] MaxTac AV (J1, 8) attaque les Gigs
+[T7] MaxTac AV vole un Gig d8=3 (J1 3 - J0 4)
+[T7] Johnny Silverhand (J1, 8) attaque les Gigs
+[T7] Johnny Silverhand vole un Gig d8=3 (J1 4 - J0 3)
+[T7] J1 vend Memory Relapse (Eddies 4)
+[T7] J1 joue (Don't Fear) The Reaper → Pepe Najarro (J0)
+[T7] Pepe Najarro (J0) est détruit
+[T8] --- Tour de J0 (gigs 3-4, main 3) ---
+[T8] J0 gagne un Gig d10 = 7
+[T8] Animals Wrecker (J0, 10) attaque les Gigs
+[T8] Animals Wrecker vole un Gig d8=3 (J0 5 - J1 3)
+[T8] Animals Wrecker vole un Gig d8=3 (J0 6 - J1 2)
+[T8] J0 vend Carnage at the Colosseum (Eddies 4)
+[T8] J0 joue Yorinobu Arasaka mode 1
+[T8] J0 joue Pepe Najarro
+[T9] --- Tour de J1 (gigs 2-6, main 5) ---
+[T9] J1 gagne un Gig d12 = 8
+[T9] MaxTac AV (J1, 8) attaque les Gigs
+[T9] MaxTac AV vole un Gig d10=7 (J1 4 - J0 5)
+[T9] Johnny Silverhand (J1, 8) attaque les Gigs
+[T9] Johnny Silverhand vole un Gig d8=3 (J1 5 - J0 4)
+[T9] J1 vend Sandevistan (Eddies 5)
+[T9] J1 joue Johnny Silverhand
+[T9] J1 joue Riot Shield → Johnny Silverhand (J1)
+[T10] --- Tour de J0 (gigs 4-5, main 2) ---
+[T10] J0 gagne un Gig d12 = 7
+[T10] J0 vend Memory Relapse (Eddies 5)
+[T10] Animals Wrecker (J0, 10) attaque les Gigs
+[T10] J1 bloque avec Johnny Silverhand
+[T10] Combat : Animals Wrecker (10) contre Johnny Silverhand (9)
+[T10] Johnny Silverhand (J1) est détruit
+[T10] Yorinobu Arasaka (J0, 9) attaque les Gigs
+[T10] Yorinobu Arasaka vole un Gig d12=8 (J0 6 - J1 4)
+[T10] Pepe Najarro (J0, 6) attaque les Gigs
+[T10] Pepe Najarro vole un Gig d10=7 (J0 7 - J1 3)
+[T10] J0 joue Mantis Blades → Yorinobu Arasaka (J0)
+[T10] J0 appelle V
+[T10] J0 : V passe en Go Solo
+[T10] V (J0, 6) attaque les Gigs
+[T10] V vole un Gig d8=3 (J0 8 - J1 2)
+[T11] --- Tour de J1 (gigs 2-8, main 3) ---
+[T11] J1 gagne un Gig d20 = 9
+[T11] MaxTac AV (J1, 8) attaque les Gigs
+[T11] MaxTac AV vole un Gig d12=8 (J1 4 - J0 7)
+[T11] Johnny Silverhand (J1, 8) attaque les Gigs
+[T11] Johnny Silverhand vole un Gig d12=7 (J1 5 - J0 6)
+[T11] J1 vend Peace Offering (Eddies 6)
+[T11] J1 : V passe en Go Solo
+[T11] V (J1, 6) attaque les Gigs
+[T11] V vole un Gig d10=7 (J1 6 - J0 5)
+[T11] J1 joue Sandevistan → MaxTac AV (J1)
+[T12] --- Tour de J0 (gigs 5-6, main 1) ---
+[T12] J0 gagne un Gig d20 = 11
+[T12] Yorinobu Arasaka (J0, 11) attaque les Gigs
+[T12] Yorinobu Arasaka vole un Gig d20=9 (J0 7 - J1 5)
+[T12] Yorinobu Arasaka vole un Gig d12=8 (J0 8 - J1 4)
+[T12] Animals Wrecker (J0, 10) attaque les Gigs
+[T12] Animals Wrecker vole un Gig d12=7 (J0 9 - J1 3)
+[T12] Animals Wrecker vole un Gig d10=7 (J0 10 - J1 2)
+[T12] Pepe Najarro (J0, 6) attaque les Gigs
+[T12] Pepe Najarro vole un Gig d10=2 (J0 11 - J1 1)
+[T12] V (J0, 6) attaque les Gigs
+[T12] V vole un Gig d4=1 (J0 12 - J1 0)
+[T12] J0 joue Valentino Street Racer
+[T12] J0 appelle Padre
+[T13] --- Tour de J1 (gigs 0-12, main 2) ---
+[T13] MaxTac AV (J1, 10) attaque les Gigs
+[T13] MaxTac AV vole un Gig d20=11 (J1 1 - J0 11)
+[T13] MaxTac AV vole un Gig d20=9 (J1 2 - J0 10)
+[T13] Johnny Silverhand (J1, 8) attaque les Gigs
+[T13] Johnny Silverhand vole un Gig d12=8 (J1 3 - J0 9)
+[T13] V (J1, 6) attaque les Gigs
+[T13] V vole un Gig d12=7 (J1 4 - J0 8)
+[T13] J1 vend Overwatch (Eddies 7)
+[T13] J1 joue MaxTac AV mode 1
+[T13] J1 appelle Jackie Welles
+[T14] J0 commence son tour avec 8 Gigs : victoire
