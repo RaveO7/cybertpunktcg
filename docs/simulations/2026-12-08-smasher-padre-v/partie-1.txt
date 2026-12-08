@@ -1,0 +1,152 @@
+MON DECK Smasher/Padre/V contre Padre / Smasher / V Streetkid (défaite, 15 tours)
+
+[T0] J1 main de départ : Yorinobu Arasaka, Peace Offering, Animals Wrecker, Pepe Najarro, Synapse Burnout, Riot Shield
+[T0] J0 main de départ : Pepe Najarro, Meredith Stout, Yorinobu Arasaka, Animals Wrecker, Carnage at the Colosseum, Satori
+[T1] --- Tour de J1 (gigs 0-0, main 7) ---
+[T1] J1 gagne un Gig d4 = 3
+[T1] J1 vend Peace Offering (Eddies 1)
+[T1] J1 appelle Adam Smasher
+[T2] --- Tour de J0 (gigs 0-1, main 7) ---
+[T2] J0 gagne un Gig d4 = 2
+[T2] J0 vend Carnage at the Colosseum (Eddies 1)
+[T2] J0 joue Pepe Najarro
+[T3] --- Tour de J1 (gigs 1-1, main 7) ---
+[T3] J1 gagne un Gig d6 = 6
+[T3] J1 vend Synapse Burnout (Eddies 2)
+[T3] J1 joue Pepe Najarro
+[T3] J1 appelle Padre
+[T4] --- Tour de J0 (gigs 1-2, main 6) ---
+[T4] J0 gagne un Gig d6 = 4
+[T4] Pepe Najarro (J0, 6) attaque les Gigs
+[T4] Pepe Najarro vole un Gig d6=6 (J0 3 - J1 1)
+[T4] J0 joue Meredith Stout
+[T4] J0 vend Satori (Eddies 2)
+[T4] J0 joue Mantis Blades → Pepe Najarro (J0)
+[T5] --- Tour de J1 (gigs 1-3, main 7) ---
+[T5] J1 gagne un Gig d8 = 3
+[T5] J1 vend Riot Shield (Eddies 3)
+[T5] J1 joue Animals Wrecker
+[T5] Pepe Najarro (J1, 6) attaque les Gigs
+[T5] J0 bloque avec Meredith Stout
+[T5] Combat : Pepe Najarro (6) contre Meredith Stout (5)
+[T5] Meredith Stout (J0) est détruit
+[T5] J1 joue Satori → Pepe Najarro (J1)
+[T6] --- Tour de J0 (gigs 3-2, main 4) ---
+[T6] J0 gagne un Gig d8 = 3
+[T6] Pepe Najarro (J0, 8) attaque les Gigs
+[T6] Pepe Najarro vole un Gig d8=3 (J0 5 - J1 1)
+[T6] J0 vend Bonnie and Clyde (Eddies 3)
+[T6] J0 joue Animals Wrecker
+[T7] --- Tour de J1 (gigs 1-5, main 5) ---
+[T7] J1 gagne un Gig d10 = 5
+[T7] Animals Wrecker (J1, 10) attaque les Gigs
+[T7] Animals Wrecker vole un Gig d6=6 (J1 3 - J0 4)
+[T7] Animals Wrecker vole un Gig d6=4 (J1 4 - J0 3)
+[T7] Pepe Najarro (J1, 8) attaque les Gigs
+[T7] Pepe Najarro vole un Gig d8=3 (J1 5 - J0 2)
+[T7] J1 joue Animals Wrecker
+[T7] J1 vend Satori (Eddies 4)
+[T7] J1 appelle V
+[T8] --- Tour de J0 (gigs 2-5, main 3) ---
+[T8] J0 gagne un Gig d10 = 6
+[T8] Animals Wrecker (J0, 10) attaque les Gigs
+[T8] Animals Wrecker vole un Gig d6=6 (J0 4 - J1 4)
+[T8] Animals Wrecker vole un Gig d10=5 (J0 5 - J1 3)
+[T8] Pepe Najarro (J0, 8) attaque les Gigs
+[T8] Pepe Najarro vole un Gig d6=4 (J0 6 - J1 2)
+[T8] J0 joue Valentino Street Racer
+[T8] J0 joue Valentino Street Racer → Valentino Street Racer (J0)
+[T8] Valentino Street Racer (J0, 3) attaque les Gigs
+[T8] Valentino Street Racer vole un Gig d8=3 (J0 7 - J1 1)
+[T9] --- Tour de J1 (gigs 1-7, main 5) ---
+[T9] J1 gagne un Gig d12 = 6
+[T9] Animals Wrecker (J1, 10) attaque les Gigs
+[T9] Animals Wrecker vole un Gig d10=6 (J1 3 - J0 6)
+[T9] Animals Wrecker vole un Gig d6=6 (J1 4 - J0 5)
+[T9] Animals Wrecker (J1, 10) attaque les Gigs
+[T9] Animals Wrecker vole un Gig d10=5 (J1 5 - J0 4)
+[T9] Animals Wrecker vole un Gig d6=4 (J1 6 - J0 3)
+[T9] Pepe Najarro (J1, 8) attaque les Gigs
+[T9] Pepe Najarro vole un Gig d8=3 (J1 7 - J0 2)
+[T9] J1 joue Yorinobu Arasaka mode 0
+[T9] J1 joue Meredith Stout
+[T9] J1 vend Memory Relapse (Eddies 5)
+[T9] Meredith Stout (J1, 5) attaque Valentino Street Racer
+[T9] Combat : Meredith Stout (5) contre Valentino Street Racer (3)
+[T9] Valentino Street Racer (J0) est détruit
+[T10] --- Tour de J0 (gigs 2-7, main 2) ---
+[T10] J0 gagne un Gig d12 = 7
+[T10] Animals Wrecker (J0, 10) attaque les Gigs
+[T10] Animals Wrecker vole un Gig d12=6 (J0 4 - J1 6)
+[T10] Animals Wrecker vole un Gig d10=6 (J0 5 - J1 5)
+[T10] Pepe Najarro (J0, 8) attaque les Gigs
+[T10] Pepe Najarro vole un Gig d6=6 (J0 6 - J1 4)
+[T10] Valentino Street Racer (J0, 3) attaque les Gigs
+[T10] Valentino Street Racer vole un Gig d10=5 (J0 7 - J1 3)
+[T10] J0 vend Carnage at the Colosseum (Eddies 4)
+[T10] J0 joue Yorinobu Arasaka mode 1
+[T10] J0 joue Meredith Stout
+[T11] --- Tour de J1 (gigs 3-7, main 3) ---
+[T11] J1 gagne un Gig d20 = 6
+[T11] J1 joue Yorinobu Arasaka
+[T11] J1 vend Bonnie and Clyde (Eddies 6)
+[T11] Pepe Najarro (J1, 8) attaque les Gigs
+[T11] J0 bloque avec Meredith Stout
+[T11] Combat : Pepe Najarro (8) contre Meredith Stout (5)
+[T11] Meredith Stout (J0) est détruit
+[T11] Animals Wrecker (J1, 10) attaque les Gigs
+[T11] Animals Wrecker vole un Gig d12=7 (J1 5 - J0 6)
+[T11] Animals Wrecker vole un Gig d12=6 (J1 6 - J0 5)
+[T11] Animals Wrecker (J1, 10) attaque les Gigs
+[T11] Animals Wrecker vole un Gig d10=6 (J1 7 - J0 4)
+[T11] Animals Wrecker vole un Gig d6=6 (J1 8 - J0 3)
+[T11] Yorinobu Arasaka (J1, 9) attaque les Gigs
+[T11] Yorinobu Arasaka vole un Gig d10=5 (J1 9 - J0 2)
+[T11] Meredith Stout (J1, 5) attaque les Gigs
+[T11] Meredith Stout vole un Gig d8=3 (J1 10 - J0 1)
+[T11] J1 joue Bonnie and Clyde → Valentino Street Racer (J0)
+[T11] Valentino Street Racer (J0) est détruit
+[T12] --- Tour de J0 (gigs 1-10, main 1) ---
+[T12] J0 gagne un Gig d20 = 12
+[T12] Animals Wrecker (J0, 10) attaque les Gigs
+[T12] Animals Wrecker vole un Gig d12=7 (J0 3 - J1 9)
+[T12] Animals Wrecker vole un Gig d20=6 (J0 4 - J1 8)
+[T12] Yorinobu Arasaka (J0, 9) attaque les Gigs
+[T12] Yorinobu Arasaka vole un Gig d12=6 (J0 5 - J1 7)
+[T12] Pepe Najarro (J0, 8) attaque les Gigs
+[T12] Pepe Najarro vole un Gig d10=6 (J0 6 - J1 6)
+[T12] J0 vend Peace Offering (Eddies 5)
+[T12] J0 appelle Padre
+[T12] J0 joue Animals Wrecker
+[T12] J0 utilise Padre
+[T13] --- Tour de J1 (gigs 6-6, main 2) ---
+[T13] Animals Wrecker (J1, 10) attaque les Gigs
+[T13] Animals Wrecker vole un Gig d12=7 (J1 7 - J0 5)
+[T13] Animals Wrecker vole un Gig d20=6 (J1 8 - J0 4)
+[T13] Animals Wrecker (J1, 10) attaque les Gigs
+[T13] Animals Wrecker vole un Gig d20=6 (J1 9 - J0 3)
+[T13] Animals Wrecker vole un Gig d12=6 (J1 10 - J0 2)
+[T13] Yorinobu Arasaka (J1, 9) attaque les Gigs
+[T13] Yorinobu Arasaka vole un Gig d10=6 (J1 11 - J0 1)
+[T13] Yorinobu Arasaka (J1, 9) attaque les Gigs
+[T13] Yorinobu Arasaka vole un Gig d4=2 (J1 12 - J0 0)
+[T13] J1 : Adam Smasher passe en Go Solo
+[T13] Animals Wrecker (J0) est détruit
+[T13] Adam Smasher (J1, 9) attaque Pepe Najarro
+[T13] Combat : Adam Smasher (9) contre Pepe Najarro (8)
+[T13] Pepe Najarro (J0) est détruit
+[T14] --- Tour de J0 (gigs 0-12, main 1) ---
+[T14] J0 vend Bonnie and Clyde (Eddies 6)
+[T14] Animals Wrecker (J0, 10) attaque les Gigs
+[T14] J1 bloque avec Meredith Stout
+[T14] Combat : Animals Wrecker (10) contre Meredith Stout (5)
+[T14] Meredith Stout (J1) est détruit
+[T14] Yorinobu Arasaka (J0, 9) attaque les Gigs
+[T14] Yorinobu Arasaka vole un Gig d12=7 (J0 1 - J1 11)
+[T14] J0 appelle V
+[T14] J0 : V passe en Go Solo
+[T14] V (J0, 6) attaque les Gigs
+[T14] V vole un Gig d20=6 (J0 2 - J1 10)
+[T14] J0 utilise Padre
+[T14] J0 joue Industrial Assembly
+[T15] J1 commence son tour avec 10 Gigs : victoire
