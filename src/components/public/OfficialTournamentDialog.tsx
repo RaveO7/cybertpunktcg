@@ -1,6 +1,5 @@
 // Fenêtre d'un tournoi officiel : la boutique (nom, adresse, distance, site ou réseau, carte, fiche
-// Google Maps), le tournoi (date, statut, prix, format, places) avec le lien d'inscription Melee, et
-// les prochains tournois de la boutique. La source ne donne ni téléphone ni horaires : la fiche Google
+// Google Maps), le tournoi (date, statut, prix, format, places) avec le lien d'inscription Melee. La source ne donne ni téléphone ni horaires : la fiche Google
 // (ouverte par son identifiant quand il est connu) les affiche.
 
 import { useMemo, useRef } from "react";
@@ -14,7 +13,6 @@ import type { OfficialTournamentSummary } from "@/lib/official-events/directory"
 import { displayHost, socialKind } from "@/lib/shops/social-kind";
 import type { MessageKey } from "@/i18n/translator";
 import { formatKm, formatStart } from "./format";
-import { OfficialStoreEvents } from "./OfficialStoreEvents";
 
 export function OfficialTournamentDialog({
   tournament,
@@ -79,7 +77,6 @@ export function OfficialTournamentDialog({
           {t("publicTournaments.registerOnMelee")} <span aria-hidden="true">↗</span>
           <span className="sr-only"> ({t("publicTournaments.newTab")})</span>
         </a>
-        <OfficialStoreEvents storeId={tournament.storeId} currentId={tournament.id} />
       </div>
     </div>,
     document.body,

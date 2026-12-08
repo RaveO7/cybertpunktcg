@@ -78,8 +78,6 @@
   "openMap": "Ouvrir dans Google Maps",
   "googleHint": "Fiche Google : horaires, téléphone, avis et itinéraire.",
   "registrationOpenLabel": "Inscriptions ouvertes",
-  "storeUpcoming": "Prochains tournois de la boutique",
-  "storeNoOther": "Aucun autre tournoi prévu pour l'instant.",
   "storeDetails": "Infos boutique",
   "shopContact": "Contact · {name}",
   "share": "Partager",
@@ -133,6 +131,11 @@
     "constructed": "Construit",
     "sealed": "Scellé",
     "freeform": "Format libre"
+  },
+  "officialFormatRules": {
+    "constructed": "Chacun vient avec son propre deck, préparé à l’avance : 3 Légendes et 40 à 50 cartes, 3 exemplaires au plus de chaque carte.",
+    "sealed": "Chacun ouvre sur place des boosters fournis par la boutique et construit son deck uniquement avec ces cartes. Pas besoin d’apporter de deck.",
+    "freeform": "Règles fixées par la boutique (variante, partie amicale…). Détails sur la page Melee du tournoi."
   },
   "playerCap": "{n, plural, one {# joueur max} other {# joueurs max}}",
   "registerOnMelee": "S'inscrire sur Melee",

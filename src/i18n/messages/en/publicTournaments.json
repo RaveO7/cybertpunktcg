@@ -78,8 +78,6 @@
   "openMap": "Open in Google Maps",
   "googleHint": "Google listing: opening hours, phone, reviews and directions.",
   "registrationOpenLabel": "Registration open",
-  "storeUpcoming": "Upcoming tournaments at this store",
-  "storeNoOther": "No other tournament scheduled yet.",
   "storeDetails": "Store info",
   "shopContact": "Contact · {name}",
   "share": "Share",
@@ -133,6 +131,11 @@
     "constructed": "Constructed",
     "sealed": "Sealed",
     "freeform": "Freeform"
+  },
+  "officialFormatRules": {
+    "constructed": "Everyone brings their own deck, built in advance: 3 Legends and 40 to 50 cards, at most 3 copies of each card.",
+    "sealed": "Everyone opens boosters provided by the store on site and builds a deck using only those cards. No need to bring a deck.",
+    "freeform": "Rules set by the store (variant, casual play…). Details on the tournament’s Melee page."
   },
   "playerCap": "{n, plural, one {# player max} other {# players max}}",
   "registerOnMelee": "Register on Melee",

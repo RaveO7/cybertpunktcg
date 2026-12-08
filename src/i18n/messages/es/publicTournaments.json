@@ -78,8 +78,6 @@
   "openMap": "Abrir en Google Maps",
   "googleHint": "Ficha de Google: horario, teléfono, reseñas e indicaciones.",
   "registrationOpenLabel": "Inscripciones abiertas",
-  "storeUpcoming": "Próximos torneos de la tienda",
-  "storeNoOther": "Ningún otro torneo previsto por ahora.",
   "storeDetails": "Info de la tienda",
   "shopContact": "Contacto · {name}",
   "share": "Compartir",
@@ -133,6 +131,11 @@
     "constructed": "Construido",
     "sealed": "Sellado",
     "freeform": "Formato libre"
+  },
+  "officialFormatRules": {
+    "constructed": "Cada jugador trae su propio deck, preparado de antemano: 3 Leyendas y de 40 a 50 cartas, como máximo 3 copias de cada carta.",
+    "sealed": "Cada jugador abre en el lugar sobres proporcionados por la tienda y construye su deck solo con esas cartas. No hace falta traer deck.",
+    "freeform": "Reglas fijadas por la tienda (variante, partida amistosa…). Detalles en la página de Melee del torneo."
   },
   "playerCap": "{n, plural, one {# jugador máx.} other {# jugadores máx.}}",
   "registerOnMelee": "Inscribirse en Melee",

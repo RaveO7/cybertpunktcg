@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Tag } from "@/components/tournament/ui";
 import type { OfficialTournamentSummary } from "@/lib/official-events/directory";
 import { formatKm, formatOfficialFee, formatStart } from "./format";
+import { OfficialFormatTag } from "./OfficialFormatTag";
 import { OfficialTournamentDialog } from "./OfficialTournamentDialog";
 import { sourceAccent } from "./source-accent";
 
@@ -27,11 +28,12 @@ export function OfficialTournamentCard({ tournament }: { tournament: OfficialTou
       : tournament.entryFee === 0
         ? t("publicTournaments.free")
         : formatOfficialFee(tournament.entryFee, tournament.currency, locale);
-  const tags = (
+  // `focusable` : bulle des règles ouvrable au toucher dans la fenêtre, survol seul sur la carte (un bouton).
+  const tags = (focusable: boolean) => (
     <span className="flex flex-wrap items-center gap-1">
       {tournament.status === "started" ? <Tag tone="cyan">{t("publicTournaments.inProgress")}</Tag> : null}
       <Tag tone="yellow">{fee}</Tag>
-      {tournament.format ? <Tag>{t(`publicTournaments.officialFormats.${tournament.format}`)}</Tag> : null}
+      {tournament.format ? <OfficialFormatTag format={tournament.format} focusable={focusable} /> : null}
       {tournament.playerCap !== null ? <Tag>{t("publicTournaments.playerCap", { n: tournament.playerCap })}</Tag> : null}
     </span>
   );
@@ -51,7 +53,7 @@ export function OfficialTournamentCard({ tournament }: { tournament: OfficialTou
         <span className="font-mono text-sm text-cyan" suppressHydrationWarning>
           {formatStart(tournament.startsAt, tournament.timeZone, locale)}
         </span>
-        {tags}
+        {tags(false)}
         <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-2 text-xs text-muted">
           <span>
             {tournament.storeName}
@@ -60,7 +62,7 @@ export function OfficialTournamentCard({ tournament }: { tournament: OfficialTou
           <span className="text-cyan">{t("publicTournaments.storeDetails")}</span>
         </span>
       </button>
-      {open ? <OfficialTournamentDialog tournament={tournament} tags={tags} onClose={() => setOpen(false)} /> : null}
+      {open ? <OfficialTournamentDialog tournament={tournament} tags={tags(true)} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

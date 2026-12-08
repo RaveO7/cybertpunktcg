@@ -15,7 +15,6 @@ import type {
   directoryFacetsSchema,
   directoryMapSchema,
   publicDirectorySchema,
-  officialStoreEventsSchema,
   attachedTournamentsSchema,
   ownedShopSchema,
   placeSchema,
@@ -29,7 +28,6 @@ import type {
   tournamentViewSchema,
 } from "../../src/lib/api-responses";
 import type { AdminStatistics } from "../../src/lib/admin-stats";
-import type { OfficialTournamentSummary } from "../../src/lib/official-events/directory";
 import type { jobStatusSummary } from "../../src/lib/job-status";
 import type { MetaImportResult } from "../../src/lib/meta-decks/import";
 import type { AddressSuggestion, CitySuggestion } from "../../src/lib/geo/geocode";
@@ -86,7 +84,6 @@ describe("schémas des réponses = types du serveur", () => {
 
   it("annuaire public et recherche de lieux", () => {
     expectTypeOf<z.infer<typeof publicDirectorySchema>>().toEqualTypeOf<Flat<DirectoryResult>>();
-    expectTypeOf<z.infer<typeof officialStoreEventsSchema>["events"][number]>().toEqualTypeOf<Flat<OfficialTournamentSummary>>();
     expectTypeOf<z.infer<typeof directoryMapSchema>>().toEqualTypeOf<Flat<DirectoryMapResult>>();
     expectTypeOf<z.infer<typeof directoryFacetsSchema>>().toEqualTypeOf<DirectoryFacets>();
     expectTypeOf<z.infer<typeof citySuggestionsSchema>["cities"][number]>().toEqualTypeOf<CitySuggestion>();
