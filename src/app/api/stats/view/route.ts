@@ -3,7 +3,7 @@ import { apiError } from "@/lib/api-response";
 import { pageViewSchema, readJsonBody } from "@/lib/api-schemas";
 import { deviceOf, isBot, isExcludedPath, referrerDomain, routePath } from "@/lib/audience/classify";
 import { recordPageView } from "@/lib/audience/page-views";
-import { readSessionToken } from "@/lib/auth";
+import { readSessionToken, userFromSessionToken } from "@/lib/auth";
 import { reportError } from "@/lib/monitoring";
 import { clientIp, clientKey, rateLimit } from "@/lib/rate-limit";
 
@@ -27,6 +27,9 @@ export async function POST(request: Request) {
   if (!path) return apiError(request, "common.invalidRequest", 400);
   const userAgent = request.headers.get("user-agent");
   if (isBot(userAgent) || isExcludedPath(path)) return new NextResponse(null, { status: 204 });
+  // Visites d'un administrateur : contrôles du site, pas de l'audience (une lecture de session, seulement si connecté).
+  const token = readSessionToken(request);
+  if (token && (await userFromSessionToken(token))?.role === "admin") return new NextResponse(null, { status: 204 });
 
   await recordPageView({
     path,
@@ -34,7 +37,7 @@ export async function POST(request: Request) {
     referrer: referrerDomain(parsed.data.referrer, request.headers.get("host") ?? new URL(request.url).host),
     device: deviceOf(userAgent ?? ""),
     country: request.headers.get("x-vercel-ip-country")?.toUpperCase().slice(0, 2) || null,
-    signedIn: readSessionToken(request) !== null,
+    signedIn: token !== null,
     ip: clientIp(request) ?? "",
     userAgent: userAgent ?? "",
   }).catch((error: unknown) => reportError("page-view", error));

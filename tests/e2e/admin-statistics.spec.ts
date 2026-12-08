@@ -27,7 +27,24 @@ test("statistiques d'un administrateur, période dans l'adresse", async ({ page,
   await expect(page.getByRole("button", { name: "7 jours" })).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/jours=7/);
 
+  // Détail d'un jour au survol de la courbe.
+  const chart = page.getByRole("slider").first();
+  await chart.hover();
+  await expect(chart.locator("ul")).toBeVisible();
+
   await settle(page);
   await expectNoHorizontalScroll(page);
   await snap(page, "admin-statistics");
+});
+
+test("filtre d'audience gardé dans l'adresse et retirable", async ({ page, account }) => {
+  await prisma.user.update({ where: { id: account.id }, data: { role: "admin" } });
+  await page.goto("/fr/admin/statistiques?country=FR");
+  const chip = page.getByRole("button", { name: "Retirer le filtre Pays : France" });
+  await expect(chip).toBeVisible();
+  const reloaded = page.waitForResponse((response) => response.url().includes("/api/admin/statistics") && !response.url().includes("country="));
+  await chip.click();
+  await reloaded;
+  await expect(chip).toBeHidden();
+  await expect(page).not.toHaveURL(/country=/);
 });
