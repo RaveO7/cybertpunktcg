@@ -30,7 +30,7 @@ export function GameCard({
   selected = false,
   pulse = false,
   dimmed = false,
-  equipped,
+  equipped: equippedCard,
   onClick,
   coachId,
 }: {
@@ -74,6 +74,9 @@ export function GameCard({
   // Carte « soulevée » (survol souris ou appui long) : copie agrandie dans un calque au-dessus du plateau,
   // que les conteneurs du plateau (overflow: hidden) ne peuvent pas rogner.
   const [hover, setHover] = useState(false);
+  // Unité équipée dépliée (clic) : le Gear sort de dessous et se pose à côté, survolable seul.
+  const [spread, setSpread] = useState(false);
+  const equipped = spread ? null : equippedCard;
   // Fin du survol : la carte soulevée redescend vers sa place avant de disparaître.
   const [leaving, setLeaving] = useState(false);
   // Carte retournée (Legend appelée…) : on rejoue l'animation de flip.
@@ -149,7 +152,8 @@ export function GameCard({
   }, [hover, updatePos]);
 
   const clickable = Boolean(onClick);
-  const lifted = (hover || leaving) && !faceDown;
+  // Retour animé seulement s'il y a une copie soulevée : sans elle (simple tap), rien ne cache la carte.
+  const lifted = (hover || (leaving && layout !== null)) && !faceDown;
 
   // Visuel de la carte, rendu à l'identique en place et dans le calque soulevé.
   const visual = (inPlace: boolean) => (
@@ -211,8 +215,7 @@ export function GameCard({
     </>
   );
 
-  return (
-    <>
+  const button = (
       <button
         ref={ref}
         type="button"
@@ -224,9 +227,13 @@ export function GameCard({
             longPressed.current = false;
             return;
           }
+          // L'action attendue par le tutoriel passe avant le dépliage.
           if (onClick) {
             endLift(true);
+            setSpread(false);
             onClick();
+          } else if (equippedCard) {
+            setSpread((s) => !s);
           }
         }}
         onPointerEnter={(e) => {
@@ -257,7 +264,7 @@ export function GameCard({
         className={[
           "group no-touch-callout relative shrink-0 text-left transition-transform duration-200",
           width,
-          clickable || pulse ? "cursor-pointer" : "cursor-default",
+          clickable || pulse || equippedCard ? "cursor-pointer" : "cursor-default",
           pulse ? "dm-target z-10 scale-105" : "",
           // Dépensée = carte « couchée », comme sur une vraie table.
           spent && !pulse ? "rotate-6" : "",
@@ -266,6 +273,7 @@ export function GameCard({
           spent ? "opacity-70" : "",
         ].join(" ")}
         aria-describedby={hover && !faceDown ? tipId : undefined}
+        aria-expanded={equippedCard && !onClick ? spread : undefined}
         aria-label={card.name}
       >
         {/* Invisible pendant le soulèvement : le bouton garde sa place, le pointeur et le clic. */}
@@ -273,6 +281,18 @@ export function GameCard({
           {visual(true)}
         </div>
       </button>
+  );
+
+  return (
+    <>
+      {equippedCard ? (
+        <div className="flex items-end gap-1">
+          {button}
+          {spread ? <GameCard card={equippedCard} size={size} onClick={() => setSpread(false)} /> : null}
+        </div>
+      ) : (
+        button
+      )}
 
       {lifted && typeof document !== "undefined"
         ? createPortal(
