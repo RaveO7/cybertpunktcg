@@ -1,0 +1,183 @@
+{
+ "weights": [
+  10,
+  4.653628255643164,
+  -0.9918383896018997,
+  -0.03408249822711207,
+  5.522635522742847,
+  0.17469703501178951,
+  1.1595723934223314,
+  -2.901508888840707,
+  0.12485603323667094,
+  1.2563941015802802,
+  0.31290997647839014,
+  0.22725218824404111,
+  0.11607694350341372,
+  -0.7149624270060954,
+  6.01399684955032,
+  -1.1671213449161548,
+  0.5245196313350527,
+  0.25145480208255694,
+  0.12994004925560682,
+  -2.7725917957457615,
+  -0.18422887014586214,
+  -2.639531258948858,
+  -0.34252279377556866,
+  1.288867481561112,
+  0.3302385851114301
+ ],
+ "history": [
+  {
+   "gen": 1,
+   "candidateWinRate": 0.616,
+   "validated": 0.589,
+   "accepted": true
+  },
+  {
+   "gen": 2,
+   "candidateWinRate": 0.538,
+   "validated": 0.531,
+   "accepted": true
+  },
+  {
+   "gen": 3,
+   "candidateWinRate": 0.514,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 4,
+   "candidateWinRate": 0.524,
+   "validated": 0.532,
+   "accepted": true
+  },
+  {
+   "gen": 5,
+   "candidateWinRate": 0.564,
+   "validated": 0.515,
+   "accepted": false
+  },
+  {
+   "gen": 6,
+   "candidateWinRate": 0.514,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 7,
+   "candidateWinRate": 0.53,
+   "validated": 0.552,
+   "accepted": true
+  },
+  {
+   "gen": 8,
+   "candidateWinRate": 0.526,
+   "validated": 0.522,
+   "accepted": true
+  },
+  {
+   "gen": 9,
+   "candidateWinRate": 0.504,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 10,
+   "candidateWinRate": 0.516,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 11,
+   "candidateWinRate": 0.518,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 12,
+   "candidateWinRate": 0.504,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 13,
+   "candidateWinRate": 0.494,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 14,
+   "candidateWinRate": 0.514,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 15,
+   "candidateWinRate": 0.512,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 16,
+   "candidateWinRate": 0.512,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 17,
+   "candidateWinRate": 0.502,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 18,
+   "candidateWinRate": 0.508,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 19,
+   "candidateWinRate": 0.506,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 20,
+   "candidateWinRate": 0.502,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 21,
+   "candidateWinRate": 0.512,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 22,
+   "candidateWinRate": 0.498,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 23,
+   "candidateWinRate": 0.504,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 24,
+   "candidateWinRate": 0.518,
+   "validated": null,
+   "accepted": false
+  },
+  {
+   "gen": 25,
+   "candidateWinRate": 0.52,
+   "validated": null,
+   "accepted": false
+  }
+ ],
+ "finalVsDefault": 0.7185,
+ "date": "2026-12-08T21:33:52.584Z"
+}
