@@ -341,6 +341,28 @@ html {
   mask-composite: intersect;
 }
 
+/* Carte d'un deck inclinée vers la souris (variables posées par useCardTilt sur son bouton). */
+.card-tilt {
+  transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-origin: 50% 55%;
+  transition:
+    transform 0.18s ease-out,
+    filter 0.18s ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .card-tilt {
+    filter: brightness(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-tilt {
+    transform: none;
+    transition: none;
+  }
+}
+
 /* Scan FX only on hover — avoids N continuous paints in the grid */
 .scanlines::after,
 .scanbeam::before {
