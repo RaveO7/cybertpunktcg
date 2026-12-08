@@ -5,10 +5,19 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { currencyForCountry, isTruncated, planStoreChanges, toEventRow, type StoreRow } from "../../src/lib/official-events/mapping";
+import { cleanWebsite, currencyForCountry, isTruncated, planStoreChanges, toEventRow, toStoreRow, type StoreRow } from "../../src/lib/official-events/mapping";
 import { fetchSourceEvents, fetchSourceStores, type SourceEvent } from "../../src/lib/official-events/source";
 
-const STORE: StoreRow = { id: "s1", name: "Playin Rivoli", address: "59 Rue de Rivoli, 75001 Paris, France", country: "FR", lat: 48.8592, lng: 2.3456 };
+const STORE: StoreRow = {
+  id: "s1",
+  name: "Playin Rivoli",
+  address: "59 Rue de Rivoli, 75001 Paris, France",
+  country: "FR",
+  lat: 48.8592,
+  lng: 2.3456,
+  website: "https://www.playin.fr/",
+  placeId: "ChIJBxWhKDPGRwwRHboIyf0C8A8",
+};
 
 const EVENT: SourceEvent = {
   id: "e1",
@@ -111,5 +120,32 @@ describe("rapprochement des boutiques", () => {
     assert.deepEqual(plan.create.map((row) => row.id), ["new"]);
     assert.deepEqual(plan.update.map((row) => [row.id, row.address]), [["moved", "Nouvelle adresse"]]);
     assert.deepEqual(plan.removeIds, ["gone"]);
+  });
+
+  it("un nouveau lien ou identifiant Google suffit à modifier la boutique", () => {
+    const plan = planStoreChanges([STORE], [{ ...STORE, website: null, placeId: "autre-identifiant" }]);
+    assert.deepEqual(plan.update.map((row) => row.id), ["s1"]);
+  });
+});
+
+describe("lien de la boutique", () => {
+  it("garde le premier lien http(s) et complète un domaine nu", () => {
+    assert.equal(cleanWebsite("https://www.instagram.com/banzai?igsh=x"), "https://www.instagram.com/banzai?igsh=x");
+    assert.equal(cleanWebsite("  www.ultrajeux.com "), "https://www.ultrajeux.com/");
+    assert.equal(cleanWebsite("gatekeeperstcg.com instagram: gatekeepers.tcg"), null);
+    assert.equal(cleanWebsite("instagram.chttps://instagram.com/x"), "https://instagram.com/x");
+  });
+
+  it("refuse tout autre protocole et le texte qui n'est pas un lien", () => {
+    assert.equal(cleanWebsite("javascript:alert(1)"), null);
+    assert.equal(cleanWebsite("Facebook"), null);
+    assert.equal(cleanWebsite(""), null);
+    assert.equal(cleanWebsite(null), null);
+  });
+
+  it("toStoreRow reprend le lien nettoyé et l'identifiant Google", () => {
+    const row = toStoreRow({ id: "s1", storeName: "Banzai", addressFormatted: "Puerto", lat: 1, lng: 2, country: "ES", socialWebsite: "banzai.es", placeId: "ChIJBxWhKDPGRwwRHboIyf0C8A8" });
+    assert.equal(row.website, "https://banzai.es/");
+    assert.equal(row.placeId, "ChIJBxWhKDPGRwwRHboIyf0C8A8");
   });
 });

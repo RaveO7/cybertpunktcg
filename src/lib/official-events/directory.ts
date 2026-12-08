@@ -13,8 +13,13 @@ export type OfficialTournamentSummary = {
   status: OfficialStatus;
   startsAt: string;
   timeZone: string;
+  storeId: string;
   storeName: string;
   address: string;
+  /** Site ou réseau de la boutique (source), https. */
+  storeWebsite: string | null;
+  /** Identifiant Google Maps de la boutique. */
+  placeId: string | null;
   country: string;
   lat: number;
   lng: number;
@@ -54,7 +59,7 @@ const select = {
   currency: true,
   playerCap: true,
   registrationUrl: true,
-  store: { select: { name: true, address: true, country: true, lat: true, lng: true } },
+  store: { select: { id: true, name: true, address: true, country: true, lat: true, lng: true, website: true, placeId: true } },
 } satisfies Prisma.OfficialEventSelect;
 
 type Row = Prisma.OfficialEventGetPayload<{ select: typeof select }>;
@@ -87,8 +92,11 @@ function toSummary(row: Row, distanceKm: number | null): OfficialTournamentSumma
     status: row.status as OfficialStatus,
     startsAt: row.startsAt.toISOString(),
     timeZone: row.timeZone,
+    storeId: row.store.id,
     storeName: row.store.name,
     address: row.store.address,
+    storeWebsite: row.store.website,
+    placeId: row.store.placeId,
     country: row.store.country,
     lat: row.store.lat,
     lng: row.store.lng,
@@ -123,6 +131,17 @@ export async function searchOfficialEvents(query: OfficialQuery, take?: number):
     return distance > near.radiusKm ? [] : [toSummary(row, roundDistanceKm(distance))];
   });
   return { rows: summaries, total: summaries.length };
+}
+
+/** Prochains tournois officiels d'une boutique (fenêtre de la boutique dans l'annuaire). */
+export async function officialStoreEvents(storeId: string, listedAfter: Date, take = 8) {
+  const rows = await prisma.officialEvent.findMany({
+    where: { storeId, startsAt: { gt: listedAfter } },
+    select,
+    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    take,
+  });
+  return rows.map((row) => toSummary(row, null));
 }
 
 /** Pays ayant des tournois officiels listés. */

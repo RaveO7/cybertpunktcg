@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { openDatabaseCopy } from "../helpers/db-copy";
-import { directoryFacetsSchema, directoryMapSchema, publicDirectorySchema } from "../../src/lib/api-responses";
+import { directoryFacetsSchema, directoryMapSchema, officialStoreEventsSchema, publicDirectorySchema } from "../../src/lib/api-responses";
 
 type Prisma = typeof import("../../src/lib/prisma").prisma;
 
@@ -18,6 +18,7 @@ let db: Awaited<ReturnType<typeof openDatabaseCopy>> | null = null;
 let prisma: Prisma;
 let listRoute: typeof import("../../src/app/api/tournaments/public/route");
 let facetsRoute: typeof import("../../src/app/api/tournaments/public/facets/route");
+let storeRoute: typeof import("../../src/app/api/tournaments/public/official-stores/[id]/route");
 
 const LYON = { lat: 45.764, lng: 4.8357 };
 
@@ -55,12 +56,13 @@ beforeAll(async () => {
   prisma = db.prisma;
   listRoute = await import("../../src/app/api/tournaments/public/route");
   facetsRoute = await import("../../src/app/api/tournaments/public/facets/route");
+  storeRoute = await import("../../src/app/api/tournaments/public/official-stores/[id]/route");
   // Copie seulement : tables officielles et statut de l'import repartis de zéro.
   await prisma.officialStore.deleteMany({});
   await prisma.jobStatus.deleteMany({ where: { name: "import-official-events" } });
   await prisma.officialStore.createMany({
     data: [
-      { id: "lyon", name: "Boutique Lyon", address: "1 rue de Lyon", country: "FR", ...LYON },
+      { id: "lyon", name: "Boutique Lyon", address: "1 rue de Lyon", country: "FR", ...LYON, website: "https://www.instagram.com/lyon", placeId: "ChIJ_lyon_place" },
       { id: "paris", name: "Boutique Paris", address: "1 rue de Paris", country: "FR", lat: 48.8566, lng: 2.3522 },
       { id: "brux", name: "Boutique Bruxelles", address: "1 rue Neuve", country: "BE", lat: 50.8503, lng: 4.3517 },
       { id: "berlin", name: "Laden Berlin", address: "1 Alexanderplatz", country: "DE", lat: 52.52, lng: 13.405 },
@@ -211,5 +213,21 @@ describe("tournois officiels dans l'annuaire", () => {
     const at = new Date("2026-11-28T04:00:00.000Z");
     await prisma.jobStatus.create({ data: { name: "import-official-events", lastRunAt: at, lastSuccessAt: at } });
     assert.equal((await list("source=official")).officialUpdatedAt, at.toISOString());
+  });
+
+  it("lien et identifiant Google de la boutique dans l'annuaire", async () => {
+    const res = await list(`lat=${LYON.lat}&lng=${LYON.lng}&radius=25&source=official`);
+    const entry = res.entries.find((item) => item.id === "lyon-free");
+    assert.equal(entry?.source === "official" && entry.storeWebsite, "https://www.instagram.com/lyon");
+    assert.equal(entry?.source === "official" && entry.placeId, "ChIJ_lyon_place");
+    assert.equal(entry?.source === "official" && entry.storeId, "lyon");
+  });
+
+  it("prochains tournois d'une boutique : listés, triés par date, anciens exclus", async () => {
+    const call = (id: string) => storeRoute.GET(new Request(`http://127.0.0.1/api/tournaments/public/official-stores/${id}`), { params: Promise.resolve({ id }) });
+    const body = officialStoreEventsSchema.parse(await (await call("lyon")).json());
+    assert.deepEqual(body.events.map((item) => item.id), ["lyon-started", "lyon-free", "lyon-unknown", "lyon-paid"]);
+    assert.deepEqual(officialStoreEventsSchema.parse(await (await call("inconnue")).json()).events, []);
+    assert.equal((await call("x".repeat(65))).status, 404);
   });
 });

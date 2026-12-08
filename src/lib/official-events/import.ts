@@ -49,7 +49,7 @@ export async function importOfficialEvents(
   const source = await fetchSourceStores(deps);
   if (source.status === "error") return { status: "failed", reason: `boutiques : ${source.reason}` };
   const incoming = [...new Map(source.value.map((store) => [store.id, toStoreRow(store)])).values()];
-  const existing = await db.officialStore.findMany({ select: { id: true, name: true, address: true, country: true, lat: true, lng: true } });
+  const existing = await db.officialStore.findMany({ select: { id: true, name: true, address: true, country: true, lat: true, lng: true, website: true, placeId: true } });
   if (isTruncated(existing.length, incoming.length)) {
     return { status: "failed", reason: `liste tronquée : ${incoming.length} boutiques pour ${existing.length} connues` };
   }
