@@ -52,6 +52,33 @@ test("appui long sur une carte de la main : carte soulevée entière à l'écran
   await expect(lift).toHaveCount(0);
 });
 
+test("survol de l'unité équipée : la fiche montre aussi le Gear", async ({ page, account, isMobile }) => {
+  void account;
+  test.skip(isMobile, "survol à la souris : ordinateur seulement");
+  await openTutorialHand(page);
+
+  // Suit le parcours : cible signalée, sinon bouton d'avancée, jusqu'au Gear équipé.
+  const host = page.locator("button:has([data-equipped])");
+  const next = page.locator(
+    '.dm-target, [data-coach-id="coach-begin"], [data-coach-id="coach-continue"], [data-coach-id="coach-end-turn"]',
+  );
+  for (let i = 0; i < 40 && (await host.count()) === 0; i++) {
+    await next.first().click({ force: true });
+    await page.waitForTimeout(300);
+  }
+  await expect(host).toHaveCount(1);
+
+  await host.hover();
+  const tip = page.getByRole("tooltip");
+  await expect(tip.getByRole("img")).toHaveCount(2);
+  await expect(tip.getByRole("img", { name: /Meredith Stout/ })).toBeVisible();
+  await expect(tip.getByRole("img", { name: /Adrenaline Converter/ })).toBeVisible();
+  const box = await tip.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width);
+  await snap(page, "tutoriel-unite-equipee-survolee");
+});
+
 test("survol à la souris d'une carte de la main : carte soulevée entière à l'écran", async ({ page, account, isMobile }) => {
   void account;
   test.skip(isMobile, "survol à la souris : ordinateur seulement");
