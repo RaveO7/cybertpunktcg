@@ -1,0 +1,2363 @@
+{
+ "date": "2026-12-08T21:45:39.671Z",
+ "deck": {
+  "name": "MON DECK Smasher/Padre/V",
+  "legends": [
+   "V",
+   "Adam Smasher",
+   "Padre"
+  ],
+  "cards": {
+   "cb-meredith-stout-stone-cold-corpo": 3,
+   "cb-animals-wrecker": 2,
+   "cb-yorinobu-arasaka-steel-dragon": 3,
+   "cb-mantis-blades": 3,
+   "cb-arasaka-emergency-radioport": 1,
+   "cb-satori-sword-of-saburo": 2,
+   "cb-industrial-assembly": 3,
+   "cb-bonnie-and-clyde": 3,
+   "cb-carnage-at-the-colosseum": 3,
+   "cb-valentino-street-racer": 2,
+   "cb-pepe-najarro-working-doubles": 3,
+   "cb-maxtac-av": 2,
+   "cb-riot-shield": 2,
+   "cb-peace-offering": 2,
+   "cb-synapse-burnout": 3,
+   "cb-memory-relapse": 3
+  }
+ },
+ "games": 52200,
+ "weights": {
+  "écart de Gigs": 10,
+  "proche de 7 (moi)": 4.65,
+  "proche de 7 (adversaire)": -0.99,
+  "écart de Street Cred": -0.03,
+  "puissance de mes Units": 5.52,
+  "puissance adverse": 0.17,
+  "nombre de mes Units": 1.16,
+  "nombre d'Units adverses": -2.9,
+  "mes Units épuisées (exposées)": 0.12,
+  "Units adverses épuisées": 1.26,
+  "mes bloqueurs prêts": 0.31,
+  "bloqueurs adverses prêts": 0.23,
+  "ma main": 0.12,
+  "main adverse": -0.71,
+  "mes Eddies": 6.01,
+  "Eddies adverses": -1.17,
+  "mes Legends face visible": 0.52,
+  "mes Legends restantes": 0.25,
+  "ma menace de vol": 0.13,
+  "menace de vol adverse": -2.77,
+  "mes Gear": -0.18,
+  "deck presque vide": -2.64,
+  "Gigs 8+": -0.34,
+  "paires de valeurs": 1.29,
+  "Gigs min": 0.33
+ },
+ "overall": {
+  "rival": "tout le méta",
+  "n": 10800,
+  "winRate": 0.5585185185185185,
+  "ci": 0.009365246826036379,
+  "onPlay": 0.5116365667473468,
+  "onDraw": 0.6048996131884324,
+  "avgTurns": 13.354907407407408
+ },
+ "matchups": [
+  {
+   "rival": "River / Rogue / V Corpo",
+   "n": 600,
+   "winRate": 0.765,
+   "ci": 0.03392697157130297,
+   "onPlay": 0.8161290322580645,
+   "onDraw": 0.7103448275862069,
+   "avgTurns": 12.936666666666667
+  },
+  {
+   "rival": "Muamar / River / Smasher",
+   "n": 600,
+   "winRate": 0.7633333333333333,
+   "ci": 0.03400995889006195,
+   "onPlay": 0.7428571428571429,
+   "onDraw": 0.78125,
+   "avgTurns": 13.208333333333334
+  },
+  {
+   "rival": "Muamar / River / Rogue",
+   "n": 600,
+   "winRate": 0.7066666666666667,
+   "ci": 0.036430779009777696,
+   "onPlay": 0.7213114754098361,
+   "onDraw": 0.6915254237288135,
+   "avgTurns": 13.008333333333333
+  },
+  {
+   "rival": "River / Smasher / Viktor",
+   "n": 600,
+   "winRate": 0.6833333333333333,
+   "ci": 0.03722184742763215,
+   "onPlay": 0.6175438596491228,
+   "onDraw": 0.7428571428571429,
+   "avgTurns": 13.398333333333333
+  },
+  {
+   "rival": "Muamar / River / V Corpo",
+   "n": 600,
+   "winRate": 0.6783333333333333,
+   "ci": 0.03737705287313971,
+   "onPlay": 0.6805111821086262,
+   "onDraw": 0.6759581881533101,
+   "avgTurns": 12.958333333333334
+  },
+  {
+   "rival": "Jackie Mama / Padre / V Streetkid",
+   "n": 600,
+   "winRate": 0.67,
+   "ci": 0.037624853488086835,
+   "onPlay": 0.5606557377049181,
+   "onDraw": 0.7830508474576271,
+   "avgTurns": 13.39
+  },
+  {
+   "rival": "Hanako / Jackie Pour / Judy",
+   "n": 600,
+   "winRate": 0.6533333333333333,
+   "ci": 0.038080610016900454,
+   "onPlay": 0.7344827586206897,
+   "onDraw": 0.5774193548387097,
+   "avgTurns": 12.928333333333333
+  },
+  {
+   "rival": "Dexter / Jackie Mama / Padre",
+   "n": 600,
+   "winRate": 0.6166666666666667,
+   "ci": 0.038903974851668556,
+   "onPlay": 0.4337748344370861,
+   "onDraw": 0.802013422818792,
+   "avgTurns": 13.526666666666667
+  },
+  {
+   "rival": "Hanako / Padre / Smasher",
+   "n": 600,
+   "winRate": 0.5366666666666666,
+   "ci": 0.03990060948202467,
+   "onPlay": 0.5254777070063694,
+   "onDraw": 0.548951048951049,
+   "avgTurns": 13.463333333333333
+  },
+  {
+   "rival": "Dexter / Muamar / V Streetkid",
+   "n": 600,
+   "winRate": 0.5183333333333333,
+   "ci": 0.03998142892968258,
+   "onPlay": 0.3872053872053872,
+   "onDraw": 0.6468646864686468,
+   "avgTurns": 13.435
+  },
+  {
+   "rival": "Alt / Hanako / Jackie Pour",
+   "n": 600,
+   "winRate": 0.5133333333333333,
+   "ci": 0.03999410475076064,
+   "onPlay": 0.5364238410596026,
+   "onDraw": 0.4899328859060403,
+   "avgTurns": 12.885
+  },
+  {
+   "rival": "Rogue / V Corpo / Wakako",
+   "n": 600,
+   "winRate": 0.5,
+   "ci": 0.040008332465458575,
+   "onPlay": 0.4721311475409836,
+   "onDraw": 0.5288135593220339,
+   "avgTurns": 13.521666666666667
+  },
+  {
+   "rival": "Jackie Pour / River / V Corpo",
+   "n": 600,
+   "winRate": 0.495,
+   "ci": 0.040006331998822385,
+   "onPlay": 0.4506578947368421,
+   "onDraw": 0.5405405405405406,
+   "avgTurns": 13.588333333333333
+  },
+  {
+   "rival": "Saburo / Smasher / V Streetkid",
+   "n": 600,
+   "winRate": 0.4583333333333333,
+   "ci": 0.03986917262655354,
+   "onPlay": 0.3620689655172414,
+   "onDraw": 0.5483870967741935,
+   "avgTurns": 13.581666666666667
+  },
+  {
+   "rival": "Padre / Smasher / V Streetkid",
+   "n": 600,
+   "winRate": 0.42833333333333334,
+   "ci": 0.0395952252078361,
+   "onPlay": 0.2993421052631579,
+   "onDraw": 0.5608108108108109,
+   "avgTurns": 13.631666666666666
+  },
+  {
+   "rival": "Dexter / Padre / V Streetkid",
+   "n": 600,
+   "winRate": 0.39666666666666667,
+   "ci": 0.039144609013436506,
+   "onPlay": 0.26501766784452296,
+   "onDraw": 0.5141955835962145,
+   "avgTurns": 13.87
+  },
+  {
+   "rival": "Dum Dum / Smasher / V Streetkid",
+   "n": 600,
+   "winRate": 0.375,
+   "ci": 0.03873790133706265,
+   "onPlay": 0.32094594594594594,
+   "onDraw": 0.4276315789473684,
+   "avgTurns": 13.518333333333333
+  },
+  {
+   "rival": "Dexter / Saburo / Smasher",
+   "n": 600,
+   "winRate": 0.295,
+   "ci": 0.0364910208133453,
+   "onPlay": 0.25874125874125875,
+   "onDraw": 0.32802547770700635,
+   "avgTurns": 13.538333333333334
+  }
+ ],
+ "ranking": [
+  {
+   "deck": "Dexter / Saburo / Smasher",
+   "fieldWR": 0.6633333333333332
+  },
+  {
+   "deck": "Dexter / Padre / V Streetkid",
+   "fieldWR": 0.6533333333333334
+  },
+  {
+   "deck": "Dum Dum / Smasher / V Streetkid",
+   "fieldWR": 0.6483333333333333
+  },
+  {
+   "deck": "Alt / Hanako / Jackie Pour",
+   "fieldWR": 0.6466666666666666
+  },
+  {
+   "deck": "Padre / Smasher / V Streetkid",
+   "fieldWR": 0.6008333333333333
+  },
+  {
+   "deck": "Saburo / Smasher / V Streetkid",
+   "fieldWR": 0.5658333333333333
+  },
+  {
+   "deck": "MON DECK Smasher/Padre/V",
+   "fieldWR": 0.565
+  },
+  {
+   "deck": "Rogue / V Corpo / Wakako",
+   "fieldWR": 0.545
+  },
+  {
+   "deck": "Dexter / Muamar / V Streetkid",
+   "fieldWR": 0.5325
+  },
+  {
+   "deck": "Hanako / Padre / Smasher",
+   "fieldWR": 0.5211111111111112
+  },
+  {
+   "deck": "Jackie Pour / River / V Corpo",
+   "fieldWR": 0.4844444444444444
+  },
+  {
+   "deck": "Hanako / Jackie Pour / Judy",
+   "fieldWR": 0.4772222222222222
+  },
+  {
+   "deck": "Dexter / Jackie Mama / Padre",
+   "fieldWR": 0.41750000000000004
+  },
+  {
+   "deck": "River / Smasher / Viktor",
+   "fieldWR": 0.4094444444444444
+  },
+  {
+   "deck": "Jackie Mama / Padre / V Streetkid",
+   "fieldWR": 0.39361111111111113
+  },
+  {
+   "deck": "Muamar / River / Smasher",
+   "fieldWR": 0.3697222222222223
+  },
+  {
+   "deck": "Muamar / River / Rogue",
+   "fieldWR": 0.3683333333333333
+  },
+  {
+   "deck": "Muamar / River / V Corpo",
+   "fieldWR": 0.3558333333333333
+  },
+  {
+   "deck": "River / Rogue / V Corpo",
+   "fieldWR": 0.2819444444444444
+  }
+ ],
+ "matrix": {
+  "decks": [
+   "MON DECK Smasher/Padre/V",
+   "Padre / Smasher / V Streetkid",
+   "Jackie Mama / Padre / V Streetkid",
+   "Muamar / River / Rogue",
+   "Muamar / River / Smasher",
+   "River / Smasher / Viktor",
+   "Alt / Hanako / Jackie Pour",
+   "Saburo / Smasher / V Streetkid",
+   "Hanako / Jackie Pour / Judy",
+   "Dexter / Padre / V Streetkid",
+   "Dexter / Muamar / V Streetkid",
+   "Dum Dum / Smasher / V Streetkid",
+   "Dexter / Saburo / Smasher",
+   "River / Rogue / V Corpo",
+   "Hanako / Padre / Smasher",
+   "Jackie Pour / River / V Corpo",
+   "Rogue / V Corpo / Wakako",
+   "Dexter / Jackie Mama / Padre",
+   "Muamar / River / V Corpo"
+  ],
+  "values": [
+   [
+    null,
+    0.42,
+    0.695,
+    0.65,
+    0.78,
+    0.69,
+    0.47,
+    0.435,
+    0.67,
+    0.405,
+    0.54,
+    0.485,
+    0.31,
+    0.765,
+    0.525,
+    0.57,
+    0.515,
+    0.6,
+    0.645
+   ],
+   [
+    0.5800000000000001,
+    null,
+    0.755,
+    0.685,
+    0.795,
+    0.685,
+    0.455,
+    0.455,
+    0.665,
+    0.47,
+    0.58,
+    0.405,
+    0.44,
+    0.815,
+    0.635,
+    0.535,
+    0.51,
+    0.725,
+    0.625
+   ],
+   [
+    0.30500000000000005,
+    0.245,
+    null,
+    0.545,
+    0.525,
+    0.45,
+    0.345,
+    0.28,
+    0.58,
+    0.2,
+    0.355,
+    0.32,
+    0.26,
+    0.65,
+    0.385,
+    0.39,
+    0.315,
+    0.405,
+    0.53
+   ],
+   [
+    0.35,
+    0.31499999999999995,
+    0.45499999999999996,
+    null,
+    0.35,
+    0.38,
+    0.175,
+    0.385,
+    0.32,
+    0.345,
+    0.25,
+    0.255,
+    0.26,
+    0.585,
+    0.315,
+    0.435,
+    0.43,
+    0.46,
+    0.565
+   ],
+   [
+    0.21999999999999997,
+    0.20499999999999996,
+    0.475,
+    0.65,
+    null,
+    0.445,
+    0.42,
+    0.225,
+    0.535,
+    0.195,
+    0.305,
+    0.185,
+    0.16,
+    0.65,
+    0.33,
+    0.385,
+    0.305,
+    0.405,
+    0.56
+   ],
+   [
+    0.31000000000000005,
+    0.31499999999999995,
+    0.55,
+    0.62,
+    0.5549999999999999,
+    null,
+    0.43,
+    0.29,
+    0.465,
+    0.185,
+    0.48,
+    0.225,
+    0.21,
+    0.575,
+    0.345,
+    0.43,
+    0.32,
+    0.495,
+    0.57
+   ],
+   [
+    0.53,
+    0.5449999999999999,
+    0.655,
+    0.825,
+    0.5800000000000001,
+    0.5700000000000001,
+    null,
+    0.59,
+    0.675,
+    0.475,
+    0.535,
+    0.545,
+    0.59,
+    0.81,
+    0.645,
+    0.83,
+    0.635,
+    0.75,
+    0.855
+   ],
+   [
+    0.565,
+    0.5449999999999999,
+    0.72,
+    0.615,
+    0.775,
+    0.71,
+    0.41000000000000003,
+    null,
+    0.545,
+    0.455,
+    0.505,
+    0.42,
+    0.42,
+    0.74,
+    0.575,
+    0.505,
+    0.485,
+    0.585,
+    0.61
+   ],
+   [
+    0.32999999999999996,
+    0.33499999999999996,
+    0.42000000000000004,
+    0.6799999999999999,
+    0.46499999999999997,
+    0.5349999999999999,
+    0.32499999999999996,
+    0.45499999999999996,
+    null,
+    0.43,
+    0.34,
+    0.43,
+    0.405,
+    0.725,
+    0.385,
+    0.61,
+    0.48,
+    0.5,
+    0.74
+   ],
+   [
+    0.595,
+    0.53,
+    0.8,
+    0.655,
+    0.8049999999999999,
+    0.815,
+    0.525,
+    0.5449999999999999,
+    0.5700000000000001,
+    null,
+    0.575,
+    0.455,
+    0.405,
+    0.81,
+    0.72,
+    0.655,
+    0.675,
+    0.85,
+    0.775
+   ],
+   [
+    0.45999999999999996,
+    0.42000000000000004,
+    0.645,
+    0.75,
+    0.6950000000000001,
+    0.52,
+    0.46499999999999997,
+    0.495,
+    0.6599999999999999,
+    0.42500000000000004,
+    null,
+    0.415,
+    0.35,
+    0.79,
+    0.45,
+    0.47,
+    0.43,
+    0.555,
+    0.59
+   ],
+   [
+    0.515,
+    0.595,
+    0.6799999999999999,
+    0.745,
+    0.815,
+    0.775,
+    0.45499999999999996,
+    0.5800000000000001,
+    0.5700000000000001,
+    0.5449999999999999,
+    0.585,
+    null,
+    0.53,
+    0.825,
+    0.59,
+    0.66,
+    0.67,
+    0.78,
+    0.755
+   ],
+   [
+    0.69,
+    0.56,
+    0.74,
+    0.74,
+    0.84,
+    0.79,
+    0.41000000000000003,
+    0.5800000000000001,
+    0.595,
+    0.595,
+    0.65,
+    0.47,
+    null,
+    0.805,
+    0.7,
+    0.645,
+    0.615,
+    0.78,
+    0.735
+   ],
+   [
+    0.235,
+    0.18500000000000005,
+    0.35,
+    0.41500000000000004,
+    0.35,
+    0.42500000000000004,
+    0.18999999999999995,
+    0.26,
+    0.275,
+    0.18999999999999995,
+    0.20999999999999996,
+    0.17500000000000004,
+    0.19499999999999995,
+    null,
+    0.235,
+    0.325,
+    0.28,
+    0.345,
+    0.435
+   ],
+   [
+    0.475,
+    0.365,
+    0.615,
+    0.685,
+    0.6699999999999999,
+    0.655,
+    0.355,
+    0.42500000000000004,
+    0.615,
+    0.28,
+    0.55,
+    0.41000000000000003,
+    0.30000000000000004,
+    0.765,
+    null,
+    0.5,
+    0.505,
+    0.535,
+    0.675
+   ],
+   [
+    0.43000000000000005,
+    0.46499999999999997,
+    0.61,
+    0.565,
+    0.615,
+    0.5700000000000001,
+    0.17000000000000004,
+    0.495,
+    0.39,
+    0.345,
+    0.53,
+    0.33999999999999997,
+    0.355,
+    0.675,
+    0.5,
+    null,
+    0.395,
+    0.625,
+    0.645
+   ],
+   [
+    0.485,
+    0.49,
+    0.685,
+    0.5700000000000001,
+    0.6950000000000001,
+    0.6799999999999999,
+    0.365,
+    0.515,
+    0.52,
+    0.32499999999999996,
+    0.5700000000000001,
+    0.32999999999999996,
+    0.385,
+    0.72,
+    0.495,
+    0.605,
+    null,
+    0.68,
+    0.695
+   ],
+   [
+    0.4,
+    0.275,
+    0.595,
+    0.54,
+    0.595,
+    0.505,
+    0.25,
+    0.41500000000000004,
+    0.5,
+    0.15000000000000002,
+    0.44499999999999995,
+    0.21999999999999997,
+    0.21999999999999997,
+    0.655,
+    0.46499999999999997,
+    0.375,
+    0.31999999999999995,
+    null,
+    0.59
+   ],
+   [
+    0.355,
+    0.375,
+    0.47,
+    0.43500000000000005,
+    0.43999999999999995,
+    0.43000000000000005,
+    0.14500000000000002,
+    0.39,
+    0.26,
+    0.22499999999999998,
+    0.41000000000000003,
+    0.245,
+    0.265,
+    0.565,
+    0.32499999999999996,
+    0.355,
+    0.30500000000000005,
+    0.41000000000000003,
+    null
+   ]
+  ]
+ },
+ "cards": [
+  {
+   "code": "cb-animals-wrecker",
+   "name": "Animals Wrecker",
+   "copies": 2,
+   "seenGames": 6202,
+   "seenWR": 0.5898097387939374,
+   "notSeenWR": 0.5163114397564158,
+   "impact": 0.07349829903752159,
+   "openingWR": 0.643840579710145,
+   "openingGames": 2760,
+   "playedGames": 5925,
+   "playedWR": 0.5984810126582278,
+   "avgTurnPlayed": 7.064135021097046,
+   "soldRate": 0
+  },
+  {
+   "code": "cb-pepe-najarro-working-doubles",
+   "name": "Pepe Najarro",
+   "copies": 3,
+   "seenGames": 8154,
+   "seenWR": 0.5703948982094678,
+   "notSeenWR": 0.5219198790627362,
+   "impact": 0.04847501914673158,
+   "openingWR": 0.6028471219310914,
+   "openingGames": 4847,
+   "playedGames": 6953,
+   "playedWR": 0.6039119804400978,
+   "avgTurnPlayed": 5.355242341435352,
+   "soldRate": 0
+  },
+  {
+   "code": "cb-valentino-street-racer",
+   "name": "Valentino Street Racer",
+   "copies": 2,
+   "seenGames": 6435,
+   "seenWR": 0.5745143745143745,
+   "notSeenWR": 0.5349369988545246,
+   "impact": 0.03957737565984987,
+   "openingWR": 0.5842729970326409,
+   "openingGames": 3370,
+   "playedGames": 5232,
+   "playedWR": 0.5875382262996942,
+   "avgTurnPlayed": 7.231077981651376,
+   "soldRate": 0
+  },
+  {
+   "code": "cb-maxtac-av",
+   "name": "MaxTac AV",
+   "copies": 2,
+   "seenGames": 6434,
+   "seenWR": 0.5710289089213553,
+   "notSeenWR": 0.5400824553366926,
+   "impact": 0.030946453584662637,
+   "openingWR": 0.6072374227714034,
+   "openingGames": 3399,
+   "playedGames": 5770,
+   "playedWR": 0.5842287694974003,
+   "avgTurnPlayed": 5.70259965337955,
+   "soldRate": 0
+  },
+  {
+   "code": "cb-yorinobu-arasaka-steel-dragon",
+   "name": "Yorinobu Arasaka",
+   "copies": 3,
+   "seenGames": 7731,
+   "seenWR": 0.5657741559953434,
+   "notSeenWR": 0.5402411208862822,
+   "impact": 0.025533035109061242,
+   "openingWR": 0.5776783494904301,
+   "openingGames": 4023,
+   "playedGames": 7338,
+   "playedWR": 0.5645952575633688,
+   "avgTurnPlayed": 8.766557645134915,
+   "soldRate": 0
+  },
+  {
+   "code": "cb-mantis-blades",
+   "name": "Mantis Blades",
+   "copies": 3,
+   "seenGames": 7838,
+   "seenWR": 0.554350599642766,
+   "notSeenWR": 0.5695476029709655,
+   "impact": -0.01519700332819951,
+   "openingWR": 0.5554187192118226,
+   "openingGames": 4060,
+   "playedGames": 5000,
+   "playedWR": 0.5422,
+   "avgTurnPlayed": 6.1926,
+   "soldRate": 0.5731053840265374
+  },
+  {
+   "code": "cb-arasaka-emergency-radioport",
+   "name": "Arasaka Emergency Radioport",
+   "copies": 1,
+   "seenGames": 3683,
+   "seenWR": 0.5359761064349715,
+   "notSeenWR": 0.5701840663200787,
+   "impact": -0.034207959885107164,
+   "openingWR": 0.532133676092545,
+   "openingGames": 1556,
+   "playedGames": 1149,
+   "playedWR": 0.5308964316797214,
+   "avgTurnPlayed": 7.541340295909486,
+   "soldRate": 0.593266358946511
+  },
+  {
+   "code": "cb-bonnie-and-clyde",
+   "name": "Bonnie and Clyde",
+   "copies": 3,
+   "seenGames": 7789,
+   "seenWR": 0.5474386955963538,
+   "notSeenWR": 0.5871803387578878,
+   "impact": -0.039741643161533946,
+   "openingWR": 0.5428571428571428,
+   "openingGames": 4165,
+   "playedGames": 1769,
+   "playedWR": 0.5500282645562464,
+   "avgTurnPlayed": 7.1113623516110795,
+   "soldRate": 1.1459750930799846
+  },
+  {
+   "code": "cb-riot-shield",
+   "name": "Riot Shield",
+   "copies": 2,
+   "seenGames": 6099,
+   "seenWR": 0.5407443843252993,
+   "notSeenWR": 0.5815783875771112,
+   "impact": -0.04083400325181197,
+   "openingWR": 0.5404181184668989,
+   "openingGames": 2870,
+   "playedGames": 2340,
+   "playedWR": 0.47692307692307695,
+   "avgTurnPlayed": 7.833333333333333,
+   "soldRate": 0.6969995081160846
+  },
+  {
+   "code": "cb-carnage-at-the-colosseum",
+   "name": "Carnage at the Colosseum",
+   "copies": 3,
+   "seenGames": 7898,
+   "seenWR": 0.5463408457837428,
+   "notSeenWR": 0.5916609235010337,
+   "impact": -0.04532007771729096,
+   "openingWR": 0.5416272469252602,
+   "openingGames": 4228,
+   "playedGames": 2497,
+   "playedWR": 0.52663195835002,
+   "avgTurnPlayed": 8.884261113336002,
+   "soldRate": 1.1686502912129653
+  },
+  {
+   "code": "cb-satori-sword-of-saburo",
+   "name": "Satori",
+   "copies": 2,
+   "seenGames": 6134,
+   "seenWR": 0.5381480273883273,
+   "notSeenWR": 0.5852978996999572,
+   "impact": -0.047149872311629815,
+   "openingWR": 0.5353951890034364,
+   "openingGames": 2910,
+   "playedGames": 2170,
+   "playedWR": 0.5341013824884793,
+   "avgTurnPlayed": 7.512903225806451,
+   "soldRate": 0.7130746657971959
+  },
+  {
+   "code": "cb-peace-offering",
+   "name": "Peace Offering",
+   "copies": 2,
+   "seenGames": 6028,
+   "seenWR": 0.5366622428666225,
+   "notSeenWR": 0.586127409891031,
+   "impact": -0.04946516702440851,
+   "openingWR": 0.5487352445193929,
+   "openingGames": 2965,
+   "playedGames": 3769,
+   "playedWR": 0.5011939506500398,
+   "avgTurnPlayed": 6.213584505173786,
+   "soldRate": 0.5559057730590578
+  },
+  {
+   "code": "cb-memory-relapse",
+   "name": "Memory Relapse",
+   "copies": 3,
+   "seenGames": 7823,
+   "seenWR": 0.5432698453278794,
+   "notSeenWR": 0.5985891837420222,
+   "impact": -0.05531933841414283,
+   "openingWR": 0.5544297832233742,
+   "openingGames": 4244,
+   "playedGames": 923,
+   "playedWR": 0.40736728060671723,
+   "avgTurnPlayed": 8.254604550379199,
+   "soldRate": 1.286590821935319
+  },
+  {
+   "code": "cb-industrial-assembly",
+   "name": "Industrial Assembly",
+   "copies": 3,
+   "seenGames": 7798,
+   "seenWR": 0.5402667350602719,
+   "notSeenWR": 0.605929380413058,
+   "impact": -0.0656626453527861,
+   "openingWR": 0.5463449593884376,
+   "openingGames": 4186,
+   "playedGames": 934,
+   "playedWR": 0.354389721627409,
+   "avgTurnPlayed": 8.118843683083512,
+   "soldRate": 1.1809438317517311
+  },
+  {
+   "code": "cb-synapse-burnout",
+   "name": "Synapse Burnout",
+   "copies": 3,
+   "seenGames": 7772,
+   "seenWR": 0.5379567678847144,
+   "notSeenWR": 0.6112945838837517,
+   "impact": -0.07333781599903733,
+   "openingWR": 0.5342664092664092,
+   "openingGames": 4144,
+   "playedGames": 400,
+   "playedWR": 0.4975,
+   "avgTurnPlayed": 9.7575,
+   "soldRate": 1.1417910447761195
+  },
+  {
+   "code": "cb-meredith-stout-stone-cold-corpo",
+   "name": "Meredith Stout",
+   "copies": 3,
+   "seenGames": 8148,
+   "seenWR": 0.5321551300932744,
+   "notSeenWR": 0.6395173453996983,
+   "impact": -0.10736221530642387,
+   "openingWR": 0.5319237147595357,
+   "openingGames": 4824,
+   "playedGames": 8479,
+   "playedWR": 0.5366198844203326,
+   "avgTurnPlayed": 4.749380823210284,
+   "soldRate": 0
+  }
+ ],
+ "combos": [
+  {
+   "a": "Meredith Stout",
+   "b": "V (Go Solo)",
+   "n": 248,
+   "winRate": 0.6693548387096774,
+   "baseline": 0.52169843015243,
+   "uplift": 0.14765640855724738
+  },
+  {
+   "a": "Pepe Najarro",
+   "b": "Yorinobu Arasaka",
+   "n": 1866,
+   "winRate": 0.7288317256162915,
+   "baseline": 0.5842536190017333,
+   "uplift": 0.14457810661455817
+  },
+  {
+   "a": "Appel V",
+   "b": "Yorinobu Arasaka",
+   "n": 606,
+   "winRate": 0.6963696369636964,
+   "baseline": 0.556500612110143,
+   "uplift": 0.13986902485355335
+  },
+  {
+   "a": "Valentino Street Racer",
+   "b": "Yorinobu Arasaka",
+   "n": 1083,
+   "winRate": 0.7156048014773777,
+   "baseline": 0.5760667419315315,
+   "uplift": 0.1395380595458462
+  },
+  {
+   "a": "Carnage at the Colosseum",
+   "b": "V (Go Solo)",
+   "n": 198,
+   "winRate": 0.6363636363636364,
+   "baseline": 0.5167044671172737,
+   "uplift": 0.11965916924636266
+  },
+  {
+   "a": "Appel Adam Smasher",
+   "b": "Yorinobu Arasaka",
+   "n": 705,
+   "winRate": 0.6680851063829787,
+   "baseline": 0.5554690827348974,
+   "uplift": 0.11261602364808132
+  },
+  {
+   "a": "Arasaka Emergency Radioport",
+   "b": "Valentino Street Racer",
+   "n": 163,
+   "winRate": 0.6687116564417178,
+   "baseline": 0.5592173289897078,
+   "uplift": 0.10949432745201004
+  },
+  {
+   "a": "Appel V",
+   "b": "Animals Wrecker",
+   "n": 539,
+   "winRate": 0.6827458256029685,
+   "baseline": 0.5734434896575725,
+   "uplift": 0.10930233594539596
+  },
+  {
+   "a": "Appel Padre",
+   "b": "Yorinobu Arasaka",
+   "n": 563,
+   "winRate": 0.650088809946714,
+   "baseline": 0.5544269928406301,
+   "uplift": 0.0956618171060839
+  },
+  {
+   "a": "Meredith Stout",
+   "b": "Valentino Street Racer",
+   "n": 524,
+   "winRate": 0.648854961832061,
+   "baseline": 0.5620790553600135,
+   "uplift": 0.08677590647204758
+  },
+  {
+   "a": "Appel V",
+   "b": "V (Go Solo)",
+   "n": 514,
+   "winRate": 0.6050583657587548,
+   "baseline": 0.5275914712707224,
+   "uplift": 0.07746689448803246
+  },
+  {
+   "a": "Bonnie and Clyde",
+   "b": "Valentino Street Racer",
+   "n": 243,
+   "winRate": 0.6378600823045267,
+   "baseline": 0.5687832454279703,
+   "uplift": 0.06907683687655641
+  },
+  {
+   "a": "Appel V",
+   "b": "Valentino Street Racer",
+   "n": 901,
+   "winRate": 0.6337402885682575,
+   "baseline": 0.5679720964783057,
+   "uplift": 0.06576819208995177
+  },
+  {
+   "a": "Satori",
+   "b": "V (Go Solo)",
+   "n": 171,
+   "winRate": 0.5847953216374269,
+   "baseline": 0.5204391791865033,
+   "uplift": 0.06435614245092358
+  },
+  {
+   "a": "Peace Offering",
+   "b": "Yorinobu Arasaka",
+   "n": 349,
+   "winRate": 0.5959885386819485,
+   "baseline": 0.5328946041067043,
+   "uplift": 0.06309393457524415
+  },
+  {
+   "a": "Appel Padre",
+   "b": "Carnage at the Colosseum",
+   "n": 291,
+   "winRate": 0.5979381443298969,
+   "baseline": 0.5354453432339557,
+   "uplift": 0.06249280109594124
+  },
+  {
+   "a": "Appel Padre",
+   "b": "Animals Wrecker",
+   "n": 406,
+   "winRate": 0.6330049261083743,
+   "baseline": 0.5713698703880596,
+   "uplift": 0.06163505572031469
+  },
+  {
+   "a": "Appel Adam Smasher",
+   "b": "Animals Wrecker",
+   "n": 482,
+   "winRate": 0.6286307053941909,
+   "baseline": 0.5724119602823268,
+   "uplift": 0.05621874511186409
+  },
+  {
+   "a": "Appel Adam Smasher",
+   "b": "V (Go Solo)",
+   "n": 551,
+   "winRate": 0.5825771324863884,
+   "baseline": 0.5265599418954766,
+   "uplift": 0.056017190590911814
+  },
+  {
+   "a": "Appel V",
+   "b": "Mantis Blades",
+   "n": 663,
+   "winRate": 0.6003016591251885,
+   "baseline": 0.5453029833284586,
+   "uplift": 0.0549986757967299
+  },
+  {
+   "a": "Appel V",
+   "b": "Bonnie and Clyde",
+   "n": 347,
+   "winRate": 0.6023054755043228,
+   "baseline": 0.5492171156065818,
+   "uplift": 0.05308835989774097
+  },
+  {
+   "a": "Appel V",
+   "b": "Carnage at the Colosseum",
+   "n": 330,
+   "winRate": 0.5878787878787879,
+   "baseline": 0.5375189625034686,
+   "uplift": 0.050359825375319245
+  },
+  {
+   "a": "Appel Padre",
+   "b": "Pepe Najarro",
+   "n": 870,
+   "winRate": 0.6229885057471264,
+   "baseline": 0.5740853542789945,
+   "uplift": 0.048903151468131845
+  },
+  {
+   "a": "Appel V",
+   "b": "Pepe Najarro",
+   "n": 936,
+   "winRate": 0.625,
+   "baseline": 0.5761589735485075,
+   "uplift": 0.048841026451492464
+  },
+  {
+   "a": "Appel Adam Smasher",
+   "b": "Pepe Najarro",
+   "n": 779,
+   "winRate": 0.6225930680359435,
+   "baseline": 0.5751274441732618,
+   "uplift": 0.047465623862681716
+  }
+ ],
+ "antiCombos": [
+  {
+   "a": "Padre (capacité)",
+   "b": "Industrial Assembly",
+   "n": 209,
+   "winRate": 0.10526315789473684,
+   "baseline": 0.39603568830558344,
+   "uplift": -0.2907725304108466
+  },
+  {
+   "a": "Industrial Assembly",
+   "b": "Meredith Stout",
+   "n": 267,
+   "winRate": 0.26217228464419473,
+   "baseline": 0.4455048030238708,
+   "uplift": -0.18333251837967607
+  },
+  {
+   "a": "Padre (capacité)",
+   "b": "Animals Wrecker",
+   "n": 807,
+   "winRate": 0.379182156133829,
+   "baseline": 0.5180813338209929,
+   "uplift": -0.13889917768716387
+  },
+  {
+   "a": "Pepe Najarro",
+   "b": "Riot Shield",
+   "n": 380,
+   "winRate": 0.4263157894736842,
+   "baseline": 0.5404175286815873,
+   "uplift": -0.11410173920790312
+  },
+  {
+   "a": "Padre (capacité)",
+   "b": "Pepe Najarro",
+   "n": 1023,
+   "winRate": 0.4232649071358749,
+   "baseline": 0.5207968177119278,
+   "uplift": -0.09753191057605287
+  },
+  {
+   "a": "Padre (capacité)",
+   "b": "Satori",
+   "n": 510,
+   "winRate": 0.39215686274509803,
+   "baseline": 0.4858915187361186,
+   "uplift": -0.09373465599102054
+  },
+  {
+   "a": "Mantis Blades",
+   "b": "Memory Relapse",
+   "n": 158,
+   "winRate": 0.3860759493670886,
+   "baseline": 0.4747836403033586,
+   "uplift": -0.08870769093627001
+  },
+  {
+   "a": "Meredith Stout",
+   "b": "Yorinobu Arasaka",
+   "n": 3976,
+   "winRate": 0.46202213279678067,
+   "baseline": 0.5506075709918508,
+   "uplift": -0.08858543819507009
+  },
+  {
+   "a": "Appel Adam Smasher",
+   "b": "Memory Relapse",
+   "n": 157,
+   "winRate": 0.3885350318471338,
+   "baseline": 0.4768550942565715,
+   "uplift": -0.08832006240943774
+  },
+  {
+   "a": "Padre (capacité)",
+   "b": "Memory Relapse",
+   "n": 293,
+   "winRate": 0.3378839590443686,
+   "baseline": 0.42252446779523756,
+   "uplift": -0.08464050875086898
+  }
+ ],
+ "moments": {
+  "legends": [
+   {
+    "name": "Padre",
+    "calledGames": 10111,
+    "callWR": 0.5442587281178914,
+    "soloGames": 0,
+    "soloWR": 0,
+    "avgSoloTurn": 0
+   },
+   {
+    "name": "V",
+    "calledGames": 10257,
+    "callWR": 0.5484059666569172,
+    "soloGames": 5681,
+    "soloWR": 0.5067769758845274,
+    "avgSoloTurn": 8.774511529660272
+   },
+   {
+    "name": "Adam Smasher",
+    "calledGames": 10131,
+    "callWR": 0.5463429079064258,
+    "soloGames": 4377,
+    "soloWR": 0.5983550376970528,
+    "avgSoloTurn": 12.353895362120173
+   }
+  ],
+  "firstCall": [
+   {
+    "name": "Padre",
+    "n": 3488,
+    "winRate": 0.5745412844036697
+   },
+   {
+    "name": "V",
+    "n": 3560,
+    "winRate": 0.5404494382022472
+   },
+   {
+    "name": "Adam Smasher",
+    "n": 3711,
+    "winRate": 0.5564537860414982
+   }
+  ],
+  "soloTiming": {
+   "V": [
+    {
+     "turn": 2,
+     "n": 575,
+     "winRate": 0.4121739130434782
+    },
+    {
+     "turn": 3,
+     "n": 971,
+     "winRate": 0.39546858908341936
+    },
+    {
+     "turn": 4,
+     "n": 701,
+     "winRate": 0.5135520684736088
+    },
+    {
+     "turn": 5,
+     "n": 1925,
+     "winRate": 0.542857142857143
+    },
+    {
+     "turn": 6,
+     "n": 675,
+     "winRate": 0.5777777777777784
+    },
+    {
+     "turn": 7,
+     "n": 830,
+     "winRate": 0.553012048192771
+    },
+    {
+     "turn": 8,
+     "n": 4,
+     "winRate": 1
+    }
+   ],
+   "Adam Smasher": [
+    {
+     "turn": 6,
+     "n": 2402,
+     "winRate": 0.6432139883430477
+    },
+    {
+     "turn": 7,
+     "n": 1965,
+     "winRate": 0.5424936386768439
+    },
+    {
+     "turn": 8,
+     "n": 10,
+     "winRate": 0.8
+    }
+   ]
+  },
+  "neverSolo": {
+   "V": {
+    "n": 5119,
+    "winRate": 0.6159406134010549
+   },
+   "Adam Smasher": {
+    "n": 6423,
+    "winRate": 0.5313716331932119
+   }
+  },
+  "killTargets": [
+   {
+    "name": "Meredith Stout",
+    "n": 4345
+   },
+   {
+    "name": "Augmented Negotiators",
+    "n": 3234
+   },
+   {
+    "name": "Lizzy Wizzy",
+    "n": 1490
+   },
+   {
+    "name": "Secondhand Bombus",
+    "n": 1443
+   },
+   {
+    "name": "Pepe Najarro",
+    "n": 1106
+   },
+   {
+    "name": "Jacked-In Voodoo Boy",
+    "n": 1005
+   },
+   {
+    "name": "Animals Wrecker",
+    "n": 917
+   },
+   {
+    "name": "6th Street Recruits",
+    "n": 778
+   },
+   {
+    "name": "Yorinobu Arasaka",
+    "n": 705
+   },
+   {
+    "name": "Maman Brigitte",
+    "n": 664
+   },
+   {
+    "name": "Dexter DeShawn",
+    "n": 613
+   },
+   {
+    "name": "Mox Inciters",
+    "n": 578
+   }
+  ]
+ },
+ "turnsToWin": {
+  "5": 360,
+  "6": 1461,
+  "7": 3379,
+  "8": 830,
+  "10": 2
+ },
+ "opening": {
+  "hands": 300,
+  "perHand": 12,
+  "meanKeep": 0.5402777777777779,
+  "meanMull": 0.522222222222222,
+  "categories": [
+   {
+    "category": "Units chères seulement (5+)",
+    "hands": 58,
+    "keepWR": 0.44683908045977,
+    "mullWR": 0.5186781609195402,
+    "delta": -0.0718390804597702
+   },
+   {
+    "category": "2-3 Units dont 1+ à ≤4",
+    "hands": 161,
+    "keepWR": 0.5885093167701866,
+    "mullWR": 0.5320910973084886,
+    "delta": 0.056418219461698046
+   },
+   {
+    "category": "4+ Units",
+    "hands": 34,
+    "keepWR": 0.6372549019607843,
+    "mullWR": 0.49509803921568624,
+    "delta": 0.142156862745098
+   },
+   {
+    "category": "0 Unit",
+    "hands": 17,
+    "keepWR": 0.30392156862745096,
+    "mullWR": 0.534313725490196,
+    "delta": -0.23039215686274506
+   },
+   {
+    "category": "1 seule Unit (≤4)",
+    "hands": 30,
+    "keepWR": 0.48611111111111105,
+    "mullWR": 0.49999999999999994,
+    "delta": -0.013888888888888869
+   }
+  ],
+  "cards": [
+   {
+    "name": "Animals Wrecker",
+    "hands": 83,
+    "delta": 0.08134203480589025
+   },
+   {
+    "name": "MaxTac AV",
+    "hands": 87,
+    "delta": 0.06910919540229882
+   },
+   {
+    "name": "Pepe Najarro",
+    "hands": 118,
+    "delta": 0.05962806026365348
+   },
+   {
+    "name": "Yorinobu Arasaka",
+    "hands": 122,
+    "delta": 0.026343351548269618
+   },
+   {
+    "name": "Valentino Street Racer",
+    "hands": 83,
+    "delta": 0.022105087014725605
+   },
+   {
+    "name": "Meredith Stout",
+    "hands": 110,
+    "delta": 0.02133838383838385
+   },
+   {
+    "name": "Memory Relapse",
+    "hands": 127,
+    "delta": 0.010815835520559938
+   },
+   {
+    "name": "Peace Offering",
+    "hands": 82,
+    "delta": -0.0068766937669376554
+   },
+   {
+    "name": "Bonnie and Clyde",
+    "hands": 112,
+    "delta": -0.009126984126984114
+   },
+   {
+    "name": "Riot Shield",
+    "hands": 104,
+    "delta": -0.022061965811965796
+   },
+   {
+    "name": "Industrial Assembly",
+    "hands": 111,
+    "delta": -0.024812312312312294
+   },
+   {
+    "name": "Satori",
+    "hands": 92,
+    "delta": -0.03435990338164249
+   },
+   {
+    "name": "Carnage at the Colosseum",
+    "hands": 131,
+    "delta": -0.03523112807463951
+   },
+   {
+    "name": "Mantis Blades",
+    "hands": 102,
+    "delta": -0.04174836601307188
+   },
+   {
+    "name": "Synapse Burnout",
+    "hands": 123,
+    "delta": -0.044478319783197814
+   },
+   {
+    "name": "Arasaka Emergency Radioport",
+    "hands": 34,
+    "delta": -0.05236928104575161
+   }
+  ],
+  "best": [
+   {
+    "hand": [
+     "Yorinobu Arasaka",
+     "MaxTac AV",
+     "Bonnie and Clyde",
+     "Industrial Assembly",
+     "Animals Wrecker",
+     "Pepe Najarro"
+    ],
+    "features": {
+     "units": 4,
+     "cheapUnits": 1,
+     "sellable": 2,
+     "programs": 2,
+     "gear": 0,
+     "avgCost": 4.333333333333333
+    },
+    "category": "4+ Units",
+    "keepWR": 1,
+    "mullWR": 0.5,
+    "delta": 0.5
+   },
+   {
+    "hand": [
+     "Bonnie and Clyde",
+     "Pepe Najarro",
+     "Carnage at the Colosseum",
+     "Yorinobu Arasaka",
+     "Synapse Burnout",
+     "Animals Wrecker"
+    ],
+    "features": {
+     "units": 3,
+     "cheapUnits": 1,
+     "sellable": 3,
+     "programs": 3,
+     "gear": 0,
+     "avgCost": 4.5
+    },
+    "category": "2-3 Units dont 1+ à ≤4",
+    "keepWR": 1,
+    "mullWR": 0.5,
+    "delta": 0.5
+   },
+   {
+    "hand": [
+     "MaxTac AV",
+     "Carnage at the Colosseum",
+     "Bonnie and Clyde",
+     "Valentino Street Racer",
+     "Memory Relapse",
+     "Arasaka Emergency Radioport"
+    ],
+    "features": {
+     "units": 2,
+     "cheapUnits": 1,
+     "sellable": 4,
+     "programs": 3,
+     "gear": 1,
+     "avgCost": 3.8333333333333335
+    },
+    "category": "2-3 Units dont 1+ à ≤4",
+    "keepWR": 0.9166666666666666,
+    "mullWR": 0.6666666666666666,
+    "delta": 0.25
+   },
+   {
+    "hand": [
+     "Yorinobu Arasaka",
+     "Bonnie and Clyde",
+     "Animals Wrecker",
+     "Synapse Burnout",
+     "Pepe Najarro",
+     "Pepe Najarro"
+    ],
+    "features": {
+     "units": 4,
+     "cheapUnits": 2,
+     "sellable": 2,
+     "programs": 2,
+     "gear": 0,
+     "avgCost": 4.166666666666667
+    },
+    "category": "4+ Units",
+    "keepWR": 0.9166666666666666,
+    "mullWR": 0.4166666666666667,
+    "delta": 0.49999999999999994
+   },
+   {
+    "hand": [
+     "Carnage at the Colosseum",
+     "Yorinobu Arasaka",
+     "MaxTac AV",
+     "Memory Relapse",
+     "Animals Wrecker",
+     "Pepe Najarro"
+    ],
+    "features": {
+     "units": 4,
+     "cheapUnits": 1,
+     "sellable": 2,
+     "programs": 2,
+     "gear": 0,
+     "avgCost": 5.333333333333333
+    },
+    "category": "4+ Units",
+    "keepWR": 0.9166666666666666,
+    "mullWR": 0.3333333333333333,
+    "delta": 0.5833333333333333
+   },
+   {
+    "hand": [
+     "Animals Wrecker",
+     "Yorinobu Arasaka",
+     "Peace Offering",
+     "Satori",
+     "Carnage at the Colosseum",
+     "MaxTac AV"
+    ],
+    "features": {
+     "units": 3,
+     "cheapUnits": 0,
+     "sellable": 3,
+     "programs": 2,
+     "gear": 1,
+     "avgCost": 4.5
+    },
+    "category": "Units chères seulement (5+)",
+    "keepWR": 0.9166666666666666,
+    "mullWR": 0.6666666666666666,
+    "delta": 0.25
+   },
+   {
+    "hand": [
+     "Yorinobu Arasaka",
+     "Meredith Stout",
+     "MaxTac AV",
+     "Synapse Burnout",
+     "Animals Wrecker",
+     "Peace Offering"
+    ],
+    "features": {
+     "units": 4,
+     "cheapUnits": 1,
+     "sellable": 2,
+     "programs": 2,
+     "gear": 0,
+     "avgCost": 4
+    },
+    "category": "4+ Units",
+    "keepWR": 0.9166666666666666,
+    "mullWR": 0.5,
+    "delta": 0.41666666666666663
+   },
+   {
+    "hand": [
+     "Meredith Stout",
+     "MaxTac AV",
+     "Carnage at the Colosseum",
+     "Satori",
+     "MaxTac AV",
+     "Yorinobu Arasaka"
+    ],
+    "features": {
+     "units": 4,
+     "cheapUnits": 1,
+     "sellable": 2,
+     "programs": 1,
+     "gear": 1,
+     "avgCost": 4.833333333333333
+    },
+    "category": "4+ Units",
+    "keepWR": 0.9166666666666666,
+    "mullWR": 0.8333333333333334,
+    "delta": 0.08333333333333326
+   }
+  ],
+  "worst": [
+   {
+    "hand": [
+     "Bonnie and Clyde",
+     "Carnage at the Colosseum",
+     "Synapse Burnout",
+     "Bonnie and Clyde",
+     "Memory Relapse",
+     "Industrial Assembly"
+    ],
+    "features": {
+     "units": 0,
+     "cheapUnits": 0,
+     "sellable": 6,
+     "programs": 6,
+     "gear": 0,
+     "avgCost": 3
+    },
+    "category": "0 Unit",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.4166666666666667,
+    "delta": -0.25
+   },
+   {
+    "hand": [
+     "Mantis Blades",
+     "Bonnie and Clyde",
+     "Carnage at the Colosseum",
+     "Memory Relapse",
+     "Satori",
+     "Arasaka Emergency Radioport"
+    ],
+    "features": {
+     "units": 0,
+     "cheapUnits": 0,
+     "sellable": 6,
+     "programs": 3,
+     "gear": 3,
+     "avgCost": 3
+    },
+    "category": "0 Unit",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.5,
+    "delta": -0.33333333333333337
+   },
+   {
+    "hand": [
+     "Yorinobu Arasaka",
+     "Satori",
+     "Synapse Burnout",
+     "Memory Relapse",
+     "Memory Relapse",
+     "Peace Offering"
+    ],
+    "features": {
+     "units": 1,
+     "cheapUnits": 0,
+     "sellable": 5,
+     "programs": 4,
+     "gear": 1,
+     "avgCost": 3.1666666666666665
+    },
+    "category": "Units chères seulement (5+)",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.3333333333333333,
+    "delta": -0.16666666666666666
+   },
+   {
+    "hand": [
+     "Bonnie and Clyde",
+     "Mantis Blades",
+     "Memory Relapse",
+     "Peace Offering",
+     "Industrial Assembly",
+     "Synapse Burnout"
+    ],
+    "features": {
+     "units": 0,
+     "cheapUnits": 0,
+     "sellable": 6,
+     "programs": 5,
+     "gear": 1,
+     "avgCost": 1.8333333333333333
+    },
+    "category": "0 Unit",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.3333333333333333,
+    "delta": -0.16666666666666666
+   },
+   {
+    "hand": [
+     "Arasaka Emergency Radioport",
+     "Valentino Street Racer",
+     "Satori",
+     "Mantis Blades",
+     "Synapse Burnout",
+     "Mantis Blades"
+    ],
+    "features": {
+     "units": 1,
+     "cheapUnits": 1,
+     "sellable": 5,
+     "programs": 1,
+     "gear": 4,
+     "avgCost": 1.6666666666666667
+    },
+    "category": "1 seule Unit (≤4)",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.6666666666666666,
+    "delta": -0.5
+   },
+   {
+    "hand": [
+     "Yorinobu Arasaka",
+     "Industrial Assembly",
+     "Memory Relapse",
+     "Peace Offering",
+     "Carnage at the Colosseum",
+     "Riot Shield"
+    ],
+    "features": {
+     "units": 1,
+     "cheapUnits": 0,
+     "sellable": 5,
+     "programs": 4,
+     "gear": 1,
+     "avgCost": 3.5
+    },
+    "category": "Units chères seulement (5+)",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.5833333333333334,
+    "delta": -0.41666666666666674
+   },
+   {
+    "hand": [
+     "Memory Relapse",
+     "Arasaka Emergency Radioport",
+     "Synapse Burnout",
+     "Synapse Burnout",
+     "Synapse Burnout",
+     "Industrial Assembly"
+    ],
+    "features": {
+     "units": 0,
+     "cheapUnits": 0,
+     "sellable": 6,
+     "programs": 5,
+     "gear": 1,
+     "avgCost": 1.6666666666666667
+    },
+    "category": "0 Unit",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.5833333333333334,
+    "delta": -0.41666666666666674
+   },
+   {
+    "hand": [
+     "Meredith Stout",
+     "Bonnie and Clyde",
+     "Synapse Burnout",
+     "Memory Relapse",
+     "Yorinobu Arasaka",
+     "Carnage at the Colosseum"
+    ],
+    "features": {
+     "units": 2,
+     "cheapUnits": 1,
+     "sellable": 4,
+     "programs": 4,
+     "gear": 0,
+     "avgCost": 4.166666666666667
+    },
+    "category": "2-3 Units dont 1+ à ≤4",
+    "keepWR": 0.16666666666666666,
+    "mullWR": 0.4166666666666667,
+    "delta": -0.25
+   }
+  ]
+ },
+ "policies": [
+  {
+   "name": "dés : évaluation (défaut)",
+   "winRate": 0.555,
+   "ci": 0.016234215923988035
+  },
+  {
+   "name": "dés : le plus gros d'abord",
+   "winRate": 0.5633333333333334,
+   "ci": 0.01620177387026525
+  },
+  {
+   "name": "dés : le plus petit d'abord",
+   "winRate": 0.555,
+   "ci": 0.016234215923988035
+  },
+  {
+   "name": "mulligan : règle apprise (renvoyer Units chères seulement (5+), 0 Unit, 1 seule Unit (≤4))",
+   "winRate": 0.5625,
+   "ci": 0.01620522678027062
+  },
+  {
+   "name": "mulligan : jamais",
+   "winRate": 0.5388888888888889,
+   "ci": 0.016283855099449355
+  }
+ ],
+ "optimization": {
+  "steps": [
+   {
+    "out": "Carnage at the Colosseum",
+    "in": "Valentino Street Racer",
+    "before": 0.5451388888888888,
+    "after": 0.5706018518518519
+   },
+   {
+    "out": "Memory Relapse",
+    "in": "Sandayu Oda",
+    "before": 0.5902777777777778,
+    "after": 0.6018518518518519
+   },
+   {
+    "out": "Meredith Stout",
+    "in": "Swordwise Huscle",
+    "before": 0.5671296296296297,
+    "after": 0.5891203703703703
+   }
+  ],
+  "original": 0.5414814814814815,
+  "optimized": 0.5905555555555555,
+  "n": 5400,
+  "list": {
+   "Meredith Stout": 2,
+   "Animals Wrecker": 2,
+   "Yorinobu Arasaka": 3,
+   "Mantis Blades": 3,
+   "Arasaka Emergency Radioport": 1,
+   "Satori": 2,
+   "Industrial Assembly": 3,
+   "Bonnie and Clyde": 3,
+   "Carnage at the Colosseum": 2,
+   "Valentino Street Racer": 3,
+   "Pepe Najarro": 3,
+   "MaxTac AV": 2,
+   "Riot Shield": 2,
+   "Peace Offering": 2,
+   "Synapse Burnout": 3,
+   "Memory Relapse": 2,
+   "Sandayu Oda": 1,
+   "Swordwise Huscle": 1
+  }
+ },
+ "examples": [
+  {
+   "title": "MON DECK Smasher/Padre/V contre Padre / Smasher / V Streetkid (défaite, 15 tours)",
+   "log": [
+    "[T0] J1 main de départ : Yorinobu Arasaka, Peace Offering, Animals Wrecker, Pepe Najarro, Synapse Burnout, Riot Shield",
+    "[T0] J0 main de départ : Pepe Najarro, Meredith Stout, Yorinobu Arasaka, Animals Wrecker, Carnage at the Colosseum, Satori",
+    "[T1] --- Tour de J1 (gigs 0-0, main 7) ---",
+    "[T1] J1 gagne un Gig d4 = 3",
+    "[T1] J1 vend Peace Offering (Eddies 1)",
+    "[T1] J1 appelle Adam Smasher",
+    "[T2] --- Tour de J0 (gigs 0-1, main 7) ---",
+    "[T2] J0 gagne un Gig d4 = 2",
+    "[T2] J0 vend Carnage at the Colosseum (Eddies 1)",
+    "[T2] J0 joue Pepe Najarro",
+    "[T3] --- Tour de J1 (gigs 1-1, main 7) ---",
+    "[T3] J1 gagne un Gig d6 = 6",
+    "[T3] J1 vend Synapse Burnout (Eddies 2)",
+    "[T3] J1 joue Pepe Najarro",
+    "[T3] J1 appelle Padre",
+    "[T4] --- Tour de J0 (gigs 1-2, main 6) ---",
+    "[T4] J0 gagne un Gig d6 = 4",
+    "[T4] Pepe Najarro (J0, 6) attaque les Gigs",
+    "[T4] Pepe Najarro vole un Gig d6=6 (J0 3 - J1 1)",
+    "[T4] J0 joue Meredith Stout",
+    "[T4] J0 vend Satori (Eddies 2)",
+    "[T4] J0 joue Mantis Blades → Pepe Najarro (J0)",
+    "[T5] --- Tour de J1 (gigs 1-3, main 7) ---",
+    "[T5] J1 gagne un Gig d8 = 3",
+    "[T5] J1 vend Riot Shield (Eddies 3)",
+    "[T5] J1 joue Animals Wrecker",
+    "[T5] Pepe Najarro (J1, 6) attaque les Gigs",
+    "[T5] J0 bloque avec Meredith Stout",
+    "[T5] Combat : Pepe Najarro (6) contre Meredith Stout (5)",
+    "[T5] Meredith Stout (J0) est détruit",
+    "[T5] J1 joue Satori → Pepe Najarro (J1)",
+    "[T6] --- Tour de J0 (gigs 3-2, main 4) ---",
+    "[T6] J0 gagne un Gig d8 = 3",
+    "[T6] Pepe Najarro (J0, 8) attaque les Gigs",
+    "[T6] Pepe Najarro vole un Gig d8=3 (J0 5 - J1 1)",
+    "[T6] J0 vend Bonnie and Clyde (Eddies 3)",
+    "[T6] J0 joue Animals Wrecker",
+    "[T7] --- Tour de J1 (gigs 1-5, main 5) ---",
+    "[T7] J1 gagne un Gig d10 = 5",
+    "[T7] Animals Wrecker (J1, 10) attaque les Gigs",
+    "[T7] Animals Wrecker vole un Gig d6=6 (J1 3 - J0 4)",
+    "[T7] Animals Wrecker vole un Gig d6=4 (J1 4 - J0 3)",
+    "[T7] Pepe Najarro (J1, 8) attaque les Gigs",
+    "[T7] Pepe Najarro vole un Gig d8=3 (J1 5 - J0 2)",
+    "[T7] J1 joue Animals Wrecker",
+    "[T7] J1 vend Satori (Eddies 4)",
+    "[T7] J1 appelle V",
+    "[T8] --- Tour de J0 (gigs 2-5, main 3) ---",
+    "[T8] J0 gagne un Gig d10 = 6",
+    "[T8] Animals Wrecker (J0, 10) attaque les Gigs",
+    "[T8] Animals Wrecker vole un Gig d6=6 (J0 4 - J1 4)",
+    "[T8] Animals Wrecker vole un Gig d10=5 (J0 5 - J1 3)",
+    "[T8] Pepe Najarro (J0, 8) attaque les Gigs",
+    "[T8] Pepe Najarro vole un Gig d6=4 (J0 6 - J1 2)",
+    "[T8] J0 joue Valentino Street Racer",
+    "[T8] J0 joue Valentino Street Racer → Valentino Street Racer (J0)",
+    "[T8] Valentino Street Racer (J0, 3) attaque les Gigs",
+    "[T8] Valentino Street Racer vole un Gig d8=3 (J0 7 - J1 1)",
+    "[T9] --- Tour de J1 (gigs 1-7, main 5) ---",
+    "[T9] J1 gagne un Gig d12 = 6",
+    "[T9] Animals Wrecker (J1, 10) attaque les Gigs",
+    "[T9] Animals Wrecker vole un Gig d10=6 (J1 3 - J0 6)",
+    "[T9] Animals Wrecker vole un Gig d6=6 (J1 4 - J0 5)",
+    "[T9] Animals Wrecker (J1, 10) attaque les Gigs",
+    "[T9] Animals Wrecker vole un Gig d10=5 (J1 5 - J0 4)",
+    "[T9] Animals Wrecker vole un Gig d6=4 (J1 6 - J0 3)",
+    "[T9] Pepe Najarro (J1, 8) attaque les Gigs",
+    "[T9] Pepe Najarro vole un Gig d8=3 (J1 7 - J0 2)",
+    "[T9] J1 joue Yorinobu Arasaka mode 0",
+    "[T9] J1 joue Meredith Stout",
+    "[T9] J1 vend Memory Relapse (Eddies 5)",
+    "[T9] Meredith Stout (J1, 5) attaque Valentino Street Racer",
+    "[T9] Combat : Meredith Stout (5) contre Valentino Street Racer (3)",
+    "[T9] Valentino Street Racer (J0) est détruit",
+    "[T10] --- Tour de J0 (gigs 2-7, main 2) ---",
+    "[T10] J0 gagne un Gig d12 = 7",
+    "[T10] Animals Wrecker (J0, 10) attaque les Gigs",
+    "[T10] Animals Wrecker vole un Gig d12=6 (J0 4 - J1 6)",
+    "[T10] Animals Wrecker vole un Gig d10=6 (J0 5 - J1 5)",
+    "[T10] Pepe Najarro (J0, 8) attaque les Gigs",
+    "[T10] Pepe Najarro vole un Gig d6=6 (J0 6 - J1 4)",
+    "[T10] Valentino Street Racer (J0, 3) attaque les Gigs",
+    "[T10] Valentino Street Racer vole un Gig d10=5 (J0 7 - J1 3)",
+    "[T10] J0 vend Carnage at the Colosseum (Eddies 4)",
+    "[T10] J0 joue Yorinobu Arasaka mode 1",
+    "[T10] J0 joue Meredith Stout",
+    "[T11] --- Tour de J1 (gigs 3-7, main 3) ---",
+    "[T11] J1 gagne un Gig d20 = 6",
+    "[T11] J1 joue Yorinobu Arasaka",
+    "[T11] J1 vend Bonnie and Clyde (Eddies 6)",
+    "[T11] Pepe Najarro (J1, 8) attaque les Gigs",
+    "[T11] J0 bloque avec Meredith Stout",
+    "[T11] Combat : Pepe Najarro (8) contre Meredith Stout (5)",
+    "[T11] Meredith Stout (J0) est détruit",
+    "[T11] Animals Wrecker (J1, 10) attaque les Gigs",
+    "[T11] Animals Wrecker vole un Gig d12=7 (J1 5 - J0 6)",
+    "[T11] Animals Wrecker vole un Gig d12=6 (J1 6 - J0 5)",
+    "[T11] Animals Wrecker (J1, 10) attaque les Gigs",
+    "[T11] Animals Wrecker vole un Gig d10=6 (J1 7 - J0 4)",
+    "[T11] Animals Wrecker vole un Gig d6=6 (J1 8 - J0 3)",
+    "[T11] Yorinobu Arasaka (J1, 9) attaque les Gigs",
+    "[T11] Yorinobu Arasaka vole un Gig d10=5 (J1 9 - J0 2)",
+    "[T11] Meredith Stout (J1, 5) attaque les Gigs",
+    "[T11] Meredith Stout vole un Gig d8=3 (J1 10 - J0 1)",
+    "[T11] J1 joue Bonnie and Clyde → Valentino Street Racer (J0)",
+    "[T11] Valentino Street Racer (J0) est détruit",
+    "[T12] --- Tour de J0 (gigs 1-10, main 1) ---",
+    "[T12] J0 gagne un Gig d20 = 12",
+    "[T12] Animals Wrecker (J0, 10) attaque les Gigs",
+    "[T12] Animals Wrecker vole un Gig d12=7 (J0 3 - J1 9)",
+    "[T12] Animals Wrecker vole un Gig d20=6 (J0 4 - J1 8)",
+    "[T12] Yorinobu Arasaka (J0, 9) attaque les Gigs",
+    "[T12] Yorinobu Arasaka vole un Gig d12=6 (J0 5 - J1 7)",
+    "[T12] Pepe Najarro (J0, 8) attaque les Gigs",
+    "[T12] Pepe Najarro vole un Gig d10=6 (J0 6 - J1 6)",
+    "[T12] J0 vend Peace Offering (Eddies 5)",
+    "[T12] J0 appelle Padre",
+    "[T12] J0 joue Animals Wrecker",
+    "[T12] J0 utilise Padre",
+    "[T13] --- Tour de J1 (gigs 6-6, main 2) ---",
+    "[T13] Animals Wrecker (J1, 10) attaque les Gigs",
+    "[T13] Animals Wrecker vole un Gig d12=7 (J1 7 - J0 5)",
+    "[T13] Animals Wrecker vole un Gig d20=6 (J1 8 - J0 4)",
+    "[T13] Animals Wrecker (J1, 10) attaque les Gigs",
+    "[T13] Animals Wrecker vole un Gig d20=6 (J1 9 - J0 3)",
+    "[T13] Animals Wrecker vole un Gig d12=6 (J1 10 - J0 2)",
+    "[T13] Yorinobu Arasaka (J1, 9) attaque les Gigs",
+    "[T13] Yorinobu Arasaka vole un Gig d10=6 (J1 11 - J0 1)",
+    "[T13] Yorinobu Arasaka (J1, 9) attaque les Gigs",
+    "[T13] Yorinobu Arasaka vole un Gig d4=2 (J1 12 - J0 0)",
+    "[T13] J1 : Adam Smasher passe en Go Solo",
+    "[T13] Animals Wrecker (J0) est détruit",
+    "[T13] Adam Smasher (J1, 9) attaque Pepe Najarro",
+    "[T13] Combat : Adam Smasher (9) contre Pepe Najarro (8)",
+    "[T13] Pepe Najarro (J0) est détruit",
+    "[T14] --- Tour de J0 (gigs 0-12, main 1) ---",
+    "[T14] J0 vend Bonnie and Clyde (Eddies 6)",
+    "[T14] Animals Wrecker (J0, 10) attaque les Gigs",
+    "[T14] J1 bloque avec Meredith Stout",
+    "[T14] Combat : Animals Wrecker (10) contre Meredith Stout (5)",
+    "[T14] Meredith Stout (J1) est détruit",
+    "[T14] Yorinobu Arasaka (J0, 9) attaque les Gigs",
+    "[T14] Yorinobu Arasaka vole un Gig d12=7 (J0 1 - J1 11)",
+    "[T14] J0 appelle V",
+    "[T14] J0 : V passe en Go Solo",
+    "[T14] V (J0, 6) attaque les Gigs",
+    "[T14] V vole un Gig d20=6 (J0 2 - J1 10)",
+    "[T14] J0 utilise Padre",
+    "[T14] J0 joue Industrial Assembly",
+    "[T15] J1 commence son tour avec 10 Gigs : victoire"
+   ]
+  },
+  {
+   "title": "MON DECK Smasher/Padre/V contre Jackie Mama / Padre / V Streetkid (victoire, 14 tours)",
+   "log": [
+    "[T0] J1 main de départ : Wild in the Streets, Memory Relapse, Peace Offering, Memory Relapse, MaxTac AV, Sandevistan",
+    "[T0] J0 main de départ : Meredith Stout, Valentino Street Racer, Peace Offering, Pepe Najarro, Valentino Street Racer, MaxTac AV",
+    "[T0] J0 mulligan → Animals Wrecker, Peace Offering, Mantis Blades, Satori, Arasaka Emergency Radioport, Yorinobu Arasaka",
+    "[T1] --- Tour de J1 (gigs 0-0, main 7) ---",
+    "[T1] J1 gagne un Gig d4 = 1",
+    "[T1] J1 vend Wild in the Streets (Eddies 1)",
+    "[T1] J1 appelle V",
+    "[T2] --- Tour de J0 (gigs 0-1, main 7) ---",
+    "[T2] J0 gagne un Gig d4 = 3",
+    "[T2] J0 vend Peace Offering (Eddies 1)",
+    "[T2] J0 joue Pepe Najarro",
+    "[T3] --- Tour de J1 (gigs 1-1, main 8) ---",
+    "[T3] J1 gagne un Gig d6 = 2",
+    "[T3] J1 vend Memory Relapse (Eddies 2)",
+    "[T3] J1 joue MaxTac AV",
+    "[T4] --- Tour de J0 (gigs 1-2, main 6) ---",
+    "[T4] J0 gagne un Gig d6 = 2",
+    "[T4] Pepe Najarro (J0, 6) attaque les Gigs",
+    "[T4] Pepe Najarro vole un Gig d6=2 (J0 3 - J1 1)",
+    "[T4] J0 vend Mantis Blades (Eddies 2)",
+    "[T4] J0 joue Satori → Pepe Najarro (J0)",
+    "[T4] J0 joue Arasaka Emergency Radioport → Pepe Najarro (J0)",
+    "[T4] J0 appelle Adam Smasher",
+    "[T5] --- Tour de J1 (gigs 1-3, main 7) ---",
+    "[T5] J1 gagne un Gig d8 = 3",
+    "[T5] MaxTac AV (J1, 8) attaque les Gigs",
+    "[T5] MaxTac AV vole un Gig d4=3 (J1 3 - J0 2)",
+    "[T5] J1 vend Peace Offering (Eddies 3)",
+    "[T5] J1 joue Johnny Silverhand",
+    "[T6] --- Tour de J0 (gigs 2-3, main 4) ---",
+    "[T6] J0 gagne un Gig d8 = 3",
+    "[T6] Pepe Najarro (J0, 10) attaque les Gigs",
+    "[T6] Pepe Najarro vole un Gig d8=3 (J0 4 - J1 2)",
+    "[T6] Pepe Najarro vole un Gig d4=3 (J0 5 - J1 1)",
+    "[T6] J0 vend Bonnie and Clyde (Eddies 3)",
+    "[T6] J0 joue Animals Wrecker",
+    "[T7] --- Tour de J1 (gigs 1-5, main 6) ---",
+    "[T7] J1 gagne un Gig d10 = 2",
+    "[T7] MaxTac AV (J1, 8) attaque les Gigs",
+    "[T7] MaxTac AV vole un Gig d8=3 (J1 3 - J0 4)",
+    "[T7] Johnny Silverhand (J1, 8) attaque les Gigs",
+    "[T7] Johnny Silverhand vole un Gig d8=3 (J1 4 - J0 3)",
+    "[T7] J1 vend Memory Relapse (Eddies 4)",
+    "[T7] J1 joue (Don't Fear) The Reaper → Pepe Najarro (J0)",
+    "[T7] Pepe Najarro (J0) est détruit",
+    "[T8] --- Tour de J0 (gigs 3-4, main 3) ---",
+    "[T8] J0 gagne un Gig d10 = 7",
+    "[T8] Animals Wrecker (J0, 10) attaque les Gigs",
+    "[T8] Animals Wrecker vole un Gig d8=3 (J0 5 - J1 3)",
+    "[T8] Animals Wrecker vole un Gig d8=3 (J0 6 - J1 2)",
+    "[T8] J0 vend Carnage at the Colosseum (Eddies 4)",
+    "[T8] J0 joue Yorinobu Arasaka mode 1",
+    "[T8] J0 joue Pepe Najarro",
+    "[T9] --- Tour de J1 (gigs 2-6, main 5) ---",
+    "[T9] J1 gagne un Gig d12 = 8",
+    "[T9] MaxTac AV (J1, 8) attaque les Gigs",
+    "[T9] MaxTac AV vole un Gig d10=7 (J1 4 - J0 5)",
+    "[T9] Johnny Silverhand (J1, 8) attaque les Gigs",
+    "[T9] Johnny Silverhand vole un Gig d8=3 (J1 5 - J0 4)",
+    "[T9] J1 vend Sandevistan (Eddies 5)",
+    "[T9] J1 joue Johnny Silverhand",
+    "[T9] J1 joue Riot Shield → Johnny Silverhand (J1)",
+    "[T10] --- Tour de J0 (gigs 4-5, main 2) ---",
+    "[T10] J0 gagne un Gig d12 = 7",
+    "[T10] J0 vend Memory Relapse (Eddies 5)",
+    "[T10] Animals Wrecker (J0, 10) attaque les Gigs",
+    "[T10] J1 bloque avec Johnny Silverhand",
+    "[T10] Combat : Animals Wrecker (10) contre Johnny Silverhand (9)",
+    "[T10] Johnny Silverhand (J1) est détruit",
+    "[T10] Yorinobu Arasaka (J0, 9) attaque les Gigs",
+    "[T10] Yorinobu Arasaka vole un Gig d12=8 (J0 6 - J1 4)",
+    "[T10] Pepe Najarro (J0, 6) attaque les Gigs",
+    "[T10] Pepe Najarro vole un Gig d10=7 (J0 7 - J1 3)",
+    "[T10] J0 joue Mantis Blades → Yorinobu Arasaka (J0)",
+    "[T10] J0 appelle V",
+    "[T10] J0 : V passe en Go Solo",
+    "[T10] V (J0, 6) attaque les Gigs",
+    "[T10] V vole un Gig d8=3 (J0 8 - J1 2)",
+    "[T11] --- Tour de J1 (gigs 2-8, main 3) ---",
+    "[T11] J1 gagne un Gig d20 = 9",
+    "[T11] MaxTac AV (J1, 8) attaque les Gigs",
+    "[T11] MaxTac AV vole un Gig d12=8 (J1 4 - J0 7)",
+    "[T11] Johnny Silverhand (J1, 8) attaque les Gigs",
+    "[T11] Johnny Silverhand vole un Gig d12=7 (J1 5 - J0 6)",
+    "[T11] J1 vend Peace Offering (Eddies 6)",
+    "[T11] J1 : V passe en Go Solo",
+    "[T11] V (J1, 6) attaque les Gigs",
+    "[T11] V vole un Gig d10=7 (J1 6 - J0 5)",
+    "[T11] J1 joue Sandevistan → MaxTac AV (J1)",
+    "[T12] --- Tour de J0 (gigs 5-6, main 1) ---",
+    "[T12] J0 gagne un Gig d20 = 11",
+    "[T12] Yorinobu Arasaka (J0, 11) attaque les Gigs",
+    "[T12] Yorinobu Arasaka vole un Gig d20=9 (J0 7 - J1 5)",
+    "[T12] Yorinobu Arasaka vole un Gig d12=8 (J0 8 - J1 4)",
+    "[T12] Animals Wrecker (J0, 10) attaque les Gigs",
+    "[T12] Animals Wrecker vole un Gig d12=7 (J0 9 - J1 3)",
+    "[T12] Animals Wrecker vole un Gig d10=7 (J0 10 - J1 2)",
+    "[T12] Pepe Najarro (J0, 6) attaque les Gigs",
+    "[T12] Pepe Najarro vole un Gig d10=2 (J0 11 - J1 1)",
+    "[T12] V (J0, 6) attaque les Gigs",
+    "[T12] V vole un Gig d4=1 (J0 12 - J1 0)",
+    "[T12] J0 joue Valentino Street Racer",
+    "[T12] J0 appelle Padre",
+    "[T13] --- Tour de J1 (gigs 0-12, main 2) ---",
+    "[T13] MaxTac AV (J1, 10) attaque les Gigs",
+    "[T13] MaxTac AV vole un Gig d20=11 (J1 1 - J0 11)",
+    "[T13] MaxTac AV vole un Gig d20=9 (J1 2 - J0 10)",
+    "[T13] Johnny Silverhand (J1, 8) attaque les Gigs",
+    "[T13] Johnny Silverhand vole un Gig d12=8 (J1 3 - J0 9)",
+    "[T13] V (J1, 6) attaque les Gigs",
+    "[T13] V vole un Gig d12=7 (J1 4 - J0 8)",
+    "[T13] J1 vend Overwatch (Eddies 7)",
+    "[T13] J1 joue MaxTac AV mode 1",
+    "[T13] J1 appelle Jackie Welles",
+    "[T14] J0 commence son tour avec 8 Gigs : victoire"
+   ]
+  },
+  {
+   "title": "MON DECK Smasher/Padre/V contre Muamar / River / Rogue (défaite, 13 tours)",
+   "log": [
+    "[T0] J1 main de départ : Safety Override, Adam Smasher, The Heist, Mandibular Upgrade, Live with the Aftermath, Adrenaline Converter",
+    "[T0] J1 mulligan → The Relic, Gorilla Arms, Live with the Aftermath, Zetatech Faceplate, The Relic, Jackie Welles",
+    "[T0] J0 main de départ : Industrial Assembly, Bonnie and Clyde, Satori, Pepe Najarro, Bonnie and Clyde, Meredith Stout",
+    "[T1] --- Tour de J1 (gigs 0-0, main 7) ---",
+    "[T1] J1 gagne un Gig d4 = 3",
+    "[T1] J1 vend The Relic (Eddies 1)",
+    "[T1] J1 appelle Rogue Amendiares",
+    "[T2] --- Tour de J0 (gigs 0-1, main 7) ---",
+    "[T2] J0 gagne un Gig d4 = 1",
+    "[T2] J0 vend Industrial Assembly (Eddies 1)",
+    "[T2] J0 joue Pepe Najarro",
+    "[T3] --- Tour de J1 (gigs 1-1, main 7) ---",
+    "[T3] J1 gagne un Gig d6 = 4",
+    "[T3] J1 vend Gorilla Arms (Eddies 2)",
+    "[T3] J1 joue Live with the Aftermath",
+    "[T3] Pepe Najarro (J0) est détruit",
+    "[T3] J1 appelle River Ward",
+    "[T4] --- Tour de J0 (gigs 1-2, main 6) ---",
+    "[T4] J0 gagne un Gig d6 = 4",
+    "[T4] J0 vend Bonnie and Clyde (Eddies 2)",
+    "[T4] J0 joue MaxTac AV mode 1",
+    "[T4] J0 échange un Gig 1 contre un Gig 4",
+    "[T5] --- Tour de J1 (gigs 2-2, main 6) ---",
+    "[T5] J1 gagne un Gig d8 = 2",
+    "[T5] J1 vend Zetatech Faceplate (Eddies 3)",
+    "[T5] J1 joue Jackie Welles",
+    "[T6] --- Tour de J0 (gigs 2-3, main 5) ---",
+    "[T6] J0 gagne un Gig d8 = 7",
+    "[T6] MaxTac AV (J0, 8) attaque les Gigs",
+    "[T6] MaxTac AV vole un Gig d4=3 (J0 4 - J1 2)",
+    "[T6] J0 joue Meredith Stout",
+    "[T6] J0 vend Satori (Eddies 3)",
+    "[T6] J0 joue Peace Offering",
+    "[T6] J0 appelle V",
+    "[T7] --- Tour de J1 (gigs 2-4, main 5) ---",
+    "[T7] J1 gagne un Gig d10 = 2",
+    "[T7] J1 vend The Relic (Eddies 4)",
+    "[T7] J1 joue Jackie Welles",
+    "[T7] Jackie Welles (J1, 8) attaque les Gigs",
+    "[T7] J0 bloque avec Meredith Stout",
+    "[T7] Combat : Jackie Welles (12) contre Meredith Stout (5)",
+    "[T7] Meredith Stout (J0) est détruit",
+    "[T7] J1 appelle Muamar Reyes",
+    "[T8] --- Tour de J0 (gigs 4-3, main 5) ---",
+    "[T8] J0 gagne un Gig d10 = 10",
+    "[T8] MaxTac AV (J0, 8) attaque les Gigs",
+    "[T8] MaxTac AV vole un Gig d10=2 (J0 6 - J1 2)",
+    "[T8] J0 vend Bonnie and Clyde (Eddies 4)",
+    "[T8] J0 : V passe en Go Solo",
+    "[T8] V (J0, 6) attaque les Gigs",
+    "[T8] V vole un Gig d8=2 (J0 7 - J1 1)",
+    "[T8] J0 appelle Adam Smasher",
+    "[T9] --- Tour de J1 (gigs 1-7, main 5) ---",
+    "[T9] J1 gagne un Gig d12 = 3",
+    "[T9] Jackie Welles (J1, 8) attaque les Gigs",
+    "[T9] Jackie Welles vole un Gig d10=10 (J1 3 - J0 6)",
+    "[T9] Jackie Welles (J1, 8) attaque les Gigs",
+    "[T9] Jackie Welles vole un Gig d6=4 (J1 4 - J0 5)",
+    "[T9] Jackie Welles vole un Gig d6=4 (J1 5 - J0 4)",
+    "[T9] J1 vend The Heist (Eddies 5)",
+    "[T9] J1 joue Augmented Negotiators",
+    "[T9] J1 joue Dexter DeShawn",
+    "[T9] J1 utilise Muamar Reyes",
+    "[T9] J1 utilise River Ward → Jackie Welles (J1)",
+    "[T10] --- Tour de J0 (gigs 4-5, main 5) ---",
+    "[T10] J0 gagne un Gig d12 = 9",
+    "[T10] J0 vend Memory Relapse (Eddies 5)",
+    "[T10] J0 joue MaxTac AV",
+    "[T10] MaxTac AV (J0, 8) attaque les Gigs",
+    "[T10] J1 bloque avec Augmented Negotiators",
+    "[T10] Combat : MaxTac AV (8) contre Augmented Negotiators (2)",
+    "[T10] Augmented Negotiators (J1) est détruit",
+    "[T10] V (J0, 6) attaque les Gigs",
+    "[T10] V vole un Gig d10=10 (J0 6 - J1 4)",
+    "[T10] J0 joue Peace Offering",
+    "[T10] J0 appelle Padre",
+    "[T11] --- Tour de J1 (gigs 4-6, main 2) ---",
+    "[T11] J1 gagne un Gig d20 = 12",
+    "[T11] Jackie Welles (J1, 8) attaque les Gigs",
+    "[T11] Jackie Welles vole un Gig d12=9 (J1 6 - J0 5)",
+    "[T11] Jackie Welles vole un Gig d10=9 (J1 7 - J0 4)",
+    "[T11] Jackie Welles (J1, 10) attaque les Gigs",
+    "[T11] Jackie Welles vole un Gig d8=3 (J1 8 - J0 3)",
+    "[T11] Jackie Welles vole un Gig d4=3 (J1 9 - J0 2)",
+    "[T11] Jackie Welles vole un Gig d10=2 (J1 10 - J0 1)",
+    "[T11] Dexter DeShawn (J1, 4) attaque les Gigs",
+    "[T11] Dexter DeShawn vole un Gig d8=2 (J1 11 - J0 0)",
+    "[T11] J1 vend The Heist (Eddies 6)",
+    "[T11] J1 joue Adam Smasher",
+    "[T11] Jackie Welles (J1) est détruit",
+    "[T11] Jackie Welles (J1) est détruit",
+    "[T11] Dexter DeShawn (J1) est détruit",
+    "[T11] MaxTac AV (J0) est détruit",
+    "[T11] V (J0) est détruit",
+    "[T11] MaxTac AV (J0) est détruit",
+    "[T12] --- Tour de J0 (gigs 0-11, main 4) ---",
+    "[T12] J0 gagne un Gig d20 = 20",
+    "[T12] J0 joue Yorinobu Arasaka mode 1",
+    "[T12] J0 joue Meredith Stout",
+    "[T12] J0 vend Carnage at the Colosseum (Eddies 6)",
+    "[T12] J0 joue Mantis Blades → Yorinobu Arasaka (J0)",
+    "[T13] J1 commence son tour avec 11 Gigs : victoire"
+   ]
+  }
+ ]
+}
