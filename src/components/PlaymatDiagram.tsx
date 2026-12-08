@@ -10,7 +10,7 @@ const ZONE_ORDER: PlaymatZoneId[] = ["fixer", "rivalGig", "gig", "field", "legen
 
 type Box = { left: number; top: number; width: number; height: number };
 
-/** Zone rectangles in % of the official playmat (cyberpunktcg.com/gameplay-guide, 3602Ã—2102). */
+/** Zone rectangles in % of the official playmat (cyberpunktcg.com/gameplay-guide, 3602×2102). */
 const ZONE_BOXES: Record<PlaymatZoneId, Box> = {
   rivalGig: { left: 14.3, top: 1.5, width: 31.8, height: 6.3 },
   gig: { left: 54, top: 1.5, width: 31.6, height: 6.3 },
@@ -44,7 +44,7 @@ const RIVAL_GIGS = [
 ];
 
 const ZONE_CARDS: Partial<Record<PlaymatZoneId, (keyof typeof EXAMPLE_CARDS)[]>> = {
-  field: ["unitJackie", "gearConverter"],
+  field: ["unitJackie"],
   legends: ["legendJohnny"],
   eddies: ["eddieFace"],
   trash: ["programDetonate"],
@@ -119,12 +119,7 @@ export function PlaymatDiagram({
               <div className="flex h-full items-center justify-center gap-[3%] px-[4%] py-[4%]">
                 <MatCard card={EXAMPLE_CARDS.unitJackie} height="62%" />
                 <MatCard card={EXAMPLE_CARDS.unitBlocker} height="62%" />
-                <div className="relative flex h-[62%] items-center">
-                  <MatCard card={EXAMPLE_CARDS.unitAdrenaline} height="100%" />
-                  <div className="absolute -right-[28%] -top-[10%] h-[55%] rotate-12">
-                    <MatCard card={EXAMPLE_CARDS.gearConverter} height="100%" />
-                  </div>
-                </div>
+                <MatCard card={EXAMPLE_CARDS.unitAdrenaline} height="62%" />
                 <div className="ml-[4%] flex h-[62%] items-center">
                   <MatCard card={EXAMPLE_CARDS.unitSmasher} height="72%" spent />
                 </div>
@@ -176,7 +171,7 @@ export function PlaymatDiagram({
                   <div className="absolute inset-0 translate-x-[6%] translate-y-[4%] border border-line bg-panel-2" />
                   <div className="absolute inset-0 translate-x-[3%] translate-y-[2%] border border-line bg-panel-2" />
                   <div className="absolute inset-0 flex items-center justify-center border border-cyan/40 bg-[linear-gradient(160deg,#152033,#0a0c16)] font-mono text-[0.55rem] text-cyan/70">
-                    40â€“50
+                    40–50
                   </div>
                 </div>
               </div>
@@ -207,7 +202,7 @@ export function PlaymatDiagram({
                 {current.tips.map((tip) => (
                   <li key={tip} className="flex gap-2 border border-line bg-panel-2 px-3 py-2">
                     <span className="shrink-0 text-cyan" aria-hidden="true">
-                      â€º
+                      ›
                     </span>
                     <span className="min-w-0 break-words">{tip}</span>
                   </li>
@@ -218,7 +213,7 @@ export function PlaymatDiagram({
               <p className="border-t border-line pt-3 text-xs text-muted">
                 {ZONE_CARDS[active]
                   .map((key) => exampleNote(key))
-                  .join(" Â· ")}
+                  .join(" · ")}
               </p>
             ) : null}
           </div>
@@ -228,14 +223,14 @@ export function PlaymatDiagram({
               onClick={() => step(-1)}
               className="flex-1 px-3 py-2 text-sm text-muted hover:bg-white/5 hover:text-foreground"
             >
-              â† {labels.prev}
+              ← {labels.prev}
             </button>
             <button
               type="button"
               onClick={() => step(1)}
               className="flex-1 border-l border-line px-3 py-2 text-sm text-muted hover:bg-white/5 hover:text-foreground"
             >
-              {labels.next} â†’
+              {labels.next} →
             </button>
           </div>
         </aside>
@@ -340,7 +335,7 @@ function MatCard({
     >
       {faceDown ? (
         <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,#1a2233_0%,#0a0c16_55%,#12182a_100%)] font-mono text-[0.5rem] tracking-[0.14em] text-cyan/70">
-          â‚¬$
+          €$
         </div>
       ) : (
         <CardImage src={card.imagePath} alt="" className="h-full w-full object-cover" loading="lazy" draggable={false} />
