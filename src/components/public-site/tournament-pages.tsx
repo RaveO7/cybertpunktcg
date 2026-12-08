@@ -13,6 +13,7 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { JsonLd } from "@/components/site/JsonLd";
 import { directoryQuerySchema, validateSearchParams } from "@/lib/api-schemas";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { findShopContact, hasContact } from "@/lib/shops/contact";
 import { eventLd } from "@/lib/seo/structured-data";
 import { directoryQueryFromParams, findPublicTournament, searchPublicTournaments } from "@/lib/tournament/directory";
 import { buildPublicView } from "@/lib/tournament/public-view";
@@ -69,6 +70,8 @@ export async function TournamentDetail({ locale, id }: { locale: Locale; id: str
   const t = await findTournament(id);
   if (!t) notFound();
   const view = buildPublicView(t);
+  const contact = view.shop && t.shopId ? await findShopContact(t.shopId) : null;
+  const shopContact = contact && hasContact(contact) ? contact : null;
   return (
     <>
       <Breadcrumbs
@@ -76,7 +79,7 @@ export async function TournamentDetail({ locale, id }: { locale: Locale; id: str
         items={[{ name: view.name, path: localizedPath("tournament", locale, { id }) }]}
       />
       <JsonLd data={[eventLd(view, locale)]} />
-      <PublicTournamentPage tournament={view} />
+      <PublicTournamentPage tournament={view} shopContact={shopContact} />
     </>
   );
 }

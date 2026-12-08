@@ -15,7 +15,8 @@ import { buttonClass, dangerClass, inputClass, panelClass, primaryClass, Tag } f
 import { api } from "@/lib/client/api";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 import type { Place } from "@/lib/geo/location";
-import type { OwnedShop, ShopSocial } from "@/lib/shops/shops";
+import type { ShopSocial } from "@/lib/shops/contact";
+import type { OwnedShop } from "@/lib/shops/shops";
 
 const SOCIAL_KINDS = ["instagram", "facebook", "discord", "x", "youtube", "twitch", "tiktok", "autre"] as const;
 

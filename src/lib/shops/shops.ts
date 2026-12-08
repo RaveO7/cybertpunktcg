@@ -8,6 +8,7 @@ import { boundingBox, haversineKm, roundDistanceKm, type Point } from "@/lib/geo
 import { cityKey, placeFromRow, toPlaceColumns, type Place } from "@/lib/geo/location";
 import { prisma } from "@/lib/prisma";
 import { fail } from "@/lib/tournament/errors";
+import { toContact, type ShopContact } from "./contact";
 
 export const MAX_SHOPS_PER_OWNER = 5;
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
@@ -18,7 +19,6 @@ const LOGO_MAX_INPUT_PIXELS = 16_000_000;
 export const RESERVED_SLUGS = new Set(["nouveau", "nouvelle", "admin", "api", "carte", "boutique", "boutiques", "edit", "compte", "new", "mine"]);
 
 export type ShopStatus = "pending" | "verified" | "rejected";
-export type ShopSocial = { kind: string; url: string };
 
 export type ShopSummary = {
   id: string;
@@ -34,15 +34,11 @@ export type ShopSummary = {
   distanceKm: number | null;
 };
 
-export type ShopDetail = ShopSummary & {
-  description: string | null;
-  website: string | null;
-  socials: ShopSocial[];
-  phone: string | null;
-  contactEmail: string | null;
-  hours: string | null;
-  place: Place;
-};
+export type ShopDetail = ShopSummary &
+  ShopContact & {
+    description: string | null;
+    place: Place;
+  };
 
 export type OwnedShop = ShopDetail & {
   status: ShopStatus;
@@ -68,18 +64,6 @@ export function slugify(name: string) {
 
 export function logoUrl(shop: Pick<Shop, "slug" | "logoUpdatedAt">) {
   return shop.logoUpdatedAt ? `/api/shops/${shop.slug}/logo?v=${shop.logoUpdatedAt.getTime()}` : null;
-}
-
-function parseSocials(json: string | null): ShopSocial[] {
-  if (!json) return [];
-  try {
-    const value = JSON.parse(json) as unknown;
-    return Array.isArray(value)
-      ? value.filter((item): item is ShopSocial => typeof item?.kind === "string" && typeof item?.url === "string")
-      : [];
-  } catch {
-    return [];
-  }
 }
 
 type ShopRow = Omit<Shop, "logo">;
@@ -133,12 +117,8 @@ export function toSummary(shop: ShopRow, from?: Point | null): ShopSummary {
 export function toDetail(shop: ShopRow): ShopDetail {
   return {
     ...toSummary(shop),
+    ...toContact(shop),
     description: shop.description,
-    website: shop.website,
-    socials: parseSocials(shop.socialsJson),
-    phone: shop.phone,
-    contactEmail: shop.contactEmail,
-    hours: shop.hours,
     place: placeFromRow(shop)!,
   };
 }

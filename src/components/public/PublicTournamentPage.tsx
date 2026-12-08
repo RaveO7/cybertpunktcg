@@ -13,14 +13,17 @@ import { LazyMap, type MapMarker } from "@/components/geo/LazyMap";
 import { useDirectoryHref } from "@/components/site/useDirectoryHref";
 import { useTournamentErrorMessage } from "@/components/tournament/hooks";
 import { buttonClass, inputClass, panelClass, primaryClass, Tag } from "@/components/tournament/ui";
+import { ShopContactList } from "@/components/shops/ShopContactList";
 import { api } from "@/lib/client/api";
+import { googleMapsUrl } from "@/lib/geo/maps-link";
+import type { ShopContact } from "@/lib/shops/contact";
 import type { PublicTournamentDetail } from "@/lib/tournament/public-view";
 import { formatFee, formatStart } from "./format";
 import { SeatsTag, VerifiedBadge } from "./TournamentCard";
 
 const DEFAULT_DISPLAY_NAME = "Ma collection";
 
-export function PublicTournamentPage({ tournament }: { tournament: PublicTournamentDetail }) {
+export function PublicTournamentPage({ tournament, shopContact }: { tournament: PublicTournamentDetail; shopContact: ShopContact | null }) {
   const t = useTranslations();
   const locale = useLocale();
   const directoryHref = useDirectoryHref("tournaments");
@@ -120,13 +123,20 @@ export function PublicTournamentPage({ tournament }: { tournament: PublicTournam
               </p>
               <LazyMap markers={markers} zoom={15} label={t("geo.mapLabel")} className="h-56" />
               <a
-                className="text-sm text-cyan underline"
-                href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lng}#map=17/${place.lat}/${place.lng}`}
+                className={buttonClass}
+                href={googleMapsUrl(`${placeLabel(place)}, ${countryName(place.country, locale)}`)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {t("publicTournaments.openMap")}
+                {t("publicTournaments.openMap")} <span aria-hidden="true">↗</span>
+                <span className="sr-only"> ({t("publicTournaments.newTab")})</span>
               </a>
+            </section>
+          ) : null}
+          {tournament.shop && shopContact ? (
+            <section className={`${panelClass} flex flex-col gap-2`}>
+              <h2 className="hud-label">{t("publicTournaments.shopContact", { name: tournament.shop.name })}</h2>
+              <ShopContactList contact={shopContact} />
             </section>
           ) : null}
         </div>
