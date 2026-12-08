@@ -10,6 +10,7 @@ import { OverlaySkeleton } from "@/components/site/ScreenSkeleton";
 import { requestCatalog } from "@/lib/boot-requests";
 import { defaultChoice, pickPrinting, preferredLanguage } from "@/lib/cards/default-printing";
 import { siblingPrintings } from "@/lib/cards/printings";
+import { useCardTilt } from "@/lib/client/use-card-tilt";
 import { ownedCopiesByCard } from "@/lib/deck-rules";
 import type { DeckCardLine } from "@/lib/meta-decks/read";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
@@ -113,6 +114,8 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
     return catalog && line && position >= 0 ? printingOf(catalog, line) : null;
   };
   const signedIn = Boolean(user);
+  // Une seule carte survolée à la fois : un état d'inclinaison partagé suffit.
+  const tilt = useCardTilt<HTMLButtonElement>();
 
   return (
     <div className="flex flex-col gap-8">
@@ -139,8 +142,9 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
                     type="button"
                     className="group block w-full text-left focus-visible:outline-2 focus-visible:outline-cyan"
                     onClick={() => void open(line)}
+                    {...tilt}
                   >
-                    <span className="relative block transition duration-200 group-hover:-translate-y-1">
+                    <span className="card-tilt relative block">
                       {/* Exemplaires possédés au fond, manquants devant : la carte entière visible dit s'il en manque. */}
                       {Array.from({ length: line.quantity }, (_, copy) => (
                         <span
