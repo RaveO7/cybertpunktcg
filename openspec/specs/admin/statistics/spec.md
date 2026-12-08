@@ -28,7 +28,19 @@ La page SHALL proposer une période de 7, 30 ou 90 jours (30 par défaut), se te
 - **THEN** la demande est refusée avec le statut 400
 
 ### Requirement: Bloc Audience
-Le bloc Audience SHALL afficher, à partir du suivi maison : pages vues et visiteurs uniques de la période, une courbe par jour (jours sans visite à zéro), les pages les plus vues, les sources, les types d'appareil, les pays et les langues, chaque classement limité aux 10 premiers.
+Le bloc Audience SHALL afficher, à partir du suivi maison : pages vues et visiteurs uniques de la période, une courbe par jour (jours sans visite à zéro) dont le détail d'un jour (visiteurs et pages vues) s'affiche au survol, au toucher ou au clavier, les pages les plus vues, les sources, les types d'appareil, les pays et les langues, chaque classement limité aux 10 premiers. Un clic sur une ligne d'un classement SHALL filtrer tout le bloc sur cette valeur exacte (page, source, pays, langue, appareil) ; les filtres se cumulent, sont gardés dans l'adresse de la page et se retirent un par un ou tous ensemble. Les visites d'un compte administrateur MUST NOT être enregistrées.
+
+#### Scenario: Filtre par pays
+- **WHEN** l'administrateur clique sur « France » dans le classement des pays
+- **THEN** tous les chiffres, la courbe et les classements du bloc ne comptent que les pages vues depuis la France, et l'adresse contient le filtre
+
+#### Scenario: Détail d'un jour
+- **WHEN** l'administrateur survole ou touche la courbe
+- **THEN** une bulle montre la date, les visiteurs et les pages vues de ce jour
+
+#### Scenario: Visite de l'administrateur
+- **WHEN** un compte administrateur ouvre une page du site
+- **THEN** aucune page vue n'est enregistrée
 
 #### Scenario: Jours sans visite
 - **WHEN** aucune page vue n'a été enregistrée un jour de la période
@@ -50,7 +62,11 @@ Le bloc Vercel Analytics SHALL afficher les pages vues, les visiteurs et les pag
 - **THEN** le bloc affiche une erreur et l'erreur est signalée dans les journaux
 
 ### Requirement: Bloc Comptes
-Le bloc Comptes SHALL afficher : le nombre total de comptes, les nouveaux comptes de la période, les comptes actifs de la période (session ouverte ou prolongée pendant la période), les comptes publics, et la répartition par mode de connexion (mot de passe, Google, Apple ; un compte peut en avoir plusieurs).
+Le bloc Comptes SHALL afficher, comptes administrateurs exclus : le nombre total de comptes, les nouveaux comptes et les connexions de la période (sessions ouvertes pendant la période ; une session fermée par une déconnexion n'est plus comptée), avec leur courbe par jour, les comptes actifs de la période (session ouverte ou prolongée pendant la période), les comptes publics, et la répartition par mode de connexion (mot de passe, Google, Apple ; un compte peut en avoir plusieurs).
+
+#### Scenario: Compte administrateur
+- **WHEN** un compte administrateur se connecte
+- **THEN** ni le compte ni sa connexion ne sont comptés
 
 #### Scenario: Compte actif
 - **WHEN** un compte a ouvert l'application il y a 3 jours

@@ -48,7 +48,7 @@ describe("adminStatistics", () => {
     const active = await prisma.user.create({ data: { email: `stats-active-${Date.now()}@example.com`, createdAt: daysAgo(2) } });
     const older = await prisma.user.create({ data: { email: `stats-older-${Date.now()}@example.com`, createdAt: daysAgo(10) } });
     await prisma.session.create({
-      data: { userId: active.id, tokenHash: `stats-${Date.now()}`, expiresAt: new Date(daysAgo(3).getTime() + SESSION_DAYS * DAY) },
+      data: { userId: active.id, tokenHash: `stats-${Date.now()}`, createdAt: daysAgo(3), expiresAt: new Date(daysAgo(3).getTime() + SESSION_DAYS * DAY) },
     });
     await prisma.deck.create({ data: { userId: active.id, name: "Deck stats", createdAt: daysAgo(1) } });
     await prisma.shop.create({
@@ -97,5 +97,41 @@ describe("adminStatistics", () => {
     assert.equal(health.jobs.find((job) => job.name === "stats-job")?.consecutiveFailures, 2);
 
     assert.deepEqual(result.vercel, { status: "unconfigured" });
+
+    // Connexions : une session ouverte dans la période, comptée au jour de son ouverture.
+    assert.deepEqual(accounts.connections, { current: before.accounts.connections.current + 1, previous: before.accounts.connections.previous });
+  });
+
+  it("filtre l'audience sur une valeur exacte, pour tous ses chiffres", async () => {
+    const filtered = await stats.adminStatistics(7, now, { path: "/decks" });
+    assert.deepEqual(filtered.audience.views, { current: 1, previous: 0 });
+    assert.deepEqual(filtered.audience.visitors, { current: 1, previous: 0 });
+    assert.deepEqual(filtered.audience.paths, [{ key: "/decks", count: 1 }]);
+    assert.deepEqual(filtered.audience.daily.find((day) => day.day === "2099-01-05"), { day: "2099-01-05", views: 1, visitors: 1 });
+
+    const bySource = await stats.adminStatistics(7, now, { referrer: "google.com", locale: "fr" });
+    assert.equal(bySource.audience.views.current, 1);
+    assert.deepEqual(bySource.audience.referrers, [{ key: "google.com", count: 1 }]);
+    assert.equal((await stats.adminStatistics(7, now, { country: "DE" })).audience.views.current, 0);
+  });
+
+  it("ne compte pas les comptes administrateurs", async () => {
+    const before = await stats.adminStatistics(7, now);
+    const admin = await prisma.user.create({ data: { email: `stats-admin-${Date.now()}@example.com`, role: "admin", createdAt: daysAgo(1) } });
+    await prisma.session.create({ data: { userId: admin.id, tokenHash: `stats-admin-${Date.now()}`, createdAt: daysAgo(1), expiresAt: new Date(daysAgo(1).getTime() + SESSION_DAYS * DAY) } });
+    const after = await stats.adminStatistics(7, now);
+    assert.equal(after.accounts.total, before.accounts.total);
+    assert.deepEqual(after.accounts.created, before.accounts.created);
+    assert.deepEqual(after.accounts.connections, before.accounts.connections);
+    assert.equal(after.accounts.active, before.accounts.active);
+
+    // Un membre connecté hier : compté dans les connexions et la courbe du jour.
+    const member = await prisma.user.create({ data: { email: `stats-member-${Date.now()}@example.com`, createdAt: daysAgo(1) } });
+    await prisma.session.create({ data: { userId: member.id, tokenHash: `stats-member-${Date.now()}`, createdAt: daysAgo(1), expiresAt: new Date(daysAgo(1).getTime() + SESSION_DAYS * DAY) } });
+    const withMember = await stats.adminStatistics(7, now);
+    assert.equal(withMember.accounts.connections.current, before.accounts.connections.current + 1);
+    const yesterday = (rows: typeof withMember.accounts.daily) => rows.find((day) => day.day === "2099-01-09");
+    assert.equal(yesterday(withMember.accounts.daily)?.connections, (yesterday(before.accounts.daily)?.connections ?? 0) + 1);
+    assert.equal(yesterday(withMember.accounts.daily)?.created, (yesterday(before.accounts.daily)?.created ?? 0) + 1);
   });
 });

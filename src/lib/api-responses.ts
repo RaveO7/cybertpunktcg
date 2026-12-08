@@ -338,7 +338,15 @@ export const adminStatisticsSchema = z.object({
       routes: z.array(z.object({ key: z.string(), views: z.number(), visitors: z.number() })),
     }),
   ]),
-  accounts: z.object({ total: z.number(), created: trendSchema, active: z.number(), public: z.number(), logins: rankedSchema }),
+  accounts: z.object({
+    total: z.number(),
+    created: trendSchema,
+    connections: trendSchema,
+    active: z.number(),
+    public: z.number(),
+    logins: rankedSchema,
+    daily: z.array(z.object({ day: z.string(), connections: z.number(), created: z.number() })),
+  }),
   activity: z.object({
     collectionLines: trendSchema,
     decks: trendSchema,

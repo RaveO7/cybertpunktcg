@@ -13,8 +13,9 @@ export async function GET(request: Request) {
   if (user.role !== "admin") return apiError(request, "common.adminOnly", 403);
   const parsed = validateSearchParams(adminStatisticsQuerySchema, new URL(request.url).searchParams);
   if (!parsed.ok) return validationError(request, parsed.failure);
+  const { days, ...filters } = parsed.data;
   try {
-    return NextResponse.json(await adminStatistics(parsed.data.days), { headers: { "cache-control": "no-store" } });
+    return NextResponse.json(await adminStatistics(days, new Date(), filters), { headers: { "cache-control": "no-store" } });
   } catch (error) {
     return errorResponse(request, "admin-statistics", error);
   }
