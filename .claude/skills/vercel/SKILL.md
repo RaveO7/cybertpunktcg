@@ -5,15 +5,15 @@ description: Tout ce qui touche à Vercel pour ce projet — déploiements (prev
 
 # Vercel — cybertpunktcg
 
-Projet `perfectpornproject/cybertpunktcg`, déjà lié (`.vercel/project.json`). CLI installée et connectée (`vercel whoami`). Région `fra1` (`vercel.json`).
+Projet `phoenix-b14b/cybertpunktcg` (compte `lucbories07-4786`, depuis le 2026-12-09 ; l’ancien projet `perfectpornproject/cybertpunktcg` est détaché de Git, crons coupés), déjà lié (`.vercel/project.json`). CLI installée et connectée (`vercel whoami`). Région `dub1` (`vercel.json`).
 
 ## Comment le projet se déploie
-- **Git** : seules les branches `livraison/*` (train de livraison, niveau `complet`) créent un **preview** (`cybertpunktcg-git-<branche>-perfectpornproject.vercel.app`) ; les autres branches ne déploient rien (`git.deploymentEnabled` de `vercel.json`). Un merge sur `main` déploie la **production**, sauf s'il ne touche rien du site depuis le dernier déploiement réussi (`ignoreCommand` → `scripts/livraison-niveau.mjs --vercel`, statut CANCELED). Ne pas déployer à la main sauf demande explicite.
+- **Git** : seules les branches `livraison/*` (train de livraison, niveau `complet`) créent un **preview** (`cybertpunktcg-git-<branche>-phoenix-b14b.vercel.app`) ; les autres branches ne déploient rien (`git.deploymentEnabled` de `vercel.json`). Un merge sur `main` déploie la **production**, sauf s'il ne touche rien du site depuis le dernier déploiement réussi (`ignoreCommand` → `scripts/livraison-niveau.mjs --vercel`, statut CANCELED). Ne pas déployer à la main sauf demande explicite.
 - **Build** (`npm run build`) : `prisma generate` → `scripts/vercel-db-push.mjs` (en **production uniquement**, `db push` aligne Postgres sur `prisma/schema.prisma` ; un changement destructeur fait échouer le build sans rien toucher) → miniatures → `next build`.
 - **Cron** : `GET /api/cron/import-prices` chaque jour à 05:00 UTC, protégé par `CRON_SECRET` ; il invalide le cache `catalog`.
 
 ## ⚠ Base de données
-- `DATABASE_URL` / `POSTGRES_URL` / `PRISMA_DATABASE_URL` pointent sur la **base Postgres de production pour les 3 environnements** (Production, Preview, Development). Un preview écrit donc dans la vraie base.
+- `DATABASE_URL` (pooler session 5432, pour `db push`) et `DATABASE_URL_POOLED` (pooler transaction 6543, lu par `src/lib/prisma.ts`) pointent sur la **base Supabase de production** en Production et en Preview. Un preview écrit donc dans la vraie base.
 - **Ne jamais lancer `vercel env pull`** vers `.env` ou `.env.local` : la machine locale serait branchée sur la prod (en local, `DATABASE_URL` doit rester `file:...`). Pour connaître une valeur : `vercel env ls`, ou demander.
 - Envoyer des données locales vers la prod : `/sync-prod` uniquement.
 
