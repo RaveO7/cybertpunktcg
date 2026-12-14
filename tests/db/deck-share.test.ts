@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { DELETE as revokeRoute, GET as readRoute, POST as shareRoute } from "../../src/app/api/decks/[id]/share/route";
 import { SESSION_COOKIE, createSession, registerAccount } from "../../src/lib/auth";
-import { isDeckCard } from "../../src/lib/deck-rules";
+import { isDeckCard, isLegend } from "../../src/lib/deck-rules";
 import { createShareToken } from "../../src/lib/share-token";
 import {
   createOrRotateDeckShare,
@@ -73,7 +73,7 @@ describe.sequential("partage d'un deck", () => {
 
   beforeAll(async () => {
     const cards = await prisma.card.findMany({ where: { isActive: true }, select: { id: true, cardType: true }, take: 50 });
-    cardIds = cards.filter(isDeckCard).slice(0, 2).map((card) => card.id);
+    cardIds = cards.filter((card) => isDeckCard(card) && !isLegend(card)).slice(0, 2).map((card) => card.id);
     assert.equal(cardIds.length, 2, "catalogue de cartes indisponible");
     owner = await makeAccount("proprio");
     other = await makeAccount("autre");
@@ -160,9 +160,11 @@ describe.sequential("partage d'un deck", () => {
     assert.equal(shared?.cards.length, 2);
   });
 
-  it("la vue publique lit le sideboard, hors du total des cartes", async () => {
+  it("la vue publique lit le sideboard ; sideboard et Legends hors du total des cartes", async () => {
     const unit = await prisma.card.findFirstOrThrow({ where: { isActive: true, cardType: "Unit" }, select: { id: true } });
+    const legend = await prisma.card.findFirstOrThrow({ where: { isActive: true, cardType: "Legend" }, select: { id: true } });
     await prisma.deckSideboardCard.create({ data: { deckId, cardId: unit.id, quantity: 1 } });
+    await prisma.deckCard.create({ data: { deckId, cardId: legend.id, quantity: 1 } });
     try {
       const shared = await loadSharedDeck(firstToken);
       assert.deepEqual(shared?.sideboard, [{ cardId: unit.id, quantity: 1 }]);
@@ -170,9 +172,11 @@ describe.sequential("partage d'un deck", () => {
       const { loadCatalog } = await import("../../src/lib/catalog");
       const summary = summarizeSharedDeck(shared.cards, shared.sideboard, await loadCatalog());
       assert.equal(summary.analysis.sideboardCount, 1);
+      assert.equal(summary.totalCards, 5, "3 + 2 cartes, sans la Legend ni le sideboard");
       assert.match(summary.text, /\n\nSideboard:\n1 /);
     } finally {
       await prisma.deckSideboardCard.deleteMany({ where: { deckId } });
+      await prisma.deckCard.deleteMany({ where: { deckId, cardId: legend.id } });
     }
   });
 

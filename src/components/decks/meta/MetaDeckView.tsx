@@ -47,7 +47,8 @@ export async function MetaDeckView({
   const groups = [...typeGroups, { key: SIDEBOARD_GROUP, label: t("sideboard"), lines: deck.sideboardLines, slots: DECK_RULES.sideboard }];
   const title = product ?? deck.legends.map((legend) => legend.name).join(" / ");
   const unknownCopies = deck.unknownCards.reduce((sum, line) => sum + line.quantity, 0);
-  const total = deck.lines.reduce((sum, line) => sum + line.quantity, 0) + unknownCopies;
+  // Taille du deck hors Legends (40 cartes pour 3 Legends).
+  const total = deck.lines.reduce((sum, line) => sum + (line.cardType === "Legend" ? 0 : line.quantity), 0) + unknownCopies;
   const copy = product ? { ...metaDeckCopy(deck, product), name: product } : metaDeckCopy(deck, t("meta.title"));
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const kindLabel = { weekly: t("meta.kindWeekly"), tournament: t("meta.kindTournament"), season: t("meta.kindSeason"), ljd: t("meta.kindLjd") };
