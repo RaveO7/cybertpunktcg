@@ -68,6 +68,14 @@ La page Decks MUST proposer un onglet public « Méta » listant les decks méta
 - **WHEN** l'utilisateur choisit « Le plus de tops »
 - **THEN** le deck joué 5 fois passe avant celui joué 2 fois, même si ce dernier est plus récent
 
+#### Scenario: Filtre par couleurs
+- **WHEN** l'utilisateur choisit la combinaison rouge, rouge, jaune parmi celles proposées (seules les combinaisons présentes sont listées, avec leur nombre de decks)
+- **THEN** seuls les decks dont les trois Legends sont exactement deux rouges et une jaune restent affichés (decks préconstruits compris), dans le tri choisi, et le filtre est gardé dans l'adresse (`?colors=rry`)
+
+#### Scenario: Filtre par Legend
+- **WHEN** l'utilisateur choisit « Adam Smasher » dans la liste des Legends
+- **THEN** seuls les decks contenant une version d'Adam Smasher restent affichés ; ce filtre se combine avec celui des couleurs, et « Effacer les filtres » les retire tous deux
+
 #### Scenario: Tri « Meilleure place moyenne »
 - **WHEN** l'utilisateur choisit « Meilleure place moyenne »
 - **THEN** un deck classé 1er et 3e (moyenne 2) passe avant un deck classé 2e, 4e et 6e (moyenne 4)

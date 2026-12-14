@@ -230,6 +230,35 @@ describe("lecture pour l'onglet Méta", () => {
     assert.ok(detail.lines.every((line) => line.imagePath));
     assert.equal(await getMetaDeck(prisma, "deck-inexistant"), null);
   });
+
+  it("filtres : couleurs des Legends et Legend précise, pour chaque tri", async () => {
+    const { listMetaDecks, metaDeckFilters } = await import("../../src/lib/meta-decks/read");
+    const { colorKey } = await import("../../src/lib/meta-decks/filters");
+    await lib.importMetaDecks(prisma, site({ "weekly-meta-2026-w48": WEEKLY, "collector-s-campus-online-friendly-brawl": TOURNAMENT }));
+    const all = (await listMetaDecks(prisma, "recent", 100)).decks;
+
+    const none = await metaDeckFilters(prisma, { colors: null, legend: null });
+    assert.equal(none.ids, null);
+    assert.equal(none.facets.colors.reduce((sum, entry) => sum + entry.count, 0), all.length);
+
+    const { key } = none.facets.colors[0];
+    const byColors = await metaDeckFilters(prisma, { colors: key, legend: null });
+    const expected = all.filter((deck) => colorKey(deck.legends) === key).map((deck) => deck.id);
+    assert.ok(expected.length > 0);
+    for (const sort of ["recent", "played", "best"] as const) {
+      const listed = await listMetaDecks(prisma, sort, 100, byColors.ids ?? undefined);
+      assert.deepEqual(listed.decks.map((deck) => deck.id).sort(), [...expected].sort());
+    }
+
+    const { name } = none.facets.legends[0];
+    const byLegend = await metaDeckFilters(prisma, { colors: null, legend: name });
+    const withLegend = (await listMetaDecks(prisma, "best", 100, byLegend.ids ?? undefined)).decks;
+    assert.equal(withLegend.length, none.facets.legends[0].count);
+    assert.ok(withLegend.every((deck) => deck.legends.some((legend) => legend.name === name)));
+
+    const nothing = await metaDeckFilters(prisma, { colors: "zzz", legend: null });
+    assert.deepEqual((await listMetaDecks(prisma, "recent", 100, nothing.ids ?? undefined)).decks, []);
+  });
 });
 
 describe("route du cron", () => {
