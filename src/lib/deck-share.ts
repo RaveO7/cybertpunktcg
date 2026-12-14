@@ -133,7 +133,7 @@ export function summarizeSharedDeck(
   return {
     analysis,
     groups,
-    totalCards: analysis.legendCount + analysis.mainCount,
+    totalCards: analysis.mainCount,
     deckCost: cost.deckCost,
     unpricedCopies: cost.deckUnpricedCopies,
     text: deckToText(lines, analysis.sideboard),
