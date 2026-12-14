@@ -245,7 +245,8 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
     expect(response?.status()).toBe(200);
     await expect(guest.getByRole("heading", { name: "Deck partagé E2E" })).toBeVisible();
     await expect(guest.getByText(`Deck de ${account.displayName}`)).toBeVisible();
-    await expect(guest.getByText("3 cartes", { exact: true })).toBeVisible();
+    // Les 3 Legends et le sideboard ne comptent pas dans le total des cartes.
+    await expect(guest.getByText("0 carte", { exact: true })).toBeVisible();
     await expect(guest.getByRole("heading", { name: "Sideboard · 2" })).toBeVisible();
     await expect(guest.getByRole("link", { name: "Se connecter pour copier ce deck" })).toBeVisible();
     const html = await guest.content();

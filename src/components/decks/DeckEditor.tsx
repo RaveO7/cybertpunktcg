@@ -273,7 +273,7 @@ export function DeckEditor({
                       <>
                         {t("decks.deckTab")}
                         <span className="font-mono tabular-nums">
-                          {fmt.int(analysis.legendCount + analysis.mainCount)}
+                          {fmt.int(analysis.mainCount)}
                         </span>
                         <span className={`h-2 w-2 rounded-full ${analysis.valid ? "bg-gain" : "bg-danger"}`} aria-hidden="true" />
                       </>
