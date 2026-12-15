@@ -12,6 +12,15 @@ const avg = (xs: number[]) => r1(xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.
 
 export type MainJouee = { codes: string[]; main: string; type: string; garder: number; mulligan: number; ecart_pts: number };
 
+/** Intérêt de garder une main selon chaque carte qu'elle contient, comparé à la moyenne des mains.
+ * Part des codes et non du texte de la main : un nom de carte peut contenir une virgule (« Three Mouths, One Desire »). */
+export function interetParCarte(defs: Defs, rows: Pick<MainJouee, "codes" | "ecart_pts">[]) {
+  const meanD = rows.reduce((s, r) => s + r.ecart_pts, 0) / rows.length;
+  const byCard = new Map<string, number[]>();
+  for (const r of rows) for (const c of new Set(r.codes.map((code) => defs.get(code)?.name ?? code))) byCard.set(c, [...(byCard.get(c) ?? []), r.ecart_pts]);
+  return [...byCard].map(([carte, ds]) => ({ carte, mains: ds.length, interet_garder_pts: r1(ds.reduce((a, b) => a + b, 0) / ds.length - meanD) })).sort((a, b) => b.interet_garder_pts - a.interet_garder_pts);
+}
+
 export async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, hands: number, perHand: number) {
   const rng = mulberry32(515151);
   const tasks: Task[] = [];
@@ -56,10 +65,7 @@ export async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field
       const d = avg(set.map((r) => r.ecart_pts));
       return { type: set[0].type, mains: set.length, part: r1((100 * set.length) / rows.length), garder: avg(set.map((r) => r.garder)), mulligan: avg(set.map((r) => r.mulligan)), ecart_pts: d, verdict: d > 1 ? "garder" : d < -1 ? "mulligan" : "au choix" };
     });
-  const meanD = rows.reduce((s, r) => s + r.ecart_pts, 0) / rows.length;
-  const byCard = new Map<string, number[]>();
-  for (const r of rows) for (const c of new Set(r.main.split(", "))) byCard.set(c, [...(byCard.get(c) ?? []), r.ecart_pts]);
-  const cartes = [...byCard].map(([carte, ds]) => ({ carte, mains: ds.length, interet_garder_pts: r1(ds.reduce((a, b) => a + b, 0) / ds.length - meanD) })).sort((a, b) => b.interet_garder_pts - a.interet_garder_pts);
+  const cartes = interetParCarte(defs, rows);
   const sorted = rows.slice().sort((a, b) => b.garder - a.garder);
   return { rows, types, cartes, meilleures: sorted.slice(0, 8), pires: sorted.slice(-8).reverse() };
 }
