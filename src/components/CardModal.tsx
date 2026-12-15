@@ -115,6 +115,7 @@ export function CardModal({
   onPatch,
   onDelete,
   pendingIds,
+  closeOnBack,
 }: {
   printing: PrintingDTO;
   card: CardDTO;
@@ -145,6 +146,8 @@ export function CardModal({
   onDelete?: (id: string) => Promise<void>;
   /** Lignes modifiées hors ligne, pas encore envoyées. */
   pendingIds?: ReadonlySet<string>;
+  /** false quand la page inscrit déjà la fiche ouverte dans l'URL : « retour » passe par elle. */
+  closeOnBack?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -162,7 +165,7 @@ export function CardModal({
 
   const market = toAmount(printing.marketPrice);
 
-  useModal(overlayRef, { onClose, initialFocus: closeRef });
+  useModal(overlayRef, { onClose, initialFocus: closeRef, closeOnBack });
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
