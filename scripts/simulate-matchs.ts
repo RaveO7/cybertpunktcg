@@ -4,12 +4,17 @@
 //   npx tsx scripts/simulate-matchs.ts demo [--seed 1] [--vs <archétype>]   une partie commentée
 //   npx tsx scripts/simulate-matchs.ts apprendre [--gens 30]              auto-apprentissage des poids de l'IA
 //   npx tsx scripts/simulate-matchs.ts etude [--out <dossier>]            étude complète du deck du joueur
+//   npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" [--out <dossier>] [--echelle 0.1]
+//       guide complet d'un deck (production en lecture seule, sinon archétype méta) pour le tableau de bord
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { learnWeights, headToHead } from "./simulateur/apprentissage";
 import { closeDb, loadDefs, loadMetaDecks, representatives, USER_DECK } from "./simulateur/decks";
-import { mulberry32 } from "./simulateur/engine";
+import { mulberry32, type DeckList } from "./simulateur/engine";
+import { lireApprentissage, runGuide } from "./simulateur/guide";
+import { chargerDeck } from "./simulateur/guide/charger-deck";
 import { DEFAULT_WEIGHTS, type Weights } from "./simulateur/ia";
 import { playGame } from "./simulateur/match";
 import { Pool } from "./simulateur/pool";
@@ -23,6 +28,8 @@ const { positionals, values } = parseArgs({
     vs: { type: "string" },
     gens: { type: "string", default: "30" },
     out: { type: "string" },
+    deck: { type: "string" },
+    echelle: { type: "string", default: "1" },
   },
 });
 
@@ -43,6 +50,17 @@ async function main() {
     console.log(rec.log?.join("\n"));
     console.log(`Vainqueur : J${rec.winner} (J0 = ${USER_DECK.name}, J1 = ${rival.name}), ${rec.turns} tours`);
     return;
+  }
+  let guideDeck: { deck: DeckList; source: string } | null = null;
+  if (command === "guide") {
+    if (!values.deck) throw new Error('--deck "<nom du deck>" manquant');
+    const found = await chargerDeck(values.deck, metas);
+    if (found.status === "error") {
+      console.error(`Deck introuvable : ${found.message}`);
+      process.exitCode = 1;
+      return;
+    }
+    guideDeck = found;
   }
   const pool = new Pool(defsList);
   try {
@@ -74,6 +92,15 @@ async function main() {
       mkdirSync(out, { recursive: true });
       const { runStudy } = await import("./simulateur/etude");
       await runStudy(pool, defs, USER_DECK, metas, learnedWeights(), out);
+      return;
+    }
+    if (guideDeck) {
+      const { deck, source } = guideDeck;
+      const slug = deck.name.normalize("NFD").replace(/\W+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+      const out = values.out ?? path.join(tmpdir(), "guides-deck", slug);
+      // Un archétype méta étudié ne figure pas parmi ses propres adversaires.
+      const field = metas.filter((m) => m.archetype !== deck.name);
+      await runGuide(pool, defs, deck, field, learnedWeights(), { out, scale: Number(values.echelle), source, apprentissage: lireApprentissage(WEIGHTS_FILE) });
       return;
     }
     throw new Error(`Commande inconnue : ${command}`);

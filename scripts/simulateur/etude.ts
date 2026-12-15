@@ -331,7 +331,7 @@ function fake(defs: Defs) {
 
 // ---------- 6. Optimisation de la liste ----------
 
-function legalCandidates(defs: Defs, deck: DeckList): string[] {
+export function legalCandidates(defs: Defs, deck: DeckList): string[] {
   const ram = new Map<string, number>();
   for (const l of deck.legends) {
     const d = defs.get(l) as CardDef;
@@ -347,13 +347,12 @@ async function fieldWR(pool: Pool, deck: DeckList, field: DeckList[], w: Weights
   return score(await pool.run(tasks));
 }
 
-async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, log: (s: string) => void) {
+async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, log: (s: string) => void, per: number) {
   const candidates = legalCandidates(defs, deck);
   const rng = mulberry32(99);
   let current = deck;
-  const per = 24;
   let currentWR = await fieldWR(pool, current, field, w, per * 2, "opt-base");
-  const steps: { out: string; in: string; before: number; after: number }[] = [];
+  const steps: { out: string; in: string; outCode: string; inCode: string; before: number; after: number }[] = [];
   for (let step = 0; step < 6; step++) {
     const counts = countsOf(current);
     const swaps: { out: string; in: string }[] = [];
@@ -383,7 +382,7 @@ async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckL
     const base = await fieldWR(pool, current, field, w, per * 2, `opt-check-${step}`);
     log(`  étape ${step + 1} : -${defs.get(best.out)?.name} +${defs.get(best.in)?.name} → ${pct(check)} contre ${pct(base)}`);
     if (check > base + 0.01) {
-      steps.push({ out: defs.get(best.out)?.name ?? best.out, in: defs.get(best.in)?.name ?? best.in, before: base, after: check });
+      steps.push({ out: defs.get(best.out)?.name ?? best.out, in: defs.get(best.in)?.name ?? best.in, outCode: best.out, inCode: best.in, before: base, after: check });
       current = variant;
       currentWR = check;
     }
@@ -393,11 +392,12 @@ async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckL
 
 // ---------- Étude complète ----------
 
-export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: Weights, out: string) {
+export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: Weights, out: string, scale = 1) {
+  const n = (x: number) => Math.max(8, Math.round(x * scale));
   const t0 = Date.now();
   const log = (s: string) => console.log(`[${Math.round((Date.now() - t0) / 1000)} s] ${s}`);
   const field: DeckList[] = metas;
-  const N = 600;
+  const N = n(600);
 
   log("1. Matchups du deck contre chaque archétype méta");
   const mainRs = await pool.run(field.flatMap((r) => vsTasks(deck, r, N, w, "main")));
@@ -408,7 +408,7 @@ export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: Me
   const all: DeckList[] = [deck, ...field];
   const rrTasks: Task[] = [];
   for (let i = 0; i < all.length; i++)
-    for (let j = i + 1; j < all.length; j++) rrTasks.push(...vsTasks(all[i], all[j], 200, w, `rr-${i}`).map((t) => ({ ...t, tag: `${i}-${j}` })));
+    for (let j = i + 1; j < all.length; j++) rrTasks.push(...vsTasks(all[i], all[j], n(200), w, `rr-${i}`).map((t) => ({ ...t, tag: `${i}-${j}` })));
   const rrRs = await pool.run(rrTasks);
   const table = all.map(() => ({ s: 0, n: 0 }));
   const matrix: number[][] = all.map(() => all.map(() => NaN));
@@ -432,7 +432,7 @@ export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: Me
   const turnsToWin = mainRs.filter((r) => r.winner === 0).map((r) => (r.first === 0 ? Math.ceil(r.turns / 2) : Math.floor(r.turns / 2)));
 
   log("4. Mains de départ (parties appariées garder / mulligan)");
-  const opening = await openingStudy(pool, defs, deck, field, w, 300, 12);
+  const opening = await openingStudy(pool, defs, deck, field, w, n(300), 12);
 
   log("5. Politiques : ordre des dés et règle de mulligan apprise");
   const badCategories = opening.categories.filter((c) => c.delta < 0).map((c) => c.category);
@@ -445,16 +445,16 @@ export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: Me
     ["mulligan : jamais", { mulliganRule: "never" }],
   ];
   for (const [name, o] of variants) {
-    const tasks = field.flatMap((r) => vsTasks(deck, r, 200, w, "pol").map((t) => ({ ...t, agents: [{ weights: w, ...o }, { weights: w }] as Task["agents"] })));
+    const tasks = field.flatMap((r) => vsTasks(deck, r, n(200), w, "pol").map((t) => ({ ...t, agents: [{ weights: w, ...o }, { weights: w }] as Task["agents"] })));
     const wr = score(await pool.run(tasks));
     policies.push({ name, winRate: wr, ci: ci(wr, tasks.length) });
     log(`  ${name} : ${pct(wr)}`);
   }
 
   log("6. Optimisation de la liste (recherche locale, échanges d'une carte)");
-  const opt = await optimizeDeck(pool, defs, deck, field, w, log);
-  const optFinal = await pool.run(field.flatMap((r) => vsTasks(opt.deck, r, 300, w, "opt-final")));
-  const origFinal = await pool.run(field.flatMap((r) => vsTasks(deck, r, 300, w, "opt-final")));
+  const opt = await optimizeDeck(pool, defs, deck, field, w, log, n(24));
+  const optFinal = await pool.run(field.flatMap((r) => vsTasks(opt.deck, r, n(300), w, "opt-final")));
+  const origFinal = await pool.run(field.flatMap((r) => vsTasks(deck, r, n(300), w, "opt-final")));
 
   log("7. Parties commentées");
   const examples: { title: string; log: string[] }[] = [];
