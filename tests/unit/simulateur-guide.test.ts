@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyse, own, perTurn, profile, reperes } from "../../scripts/simulateur/guide/analyses";
 import { choisirDeck, deckDepuisLignes } from "../../scripts/simulateur/guide/charger-deck";
+import { interetParCarte } from "../../scripts/simulateur/guide/mains";
 import type { Result } from "../../scripts/simulateur/pool";
 import type { CardDef, GameEvent } from "../../scripts/simulateur/types";
 
@@ -83,5 +84,17 @@ describe("analyses du guide", () => {
     expect(p).toMatchObject({ victoires: 50, gigs_voles_par_partie: 1, gigs_perdus_par_partie: 1.5, go_solo: 50, unit_cle_jouee: 50 });
     const t1 = perTurn(DEFS, GAMES).find((r) => r.tour === 1 && r.issue === "perdues");
     expect(t1).toMatchObject({ units_posees: 1, gigs_perdus_ensuite: 3 });
+  });
+});
+
+describe("interetParCarte", () => {
+  it("compte une carte dont le nom contient une virgule comme une seule carte", () => {
+    const defs = new Map([...DEFS, ["tm", card("tm", "Program", 2, 0, { name: "Three Mouths, One Desire" })]]);
+    const cartes = interetParCarte(defs, [
+      { codes: ["tm", "u1", "u1"], ecart_pts: 10 },
+      { codes: ["u2", "prog"], ecart_pts: -10 },
+    ]);
+    expect(cartes.map((c) => c.carte)).toEqual(["Three Mouths, One Desire", "U1", "U2", "PROG"]);
+    expect(cartes[0]).toEqual({ carte: "Three Mouths, One Desire", mains: 1, interet_garder_pts: 10 });
   });
 });
