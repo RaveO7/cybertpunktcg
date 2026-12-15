@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { useDeckCatalog, useDecks } from "@/components/decks/hooks";
 import { MetaDeckCard, type MetaCompletion } from "@/components/decks/meta/MetaDeckCard";
+import { MetaDeckFilters, metaHref } from "@/components/decks/meta/MetaDeckFilters";
 import { PreconDecks } from "@/components/decks/meta/PreconDecks";
 import { useSessionHint } from "@/components/decks/meta/use-session-hint";
 import { Link } from "@/i18n/navigation";
 import { deckShortfall, ownedCopiesByCard, type DeckLine } from "@/lib/deck-rules";
 import { metaDeckCopy } from "@/lib/meta-decks/copy";
+import type { MetaFacets, MetaFilter } from "@/lib/meta-decks/filters";
 import type { MetaDeckDTO, MetaSort } from "@/lib/meta-decks/read";
 import type { PreconDeckDTO } from "@/lib/precon-decks/read";
 
@@ -21,12 +23,16 @@ export function MetaDeckList({
   decks,
   precons,
   sort,
+  filter,
+  facets,
   pages,
   hasMore,
 }: {
   decks: MetaDeckDTO[];
   precons: PreconDeckDTO[];
   sort: MetaSort;
+  filter: MetaFilter;
+  facets: MetaFacets;
   pages: number;
   hasMore: boolean;
 }) {
@@ -63,6 +69,7 @@ export function MetaDeckList({
     return result;
   }, [user, catalog, items, decks, precons, cardsById, printingsByCard]);
 
+  const filtered = filter.colors != null || filter.legend != null;
   const copyDeck = async (deck: MetaDeckDTO) => (await create(metaDeckCopy(deck, t("title")))).id;
 
   const sortLabel = { recent: t("sortRecent"), played: t("sortPlayed"), best: t("sortBest") };
@@ -76,7 +83,7 @@ export function MetaDeckList({
           {(["recent", "played", "best"] as const).map((key) => (
             <Link
               key={key}
-              href={{ pathname: "/decks/meta", query: key === "recent" ? {} : { sort: key } }}
+              href={metaHref(key, filter)}
               aria-current={sort === key ? "true" : undefined}
               className={sortClass(sort === key)}
               scroll={false}
@@ -88,8 +95,10 @@ export function MetaDeckList({
         {user ? null : <p className="text-xs text-muted">{t("signIn")}</p>}
       </div>
 
+      {facets.colors.length > 0 ? <MetaDeckFilters sort={sort} filter={filter} facets={facets} /> : null}
+
       {decks.length === 0 ? (
-        <p className="border border-line bg-panel p-5 text-sm text-muted">{t("empty")}</p>
+        <p className="border border-line bg-panel p-5 text-sm text-muted">{filtered ? t("noMatch") : t("empty")}</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {decks.map((deck) => (
@@ -100,7 +109,7 @@ export function MetaDeckList({
 
       {hasMore ? (
         <Link
-          href={{ pathname: "/decks/meta", query: { ...(sort === "recent" ? {} : { sort }), pages: String(pages + 1) } }}
+          href={metaHref(sort, filter, pages + 1)}
           scroll={false}
           className="self-center border border-line px-4 py-2 text-sm font-semibold text-muted transition hover:border-cyan hover:text-cyan"
         >

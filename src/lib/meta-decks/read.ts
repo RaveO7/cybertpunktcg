@@ -6,6 +6,7 @@ import type { z } from "zod";
 import type { metaDecksQuerySchema } from "@/lib/api-schemas";
 import { hasOwnImage } from "@/lib/card-image";
 import { isLegend } from "@/lib/deck-rules";
+import { matchesMetaFilter, metaFacets, type MetaFacets, type MetaFilter } from "./filters";
 import type { MetaDeckStats, MetaPageKind } from "./parse";
 
 export type MetaSort = z.output<typeof metaDecksQuerySchema>["sort"];
@@ -124,8 +125,17 @@ function toMetaDeckDTO(row: DeckRow): MetaDeckDTO {
  * « best » : meilleure place moyenne, puis le plus de classements à égalité.
  * Renvoie un deck de plus que demandé pour savoir s'il reste une page.
  */
-export async function listMetaDecks(db: PrismaClient, sort: MetaSort, limit: number): Promise<{ decks: MetaDeckDTO[]; hasMore: boolean }> {
-  const rows = sort === "best" ? await bestPlacedRows(db, limit + 1) : await db.metaDeck.findMany({ orderBy: ORDER_BY[sort], take: limit + 1, select: DECK_SELECT });
+export async function listMetaDecks(
+  db: PrismaClient,
+  sort: MetaSort,
+  limit: number,
+  /** Decks retenus par les filtres ; absent : tous. */
+  onlyIds?: string[],
+): Promise<{ decks: MetaDeckDTO[]; hasMore: boolean }> {
+  const rows =
+    sort === "best"
+      ? await bestPlacedRows(db, limit + 1, onlyIds)
+      : await db.metaDeck.findMany({ where: onlyIds ? { id: { in: onlyIds } } : {}, orderBy: ORDER_BY[sort], take: limit + 1, select: DECK_SELECT });
   return { decks: rows.slice(0, limit).map(toMetaDeckDTO), hasMore: rows.length > limit };
 }
 
@@ -146,9 +156,10 @@ export function averagePlacement(placements: number[]) {
 }
 
 /** Tri par place moyenne : calculé par la base (groupBy), puis decks relus dans cet ordre. */
-async function bestPlacedRows(db: PrismaClient, take: number) {
+async function bestPlacedRows(db: PrismaClient, take: number, onlyIds: string[] | undefined) {
   const groups = await db.metaDeckAppearance.groupBy({
     by: ["deckId"],
+    where: onlyIds ? { deckId: { in: onlyIds } } : {},
     orderBy: [{ _avg: { placement: "asc" } }, { _count: { placement: "desc" } }, { deckId: "asc" }],
     take,
   });
@@ -156,4 +167,25 @@ async function bestPlacedRows(db: PrismaClient, take: number) {
   const rows = await db.metaDeck.findMany({ where: { id: { in: ids } }, select: DECK_SELECT });
   const rank = new Map(ids.map((id, index) => [id, index]));
   return rows.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+}
+
+/**
+ * Filtres de l'onglet Méta : choix proposés (combinaisons de couleurs, Legends) comptés sur tous les decks,
+ * et ids des decks retenus (null sans filtre). Lecture légère des seules Legends de chaque deck.
+ */
+export async function metaDeckFilters(db: PrismaClient, filter: MetaFilter): Promise<{ facets: MetaFacets; ids: string[] | null }> {
+  const rows = await db.metaDeckCard.findMany({
+    where: { sideboard: false, card: { cardType: "Legend" } },
+    select: { deckId: true, card: { select: { name: true, color: true } } },
+  });
+  const legendsByDeck = new Map<string, { name: string; color: string | null }[]>();
+  for (const { deckId, card } of rows) {
+    // Toujours présente : le `where` exige une carte du catalogue.
+    if (card) legendsByDeck.set(deckId, [...(legendsByDeck.get(deckId) ?? []), card]);
+  }
+  const active = filter.colors != null || filter.legend != null;
+  return {
+    facets: metaFacets([...legendsByDeck.values()]),
+    ids: active ? [...legendsByDeck].flatMap(([id, legends]) => (matchesMetaFilter(legends, filter) ? [id] : [])) : null,
+  };
 }

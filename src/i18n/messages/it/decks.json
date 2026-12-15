@@ -148,7 +148,19 @@
     "sortBest": "Miglior posizione media",
     "average": "posizione media {avg, number, ::.#}",
     "showCards": "Vedi le carte del mazzo {name}",
-    "cardCount": "{n, plural, one {# carta} other {# carte}}"
+    "cardCount": "{n, plural, one {# carta} other {# carte}}",
+    "filterColors": "Colori",
+    "filterColorsOption": "{colors} ({n, plural, one {# mazzo} other {# mazzi}})",
+    "filterLegend": "Leggenda",
+    "filterAllLegends": "Tutte le Leggende",
+    "filterClear": "Cancella filtri",
+    "noMatch": "Nessun mazzo meta corrisponde a questi filtri.",
+    "colorNames": {
+      "Red": "Rosso",
+      "Blue": "Blu",
+      "Green": "Verde",
+      "Yellow": "Giallo"
+    }
   },
   "metaImport": {
     "title": "Amministrazione",

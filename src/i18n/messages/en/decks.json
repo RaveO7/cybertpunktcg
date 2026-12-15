@@ -148,7 +148,19 @@
     "sortBest": "Best average place",
     "average": "avg. place {avg, number, ::.#}",
     "showCards": "View the cards of the {name} deck",
-    "cardCount": "{n, plural, one {# card} other {# cards}}"
+    "cardCount": "{n, plural, one {# card} other {# cards}}",
+    "filterColors": "Colors",
+    "filterColorsOption": "{colors} ({n, plural, one {# deck} other {# decks}})",
+    "filterLegend": "Legend",
+    "filterAllLegends": "All Legends",
+    "filterClear": "Clear filters",
+    "noMatch": "No meta deck matches these filters.",
+    "colorNames": {
+      "Red": "Red",
+      "Blue": "Blue",
+      "Green": "Green",
+      "Yellow": "Yellow"
+    }
   },
   "metaImport": {
     "title": "Administration",

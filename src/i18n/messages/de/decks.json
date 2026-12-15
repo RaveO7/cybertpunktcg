@@ -148,7 +148,19 @@
     "sortBest": "Beste Durchschnittsplatzierung",
     "average": "Ø Platz {avg, number, ::.#}",
     "showCards": "Karten des Decks {name} ansehen",
-    "cardCount": "{n, plural, one {# Karte} other {# Karten}}"
+    "cardCount": "{n, plural, one {# Karte} other {# Karten}}",
+    "filterColors": "Farben",
+    "filterColorsOption": "{colors} ({n, plural, one {# Deck} other {# Decks}})",
+    "filterLegend": "Legende",
+    "filterAllLegends": "Alle Legenden",
+    "filterClear": "Filter zurücksetzen",
+    "noMatch": "Kein Meta-Deck entspricht diesen Filtern.",
+    "colorNames": {
+      "Red": "Rot",
+      "Blue": "Blau",
+      "Green": "Grün",
+      "Yellow": "Gelb"
+    }
   },
   "metaImport": {
     "title": "Administration",
