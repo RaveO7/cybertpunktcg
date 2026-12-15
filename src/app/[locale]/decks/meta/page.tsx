@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { DecksTabs } from "@/components/decks/DecksTabs";
 import { MetaDeckList } from "@/components/decks/meta/MetaDeckList";
 import { META_MAX_PAGES, metaDecksQuerySchema } from "@/lib/api-schemas";
+import { cardLanguage } from "@/lib/cards/default-printing";
 import { matchesMetaFilter } from "@/lib/meta-decks/filters";
 import { listMetaDecks, META_PAGE_SIZE, metaDeckFilters } from "@/lib/meta-decks/read";
 import { listPreconDecks } from "@/lib/precon-decks/read";
@@ -11,19 +12,18 @@ import { privateMetadata } from "@/lib/seo/metadata";
 // Page publique (visiteurs compris) mais non indexée : comme les autres écrans de l'application.
 export const metadata = privateMetadata;
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
 /** Onglet Méta : decks importés chaque jour (cf. specs/decks/meta), complétion calculée côté client. */
-export default async function MetaDecksPage({ searchParams }: { searchParams: SearchParams }) {
-  const raw = await searchParams;
+export default async function MetaDecksPage({ params, searchParams }: PageProps<"/[locale]/decks/meta">) {
+  const [{ locale }, raw] = await Promise.all([params, searchParams]);
+  const language = cardLanguage(locale);
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const query = metaDecksQuerySchema.parse({ sort: first(raw.sort), pages: first(raw.pages), colors: first(raw.colors), legend: first(raw.legend) });
   const filter = { colors: query.colors, legend: query.legend };
   const { facets, ids } = await metaDeckFilters(prisma, filter);
   const [t, { decks, hasMore }, allPrecons] = await Promise.all([
     getTranslations("decks"),
-    listMetaDecks(prisma, query.sort, query.pages * META_PAGE_SIZE, ids ?? undefined),
-    listPreconDecks(prisma),
+    listMetaDecks(prisma, query.sort, query.pages * META_PAGE_SIZE, language, ids ?? undefined),
+    listPreconDecks(prisma, language),
   ]);
   const precons = allPrecons.filter((deck) => matchesMetaFilter(deck.legends, filter));
   return (

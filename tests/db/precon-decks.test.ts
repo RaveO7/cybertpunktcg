@@ -15,7 +15,7 @@ describe("decks préconstruits", () => {
   beforeAll(assertFullCatalog);
 
   it("chaque starter deck se résout en 3 Legends et 40 cartes", async () => {
-    const decks = await listPreconDecks(prisma);
+    const decks = await listPreconDecks(prisma, "en");
     assert.deepEqual(
       decks.map((deck) => deck.id),
       PRECON_LISTS.map((list) => list.id),
@@ -36,11 +36,25 @@ describe("decks préconstruits", () => {
   });
 
   it("page d'un starter : 20 cartes avec visuel ; identifiant inconnu : null", async () => {
-    const detail = await getPreconDeck(prisma, "the-heist");
+    const detail = await getPreconDeck(prisma, "the-heist", "en");
     assert.ok(detail);
     assert.equal(detail.lines.length, 20);
     assert.equal(detail.lines.reduce((sum, line) => sum + line.quantity, 0), 43);
     assert.ok(detail.lines.every((line) => line.imagePath));
-    assert.equal(await getPreconDeck(prisma, "deck-inconnu"), null);
+    assert.equal(await getPreconDeck(prisma, "deck-inconnu", "en"), null);
+  });
+
+  it("visuels dans la langue des cartes de l'interface", async () => {
+    const [english, french] = await Promise.all([getPreconDeck(prisma, "the-heist", "en"), getPreconDeck(prisma, "the-heist", "fr")]);
+    assert.ok(english && french);
+    const languageOf = new Map(
+      (await prisma.printing.findMany({ where: { isActive: true }, select: { imagePath: true, language: true } })).map((printing) => [
+        printing.imagePath,
+        printing.language,
+      ]),
+    );
+    assert.ok(english.lines.every((line) => languageOf.get(line.imagePath) === "en"));
+    assert.ok(french.lines.some((line) => languageOf.get(line.imagePath) === "fr"));
+    assert.ok(french.legends.some((legend) => languageOf.get(legend.imagePath) === "fr"));
   });
 });

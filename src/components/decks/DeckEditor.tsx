@@ -49,8 +49,8 @@ export function DeckEditor({
   const index = useDeckCatalog(catalog);
   const owned = useMemo(() => ownedCopiesByCard(items, catalog.printings), [items, catalog.printings]);
   const preview = useMemo(
-    () => previewWithOwned(index.preview, items, catalog.printings),
-    [index.preview, items, catalog.printings],
+    () => previewWithOwned(index.preview, items, catalog.printings, index.language),
+    [index.preview, items, catalog.printings, index.language],
   );
   const [name, setName] = useState(deck.name);
   // Hors modification, on ne voit que les cartes du deck ; un deck vide s'ouvre directement en modification.

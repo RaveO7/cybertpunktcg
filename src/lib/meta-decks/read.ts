@@ -4,7 +4,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { z } from "zod";
 import type { metaDecksQuerySchema } from "@/lib/api-schemas";
-import { hasOwnImage } from "@/lib/card-image";
+import { previewPrinting, type PrintingLanguage } from "@/lib/cards/default-printing";
 import { isLegend } from "@/lib/deck-rules";
 import { matchesMetaFilter, metaFacets, type MetaFacets, type MetaFilter } from "./filters";
 import type { MetaDeckStats, MetaPageKind } from "./parse";
@@ -44,12 +44,6 @@ export type MetaDeckDetail = MetaDeckDTO & { lines: DeckCardLine[]; sideboardLin
 
 const META_KINDS: MetaPageKind[] = ["weekly", "tournament", "season", "ljd"];
 
-/** Visuel d'une carte : un tirage anglais avec image de préférence. */
-export function previewImage(printings: { imagePath: string | null; language: string }[]) {
-  const withImage = printings.filter((printing) => hasOwnImage(printing.imagePath));
-  return (withImage.find((printing) => printing.language === "en") ?? withImage[0])?.imagePath ?? null;
-}
-
 /** Champs d'une carte utiles aux decks méta et préconstruits (liste et page du deck). */
 export const DECK_CARD_SELECT = {
   id: true,
@@ -62,18 +56,23 @@ export const DECK_CARD_SELECT = {
 
 type DeckCardRow = Prisma.CardGetPayload<{ select: typeof DECK_CARD_SELECT }>;
 
-/** Lignes détaillées d'un deck, triées par coût puis nom (le regroupement par type se fait à l'affichage). */
-export function deckCardLines(rows: { card: DeckCardRow; quantity: number }[]): DeckCardLine[] {
+const imageOf = (card: DeckCardRow, language: PrintingLanguage) => previewPrinting(card.printings, language)?.imagePath ?? null;
+
+/**
+ * Lignes détaillées d'un deck, triées par coût puis nom (le regroupement par type se fait à l'affichage) ;
+ * visuels dans la langue des cartes de l'interface.
+ */
+export function deckCardLines(rows: { card: DeckCardRow; quantity: number }[], language: PrintingLanguage): DeckCardLine[] {
   return [...rows]
     .sort((a, b) => (a.card.cost ?? 99) - (b.card.cost ?? 99) || a.card.name.localeCompare(b.card.name))
-    .map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity, imagePath: previewImage(card.printings), cardType: card.cardType }));
+    .map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity, imagePath: imageOf(card, language), cardType: card.cardType }));
 }
 
-/** Legends d'un deck (visuel compris), par nom. */
-export function deckLegends(rows: { card: DeckCardRow }[]) {
+/** Legends d'un deck (visuel dans la langue des cartes compris), par nom. */
+export function deckLegends(rows: { card: DeckCardRow }[], language: PrintingLanguage) {
   return rows
     .filter(({ card }) => isLegend(card))
-    .map(({ card }) => ({ cardId: card.id, name: card.name, color: card.color, imagePath: previewImage(card.printings) }))
+    .map(({ card }) => ({ cardId: card.id, name: card.name, color: card.color, imagePath: imageOf(card, language) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -100,13 +99,13 @@ function knownCards(row: DeckRow, sideboard: boolean) {
 const byName = (rows: ReturnType<typeof knownCards>) =>
   rows.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity })).sort((a, b) => a.name.localeCompare(b.name));
 
-function toMetaDeckDTO(row: DeckRow): MetaDeckDTO {
+function toMetaDeckDTO(row: DeckRow, language: PrintingLanguage): MetaDeckDTO {
   const known = knownCards(row, false);
   return {
     id: row.id,
     appearanceCount: row.appearanceCount,
     averagePlacement: averagePlacement(row.appearances.map((appearance) => appearance.placement)),
-    legends: deckLegends(known),
+    legends: deckLegends(known, language),
     cards: byName(known),
     sideboard: byName(knownCards(row, true)),
     unknownCards: row.cards.flatMap((line) => (line.unknownName && !line.sideboard ? [{ name: line.unknownName, quantity: line.quantity }] : [])),
@@ -129,6 +128,7 @@ export async function listMetaDecks(
   db: PrismaClient,
   sort: MetaSort,
   limit: number,
+  language: PrintingLanguage,
   /** Decks retenus par les filtres ; absent : tous. */
   onlyIds?: string[],
 ): Promise<{ decks: MetaDeckDTO[]; hasMore: boolean }> {
@@ -136,13 +136,19 @@ export async function listMetaDecks(
     sort === "best"
       ? await bestPlacedRows(db, limit + 1, onlyIds)
       : await db.metaDeck.findMany({ where: onlyIds ? { id: { in: onlyIds } } : {}, orderBy: ORDER_BY[sort], take: limit + 1, select: DECK_SELECT });
-  return { decks: rows.slice(0, limit).map(toMetaDeckDTO), hasMore: rows.length > limit };
+  return { decks: rows.slice(0, limit).map((row) => toMetaDeckDTO(row, language)), hasMore: rows.length > limit };
 }
 
 /** Un deck méta et ses cartes détaillées, ou null s'il n'existe pas (plus). */
-export async function getMetaDeck(db: PrismaClient, id: string): Promise<MetaDeckDetail | null> {
+export async function getMetaDeck(db: PrismaClient, id: string, language: PrintingLanguage): Promise<MetaDeckDetail | null> {
   const row = await db.metaDeck.findUnique({ where: { id }, select: DECK_SELECT });
-  return row ? { ...toMetaDeckDTO(row), lines: deckCardLines(knownCards(row, false)), sideboardLines: deckCardLines(knownCards(row, true)) } : null;
+  return row
+    ? {
+        ...toMetaDeckDTO(row, language),
+        lines: deckCardLines(knownCards(row, false), language),
+        sideboardLines: deckCardLines(knownCards(row, true), language),
+      }
+    : null;
 }
 
 const ORDER_BY = {

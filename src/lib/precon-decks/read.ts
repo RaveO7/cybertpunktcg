@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import type { PrintingLanguage } from "@/lib/cards/default-printing";
 import { DECK_CARD_SELECT, deckCardLines, deckLegends, type MetaDeckDetail, type MetaDeckDTO } from "@/lib/meta-decks/read";
 import { PRECON_LISTS, type PreconList } from "./lists";
 
@@ -16,7 +17,7 @@ function collectorIndex(collectorNumber: string) {
  * Listes des starter decks résolues dans le catalogue (tirages anglais de leur set). Un deck dont une carte
  * manque au catalogue est écarté plutôt que montré incomplet.
  */
-async function resolvePrecons(db: PrismaClient, lists: PreconList[]) {
+async function resolvePrecons(db: PrismaClient, lists: PreconList[], language: PrintingLanguage) {
   const printings = await db.printing.findMany({
     where: { language: "en", set: { code: { in: lists.map((list) => list.setCode) } } },
     select: { collectorNumber: true, set: { select: { code: true } }, card: { select: DECK_CARD_SELECT } },
@@ -35,7 +36,7 @@ async function resolvePrecons(db: PrismaClient, lists: PreconList[]) {
       averagePlacement: null,
       appearances: [],
       unknownCards: [],
-      legends: deckLegends(rows),
+      legends: deckLegends(rows, language),
       cards: rows.map(({ card, quantity }) => ({ cardId: card.id, name: card.name, quantity })).sort((a, b) => a.name.localeCompare(b.name)),
       // Un starter deck est vendu sans sideboard : ses 7 places restent vides.
       sideboard: [],
@@ -44,14 +45,14 @@ async function resolvePrecons(db: PrismaClient, lists: PreconList[]) {
   });
 }
 
-export async function listPreconDecks(db: PrismaClient): Promise<PreconDeckDTO[]> {
-  return (await resolvePrecons(db, PRECON_LISTS)).map(({ deck }) => deck);
+export async function listPreconDecks(db: PrismaClient, language: PrintingLanguage): Promise<PreconDeckDTO[]> {
+  return (await resolvePrecons(db, PRECON_LISTS, language)).map(({ deck }) => deck);
 }
 
 /** Un starter deck et ses cartes détaillées, ou null (identifiant inconnu ou carte absente du catalogue). */
-export async function getPreconDeck(db: PrismaClient, id: string): Promise<PreconDeckDetail | null> {
+export async function getPreconDeck(db: PrismaClient, id: string, language: PrintingLanguage): Promise<PreconDeckDetail | null> {
   const list = PRECON_LISTS.find((entry) => entry.id === id);
   if (!list) return null;
-  const [resolved] = await resolvePrecons(db, [list]);
-  return resolved ? { ...resolved.deck, setCode: list.setCode, lines: deckCardLines(resolved.rows), sideboardLines: [] } : null;
+  const [resolved] = await resolvePrecons(db, [list], language);
+  return resolved ? { ...resolved.deck, setCode: list.setCode, lines: deckCardLines(resolved.rows, language), sideboardLines: [] } : null;
 }

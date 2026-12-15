@@ -52,7 +52,10 @@ export function DeckList({
   const index = useDeckCatalog(catalog);
   const { cardsById, printingsByCard } = index;
   // Visuel des cartes : la version possédée en priorité, comme dans l'écran du deck.
-  const preview = useMemo(() => previewWithOwned(index.preview, items, catalog?.printings ?? []), [index.preview, items, catalog]);
+  const preview = useMemo(
+    () => previewWithOwned(index.preview, items, catalog?.printings ?? [], index.language),
+    [index.preview, items, catalog, index.language],
+  );
   const owned = useMemo(() => ownedCopiesByCard(items, catalog?.printings ?? []), [items, catalog]);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
