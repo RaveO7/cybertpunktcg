@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { SharedDeckView } from "@/components/decks/SharedDeckView";
+import { cardLanguage } from "@/lib/cards/default-printing";
 import { loadCatalogCached } from "@/lib/catalog";
 import { cardLabel } from "@/lib/deck-rules";
 import { legendImages, loadSharedDeck, summarizeSharedDeck } from "@/lib/deck-share";
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function SharedDeckPage({ params }: PageProps) {
-  const { token } = await params;
+  const { token, locale } = await params;
   const deck = await loadDeck(token);
   if (!deck) notFound();
   const catalog = await loadCatalogCached();
@@ -50,7 +51,7 @@ export default async function SharedDeckPage({ params }: PageProps) {
       name={deck.name}
       ownerName={deck.owner.displayName}
       summary={summary}
-      legendImages={legendImages(summary.analysis.legends, catalog.printings)}
+      legendImages={legendImages(summary.analysis.legends, catalog.printings, cardLanguage(locale))}
     />
   );
 }

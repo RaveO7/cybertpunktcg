@@ -198,10 +198,19 @@ describe("collection et prix", () => {
       { printingId: "v-promo", quantity: 2 },
       { printingId: "s-noimg", quantity: 3 },
     ] as CollectionItemDTO[];
-    const result = previewWithOwned(preview, owned, catalog);
+    const result = previewWithOwned(preview, owned, catalog, "en");
     assert.equal(result.get("v")?.id, "v-promo");
     assert.equal(result.get("s")?.id, "s-base");
     assert.equal(preview.get("v")?.id, "v-base");
+  });
+
+  it("ne montre un tirage possédé que s'il est dans la langue des cartes", () => {
+    const english = { ...printing("v-en", "v", null), imagePath: "/img/v-en.webp" };
+    const french = { ...printing("v-fr", "v", null), language: "fr", imagePath: "/img/v-fr.webp" };
+    const preview = new Map([["v", french]]);
+    const owned = [{ printingId: "v-en", quantity: 4 }] as CollectionItemDTO[];
+    assert.equal(previewWithOwned(preview, owned, [english, french], "fr").get("v")?.id, "v-fr");
+    assert.equal(previewWithOwned(preview, owned, [english, french], "en").get("v")?.id, "v-en");
   });
 
   it("choisit le tirage coté le moins cher", () => {

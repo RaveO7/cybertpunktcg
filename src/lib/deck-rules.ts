@@ -1,6 +1,7 @@
 // Règles de construction de deck (cf. « Construction de deck & RAM » dans src/lib/rules/howto-play.ts)
 // et comparaison avec la collection. Module pur : utilisé par l'écran des decks et les tests.
 import { BLOCKS, COLOR_ORDER, TYPE_ORDER } from "./reference-data";
+import type { PrintingLanguage } from "./cards/default-printing";
 import { normalizeText } from "./cards/search";
 import { hasOwnImage } from "./card-image";
 import { costBucket } from "./deck-view";
@@ -215,19 +216,20 @@ export function ownedCopiesByCard(items: CollectionItemDTO[], printings: Printin
 }
 
 /**
- * Visuel de chaque carte : le tirage possédé (avec image, le plus d'exemplaires) passe avant
- * le visuel par défaut du catalogue, pour montrer la version qu'on a vraiment.
+ * Visuel de chaque carte : le tirage possédé (avec image dans la langue des cartes, le plus d'exemplaires)
+ * passe avant le visuel par défaut du catalogue, pour montrer la version qu'on a vraiment.
  */
 export function previewWithOwned(
   preview: Map<string, PrintingDTO>,
   items: CollectionItemDTO[],
   printings: PrintingDTO[],
+  language: PrintingLanguage,
 ) {
   const byId = new Map(printings.map((printing) => [printing.id, printing]));
   const best = new Map<string, { printing: PrintingDTO; quantity: number }>();
   for (const item of items) {
     const printing = byId.get(item.printingId);
-    if (!printing || item.quantity <= 0 || !hasOwnImage(printing.imagePath)) continue;
+    if (!printing || item.quantity <= 0 || printing.language !== language || !hasOwnImage(printing.imagePath)) continue;
     const current = best.get(printing.cardId);
     if (!current || item.quantity > current.quantity) best.set(printing.cardId, { printing, quantity: item.quantity });
   }
