@@ -2,7 +2,8 @@
 // Niveau de livraison d'un changement, d'après les fichiers touchés (et le type de branche) :
 //   aucun   : rien qui change le site (docs, tests, outils, mesures) → fusion directe, aucun build Vercel ;
 //   leger   : code de l'app sans base, authentification ni dépendances → fusion sans preview, contrôle en prod ;
-//   complet : fonctionnalité (branche feat/), schéma, API, authentification, données, dépendances → preview testée.
+//   complet : fonctionnalité (branche feat/) qui touche le site, schéma, API, authentification, données,
+//             dépendances → preview testée.
 //
 //   node scripts/livraison-niveau.mjs <base> <head> [--branches b1,b2]   → JSON { niveau, fichiers }
 //   node scripts/livraison-niveau.mjs --vercel                           → ignoreCommand de vercel.json
@@ -80,9 +81,10 @@ export function correspond(fichier, motifs) {
 
 /** @param {string[]} fichiers @param {string[]} branches @returns {"aucun" | "leger" | "complet"} */
 export function classer(fichiers, branches = []) {
-  if (branches.some((b) => BRANCHES_COMPLET.some((prefixe) => b.startsWith(prefixe)))) return "complet";
   if (fichiers.some((f) => correspond(f, COMPLET))) return "complet";
+  // Une fonctionnalité qui ne touche que des outils, scripts ou docs ne change pas le site : pas de preview.
   if (fichiers.every((f) => correspond(f, SANS_BUILD))) return "aucun";
+  if (branches.some((b) => BRANCHES_COMPLET.some((prefixe) => b.startsWith(prefixe)))) return "complet";
   return "leger";
 }
 

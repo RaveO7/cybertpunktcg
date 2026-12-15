@@ -31,6 +31,11 @@ describe("niveau de livraison", () => {
     assert.equal(classer(["src/components/AppFrame.tsx"], ["feat/nouvelle-page"]), "complet");
   });
 
+  it("ne demande pas de preview à une fonctionnalité qui ne touche que des outils", () => {
+    assert.equal(classer(["scripts/simulateur/guide/index.ts", ".claude/skills/guide-deck/SKILL.md", "tests/unit/x.test.ts"], ["feat/skill-guide-deck"]), "aucun");
+    assert.equal(classer(["scripts/prisma.mjs"], ["feat/outil"]), "complet");
+  });
+
   it("ne confond pas un fichier de même nom ailleurs", () => {
     assert.equal(correspond("src/lib/tournament/service.ts", ["src/lib/**/service.ts"]), true);
     assert.equal(correspond("src/lib/auth.ts.bak", ["src/lib/auth.ts"]), false);
