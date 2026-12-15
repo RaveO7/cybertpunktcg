@@ -33,6 +33,34 @@ export const mutationResultSchema = z.object({
 });
 export type MutationResult = z.infer<typeof mutationResultSchema>;
 
+// --- Ouvertures de produits scellés ---
+
+export const sealedOpeningSchema = z.object({
+  id: z.string(),
+  /** Tirage du produit ouvert. */
+  printingId: z.string(),
+  conditionCode: z.string(),
+  /** Prix d'achat unitaire (dans `costCurrency`), null = inconnu. */
+  unitCost: z.nullable(z.string()),
+  costCurrency: z.nullable(z.string()),
+  /** « AAAA-MM-JJ », null = inconnue. */
+  purchasedAt: z.nullable(z.string()),
+  /** « AAAA-MM-JJ ». */
+  openedAt: z.string(),
+  cards: z.array(z.object({ printingId: z.string(), conditionCode: z.string(), quantity: z.number() })),
+});
+export type SealedOpeningDTO = z.infer<typeof sealedOpeningSchema>;
+
+export const sealedOpeningsSchema = z.object({ openings: z.array(sealedOpeningSchema) });
+
+/** Ouverture écrite et lignes de la collection qu'elle a modifiées ou retirées. */
+export const sealedOpeningMutationSchema = z.object({
+  opening: z.nullable(sealedOpeningSchema),
+  items: z.array(collectionItemSchema),
+  deletedIds: z.array(z.string()),
+});
+export type SealedOpeningMutation = z.infer<typeof sealedOpeningMutationSchema>;
+
 export const authUserSchema = z.object({
   id: z.string(),
   email: z.string(),
@@ -394,9 +422,18 @@ export const portfolioPurchaseSchema = z.object({
   currency: z.nullable(z.string()),
 });
 
+export const portfolioOpeningSchema = z.object({
+  day: z.string(),
+  printingId: z.string(),
+  unitCost: z.nullable(z.number()),
+  currency: z.nullable(z.string()),
+  cards: z.array(z.object({ printingId: z.string(), quantity: z.number() })),
+});
+
 export const portfolioHistoryResponseSchema = z.object({
   points: z.array(portfolioPointSchema),
   purchases: z.array(portfolioPurchaseSchema),
+  openings: z.array(portfolioOpeningSchema),
 });
 
 /** Courbe du prix d'un tirage (fiche carte). */

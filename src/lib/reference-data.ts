@@ -58,6 +58,11 @@ export function isSealedSetCode(code: string) {
   return code.startsWith(SEALED_SET_PREFIX);
 }
 
+/** Produit scellé qu'on ouvre (booster, display, starter, kit) ; les lots de cartes (« Lot ») ne s'ouvrent pas. */
+export function isOpenableCardType(cardType: string | null) {
+  return cardType === "Sealed";
+}
+
 /**
  * Plusieurs extensions de cartes peuvent être choisies à la fois : le filtre `set` les liste alors
  * séparées par des virgules (« beta,retail »). Une seule extension garde son code tel quel.

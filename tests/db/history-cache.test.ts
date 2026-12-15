@@ -373,7 +373,7 @@ describe.sequential("cache de la courbe de portefeuille", () => {
 
   it("collection vide", async () => {
     const U5 = await makeUser("u5", []);
-    assert.deepEqual(await load(U5), { points: [], days: 0, purchases: [] });
+    assert.deepEqual(await load(U5), { points: [], days: 0, purchases: [], openings: [] });
     assert.equal(await cacheRow(U5), null);
   });
 
@@ -412,6 +412,64 @@ describe.sequential("cache de la courbe de portefeuille", () => {
     assert.equal(at(moved.points, 5)?.pricedCopies, 1);
     assert.equal(at(moved.points, 2)?.invested, 21);
     assert.equal(moved.purchases[0].day, day(2));
+  });
+
+  it("produit scellé ouvert : compté jusqu'à la veille, coût conservé, repère d'ouverture ; annuler recalcule", async () => {
+    const U10 = await makeUser("u10-ouverture", []);
+    const booster = (
+      await prisma.printing.findFirstOrThrow({ where: { card: { cardType: "Sealed" }, language: "en" }, select: { id: true } })
+    ).id;
+    await setHistory(booster, { 9: 6, 4: 7, 2: 7 });
+    // Booster acheté 5 € à J-8, ouvert à J-3 ; P1 obtenu et versé dans la collection à J-3, sans prix.
+    const opening = await prisma.sealedOpening.create({
+      data: {
+        userId: U10,
+        printingId: booster,
+        conditionId: nmId,
+        unitCost: "5",
+        costCurrency: "EUR",
+        purchasedAt: priceHistory.utcDay(day(8)),
+        openedAt: priceHistory.utcDay(day(3)),
+        cards: { create: { printingId: P1, conditionId: nmId, quantity: 1 } },
+      },
+    });
+    await prisma.collectionItem.create({
+      data: { userId: U10, printingId: P1, conditionId: nmId, quantity: 1, purchasedAt: priceHistory.utcDay(day(3)) },
+    });
+    const opened = await load(U10);
+    const at = (points: typeof opened.points, ago: number) => points.find((point) => point.day === day(ago));
+    assert.equal(at(opened.points, 9), undefined, "rien n'est possédé à J-9");
+    assert.deepEqual(at(opened.points, 8), { day: day(8), marketTotal: 6, pricedCopies: 1, invested: 5, profit: 1 });
+    assert.deepEqual(at(opened.points, 4), { day: day(4), marketTotal: 7, pricedCopies: 1, invested: 5, profit: 2 });
+    // Ouvert : le booster sort de la valeur, son coût reste investi, P1 (2,5 €) entre.
+    assert.deepEqual(at(opened.points, 3), { day: day(3), marketTotal: 2.5, pricedCopies: 1, invested: 5, profit: null });
+    assert.deepEqual(opened.openings, [
+      { day: day(3), printingId: booster, unitCost: 5, currency: "EUR", cards: [{ printingId: P1, quantity: 1 }] },
+    ]);
+    assert.ok(opened.purchases.some((purchase) => purchase.day === day(8) && purchase.printingId === booster));
+    // Le cache rend la même courbe ; le périmètre « Scellé » garde l'ouverture, le périmètre « Cartes » non.
+    assert.deepEqual((await load(U10)).points, opened.points);
+    assert.equal((await load(U10, { setCode: "group:sealed" })).openings.length, 1);
+    assert.equal((await load(U10, { setCode: "group:cards" })).openings.length, 0);
+
+    // Annulation : le booster revient dans la collection, le cache est invalidé.
+    const fingerprint = (await cacheRow(U10))?.fingerprint;
+    await prisma.sealedOpening.delete({ where: { id: opening.id } });
+    await prisma.collectionItem.create({
+      data: {
+        userId: U10,
+        printingId: booster,
+        conditionId: nmId,
+        quantity: 1,
+        purchasePrice: "5",
+        purchaseCurrency: "EUR",
+        purchasedAt: priceHistory.utcDay(day(8)),
+      },
+    });
+    const cancelled = await load(U10);
+    assert.notEqual((await cacheRow(U10))?.fingerprint, fingerprint, "l'empreinte n'a pas changé");
+    assert.deepEqual(at(cancelled.points, 3), { day: day(3), marketTotal: 9.5, pricedCopies: 2, invested: 5, profit: 2 });
+    assert.deepEqual(cancelled.openings, []);
   });
 
   it("prix de référence d'une période = référence naïve (prix à 0 ignoré, un seul jour, jamais coté)", async () => {
