@@ -133,6 +133,8 @@ let nextHistoryId = 1;
 let pendingBack: ReturnType<typeof setTimeout> | null = null;
 /** « retour » lancés par nous-mêmes, dont le popstate ne doit rien fermer. */
 let ignoredPops = 0;
+/** Adresse de la page à l'ouverture de chaque entrée. */
+const historyHrefs = new Map<number, string>();
 
 function currentHistoryId() {
   const state: unknown = window.history.state;
@@ -148,6 +150,7 @@ function historyStateWith(id: number) {
 
 function openHistoryEntry() {
   const id = nextHistoryId++;
+  historyHrefs.set(id, window.location.href);
   if (pendingBack !== null) {
     clearTimeout(pendingBack);
     pendingBack = null;
@@ -159,21 +162,27 @@ function openHistoryEntry() {
 }
 
 function closeHistoryEntry(id: number) {
+  const href = historyHrefs.get(id);
+  historyHrefs.delete(id);
   if (currentHistoryId() !== id) return;
   if (pendingBack !== null) clearTimeout(pendingBack);
   pendingBack = setTimeout(() => {
     pendingBack = null;
     // Une navigation a eu lieu entre-temps (lien dans la fenêtre) : surtout ne pas l'annuler.
-    if (currentHistoryId() !== id) return;
+    if (currentHistoryId() !== id || window.location.href !== href) return;
     ignoredPops += 1;
     window.history.back();
   }, 0);
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", () => {
+  // Écouteur posé avant celui du routeur de Next (dès le chargement du module) : un retour entre deux
+  // entrées de même adresse ne lui est pas transmis, sinon sa restauration annulerait une navigation en
+  // cours (router.replace juste après la fermeture d'une confirmation).
+  window.addEventListener("popstate", (event) => {
     if (ignoredPops > 0) {
       ignoredPops -= 1;
+      event.stopImmediatePropagation();
       return;
     }
     // Ferme, du dessus vers le dessous, les fenêtres dont l'entrée vient de quitter l'historique.
@@ -188,6 +197,9 @@ if (typeof window !== "undefined") {
         break;
       }
       entry.closedByBack = true;
+      const href = historyHrefs.get(entry.historyId);
+      historyHrefs.delete(entry.historyId);
+      if (href === window.location.href) event.stopImmediatePropagation();
       entry.close();
     }
   });
