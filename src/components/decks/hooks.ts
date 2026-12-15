@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { useCachedJson } from "@/components/data-cache";
 import { api } from "@/lib/client/api";
-import { hasOwnImage } from "@/lib/card-image";
+import { cardLanguage, previewPrinting } from "@/lib/cards/default-printing";
 import { useTranslatedRequest } from "@/lib/client/use-api-error-message";
 import { compareDeckLines, extensionsByCard, isDeckCard, type DeckEntry } from "@/lib/deck-rules";
 import type { CardDTO, CatalogDTO, DeckDTO, PrintingDTO } from "@/lib/types";
@@ -61,27 +61,26 @@ export function useDecks() {
   };
 }
 
-/** Index du catalogue utiles aux decks (calculés une fois par catalogue). */
+/**
+ * Index du catalogue utiles aux decks (calculés une fois par catalogue). Visuel des cartes : un tirage dans
+ * la langue des cartes de l'interface, avec image de préférence.
+ */
 export function useDeckCatalog(catalog: CatalogDTO | null) {
+  const language = cardLanguage(useLocale());
   return useMemo(() => {
     const cardsById = new Map<string, CardDTO>();
     const printingsByCard = new Map<string, PrintingDTO[]>();
     const preview = new Map<string, PrintingDTO>();
     const extensions = new Map<string, Set<string>>();
-    if (!catalog) return { cardsById, printingsByCard, preview, extensions, pool: [] as CardDTO[] };
+    if (!catalog) return { language, cardsById, printingsByCard, preview, extensions, pool: [] as CardDTO[] };
     for (const card of catalog.cards) cardsById.set(card.id, card);
     for (const printing of catalog.printings) {
       printingsByCard.set(printing.cardId, [...(printingsByCard.get(printing.cardId) ?? []), printing]);
-      // Visuel : un tirage anglais avec image de préférence.
-      const current = preview.get(printing.cardId);
-      const better =
-        hasOwnImage(printing.imagePath) &&
-        (!hasOwnImage(current?.imagePath) || (current.language !== "en" && printing.language === "en"));
-      if (!current || better) preview.set(printing.cardId, printing);
     }
+    for (const [cardId, printings] of printingsByCard) preview.set(cardId, previewPrinting(printings, language) ?? printings[0]);
     const pool = catalog.cards.filter(isDeckCard).sort((a, b) => compareDeckLines({ card: a, quantity: 1 }, { card: b, quantity: 1 }));
-    return { cardsById, printingsByCard, preview, extensions: extensionsByCard(catalog.printings), pool };
-  }, [catalog]);
+    return { language, cardsById, printingsByCard, preview, extensions: extensionsByCard(catalog.printings), pool };
+  }, [catalog, language]);
 }
 
 export type SaveStatus = "idle" | "saving" | "saved" | "error";

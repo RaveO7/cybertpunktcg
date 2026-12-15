@@ -157,7 +157,7 @@ describe("import de la Méta classée LJD", () => {
     assert.equal(await prisma.metaDeck.count({ where: { appearanceCount: 1, lastPlacedAt: new Date("2026-11-17T00:00:00.000Z") } }), LJD_DECKS.length);
 
     const { listMetaDecks } = await import("../../src/lib/meta-decks/read");
-    const { decks } = await listMetaDecks(prisma, "best", 10);
+    const { decks } = await listMetaDecks(prisma, "best", 10, "en");
     assert.deepEqual(decks[0].appearances.map((appearance) => [appearance.kind, appearance.placement]), [["ljd", 1]]);
     assert.deepEqual(decks[0].appearances[0].stats, { tier: "S", winRate: 56.8, games: 3034 });
     // Sideboard de la page LJD (7 cartes), hors des 43 du deck principal.
@@ -185,12 +185,12 @@ describe("lecture pour l'onglet Méta", () => {
     // Tournoi du 23 nov. ; la liste hebdo du 28 nov. est aussi celle de la semaine 47 (jouée 2 fois).
     await lib.importMetaDecks(prisma, site({ "weekly-meta-2026-w48": WEEKLY, "weekly-meta-2026-w47": WEEKLY, "collector-s-campus-online-friendly-brawl": TOURNAMENT }));
 
-    const played = await listMetaDecks(prisma, "played", 5);
+    const played = await listMetaDecks(prisma, "played", 5, "en");
     assert.equal(played.decks.length, 5);
     assert.equal(played.hasMore, true);
     assert.ok(played.decks.every((deck) => deck.appearanceCount === 2));
 
-    const recent = await listMetaDecks(prisma, "recent", 100);
+    const recent = await listMetaDecks(prisma, "recent", 100, "en");
     assert.equal(recent.hasMore, false);
     assert.equal(recent.decks.at(-1)?.appearances[0].kind, "tournament");
     assert.equal(recent.decks.at(-1)?.appearances[0].stats, null);
@@ -204,7 +204,7 @@ describe("lecture pour l'onglet Méta", () => {
     assert.deepEqual(top.unknownCards, []);
 
     // Meilleure place moyenne : ordre croissant, moyennes cohérentes avec les classements affichés.
-    const best = await listMetaDecks(prisma, "best", 100);
+    const best = await listMetaDecks(prisma, "best", 100, "en");
     assert.equal(best.decks.length, recent.decks.length);
     const averages = best.decks.map((deck) => deck.averagePlacement ?? Infinity);
     assert.deepEqual(averages, [...averages].sort((a, b) => a - b));
@@ -213,7 +213,7 @@ describe("lecture pour l'onglet Méta", () => {
       assert.equal(deck.averagePlacement, placements.reduce((sum, placement) => sum + placement, 0) / placements.length);
     }
     assert.equal(best.decks[0].averagePlacement, 1);
-    const page = await listMetaDecks(prisma, "best", 3);
+    const page = await listMetaDecks(prisma, "best", 3, "en");
     assert.deepEqual(
       page.decks.map((deck) => deck.id),
       best.decks.slice(0, 3).map((deck) => deck.id),
@@ -222,13 +222,13 @@ describe("lecture pour l'onglet Méta", () => {
 
     // Page d'un deck : mêmes données que la liste, plus le visuel de chaque carte.
     const { getMetaDeck } = await import("../../src/lib/meta-decks/read");
-    const detail = await getMetaDeck(prisma, top.id);
+    const detail = await getMetaDeck(prisma, top.id, "en");
     assert.ok(detail);
     assert.deepEqual(detail.cards, top.cards);
     assert.equal(detail.lines.reduce((sum, line) => sum + line.quantity, 0), 43);
     assert.equal(detail.sideboardLines.reduce((sum, line) => sum + line.quantity, 0), 7);
     assert.ok(detail.lines.every((line) => line.imagePath));
-    assert.equal(await getMetaDeck(prisma, "deck-inexistant"), null);
+    assert.equal(await getMetaDeck(prisma, "deck-inexistant", "en"), null);
   });
 });
 

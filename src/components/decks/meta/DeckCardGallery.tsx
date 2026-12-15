@@ -8,7 +8,7 @@ import { useCollection } from "@/components/CollectionProvider";
 import { CompleteDeckButton } from "@/components/decks/CompleteDeckButton";
 import { OverlaySkeleton } from "@/components/site/ScreenSkeleton";
 import { requestCatalog } from "@/lib/boot-requests";
-import { defaultChoice, pickPrinting, preferredLanguage } from "@/lib/cards/default-printing";
+import { cardLanguage, defaultChoice, pickPrinting } from "@/lib/cards/default-printing";
 import { siblingPrintings } from "@/lib/cards/printings";
 import { useCardTilt } from "@/lib/client/use-card-tilt";
 import { ownedCopiesByCard } from "@/lib/deck-rules";
@@ -84,11 +84,11 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
 
   /**
    * Tirage ouvert pour une carte du deck : le plus logique pour ce deck (Beta pour un starter deck, Retail
-   * sinon), en français si la collection l'est surtout.
+   * sinon), dans la langue des cartes de l'interface.
    */
   function printingOf(source: CatalogDTO, line: DeckCardLine) {
     const printings = source.printings.filter((printing) => printing.cardId === line.cardId);
-    const choice = defaultChoice(preferredLanguage(collection.items, source.printings, locale), starterSet);
+    const choice = defaultChoice(cardLanguage(locale), starterSet);
     return pickPrinting(printings, choice, starterSet)?.id ?? null;
   }
 
