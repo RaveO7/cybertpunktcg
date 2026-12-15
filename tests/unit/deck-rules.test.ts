@@ -94,6 +94,27 @@ describe("analyzeDeck", () => {
     assert.equal(analysis.curve[7], 3 + 3); // coût 7 (u7) + green4
   });
 
+  it("compte les exemplaires par type et par affiliation, Legends exclues", () => {
+    const byId = new Map([
+      ...cardsById,
+      ["merc", card({ id: "merc", tags: ["Merc", "Netrunner"] })],
+      ["bd", card({ id: "bd", cardType: "Program", tags: ["Braindance"] })],
+      ["arasaka", card({ id: "arasaka", cardType: "Legend", tags: ["Arasaka"] })],
+    ]);
+    const analysis = analyzeDeck(
+      [
+        { cardId: "arasaka", quantity: 1 },
+        { cardId: "merc", quantity: 3 },
+        { cardId: "bd", quantity: 2 },
+        { cardId: "u1", quantity: 1 },
+      ],
+      byId,
+      [],
+    );
+    assert.deepEqual(analysis.typeCounts, { Unit: 4, Program: 2 });
+    assert.deepEqual(analysis.tagCounts, { Merc: 3, Netrunner: 3, Braindance: 2 });
+  });
+
   it("signale Legends, taille, copies, RAM, légalité et cartes inconnues", () => {
     const analysis = analyzeDeck(
       [
