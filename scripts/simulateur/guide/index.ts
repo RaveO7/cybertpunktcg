@@ -6,7 +6,7 @@ import path from "node:path";
 import { prisma } from "../../../src/lib/prisma";
 import { countsOf, expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
-import { runStudy } from "../etude";
+import { runStudy, type Plafond } from "../etude";
 import type { Weights } from "../ia";
 import type { Pool, Result } from "../pool";
 import { analyse, own, perOpponent, perTurn, playsByTurn, profile, r1, reperes, wr, type Defs } from "./analyses";
@@ -15,7 +15,7 @@ import { mulliganByOpp, openingStudy } from "./mains";
 import { sideDeck } from "./side";
 import { construireVisuels } from "./visuels";
 
-export type GuideOptions = { out: string; scale: number; source: string; apprentissage: Apprentissage };
+export type GuideOptions = { out: string; scale: number; source: string; apprentissage: Apprentissage; plafond: Plafond };
 
 const LETTRES = "ABCDEFGHIJ";
 
@@ -68,7 +68,7 @@ export async function runGuide(pool: Pool, defs: Defs, origine: DeckList, metas:
   mkdirSync(path.join(o.out, "donnees"), { recursive: true });
 
   log(`Étape 1/5 : étude de la liste (${o.source})`);
-  const study = await runStudy(pool, defs, origine, metas, w, o.out, o.scale);
+  const study = await runStudy(pool, defs, origine, metas, w, o.out, o.scale, o.plafond);
 
   log("Étape 2/5 : versions du deck (échanges retenus par l'optimisation, cumulés)");
   const steps = study.optimization.steps;
@@ -117,7 +117,7 @@ export async function runGuide(pool: Pool, defs: Defs, origine: DeckList, metas:
   const mulligans = await mulliganByOpp(pool, defs, R, metas, w, n(150), 4);
 
   log("Étape 5/5 : side deck");
-  const side = await sideDeck(pool, defs, R, metas, w, { tri: n(200), echanges: n(300), validation: n(1500) }, log);
+  const side = await sideDeck(pool, defs, R, metas, w, { tri: n(200), echanges: n(300), validation: n(1500) }, log, o.plafond);
 
   const entrees = { defs, study, apprentissage: o.apprentissage, variantes, origine, recommandee, reperes: rep, guide, matchups: matchups.sort((a, b) => (b.victoires ?? 0) - (a.victoires ?? 0)), tours: perTurn(defs, all), actions: playsByTurn(defs, all), adversaires, profils, mains, mulligans, side };
   const donnees = construireDonnees(entrees);

@@ -331,14 +331,18 @@ function fake(defs: Defs) {
 
 // ---------- 6. Optimisation de la liste ----------
 
-export function legalCandidates(defs: Defs, deck: DeckList): string[] {
+/** Exemplaires d'une carte utilisables au plus (liste + side) : 3, ou ceux de la collection du joueur. */
+export type Plafond = (code: string) => number;
+export const SANS_PLAFOND: Plafond = () => 3;
+
+export function legalCandidates(defs: Defs, deck: DeckList, plafond: Plafond = SANS_PLAFOND): string[] {
   const ram = new Map<string, number>();
   for (const l of deck.legends) {
     const d = defs.get(l) as CardDef;
     ram.set(d.color, (ram.get(d.color) ?? 0) + d.ram);
   }
   return [...defs.values()]
-    .filter((d) => d.type !== "Legend" && d.code.startsWith("cb-") && !UNSUPPORTED.has(d.code) && d.ram <= (ram.get(d.color) ?? 0))
+    .filter((d) => d.type !== "Legend" && d.code.startsWith("cb-") && !UNSUPPORTED.has(d.code) && d.ram <= (ram.get(d.color) ?? 0) && plafond(d.code) > 0)
     .map((d) => d.code);
 }
 
@@ -347,8 +351,8 @@ async function fieldWR(pool: Pool, deck: DeckList, field: DeckList[], w: Weights
   return score(await pool.run(tasks));
 }
 
-async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, log: (s: string) => void, per: number) {
-  const candidates = legalCandidates(defs, deck);
+async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, log: (s: string) => void, per: number, plafond: Plafond) {
+  const candidates = legalCandidates(defs, deck, plafond);
   const rng = mulberry32(99);
   let current = deck;
   let currentWR = await fieldWR(pool, current, field, w, per * 2, "opt-base");
@@ -359,7 +363,7 @@ async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckL
     const outs = Object.keys(counts);
     for (let k = 0; k < 28; k++) {
       const out = outs[Math.floor(rng() * outs.length)];
-      const pool2 = candidates.filter((c) => c !== out && (counts[c] ?? 0) < 3);
+      const pool2 = candidates.filter((c) => c !== out && (counts[c] ?? 0) < plafond(c));
       const inn = pool2[Math.floor(rng() * pool2.length)];
       if (!swaps.some((s) => s.out === out && s.in === inn)) swaps.push({ out, in: inn });
     }
@@ -392,7 +396,7 @@ async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckL
 
 // ---------- Étude complète ----------
 
-export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: Weights, out: string, scale = 1) {
+export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: Weights, out: string, scale = 1, plafond = SANS_PLAFOND) {
   const n = (x: number) => Math.max(8, Math.round(x * scale));
   const t0 = Date.now();
   const log = (s: string) => console.log(`[${Math.round((Date.now() - t0) / 1000)} s] ${s}`);
@@ -452,7 +456,7 @@ export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: Me
   }
 
   log("6. Optimisation de la liste (recherche locale, échanges d'une carte)");
-  const opt = await optimizeDeck(pool, defs, deck, field, w, log, n(24));
+  const opt = await optimizeDeck(pool, defs, deck, field, w, log, n(24), plafond);
   const optFinal = await pool.run(field.flatMap((r) => vsTasks(opt.deck, r, n(300), w, "opt-final")));
   const origFinal = await pool.run(field.flatMap((r) => vsTasks(deck, r, n(300), w, "opt-final")));
 
