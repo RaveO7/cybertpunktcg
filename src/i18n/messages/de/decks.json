@@ -61,6 +61,8 @@
   "noPrice": "Kein Preis",
   "curve": "Kostenkurve",
   "curveBar": "Kosten {cost}: {n} Karte(n)",
+  "composition": "Zusammensetzung",
+  "affiliations": "Zugehörigkeiten",
   "missingTitle": "Zu kaufende Karten",
   "missingHint": "Cardmarket-Trendpreis der günstigsten Version.",
   "copyList": "Liste kopieren",

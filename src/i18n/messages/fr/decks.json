@@ -61,6 +61,8 @@
   "noPrice": "Non coté",
   "curve": "Courbe de coût",
   "curveBar": "Coût {cost} : {n} carte(s)",
+  "composition": "Composition",
+  "affiliations": "Affiliations",
   "missingTitle": "Cartes à acheter",
   "missingHint": "Prix tendance Cardmarket du tirage le moins cher.",
   "copyList": "Copier la liste",
