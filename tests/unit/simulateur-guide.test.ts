@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { analyse, own, perTurn, profile, reperes } from "../../scripts/simulateur/guide/analyses";
+import { choisirDeck, deckDepuisLignes } from "../../scripts/simulateur/guide/charger-deck";
+import type { Result } from "../../scripts/simulateur/pool";
+import type { CardDef, GameEvent } from "../../scripts/simulateur/types";
+
+function card(code: string, type: CardDef["type"], cost: number | null, power: number, extra: Partial<CardDef> = {}): CardDef {
+  return { code, name: code.toUpperCase(), type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", ...extra };
+}
+
+const DEFS = new Map(
+  [card("leg", "Legend", 6, 0, { goSolo: true }), card("leg2", "Legend", null, 0), card("u1", "Unit", 2, 3), card("u2", "Unit", 4, 6), card("prog", "Program", 1, 0), card("opp", "Unit", 3, 5)].map((c) => [c.code, c]),
+);
+const DECK = { name: "test", legends: ["leg", "leg2"], cards: ["u1", "u1", "u2", "prog"] };
+
+function game(winner: 0 | 1, events: GameEvent[], opening: string[]): Result {
+  return { winner, first: 0, turns: 12, opening: [opening, []], initial: [opening, []], mulligan: [false, false], events, gigs: winner === 0 ? [7, 2] : [2, 7] };
+}
+
+const GAMES: Result[] = [
+  game(0, [{ t: "draw", p: 0, code: "u2", turn: 1 }, { t: "play", p: 0, code: "u2", turn: 3 }, { t: "steal", p: 0, code: "u2", turn: 3, n: 2 }, { t: "solo", p: 0, code: "leg", turn: 7 }], ["u1", "u2"]),
+  game(1, [{ t: "play", p: 0, code: "u1", turn: 1 }, { t: "steal", p: 1, code: "opp", turn: 2, n: 3 }], ["u1", "prog"]),
+];
+
+describe("choisirDeck", () => {
+  const decks = [{ name: "Opti Smasher" }, { name: "Smasher" }, { name: "Padre V" }];
+  it("préfère le nom exact, sinon un seul nom proche", () => {
+    expect(choisirDeck(decks, "smasher")).toEqual({ status: "ok", deck: { name: "Smasher" } });
+    expect(choisirDeck(decks, "padre")).toEqual({ status: "ok", deck: { name: "Padre V" } });
+  });
+  it("refuse une recherche ambiguë ou sans résultat", () => {
+    expect(choisirDeck([{ name: "A Smasher" }, { name: "B Smasher" }], "smasher").status).toBe("error");
+    expect(choisirDeck(decks, "judy").status).toBe("error");
+  });
+});
+
+describe("deckDepuisLignes", () => {
+  it("sépare les Legends et développe les quantités", () => {
+    const d = deckDepuisLignes("x", [
+      { quantity: 1, card: { code: "leg", cardType: "Legend" } },
+      { quantity: 2, card: { code: "u1", cardType: "Unit" } },
+    ]);
+    expect(d).toEqual({ name: "x", legends: ["leg"], cards: ["u1", "u1"] });
+  });
+});
+
+describe("analyses du guide", () => {
+  it("compte les tours propres de chaque joueur", () => {
+    // Le premier joueur joue les tours globaux impairs, le second les pairs.
+    expect([1, 3, 5].map((t) => own(t, 0, 0))).toEqual([1, 2, 3]);
+    expect([2, 4, 6].map((t) => own(t, 0, 1))).toEqual([1, 2, 3]);
+  });
+
+  it("choisit les Units clés par impact et les Legends à Go Solo", () => {
+    const rep = reperes(DEFS, DECK, GAMES);
+    expect(rep.unitsCles[0]).toBe("u2");
+    expect(rep.goSolo).toEqual(["leg"]);
+  });
+
+  it("attribue les vols, les menaces et le bilan", () => {
+    const rep = reperes(DEFS, DECK, GAMES);
+    const a = analyse(DEFS, DECK, GAMES, rep);
+    expect(a.bilan).toMatchObject({ parties: 2, victoires: 50 });
+    expect(a.voleurs[0]).toMatchObject({ carte: "U2", nombre: 2, part: 100 });
+    expect(a.menaces[0]).toMatchObject({ carte: "OPP", nombre: 3 });
+    expect(a.finisseurs[0]).toMatchObject({ carte: "U2", nombre: 1 });
+  });
+
+  it("résume le profil et le tour par tour", () => {
+    const rep = reperes(DEFS, DECK, GAMES);
+    const p = profile(DEFS, GAMES, rep);
+    expect(p).toMatchObject({ victoires: 50, gigs_voles_par_partie: 1, gigs_perdus_par_partie: 1.5, go_solo: 50, unit_cle_jouee: 50 });
+    const t1 = perTurn(DEFS, GAMES).find((r) => r.tour === 1 && r.issue === "perdues");
+    expect(t1).toMatchObject({ units_posees: 1, gigs_perdus_ensuite: 3 });
+  });
+});
