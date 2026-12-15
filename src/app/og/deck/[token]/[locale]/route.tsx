@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { translatorFor } from "@/i18n/server";
 import { loadCatalogCached } from "@/lib/catalog";
 import { thumbnailPath } from "@/lib/card-image";
+import { cardLanguage } from "@/lib/cards/default-printing";
 import { cardLabel } from "@/lib/deck-rules";
 import { legendImages, loadSharedDeck, summarizeSharedDeck } from "@/lib/deck-share";
 import { OG_CARD, isLocale, ogImage } from "@/lib/seo/og-image";
@@ -31,7 +32,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const [catalog, tDecks, tSite] = await Promise.all([loadCatalogCached(), translatorFor(locale, "decks"), translatorFor(locale, "site")]);
   const summary = summarizeSharedDeck(deck.cards, deck.sideboard, catalog);
   const legends = summary.analysis.legends.slice(0, 3);
-  const images = legendImages(legends, catalog.printings);
+  const images = legendImages(legends, catalog.printings, cardLanguage(locale));
   const cards = await Promise.all(legends.map(async (line) => (images[line.card.id] ? cardPng(request, images[line.card.id]) : null)));
   return ogImage({
     eyebrow: tSite("og.deck"),

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { DecksTabs } from "@/components/decks/DecksTabs";
 import { MetaDeckList } from "@/components/decks/meta/MetaDeckList";
 import { META_MAX_PAGES, metaDecksQuerySchema } from "@/lib/api-schemas";
+import { cardLanguage } from "@/lib/cards/default-printing";
 import { listMetaDecks, META_PAGE_SIZE } from "@/lib/meta-decks/read";
 import { listPreconDecks } from "@/lib/precon-decks/read";
 import { prisma } from "@/lib/prisma";
@@ -10,17 +11,16 @@ import { privateMetadata } from "@/lib/seo/metadata";
 // Page publique (visiteurs compris) mais non indexée : comme les autres écrans de l'application.
 export const metadata = privateMetadata;
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
 /** Onglet Méta : decks importés chaque jour (cf. specs/decks/meta), complétion calculée côté client. */
-export default async function MetaDecksPage({ searchParams }: { searchParams: SearchParams }) {
-  const raw = await searchParams;
+export default async function MetaDecksPage({ params, searchParams }: PageProps<"/[locale]/decks/meta">) {
+  const [{ locale }, raw] = await Promise.all([params, searchParams]);
+  const language = cardLanguage(locale);
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const query = metaDecksQuerySchema.parse({ sort: first(raw.sort), pages: first(raw.pages) });
   const [t, { decks, hasMore }, precons] = await Promise.all([
     getTranslations("decks"),
-    listMetaDecks(prisma, query.sort, query.pages * META_PAGE_SIZE),
-    listPreconDecks(prisma),
+    listMetaDecks(prisma, query.sort, query.pages * META_PAGE_SIZE, language),
+    listPreconDecks(prisma, language),
   ]);
   return (
     <div className="flex min-w-0 flex-col">

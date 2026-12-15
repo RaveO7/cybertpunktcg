@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { defaultChoice, pickPrinting, preferredLanguage } from "../../src/lib/cards/default-printing";
+import { cardLanguage, defaultChoice, pickPrinting, preferredLanguage, previewPrinting } from "../../src/lib/cards/default-printing";
 import type { CollectionItemDTO, PrintingDTO } from "../../src/lib/types";
 
 function printing(id: string, setCode: string, language = "en"): PrintingDTO {
@@ -65,5 +65,23 @@ describe("langue de la collection", () => {
     assert.equal(preferredLanguage([item("fr", 1), item("retail", 2)], printings, "fr"), "en");
     assert.equal(preferredLanguage([], printings, "fr"), "fr");
     assert.equal(preferredLanguage([], printings, "de"), "en");
+  });
+});
+
+describe("langue des cartes de l'interface", () => {
+  it("français en français, anglais pour les autres langues", () => {
+    assert.equal(cardLanguage("fr"), "fr");
+    assert.equal(cardLanguage("en"), "en");
+    assert.equal(cardLanguage("de"), "en");
+  });
+
+  it("visuel : tirage avec image dans la langue voulue, sinon anglais, sinon le premier avec image", () => {
+    const pictured = (id: string, setCode: string, language = "en") => ({ ...printing(id, setCode, language), imagePath: `/img/${id}.webp` });
+    const all = [printing("fr-noimg", "a", "fr"), pictured("en", "b"), pictured("fr", "c", "fr")];
+    assert.equal(previewPrinting(all, "fr")?.id, "fr");
+    assert.equal(previewPrinting(all, "en")?.id, "en");
+    assert.equal(previewPrinting(all.slice(0, 2), "fr")?.id, "en");
+    assert.equal(previewPrinting([pictured("de", "d", "de")], "fr")?.id, "de");
+    assert.equal(previewPrinting([printing("none", "e")], "en"), undefined);
   });
 });

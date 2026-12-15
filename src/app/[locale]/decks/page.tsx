@@ -4,6 +4,7 @@ import { DecksScreen, DecksSkeleton } from "@/components/DecksScreen";
 import { DecksTabs } from "@/components/decks/DecksTabs";
 import { NewDeckButton } from "@/components/decks/NewDeckButton";
 import { RequireUser } from "@/components/site/RequireUser";
+import { cardLanguage } from "@/lib/cards/default-printing";
 import { listMetaDecks } from "@/lib/meta-decks/read";
 import { listPreconDecks } from "@/lib/precon-decks/read";
 import { prisma } from "@/lib/prisma";
@@ -24,11 +25,12 @@ const INSPIRATION_DECKS = 3;
  * nouvel affichage comme LCP, après tout le JS. Masqués sous l'éditeur d'un deck et l'écran de connexion
  * (`data-hides-page-header`).
  */
-export default async function DecksPage() {
+export default async function DecksPage({ params }: PageProps<"/[locale]/decks">) {
+  const language = cardLanguage((await params).locale);
   const [t, { decks: metaDecks }, precons] = await Promise.all([
     getTranslations("decks"),
-    listMetaDecks(prisma, "played", INSPIRATION_DECKS),
-    listPreconDecks(prisma),
+    listMetaDecks(prisma, "played", INSPIRATION_DECKS, language),
+    listPreconDecks(prisma, language),
   ]);
   return (
     <div className="group/decks flex min-w-0 flex-col">
