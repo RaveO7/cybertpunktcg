@@ -4,6 +4,9 @@ import { expect, settle, test } from "./fixtures";
 
 /** Vrai clic souris (avec survol) au point donné d'un élément, sans viser le lien de la carte. */
 async function mouseClick(page: Page, target: Locator, dx: (width: number) => number, dy: (height: number) => number) {
+  // Clic par coordonnées : l'élément doit être au milieu de l'écran, hors de l'en-tête et de la barre
+  // d'onglets fixes (filtres au-dessus des decks méta sur mobile).
+  await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const box = await target.boundingBox();
   if (!box) throw new Error("élément introuvable");
   await page.mouse.click(box.x + dx(box.width), box.y + dy(box.height));

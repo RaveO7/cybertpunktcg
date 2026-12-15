@@ -148,7 +148,19 @@
     "sortBest": "Mejor puesto medio",
     "average": "puesto medio {avg, number, ::.#}",
     "showCards": "Ver las cartas del mazo {name}",
-    "cardCount": "{n, plural, one {# carta} other {# cartas}}"
+    "cardCount": "{n, plural, one {# carta} other {# cartas}}",
+    "filterColors": "Colores",
+    "filterColorsOption": "{colors} ({n, plural, one {# mazo} other {# mazos}})",
+    "filterLegend": "Leyenda",
+    "filterAllLegends": "Todas las Leyendas",
+    "filterClear": "Borrar filtros",
+    "noMatch": "Ningún mazo meta coincide con estos filtros.",
+    "colorNames": {
+      "Red": "Rojo",
+      "Blue": "Azul",
+      "Green": "Verde",
+      "Yellow": "Amarillo"
+    }
   },
   "metaImport": {
     "title": "Administración",

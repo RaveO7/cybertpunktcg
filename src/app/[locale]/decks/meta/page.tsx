@@ -3,7 +3,8 @@ import { DecksTabs } from "@/components/decks/DecksTabs";
 import { MetaDeckList } from "@/components/decks/meta/MetaDeckList";
 import { META_MAX_PAGES, metaDecksQuerySchema } from "@/lib/api-schemas";
 import { cardLanguage } from "@/lib/cards/default-printing";
-import { listMetaDecks, META_PAGE_SIZE } from "@/lib/meta-decks/read";
+import { matchesMetaFilter } from "@/lib/meta-decks/filters";
+import { listMetaDecks, META_PAGE_SIZE, metaDeckFilters } from "@/lib/meta-decks/read";
 import { listPreconDecks } from "@/lib/precon-decks/read";
 import { prisma } from "@/lib/prisma";
 import { privateMetadata } from "@/lib/seo/metadata";
@@ -16,12 +17,15 @@ export default async function MetaDecksPage({ params, searchParams }: PageProps<
   const [{ locale }, raw] = await Promise.all([params, searchParams]);
   const language = cardLanguage(locale);
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
-  const query = metaDecksQuerySchema.parse({ sort: first(raw.sort), pages: first(raw.pages) });
-  const [t, { decks, hasMore }, precons] = await Promise.all([
+  const query = metaDecksQuerySchema.parse({ sort: first(raw.sort), pages: first(raw.pages), colors: first(raw.colors), legend: first(raw.legend) });
+  const filter = { colors: query.colors, legend: query.legend };
+  const { facets, ids } = await metaDeckFilters(prisma, filter);
+  const [t, { decks, hasMore }, allPrecons] = await Promise.all([
     getTranslations("decks"),
-    listMetaDecks(prisma, query.sort, query.pages * META_PAGE_SIZE, language),
+    listMetaDecks(prisma, query.sort, query.pages * META_PAGE_SIZE, language, ids ?? undefined),
     listPreconDecks(prisma, language),
   ]);
+  const precons = allPrecons.filter((deck) => matchesMetaFilter(deck.legends, filter));
   return (
     <div className="flex min-w-0 flex-col">
       <div className="mx-auto flex w-full min-w-0 max-w-[1100px] flex-col gap-3 px-3 pt-4 sm:px-4 sm:pt-6">
@@ -31,7 +35,7 @@ export default async function MetaDecksPage({ params, searchParams }: PageProps<
         </div>
         <DecksTabs current="meta" />
       </div>
-      <MetaDeckList decks={decks} precons={precons} sort={query.sort} pages={query.pages} hasMore={hasMore && query.pages < META_MAX_PAGES} />
+      <MetaDeckList decks={decks} precons={precons} sort={query.sort} filter={filter} facets={facets} pages={query.pages} hasMore={hasMore && query.pages < META_MAX_PAGES} />
     </div>
   );
 }

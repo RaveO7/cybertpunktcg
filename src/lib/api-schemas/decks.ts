@@ -55,4 +55,8 @@ export const META_MAX_PAGES = 20;
 export const metaDecksQuerySchema = z.object({
   sort: z.enum(["recent", "played", "best"]).catch("recent"),
   pages: z.coerce.number().int().min(1).max(META_MAX_PAGES).catch(1),
+  /** Couleurs des trois Legends, lettres triées (« rry » = rouge, rouge, jaune). */
+  colors: z.string().regex(/^r*b*g*y*$/).min(1).max(3).nullable().catch(null),
+  /** Nom d'une Legend (toutes ses versions). */
+  legend: z.string().trim().min(1).max(80).nullable().catch(null),
 });
