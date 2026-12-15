@@ -32,6 +32,17 @@ describe("choisirDeck", () => {
     expect(choisirDeck([{ name: "A Smasher" }, { name: "B Smasher" }], "smasher").status).toBe("error");
     expect(choisirDeck(decks, "judy").status).toBe("error");
   });
+  it("départage deux decks du même nom par leur identifiant", () => {
+    const homonymes = [
+      { name: "Adam Smasher / Padre / V", id: "a1" },
+      { name: "Adam Smasher / Padre / V", id: "b2" },
+      { name: "Opti Adam Smasher / Padre / V", id: "c3" },
+    ];
+    const r = choisirDeck(homonymes, "Adam Smasher / Padre / V");
+    expect(r.status === "error" && r.message).toMatch(/id a1.*id b2/);
+    expect(r.status === "error" && r.message).not.toMatch(/c3/);
+    expect(choisirDeck(homonymes, "b2")).toEqual({ status: "ok", deck: homonymes[1] });
+  });
 });
 
 describe("deckDepuisLignes", () => {
