@@ -224,6 +224,19 @@ test("un deck partagé se lit sans compte, se copie dans ses decks et se révoqu
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.locator("section[aria-labelledby='play-Legend'] li")).toHaveCount(3);
   await expect(search).toBeHidden();
+  // « Retour » ferme la carte ouverte comme sa croix, sans quitter le mode Play ; changer de carte
+  // n'ajoute pas d'entrée, et la croix retire celle de l'ouverture.
+  const playCard = page.locator("section[aria-labelledby='play-Legend'] li button[data-card-id]").first();
+  const cardDialog = page.getByRole("dialog");
+  await playCard.click();
+  await page.getByRole("button", { name: "Carte suivante" }).click();
+  await expect(cardDialog).toBeVisible();
+  await page.goBack();
+  await expect(cardDialog).toHaveCount(0);
+  await expect(page.locator("section[aria-labelledby='play-Legend'] li")).toHaveCount(3);
+  await playCard.click();
+  await cardDialog.getByRole("button", { name: "Fermer" }).click();
+  await expect.poll(() => page.evaluate(() => (window.history.state as { __modal?: number } | null)?.__modal)).toBeUndefined();
   await page.getByRole("button", { name: "Quitter le mode Play" }).click();
   await expect(search).toHaveValue("Takemura");
   await page.getByRole("button", { name: "Partager" }).click();

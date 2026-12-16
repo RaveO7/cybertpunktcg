@@ -38,6 +38,13 @@ test("la vue d'un deck se regroupe et se filtre par couleur et par coût", async
   const tiles = page.getByRole("region", { name: "Deck" }).getByRole("button", { name: /^Voir / });
   await expect(tiles).toHaveCount(6);
 
+  // Composition : part de chaque type parmi les 3 cartes du deck (Legends exclues).
+  const composition = page.getByRole("region", { name: "Composition" });
+  await expect(composition.getByText("Unit", { exact: true })).toBeVisible();
+  await expect(composition.getByText(/^100\s%$/)).toBeVisible();
+  await composition.scrollIntoViewIfNeeded();
+  await snap(page, "deck-vue-composition");
+
   // Coût 4 (les Legends n'ont pas de coût), puis rouge ET coût 4 : une seule carte.
   await filters.getByRole("button", { name: "Coût 4" }).click();
   await expect(tiles).toHaveCount(2);
