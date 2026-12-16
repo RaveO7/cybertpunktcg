@@ -8,6 +8,7 @@ import { useCollection } from "@/components/CollectionProvider";
 import { CardPreview } from "@/components/decks/CardPreview";
 import { DEFAULT_FILTERS, DeckBrowser, type BrowserFilters } from "@/components/decks/DeckBrowser";
 import { CostCurve } from "@/components/decks/deck-editor/CostCurve";
+import { DeckComposition } from "@/components/decks/deck-editor/DeckComposition";
 import { DeckCardGrid } from "@/components/decks/deck-editor/DeckCardGrid";
 import { DeckCardList } from "@/components/decks/deck-editor/DeckCardList";
 import { DeckOverview } from "@/components/decks/deck-editor/DeckOverview";
@@ -335,6 +336,7 @@ export function DeckEditor({
                   onPreview={openPreview}
                 />
                 {analysis.mainCount > 0 ? <CostCurve curve={analysis.curve} /> : null}
+                {analysis.mainCount > 0 ? <DeckComposition analysis={analysis} /> : null}
                 <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
               </aside>
             </div>
@@ -369,6 +371,7 @@ export function DeckEditor({
                   onToggleCost={(cost) => setViewFilter({ ...viewFilter, costs: toggleValue(viewFilter.costs, cost) })}
                 />
               ) : null}
+              {analysis.mainCount > 0 ? <DeckComposition analysis={analysis} /> : null}
               <ShortfallPanel shortfall={shortfall} sideboard={sideShortfall} printingsByCard={index.printingsByCard} />
             </aside>
           </div>
