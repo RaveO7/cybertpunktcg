@@ -43,5 +43,8 @@
   "unpriced": "{count, plural, one {# carte sans prix} other {# cartes sans prix}}",
   "sealedScopeHint": "Un produit ouvert sort de la valeur mais son coût reste investi ; les cartes obtenues comptent avec vos cartes.",
   "chartOpening": "Ouverture",
-  "chartOpenings": "{n, plural, one {# ouverture} other {# ouvertures}}"
+  "chartOpenings": "{n, plural, one {# ouverture} other {# ouvertures}}",
+  "introHint": "Touchez pour ouvrir",
+  "introTapLabel": "Ouvrir {name} : encore {left, plural, one {# touche} other {# touches}}",
+  "introSkip": "Passer"
 }

@@ -43,5 +43,8 @@
   "unpriced": "{count, plural, one {# Karte ohne Preis} other {# Karten ohne Preis}}",
   "sealedScopeHint": "Ein geöffnetes Produkt verlässt den Wert, seine Kosten bleiben investiert; die gezogenen Karten zählen bei deinen Karten.",
   "chartOpening": "Öffnung",
-  "chartOpenings": "{n, plural, one {# Öffnung} other {# Öffnungen}}"
+  "chartOpenings": "{n, plural, one {# Öffnung} other {# Öffnungen}}",
+  "introHint": "Zum Öffnen tippen",
+  "introTapLabel": "{name} öffnen: noch {left, plural, one {# Mal} other {# Mal}} tippen",
+  "introSkip": "Überspringen"
 }
