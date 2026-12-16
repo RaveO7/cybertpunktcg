@@ -1,6 +1,6 @@
 // Durée affichée par le graphique de valeur et fenêtre de dates correspondante (sans React : testable seule).
 
-import type { ChartPoint, ChartPurchase } from "@/components/price-chart/types";
+import type { ChartMarker, ChartPoint } from "@/components/price-chart/types";
 
 export type ChartRange = "1d" | "1w" | "1m" | "1y" | "all";
 
@@ -23,19 +23,19 @@ export function filterChartRange(points: ChartPoint[], range: ChartRange) {
 }
 
 /**
- * Place chaque achat sur le premier point de la courbe à sa date ou après (le dernier point s'il est plus
- * récent que l'historique). Les achats antérieurs au début de la durée choisie sont ignorés ; en « Total »,
- * ceux d'avant le premier jour d'historique vont sur le premier point.
+ * Place chaque repère (achat, ouverture) sur le premier point de la courbe à sa date ou après (le dernier point
+ * s'il est plus récent que l'historique). Les repères antérieurs au début de la durée choisie sont ignorés ; en
+ * « Total », ceux d'avant le premier jour d'historique vont sur le premier point.
  */
-export function attachPurchases(points: ChartPoint[], purchases: ChartPurchase[], rangeStart: string | null) {
-  if (points.length === 0 || purchases.length === 0) return points;
-  const byIndex = new Map<number, ChartPurchase[]>();
-  for (const purchase of purchases) {
-    if (rangeStart != null && purchase.day < rangeStart) continue;
-    let index = points.findIndex((point) => point.day >= purchase.day);
+export function attachMarkers(points: ChartPoint[], markers: ChartMarker[], rangeStart: string | null) {
+  if (points.length === 0 || markers.length === 0) return points;
+  const byIndex = new Map<number, ChartMarker[]>();
+  for (const marker of markers) {
+    if (rangeStart != null && marker.day < rangeStart) continue;
+    let index = points.findIndex((point) => point.day >= marker.day);
     if (index === -1) index = points.length - 1;
-    byIndex.set(index, [...(byIndex.get(index) ?? []), purchase]);
+    byIndex.set(index, [...(byIndex.get(index) ?? []), marker]);
   }
   if (byIndex.size === 0) return points;
-  return points.map((point, index) => (byIndex.has(index) ? { ...point, purchases: byIndex.get(index) } : point));
+  return points.map((point, index) => (byIndex.has(index) ? { ...point, markers: byIndex.get(index) } : point));
 }

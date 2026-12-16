@@ -15,6 +15,9 @@ type HistoryBody = Parsed<"portfolioHistoryResponseSchema">;
 /** Achat daté, placé sur la courbe. */
 export type HistoryPurchase = HistoryBody["purchases"][number];
 
+/** Ouverture d'un produit scellé, placée sur la courbe. */
+export type HistoryOpening = HistoryBody["openings"][number];
+
 type ReferenceBody = Parsed<"referencePricesSchema">;
 
 /** Prix de chaque carte au début d'une durée, dont le premier jour est compté côté serveur. */
@@ -25,7 +28,7 @@ export type ChartStatus = "loading" | "ready" | "error";
 // Courbe d'une liste d'exemplaires (recherche, sélection) : une seule requête une fois la saisie posée.
 const ITEMS_HISTORY_DELAY_MS = 250;
 
-/** Historique de la valeur : points de la courbe et achats datés. */
+/** Historique de la valeur : points de la courbe, achats et ouvertures datés. */
 export function useInvestmentHistory({
   ready,
   catalog,
@@ -41,6 +44,7 @@ export function useInvestmentHistory({
 }) {
   const [points, setPoints] = useState<ChartPoint[]>([]);
   const [purchases, setPurchases] = useState<HistoryPurchase[]>([]);
+  const [openings, setOpenings] = useState<HistoryOpening[]>([]);
   const [status, setStatus] = useState<ChartStatus>("loading");
   // Après le premier chargement, le graphique reste affiché pendant les rechargements (pas de saut de mise en page).
   const [loaded, setLoaded] = useState(false);
@@ -68,11 +72,12 @@ export function useInvestmentHistory({
           })),
         );
         setPurchases(body.purchases);
+        setOpenings(body.openings);
         setStatus("ready");
         setLoaded(true);
       };
       // Aucun exemplaire retenu par la recherche ou la performance : courbe vide, sans requête.
-      if (itemIds?.length === 0) return show({ points: [], purchases: [] });
+      if (itemIds?.length === 0) return show({ points: [], purchases: [], openings: [] });
       // Dernière courbe connue pour ces filtres affichée aussitôt, puis mise à jour.
       const cached = readCached<HistoryBody>(url, requestBody);
       if (cached) show(cached);
@@ -88,6 +93,7 @@ export function useInvestmentHistory({
         if (!cancelled && !cached) {
           setPoints([]);
           setPurchases([]);
+          setOpenings([]);
           setStatus("error");
         }
       }
@@ -101,6 +107,7 @@ export function useInvestmentHistory({
   return {
     points,
     purchases,
+    openings,
     status,
     loaded,
     retry() {

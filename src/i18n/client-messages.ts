@@ -23,6 +23,7 @@ export const CLIENT_BLOCKS = [
   "nav",
   "offline",
   "publicTournaments",
+  "sealed",
   "settings",
   "share",
   "shops",

@@ -30,6 +30,7 @@ import rulesDemoMatch from "./rules/demoMatch.json";
 import rulesExamples from "./rules/examples.json";
 import rulesHowToPlay from "./rules/howToPlay.json";
 import rulesTutorial from "./rules/tutorial.json";
+import sealed from "./sealed.json";
 import settings from "./settings.json";
 import share from "./share.json";
 import shops from "./shops.json";
@@ -71,6 +72,7 @@ const messages = {
     howToPlay: rulesHowToPlay,
     tutorial: rulesTutorial,
   },
+  sealed,
   settings,
   share,
   shops,

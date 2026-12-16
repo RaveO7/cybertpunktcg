@@ -230,5 +230,17 @@
     "alreadyDropped": "This player has already dropped.",
     "topCutUseLoss": "The top cut has started: enter a loss for this player.",
     "startedUseDrop": "The tournament has started: use drop."
+  },
+  "sealedOpenings": {
+    "notSealed": "This product cannot be opened.",
+    "notInCollection": "This product is no longer in your collection.",
+    "notFound": "Opening not found.",
+    "invalidDate": "Invalid opening date.",
+    "futureDate": "The opening date cannot be in the future.",
+    "beforePurchase": "The opening date is before the purchase date.",
+    "sealedInContents": "The contents can only include cards.",
+    "cardNotFound": "A card in the contents could not be found.",
+    "tooManyCards": "Too many cards in the contents.",
+    "failed": "The opening could not be saved."
   }
 }
