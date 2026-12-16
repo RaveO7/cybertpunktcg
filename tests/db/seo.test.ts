@@ -189,11 +189,19 @@ describe("sitemap", () => {
   });
 });
 
+/** Titre affiché : chaîne, ou { absolute } quand la marque ne tient pas. */
+function titleText(title: unknown): string {
+  return typeof title === "string" ? title : (title as { absolute: string }).absolute;
+}
+
 describe("métadonnées des fiches", () => {
   it("tournoi public : titre, canonique et hreflang ; annulé : noindex", async () => {
     const id = await tournament({ publicInDays: 7, name: `Night City Open ${stamp}` });
     const meta = await tournamentPages.tournamentMetadata("en", id);
-    assert.match(String(meta.title), /Night City Open .* — Cyberpunk TCG tournament/);
+    // Sans place pour la marque, le titre est absolu ({ absolute }).
+    const title = titleText(meta.title);
+    assert.match(title, /^Night City Open .* — Cyberpunk TCG tournament$/);
+    assert.ok(title.length <= TITLE_MAX);
     assert.equal(meta.alternates?.canonical, `/en/tournaments/${id}`);
     assert.deepEqual(meta.alternates?.languages, {
       fr: `/fr/tournois/publics/${id}`,
@@ -204,7 +212,7 @@ describe("métadonnées des fiches", () => {
       "x-default": `/en/tournaments/${id}`,
     });
     const italian = await tournamentPages.tournamentMetadata("it", id);
-    assert.match(String(italian.title), /Night City Open .* — torneo di Cyberpunk TCG/);
+    assert.match(titleText(italian.title), /^Night City Open .* — torneo di Cyberpunk TCG$/);
     assert.equal(italian.alternates?.canonical, `/it/tornei/${id}`);
     assert.equal(meta.robots, undefined);
     assert.ok(String(meta.description).length <= 160);
@@ -223,7 +231,7 @@ describe("métadonnées des fiches", () => {
   it("boutique : titre localisé et description par défaut", async () => {
     const slug = await shop(`seo-${stamp}`, "verified");
     const fr = await shopPages.shopMetadata("fr", slug);
-    const title = typeof fr.title === "string" ? fr.title : (fr.title as { absolute: string }).absolute;
+    const title = titleText(fr.title);
     assert.match(title, /^Boutique seo-.*, boutique Cyberpunk TCG à Lyon$/);
     assert.ok(title.length <= TITLE_MAX);
     assert.match(String(fr.description), /tournois Cyberpunk TCG à venir/);
@@ -239,7 +247,7 @@ describe("métadonnées des fiches", () => {
     const french = await loadPublicCards("fr");
 
     const titleOf = (meta: Awaited<ReturnType<typeof cardPage.cardMetadata>>) =>
-      typeof meta.title === "string" ? meta.title : (meta.title as { absolute: string }).absolute;
+      titleText(meta.title);
     const richLength = (card: (typeof french)[number]) => `${card.name} (${card.englishName}) — Cyberpunk TCG`.length;
     const withEnglish = french.filter((card) => card.translated && card.name !== card.englishName && card.marketPrice);
 
