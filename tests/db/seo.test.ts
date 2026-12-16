@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { openDatabaseCopy } from "../helpers/db-copy";
+import { TITLE_MAX } from "../../src/lib/seo/metadata";
 import type { OrganizerCommand } from "../../src/lib/api-schemas";
 import type { Place } from "../../src/lib/geo/location";
 
@@ -220,11 +221,11 @@ describe("métadonnées des fiches", () => {
   });
 
   it("boutique : titre localisé et description par défaut", async () => {
-    const slug = await shop(`seo-meta-${stamp}`, "verified");
+    const slug = await shop(`seo-${stamp}`, "verified");
     const fr = await shopPages.shopMetadata("fr", slug);
     const title = typeof fr.title === "string" ? fr.title : (fr.title as { absolute: string }).absolute;
-    assert.match(title, /^Boutique seo-meta-.*, boutique Cyberpunk TCG à Lyon$/);
-    assert.ok(title.length <= 70);
+    assert.match(title, /^Boutique seo-.*, boutique Cyberpunk TCG à Lyon$/);
+    assert.ok(title.length <= TITLE_MAX);
     assert.match(String(fr.description), /tournois Cyberpunk TCG à venir/);
     const en = await shopPages.shopMetadata("en", slug);
     assert.equal(en.alternates?.canonical, `/en/shops/${slug}`);
@@ -242,17 +243,17 @@ describe("métadonnées des fiches", () => {
     const richLength = (card: (typeof french)[number]) => `${card.name} (${card.englishName}) — Cyberpunk TCG`.length;
     const withEnglish = french.filter((card) => card.translated && card.name !== card.englishName && card.marketPrice);
 
-    const short = withEnglish.find((card) => richLength(card) <= 70);
+    const short = withEnglish.find((card) => richLength(card) <= TITLE_MAX);
     assert.ok(short, "une carte avec impression française, prix et nom court");
     const meta = await cardPage.cardMetadata("fr", short.slug);
     assert.ok(titleOf(meta).includes(`(${short.englishName})`), titleOf(meta));
     assert.match(String(meta.description), /Prix Cardmarket : /);
     assert.equal(meta.robots, undefined);
     // Nom trop long pour le titre enrichi : repli sur « Nom — carte Cyberpunk TCG : prix », puis « Nom — Cyberpunk TCG », jamais coupé.
-    const long = withEnglish.find((card) => richLength(card) > 70);
+    const long = withEnglish.find((card) => richLength(card) > TITLE_MAX);
     if (long) {
       const mid = `${long.name} — carte Cyberpunk TCG : prix`;
-      assert.equal(titleOf(await cardPage.cardMetadata("fr", long.slug)), mid.length <= 70 ? mid : `${long.name} — Cyberpunk TCG`);
+      assert.equal(titleOf(await cardPage.cardMetadata("fr", long.slug)), mid.length <= TITLE_MAX ? mid : `${long.name} — Cyberpunk TCG`);
     }
 
     const untranslated = french.find((card) => !card.translated);

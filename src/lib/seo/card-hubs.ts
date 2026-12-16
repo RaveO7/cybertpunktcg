@@ -14,8 +14,11 @@ import { LOCALES, type Locale } from "@/i18n/config";
 export const HUB_KINDS = ["set", "affiliation", "artist", "color", "character"] as const;
 export type HubKind = (typeof HUB_KINDS)[number];
 
-/** Cartes minimum par page. Un personnage a sa page dès une carte : on cherche son nom, pas une liste. */
-export const HUB_MIN_CARDS = { set: 3, affiliation: 3, artist: 3, color: 3, character: 1 } as const satisfies Record<HubKind, number>;
+/**
+ * Cartes minimum par page. Un personnage a sa page dès une carte : on cherche son nom, pas une liste.
+ * Extensions, affiliations, illustrateurs : à 3 cartes, Google les explorait sans les indexer (Search Console, déc. 2026).
+ */
+export const HUB_MIN_CARDS = { set: 4, affiliation: 4, artist: 4, color: 3, character: 1 } as const satisfies Record<HubKind, number>;
 
 /** Route publique de chaque type de page carrefour. */
 export const HUB_ROUTES = {
