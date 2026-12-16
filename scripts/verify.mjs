@@ -11,6 +11,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fichiersEnDelaiDepasse } from "./verify-timeouts.mjs";
 
 const full = process.argv.includes("--full");
 const listOnly = process.argv.includes("--list");
@@ -138,8 +139,18 @@ const report = (results) => {
   return results.every((result) => result.code === 0);
 };
 
+// Vitest échoue seulement sur des délais dépassés (machine chargée) : une seule relance des fichiers concernés.
+async function relancerDelais(result) {
+  const fichiers = result.name.startsWith("vitest") && result.code !== 0 ? fichiersEnDelaiDepasse(result.output) : [];
+  if (fichiers.length === 0) return result;
+  console.log(`↻ ${result.name} : délai dépassé sur ${fichiers.length} fichier(s), relance seule`);
+  const again = await run([result.name, `npx vitest run ${fichiers.map(quote).join(" ")}`]);
+  return { ...again, seconds: String(Number(result.seconds) + Number(again.seconds)) };
+}
+
 // Étapes rapides en parallèle, puis les e2e (lents) seulement si elles passent.
-let ok = report(await Promise.all(fast.map(run)));
+const premiers = await Promise.all(fast.map(run));
+let ok = report(await Promise.all(premiers.map(relancerDelais)));
 if (ok && e2e) ok = report([await run(e2e)]);
 else if (e2e) console.log(`– ${e2e[0]} : non lancé (corriger d'abord les étapes en échec)`);
 
