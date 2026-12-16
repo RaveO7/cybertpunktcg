@@ -96,6 +96,26 @@ const mutations: { name: string; file: string; edits: { from: string; to: string
     file: "src/lib/oauth.ts",
     edits: [{ from: "if (process.env.TRUST_PROXY === \"1\") {\n    const forwardedHost = request.headers.get(\"x-forwarded-host\")?.split(\",\")[0]?.trim();\n    const forwardedProto = request.headers.get(\"x-forwarded-proto\")?.split(\",\")[0]?.trim();\n    if (forwardedHost) {\n      return `${forwardedProto === \"http\" ? \"http\" : \"https\"}://${forwardedHost}`;\n    }\n  }\n  return new URL(request.url).origin;", to: "const forwardedHost = request.headers.get(\"x-forwarded-host\")?.split(\",\")[0]?.trim();\n  const forwardedProto = request.headers.get(\"x-forwarded-proto\")?.split(\",\")[0]?.trim();\n  if (forwardedHost) {\n    return `${forwardedProto === \"http\" ? \"http\" : \"https\"}://${forwardedHost}`;\n  }\n  return new URL(request.url).origin;" }],
   },
+  {
+    name: "ouverture annulée ou corrigée sur le compte d'un autre",
+    file: "src/lib/sealed-opening/repository.ts",
+    edits: [
+      { from: "findFirst({ where: { id, userId }, select: openingSelect })", to: "findFirst({ where: { id }, select: openingSelect })" },
+      { from: "updateMany({ where: { id, userId }, data: { openedAt: data.openedAt } })", to: "updateMany({ where: { id }, data: { openedAt: data.openedAt } })" },
+      { from: "where: { openingId: id, opening: { userId } }", to: "where: { openingId: id }" },
+      { from: "sealedOpening.deleteMany({ where: { id, userId } })", to: "sealedOpening.deleteMany({ where: { id } })" },
+    ],
+  },
+  {
+    name: "produit d'un autre compte ouvert",
+    file: "src/lib/sealed-opening/service.ts",
+    edits: [{ from: "where: { id: input.collectionItemId, userId },", to: "where: { id: input.collectionItemId }," }],
+  },
+  {
+    name: "le journal des ouvertures ignore le compte",
+    file: "src/lib/sealed-opening/repository.ts",
+    edits: [{ from: "where: { userId },\n    select: openingSelect,", to: "where: {},\n    select: openingSelect," }],
+  },
 ];
 
 function read(file: string) {
@@ -107,7 +127,7 @@ function write(file: string, contents: string) {
 }
 
 function runTests() {
-  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts"], {
+  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts"], {
     cwd: root,
     encoding: "utf8",
     shell: true,

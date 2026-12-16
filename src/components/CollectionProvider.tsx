@@ -357,6 +357,10 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
       importLines: (input) => lineActions().importLines(input),
       patchLine: (id, input) => lineActions().patchLine(id, input),
       deleteLine: (id) => lineActions().deleteLine(id),
+      applyLines: (written, deletedIds) => {
+        const removed = new Set([...deletedIds, ...written.map((item) => item.id)]);
+        editItems((current) => [...current.filter((item) => !removed.has(item.id)), ...written]);
+      },
       pendingCount: ops.length,
       pendingIds,
       syncing,

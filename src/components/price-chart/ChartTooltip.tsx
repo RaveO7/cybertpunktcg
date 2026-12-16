@@ -14,12 +14,14 @@ type ChartTooltipProps = {
   localeTag: string;
 };
 
-/** Bulle au survol d'un point : valeur, investi, plus-value et achats du jour. */
+/** Bulle au survol d'un point : valeur, investi, plus-value, achats et ouvertures du jour. */
 export function ChartTooltip({ active, coord, paddingTop, width, compact, localeTag }: ChartTooltipProps) {
   const fmt = useNumberFormat();
   const t = useTranslations();
-  const activePurchases = active.purchases ?? [];
-  const detailedTooltip = active.invested != null || active.profit != null || activePurchases.length > 0;
+  const markers = active.markers ?? [];
+  const activePurchases = markers.filter((marker) => marker.kind === "purchase");
+  const activeOpenings = markers.filter((marker) => marker.kind === "opening");
+  const detailedTooltip = active.invested != null || active.profit != null || markers.length > 0;
 
   return (
     <div
@@ -87,6 +89,28 @@ export function ChartTooltip({ active, coord, paddingTop, width, compact, locale
               {t("chart.morePurchases", { n: activePurchases.length - MAX_TOOLTIP_PURCHASES })}
             </p>
           ) : null}
+        </div>
+      ) : null}
+      {activeOpenings.length > 0 ? (
+        <div className="mt-2 border-t border-line pt-1.5 text-xs">
+          <p className="font-mono text-[10px] tracking-wide text-yellow uppercase">
+            {t("sealed.chartOpenings", { n: activeOpenings.length })}
+          </p>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {activeOpenings.slice(0, MAX_TOOLTIP_PURCHASES).map((opening, index) => (
+              <li key={index} className="flex max-w-[16rem] items-baseline gap-2">
+                <span className="min-w-0 truncate">{opening.title}</span>
+                <span className="ml-auto shrink-0 pl-2 font-mono">
+                  {opening.cost == null ? "—" : fmt.money(opening.cost, opening.currency || "EUR")}
+                  {" → "}
+                  {opening.value == null ? "—" : fmt.money(opening.value)}
+                </span>
+                {opening.day !== active.day ? (
+                  <span className="shrink-0 text-muted">{formatDay(opening.day, localeTag)}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
     </div>

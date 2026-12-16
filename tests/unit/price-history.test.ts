@@ -115,6 +115,30 @@ describe("extendPortfolioHistory : date et prix d'achat", () => {
     ]);
   });
 
+  it("produit ouvert : valeur jusqu'à la veille de l'ouverture, investi conservé ensuite, cartes obtenues dès l'ouverture", () => {
+    const { points } = extendPortfolioHistory(
+      [
+        // Booster acheté 5 € le 1er mars, ouvert le 10 : détenu jusqu'au 9.
+        { printingId: "booster", quantity: 1, fromDay: "2026-03-01", untilDay: "2026-03-09", cost: 5 },
+        // Carte obtenue, versée dans la collection sans prix d'achat.
+        { printingId: "card", quantity: 1, fromDay: "2026-03-10", cost: null },
+      ],
+      new Map(),
+      [
+        { printingId: "booster", day: "2026-03-01", amount: 6 },
+        { printingId: "card", day: "2026-03-01", amount: 8 },
+        { printingId: "booster", day: "2026-03-09", amount: 7 },
+        { printingId: "booster", day: "2026-03-10", amount: 7 },
+      ],
+    );
+    assert.deepEqual(points, [
+      { day: "2026-03-01", marketTotal: 6, pricedCopies: 1, invested: 5, profit: 1 },
+      { day: "2026-03-09", marketTotal: 7, pricedCopies: 1, invested: 5, profit: 2 },
+      // Ouvert : le booster sort de la valeur et du P&L, son coût reste investi ; la carte entre.
+      { day: "2026-03-10", marketTotal: 8, pricedCopies: 1, invested: 5, profit: null },
+    ]);
+  });
+
   it("sans aucun prix d'achat : ni investi ni P&L dans les points", () => {
     const { points } = extendPortfolioHistory(
       [{ printingId: "a", quantity: 1 }],

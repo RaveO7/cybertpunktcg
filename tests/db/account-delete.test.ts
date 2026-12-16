@@ -56,6 +56,18 @@ describe("DELETE /api/auth/account", () => {
     const other = await makeAccount("autre");
     await prisma.deck.create({ data: { userId: account.id, name: "Deck à supprimer" } });
     await prisma.collectionShare.create({ data: { userId: account.id, token: `share-${stamp}-${account.id}` } });
+    const sealed = await prisma.printing.findFirstOrThrow({ where: { card: { cardType: "Sealed" } }, select: { id: true } });
+    const card = await prisma.printing.findFirstOrThrow({ where: { set: { code: { not: { startsWith: "sealed" } } } }, select: { id: true } });
+    const condition = await prisma.condition.findFirstOrThrow({ select: { id: true } });
+    const opening = await prisma.sealedOpening.create({
+      data: {
+        userId: account.id,
+        printingId: sealed.id,
+        conditionId: condition.id,
+        openedAt: new Date(),
+        cards: { create: { printingId: card.id, conditionId: condition.id, quantity: 1 } },
+      },
+    });
 
     const response = await deleteAccountRoute(deleteRequest(account.token, { confirm: true }));
     assert.equal(response.status, 200);
@@ -66,6 +78,8 @@ describe("DELETE /api/auth/account", () => {
     assert.equal(await prisma.session.count({ where: { userId: account.id } }), 0);
     assert.equal(await prisma.deck.count({ where: { userId: account.id } }), 0);
     assert.equal(await prisma.collectionShare.count({ where: { userId: account.id } }), 0);
+    assert.equal(await prisma.sealedOpening.count({ where: { userId: account.id } }), 0);
+    assert.equal(await prisma.sealedOpeningCard.count({ where: { openingId: opening.id } }), 0);
     assert.equal(await prisma.user.count({ where: { id: other.id } }), 1, "les autres comptes restent");
 
     const replay = await deleteAccountRoute(deleteRequest(account.token, { confirm: true }));

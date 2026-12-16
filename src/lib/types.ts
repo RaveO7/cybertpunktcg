@@ -1,6 +1,6 @@
 import type { SORT_KEYS } from "./reference-data";
 
-export type { AuthUser, CollectionItemDTO, DeckDTO, WishlistItemDTO } from "./api-responses";
+export type { AuthUser, CollectionItemDTO, DeckDTO, SealedOpeningDTO, WishlistItemDTO } from "./api-responses";
 
 export type CardDTO = {
   id: string;

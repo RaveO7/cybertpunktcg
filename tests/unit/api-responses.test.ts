@@ -18,6 +18,7 @@ import type {
   attachedTournamentsSchema,
   ownedShopSchema,
   placeSchema,
+  portfolioOpeningSchema,
   portfolioPointSchema,
   portfolioPurchaseSchema,
   printingHistorySchema,
@@ -32,7 +33,7 @@ import type { jobStatusSummary } from "../../src/lib/job-status";
 import type { MetaImportResult } from "../../src/lib/meta-decks/import";
 import type { AddressSuggestion, CitySuggestion } from "../../src/lib/geo/geocode";
 import type { Place } from "../../src/lib/geo/location";
-import type { PortfolioPurchase, loadReferencePrices } from "../../src/lib/investment-history";
+import type { PortfolioOpening, PortfolioPurchase, loadReferencePrices } from "../../src/lib/investment-history";
 import type { PortfolioHistoryPoint, buildPrintingHistory } from "../../src/lib/price-history";
 import type { AdminShop, OwnedShop, ShopDetail, ShopSummary, listAttachedTournaments } from "../../src/lib/shops/shops";
 import type { CommandResult } from "../../src/lib/tournament/command-context";
@@ -65,6 +66,7 @@ describe("schémas des réponses = types du serveur", () => {
   it("historique de la valeur", () => {
     expectTypeOf<z.infer<typeof portfolioPointSchema>>().toEqualTypeOf<PortfolioHistoryPoint>();
     expectTypeOf<z.infer<typeof portfolioPurchaseSchema>>().toEqualTypeOf<PortfolioPurchase>();
+    expectTypeOf<z.infer<typeof portfolioOpeningSchema>>().toEqualTypeOf<PortfolioOpening>();
     expectTypeOf<z.infer<typeof printingHistorySchema>["points"]>().toEqualTypeOf<ReturnType<typeof buildPrintingHistory>>();
     expectTypeOf<z.infer<typeof referencePricesSchema>>().toEqualTypeOf<Awaited<ReturnType<typeof loadReferencePrices>>>();
   });

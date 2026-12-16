@@ -1,4 +1,4 @@
-import { ACCENT, AXIS_TEXT, BACKGROUND, GRID, INVESTED, LINE, PURCHASE } from "./colors";
+import { ACCENT, AXIS_TEXT, BACKGROUND, GRID, INVESTED, LINE, OPENING, PURCHASE } from "./colors";
 import { AXIS_FONT_SIZE, formatAxisMoney, formatDay } from "./format";
 import type { ChartGeometry } from "./geometry";
 import type { ChartPoint } from "./types";
@@ -15,13 +15,13 @@ type ChartSvgProps = {
   ariaLabel: string;
   localeTag: string;
   showDots: boolean;
-  hasPurchases: boolean;
+  hasMarkers: boolean;
   activeCoord: Coord | null;
   lastCoord: Coord | null;
   selectionCoords: { from: Coord; to: Coord } | null;
 };
 
-/** Courbe : grille, axes, période sélectionnée, tracé, investi, achats et repère du point actif. */
+/** Courbe : grille, axes, période sélectionnée, tracé, investi, achats, ouvertures et repère du point actif. */
 export function ChartSvg({
   geometry,
   points,
@@ -32,7 +32,7 @@ export function ChartSvg({
   ariaLabel,
   localeTag,
   showDots,
-  hasPurchases,
+  hasMarkers,
   activeCoord,
   lastCoord,
   selectionCoords,
@@ -173,23 +173,32 @@ export function ChartSvg({
           ))
         : null}
 
-      {hasPurchases
-        ? geometry.coords.map((coord, index) =>
-            points[index].purchases?.length ? (
-              <rect
-                key={`buy-${points[index].day}`}
-                x={coord.x - 4}
-                y={coord.y - 4}
-                width="8"
-                height="8"
-                transform={`rotate(45 ${coord.x} ${coord.y})`}
-                fill={PURCHASE}
-                stroke={BACKGROUND}
-                strokeWidth="1.5"
-                pointerEvents="none"
-              />
-            ) : null,
-          )
+      {hasMarkers
+        ? geometry.coords.map((coord, index) => {
+            const markers = points[index].markers ?? [];
+            const bought = markers.some((marker) => marker.kind === "purchase");
+            const opened = markers.some((marker) => marker.kind === "opening");
+            if (!bought && !opened) return null;
+            return (
+              <g key={`marker-${points[index].day}`} pointerEvents="none">
+                {opened ? (
+                  <circle cx={coord.x} cy={coord.y} r="6.5" fill={BACKGROUND} stroke={OPENING} strokeWidth="2" />
+                ) : null}
+                {bought ? (
+                  <rect
+                    x={coord.x - 4}
+                    y={coord.y - 4}
+                    width="8"
+                    height="8"
+                    transform={`rotate(45 ${coord.x} ${coord.y})`}
+                    fill={PURCHASE}
+                    stroke={BACKGROUND}
+                    strokeWidth="1.5"
+                  />
+                ) : null}
+              </g>
+            );
+          })
         : null}
 
       {activeCoord ? (
