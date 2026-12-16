@@ -1,5 +1,5 @@
 // Hook PreToolUse (Bash, PowerShell) : avant tout `git push`, lance la vérification complète
-// (`node scripts/verify.mjs --full` : typecheck, lint et Vitest complets, e2e ciblés sur les 4 appareils).
+// (`node scripts/verify.mjs --full` : typecheck, lint et Vitest complets, e2e ciblés sur Chrome + Pixel).
 // Échec → le push n'est pas lancé (code 2) et Claude reçoit la sortie. Code déjà vérifié en complet : instantané.
 // Remplace la CI GitHub Actions (bloquée) : rien ne part sur une preview sans être passé ici.
 import { spawnSync } from "node:child_process";
