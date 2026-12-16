@@ -19,6 +19,11 @@ if (!sessionEdited(input.transcript_path, path.resolve(root).toLowerCase())) pro
 const counter = path.join(tmpdir(), `claude-verify-${String(input.session_id ?? "x").replace(/\W/g, "")}`);
 const result = spawnSync("node", ["scripts/verify.mjs"], { cwd: root, encoding: "utf8", timeout: 1_500_000 });
 const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
+// Une vérification tourne déjà dans ce dossier (lancée à la main ou par le push) : ne pas la doubler.
+if (result.status === 3) {
+  console.log(JSON.stringify({ systemMessage: output }));
+  process.exit(0);
+}
 if (result.status === 0) {
   rmSync(counter, { force: true });
   // Ligne visible par l'utilisateur, sans relancer Claude.

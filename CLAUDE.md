@@ -4,7 +4,7 @@
 
 ## Commandes de vérification
 
-- **Vérification automatique** : `npm run verify` ne lance que ce qui concerne les fichiers modifiés depuis `origin/main` (typecheck, lint de ces fichiers, Vitest liés, e2e choisis d'après les chemins sur Chrome desktop + Pixel), et rien si le code n'a pas changé depuis la dernière réussite. `--list` montre la sélection ; `--full` = lint et Vitest complets + e2e ciblés sur les 4 appareils.
+- **Vérification automatique** : `npm run verify` ne lance que ce qui concerne les fichiers modifiés depuis `origin/main` (typecheck, lint de ces fichiers, Vitest liés, e2e choisis d'après les chemins sur Chrome desktop + Pixel), et rien si le code n'a pas changé depuis la dernière réussite. `--list` montre la sélection ; `--full` = lint et Vitest complets + e2e ciblés (Chrome desktop + Pixel). Une seule vérification à la fois par dossier (une deuxième sort en code 3 ; le hook de fin de tâche l'ignore alors).
   - Hook de fin de tâche (`.claude/hooks/verify-on-stop.mjs`) : lancé dès que la session a modifié des fichiers du projet ; échec → corriger avant de terminer (3 essais max, puis le signaler).
   - Hook avant `git push` (`.claude/hooks/verify-before-push.mjs`) : `verify --full`, push bloqué s'il échoue. Remplace la CI GitHub.
   - Ne pas relancer ces vérifications à la main en plus des hooks. Reste à faire soi-même : essayer la tâche dans l'app locale et les captures si l'interface change.
