@@ -77,9 +77,9 @@ test("deck : import et export d'une liste texte", async ({ page, account, isMobi
   await page.getByRole("button", { name: "Importer" }).click();
   await page.getByRole("region", { name: "Importer une liste" }).getByRole("textbox").fill("1 V: Streetkid\n3 Japantown Jonin");
   await press(page, page.getByRole("button", { name: /^Remplacer le deck/ }));
-  // Téléphone : l'onglet « Deck N » compte les cartes ; ordinateur (lg:) : le deck est une colonne, sans onglets.
+  // Téléphone : l'onglet « Deck N » compte les cartes hors Legends ; ordinateur (lg:) : le deck est une colonne, sans onglets.
   const expectImported = async () => {
-    if (isMobile) return expect(page.getByRole("tab", { name: "Deck 4" })).toBeVisible();
+    if (isMobile) return expect(page.getByRole("tab", { name: "Deck 3" })).toBeVisible();
     const deck = page.getByRole("complementary", { name: "Deck" });
     await expect(deck.getByRole("heading", { name: "Legends · 1/3" })).toBeVisible();
     await expect(deck.getByRole("button", { name: "Voir Japantown Jonin" })).toBeVisible();
