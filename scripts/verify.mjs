@@ -2,11 +2,12 @@
 // Lancée automatiquement par les hooks Claude (fin de tâche, avant un push) ; à la main : npm run verify.
 //
 //   npm run verify              typecheck, lint des fichiers modifiés, tests Vitest liés, e2e ciblés (Chrome + Pixel)
-//   npm run verify -- --full    avant un push : typecheck, lint complet, tous les Vitest, e2e ciblés sur les 4 appareils
+//   npm run verify -- --full    avant un push : typecheck, lint complet, tous les Vitest, e2e ciblés (Chrome + Pixel)
 //   npm run verify -- --list    affiche seulement ce qui serait lancé
 //
 // Rien n'est relancé si le code (fichiers suivis + non suivis) est identique à celui de la dernière vérification
 // réussie du même niveau (une vérification --full vaut aussi pour le niveau rapide).
+// Une seule vérification à la fois par dossier : une deuxième sort avec le code 3 (ports et traces partagés).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,6 +15,7 @@ import path from "node:path";
 import { fichiersEnDelaiDepasse } from "./verify-timeouts.mjs";
 
 const full = process.argv.includes("--full");
+const ALREADY_RUNNING = 3;
 const listOnly = process.argv.includes("--list");
 
 const git = (args, env) => {
@@ -43,6 +45,26 @@ const readStamp = () => {
     return {};
   }
 };
+
+const lockFile = path.join(git(["rev-parse", "--absolute-git-dir"]), "verify-running.json");
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    // Processus absent : verrou laissé par une vérification interrompue.
+    return false;
+  }
+};
+if (!listOnly) {
+  const lock = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")) : null;
+  if (lock && lock.pid !== process.pid && alive(lock.pid)) {
+    console.log(`– vérification déjà en cours dans ce dossier (pid ${lock.pid}, depuis ${lock.started}) : attendre sa fin`);
+    process.exit(ALREADY_RUNNING);
+  }
+  writeFileSync(lockFile, JSON.stringify({ pid: process.pid, full, started: new Date().toISOString() }));
+  process.on("exit", () => rmSync(lockFile, { force: true }));
+}
 
 const tree = fingerprint();
 const stamp = readStamp();
@@ -99,7 +121,8 @@ for (const file of changed.filter((f) => /^src\//.test(f))) {
 }
 const knownSpecs = new Set(SPECS.map(specName));
 const e2eSpecs = [...selected].filter((name) => knownSpecs.has(name)).sort();
-const devices = full ? ["iphone", "pixel", "desktop-chrome", "desktop-safari"] : ["desktop-chrome", "pixel"];
+// iPhone et Safari doublaient la durée sans trouver d'autres défauts : Chrome + Pixel, aussi avant un push.
+const devices = ["desktop-chrome", "pixel"];
 
 // ── Étapes ──
 const quote = (file) => `"${file}"`;

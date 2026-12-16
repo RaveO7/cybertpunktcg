@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 import { useCollection } from "@/components/CollectionProvider";
 import { conditionTone } from "@/components/card-modal/shared";
 import { OpenSealedSheet, type OpeningDraft } from "@/components/sealed-opening/OpenSealedSheet";
+import { SealedOpeningIntro, introImage } from "@/components/sealed-opening/SealedOpeningIntro";
 import { useSealedOpenings } from "@/components/sealed-opening/use-sealed-openings";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 import type { CollectionItemDTO, SealedOpeningDTO } from "@/lib/types";
 
-type Sheet = { kind: "open"; line: CollectionItemDTO } | { kind: "edit"; opening: SealedOpeningDTO };
+type Sheet =
+  | { kind: "intro"; line: CollectionItemDTO; imageSrc: string }
+  | { kind: "open"; line: CollectionItemDTO }
+  | { kind: "edit"; opening: SealedOpeningDTO };
 
 const actionClass =
   "inline-flex h-9 items-center border px-3 text-xs transition focus-visible:outline-none focus-visible:ring-1 disabled:opacity-50";
@@ -21,12 +25,15 @@ export function SealedOpeningsPanel({
   productName,
   items,
   titleId,
+  figure,
 }: {
   printingId: string;
   productName: string;
   /** Lignes de la collection pour ce produit. */
   items: CollectionItemDTO[];
   titleId: string;
+  /** Image du produit sur la fiche : l'animation d'ouverture part d'elle. */
+  figure: RefObject<HTMLElement | null>;
 }) {
   const t = useTranslations("sealed");
   const locale = intlLocale(useLocale());
@@ -56,7 +63,7 @@ export function SealedOpeningsPanel({
     }
   }
 
-  async function submit(current: Sheet, draft: OpeningDraft) {
+  async function submit(current: Exclude<Sheet, { kind: "intro" }>, draft: OpeningDraft) {
     setNotice(null);
     if (current.kind === "open") await open({ collectionItemId: current.line.id, ...draft });
     else await update(current.opening.id, draft);
@@ -79,7 +86,10 @@ export function SealedOpeningsPanel({
                 <button
                   type="button"
                   className={`${actionClass} gap-2 border-yellow/60 text-yellow hover:bg-yellow/10 focus-visible:ring-yellow`}
-                  onClick={() => setSheet({ kind: "open", line })}
+                  onClick={() => {
+                    const imageSrc = introImage(figure);
+                    setSheet(imageSrc ? { kind: "intro", line, imageSrc } : { kind: "open", line });
+                  }}
                   aria-label={t("openLineLabel", { condition: line.conditionCode, quantity: line.quantity })}
                 >
                   {t("openLine")}
@@ -142,7 +152,15 @@ export function SealedOpeningsPanel({
         ) : null}
       </div>
 
-      {sheet ? (
+      {sheet?.kind === "intro" ? (
+        <SealedOpeningIntro
+          figure={figure}
+          imageSrc={sheet.imageSrc}
+          productName={productName}
+          onDone={() => setSheet({ kind: "open", line: sheet.line })}
+          onCancel={() => setSheet(null)}
+        />
+      ) : sheet ? (
         <OpenSealedSheet
           productName={productName}
           editing={sheet.kind === "edit"}

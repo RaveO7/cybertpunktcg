@@ -37,6 +37,17 @@ test("produit scellé : ouvrir un booster avec son contenu, le voir au journal, 
   await settle(page);
   await card.getByRole("button", { name: /Ouvrir un exemplaire de la ligne NM/ }).click();
 
+  // Mise en scène : le produit arrive au centre, puis s'ouvre en trois touches.
+  const product = page.getByRole("button", { name: /: encore 3 touches$/ });
+  await expect(product).toBeVisible();
+  await expect(page.getByRole("button", { name: "Passer" })).toBeVisible();
+  // L'indication n'apparaît qu'une fois le produit arrivé ; il bouge ensuite sans cesse (force : pas d'attente de stabilité).
+  await expect(page.getByText("Touchez pour ouvrir")).toHaveCSS("opacity", "1");
+  await snap(page, "ouverture-animation");
+  await product.click({ force: true });
+  await page.getByRole("button", { name: /: encore 2 touches$/ }).click({ force: true });
+  await page.getByRole("button", { name: /: encore 1 touche$/ }).click({ force: true });
+
   const sheet = page.getByRole("dialog", { name: /^Ouvrir :/ });
   await expect(sheet).toBeVisible();
   for (const pull of pulls) {
@@ -74,4 +85,15 @@ test("produit scellé : ouvrir un booster avec son contenu, le voir au journal, 
   expect(back?.purchasePrice?.toString()).toBe("5");
   // Les cartes obtenues restent dans la collection.
   expect(await prisma.collectionItem.count({ where: { userId: account.id, printingId: { not: booster!.id } } })).toBe(2);
+
+  // « Passer » mène au formulaire ; animations réduites : formulaire directement.
+  const openLine = page.getByRole("dialog").first().getByRole("button", { name: /Ouvrir un exemplaire de la ligne NM/ });
+  await openLine.click();
+  await page.getByRole("button", { name: "Passer" }).click();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Fermer" }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openLine.click();
+  await expect(sheet).toBeVisible();
+  await expect(page.getByText("Touchez pour ouvrir")).toHaveCount(0);
 });
