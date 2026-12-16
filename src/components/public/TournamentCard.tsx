@@ -50,6 +50,7 @@ export function TournamentCard({ tournament }: { tournament: PublicTournamentSum
         <Tag tone="yellow">{formatFee(tournament.entryFeeCents, tournament.currency, locale, t("publicTournaments.free"))}</Tag>
         <Tag>{t(`tournaments.formats.${tournament.format}`)}</Tag>
         <Tag>{tournament.matchType === "bo1" ? t("tournaments.bo1") : t("tournaments.bo3")}</Tag>
+        <Tag>{t("publicTournaments.players", { n: tournament.playerCount })}</Tag>
         <SeatsTag tournament={tournament} />
         {!tournament.registrationOpen ? <Tag tone="danger">{t("publicTournaments.registrationClosed")}</Tag> : null}
       </span>

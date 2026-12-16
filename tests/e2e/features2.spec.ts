@@ -341,6 +341,10 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", as
       // Annuaire public puis fiche.
       await ready(p, "/fr/tournois");
       await snap(p, "g-annuaire");
+      // Carte du tournoi créé sur l'app : nombre d'inscrits (Alice) en plus des places.
+      await ready(p, "/fr/tournois?source=site");
+      await expect(p.getByRole("link", { name: /Open E2E/ }).first()).toContainText("1 inscrit");
+      await snap(p, "g-annuaire-app");
       const res = await p.goto(`/fr/tournois/publics/${id}`);
       await settle(p);
       expect(res?.status()).toBe(200);
