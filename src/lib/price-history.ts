@@ -1,8 +1,16 @@
 /**
  * Exemplaires possédés. `fromDay` : date d'achat (« AAAA-MM-JJ »), les exemplaires ne comptent qu'à partir
  * de ce jour (absente = possédés depuis toujours). `cost` : prix d'achat unitaire en EUR (absent = inconnu).
+ * `untilDay` : dernier jour de détention (produit scellé ouvert le lendemain) ; ensuite sa valeur ne compte
+ * plus, mais son prix d'achat reste dans l'investi : l'argent a bien été dépensé.
  */
-export type OwnedQuantity = { printingId: string; quantity: number; fromDay?: string | null; cost?: number | null };
+export type OwnedQuantity = {
+  printingId: string;
+  quantity: number;
+  fromDay?: string | null;
+  untilDay?: string | null;
+  cost?: number | null;
+};
 
 export type SnapshotRow = {
   printingId: string;
@@ -102,10 +110,12 @@ export function extendPortfolioHistory(
     let hasProfit = false;
     for (const row of rows) {
       // Pas encore acheté ce jour-là : ni investi ni P&L, et sa valeur ne compte qu'avec `valueBeforePurchase`.
-      const held = row.fromDay == null || row.fromDay <= day;
-      if (!held && !options.valueBeforePurchase) continue;
-      const cost = held && row.cost != null && Number.isFinite(row.cost) ? row.cost * row.quantity : null;
+      const bought = row.fromDay == null || row.fromDay <= day;
+      if (!bought && !options.valueBeforePurchase) continue;
+      const cost = bought && row.cost != null && Number.isFinite(row.cost) ? row.cost * row.quantity : null;
       if (cost != null) invested += cost;
+      // Ouvert : n'a plus de valeur propre ni de P&L (les cartes obtenues prennent le relais).
+      if (row.untilDay != null && row.untilDay < day) continue;
       const amount = lastPrice.get(row.printingId);
       if (amount == null) continue;
       marketTotal += amount * row.quantity;

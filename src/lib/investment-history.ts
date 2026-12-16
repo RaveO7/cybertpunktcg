@@ -15,6 +15,7 @@ import {
   utcDayKey,
 } from "./price-history";
 import { CARDS_GROUP_FILTER, SEALED_GROUP_FILTER, SEALED_SET_PREFIX } from "./reference-data";
+import { loadOpeningHoldings } from "./sealed-opening/history";
 
 function setCodeWhere(setCode: string) {
   if (setCode === CARDS_GROUP_FILTER) return { NOT: { code: { startsWith: SEALED_SET_PREFIX } } };
@@ -32,7 +33,19 @@ export type PortfolioPurchase = {
   currency: string | null;
 };
 
+/** Ouverture d'un produit scellé, repère de la courbe. */
+export type PortfolioOpening = {
+  day: string;
+  /** Tirage du produit ouvert. */
+  printingId: string;
+  /** Prix d'achat unitaire (dans `currency`), null = inconnu. */
+  unitCost: number | null;
+  currency: string | null;
+  cards: { printingId: string; quantity: number }[];
+};
+
 type PortfolioHistory = { points: PortfolioHistoryPoint[]; days: number };
+type PortfolioHistoryResult = PortfolioHistory & { purchases: PortfolioPurchase[]; openings: PortfolioOpening[] };
 
 export async function loadPortfolioPriceHistory(input: {
   userId: string;
@@ -40,20 +53,20 @@ export async function loadPortfolioPriceHistory(input: {
   language?: string;
   /** Exemplaires de la collection retenus dans le détail (sélection, recherche, performance). */
   itemIds?: string[];
-}): Promise<PortfolioHistory & { purchases: PortfolioPurchase[] }> {
+}): Promise<PortfolioHistoryResult> {
+  const printing: Prisma.PrintingWhereInput | undefined =
+    input.setCode || input.language
+      ? {
+          ...(input.setCode ? { set: setCodeWhere(input.setCode) } : {}),
+          ...(input.language ? { language: input.language } : {}),
+        }
+      : undefined;
   const items = await prisma.collectionItem.findMany({
     where: {
       userId: input.userId,
       quantity: { gt: 0 },
       ...(input.itemIds?.length ? { id: { in: input.itemIds } } : {}),
-      ...(input.setCode || input.language
-        ? {
-            printing: {
-              ...(input.setCode ? { set: setCodeWhere(input.setCode) } : {}),
-              ...(input.language ? { language: input.language } : {}),
-            },
-          }
-        : {}),
+      ...(printing ? { printing } : {}),
     },
     select: { printingId: true, quantity: true, purchasePrice: true, purchaseCurrency: true, purchasedAt: true },
     orderBy: { addedAt: "asc" },
@@ -80,26 +93,40 @@ export async function loadPortfolioPriceHistory(input: {
         unitPrice,
         currency: unitPrice == null ? null : item.purchaseCurrency || "EUR",
       };
-    })
-    .sort((left, right) => left.day.localeCompare(right.day));
-  const printingIds = [...new Set(items.map((item) => item.printingId))];
-  if (printingIds.length === 0) return { points: [], days: 0, purchases: [] };
+    });
 
   // Ensemble d'exemplaires : calcul complet, pas de ligne de cache par ensemble. Cartes précises : tout
   // leur historique de prix, y compris avant l'achat (l'investi et le P&L partent de l'achat).
+  // Les produits déjà ouverts n'en font pas partie (ils ne sont plus des exemplaires de la collection).
   if (input.itemIds?.length) {
+    const printingIds = [...new Set(items.map((item) => item.printingId))];
+    if (printingIds.length === 0) return { points: [], days: 0, purchases: [], openings: [] };
     const rows = await loadSnapshotRows(printingIds, null);
-    return { ...(await computeFullHistory(printingIds, ownedList, rows, { valueBeforePurchase: true })), purchases };
+    return {
+      ...(await computeFullHistory(printingIds, ownedList, rows, { valueBeforePurchase: true })),
+      purchases: sortByDay(purchases),
+      openings: [],
+    };
   }
+
+  const opened = await loadOpeningHoldings(input.userId, printing);
+  const owned = [...ownedList, ...opened.owned];
+  const extras = { purchases: sortByDay([...purchases, ...opened.purchases]), openings: opened.openings };
+  const printingIds = [...new Set(owned.map((row) => row.printingId))];
+  if (printingIds.length === 0) return { points: [], days: 0, ...extras };
 
   const scope = `${input.setCode ?? "*"}|${input.language ?? "*"}`;
   try {
-    return { ...(await loadWithCache(input.userId, scope, printingIds, ownedList)), purchases };
+    return { ...(await loadWithCache(input.userId, scope, printingIds, owned)), ...extras };
   } catch (error) {
     // Le cache n'est qu'une optimisation (ex. table absente en production) : la courbe reste disponible.
     console.warn("[investment-history] cache indisponible, calcul complet :", error);
-    return { ...(await computeFullHistory(printingIds, ownedList, await loadSnapshotRows(printingIds, null))), purchases };
+    return { ...(await computeFullHistory(printingIds, owned, await loadSnapshotRows(printingIds, null))), ...extras };
   }
+}
+
+function sortByDay<T extends { day: string }>(rows: T[]) {
+  return rows.sort((left, right) => left.day.localeCompare(right.day));
 }
 
 const cachedPointsSchema = z.array(
@@ -208,10 +235,10 @@ async function computeFullHistory(
 const CACHE_VERSION = "2";
 const SETTLE_DELAY_DAYS = 2;
 
-/** Empreinte des exemplaires (quantité, date et prix d'achat) : toute modification invalide le cache. */
+/** Empreinte des exemplaires (quantité, dates de détention et prix d'achat) : toute modification invalide le cache. */
 function collectionFingerprint(owned: OwnedQuantity[]) {
   const entries = owned
-    .map((row) => `${row.printingId}:${row.quantity}:${row.fromDay ?? ""}:${row.cost ?? ""}`)
+    .map((row) => `${row.printingId}:${row.quantity}:${row.fromDay ?? ""}:${row.untilDay ?? ""}:${row.cost ?? ""}`)
     .sort();
   const hash = createHash("sha256").update(CACHE_VERSION);
   for (const entry of entries) hash.update(`|${entry}`);

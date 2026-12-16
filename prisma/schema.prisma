@@ -30,6 +30,7 @@ model User {
   wishlist      WishlistItem[]
   sales         CollectionSale[]
   sellAlerts    SellAlert[]
+  sealedOpenings SealedOpening[]
   pushSubscriptions PushSubscription[]
   decks         Deck[]
   tournamentRoles   TournamentOrganizer[]
@@ -402,6 +403,8 @@ model Printing {
   wishlistItems     WishlistItem[]
   sales             CollectionSale[]
   sellAlerts        SellAlert[]
+  sealedOpenings    SealedOpening[]
+  openingCards      SealedOpeningCard[]
 
   @@unique([setId, collectorNumber, language])
   @@index([cardId])
@@ -418,6 +421,8 @@ model Condition {
   items     CollectionItem[]
   sales     CollectionSale[]
   prices    Price[]
+  sealedOpenings SealedOpening[]
+  openingCards   SealedOpeningCard[]
 }
 
 /// Une ligne regroupe des exemplaires identiques : même carte, état, prix d'achat unitaire, date d'achat et notes
@@ -441,6 +446,47 @@ model CollectionItem {
 
   @@index([userId])
   @@index([userId, printingId])
+  @@index([printingId])
+}
+
+/// Ouverture d'un exemplaire de produit scellé (booster, display, starter…) : l'exemplaire a quitté la
+/// collection ce jour-là. Les informations d'achat de la ligne d'origine sont copiées : elles gardent le
+/// produit sur la courbe jusqu'à l'ouverture (coût compris) et permettent d'annuler l'ouverture.
+model SealedOpening {
+  id           String              @id @default(cuid())
+  userId       String
+  printingId   String
+  conditionId  String
+  /// Prix d'achat unitaire de l'exemplaire ouvert (dans `costCurrency`), null = inconnu.
+  unitCost     Decimal?
+  costCurrency String?
+  purchasedAt  DateTime?
+  notes        String?
+  /// Jour de l'ouverture (jour UTC à minuit).
+  openedAt     DateTime
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  printing     Printing            @relation(fields: [printingId], references: [id], onDelete: Restrict)
+  condition    Condition           @relation(fields: [conditionId], references: [id], onDelete: Restrict)
+  cards        SealedOpeningCard[]
+
+  @@index([userId, openedAt])
+  @@index([printingId])
+}
+
+/// Carte obtenue lors d'une ouverture (simple relevé : la collection n'est pas liée à cette ligne).
+model SealedOpeningCard {
+  id          String        @id @default(cuid())
+  openingId   String
+  printingId  String
+  conditionId String
+  quantity    Int
+  opening     SealedOpening @relation(fields: [openingId], references: [id], onDelete: Cascade)
+  printing    Printing      @relation(fields: [printingId], references: [id], onDelete: Restrict)
+  condition   Condition     @relation(fields: [conditionId], references: [id], onDelete: Restrict)
+
+  @@index([openingId])
   @@index([printingId])
 }
 

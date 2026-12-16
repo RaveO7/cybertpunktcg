@@ -15,10 +15,12 @@ import { PrintingsStrip } from "@/components/card-modal/PrintingsStrip";
 // la première déclarée, souvent celle de la page investissement préchargée par la navigation : la variante
 // de la collection n'était jamais mise en cache et la fiche plantait une fois l'app rouverte hors ligne.
 import { PricePanel } from "@/components/card-modal/PricePanel";
+import { SealedOpeningsPanel } from "@/components/card-modal/SealedOpeningsPanel";
 import { isTypingTarget, toAmount } from "@/components/card-modal/shared";
 import type { CardDTO, CollectionItemDTO, ConditionDTO, Filters, PrintingDTO } from "@/lib/types";
 import { thumbnailPath } from "@/lib/card-image";
 import { printingTitle, resolveRulesText } from "@/lib/cards/printings";
+import { isOpenableCardType } from "@/lib/reference-data";
 import { WISHLIST_ENABLED } from "@/lib/site";
 import { useModal } from "@/components/use-modal";
 
@@ -358,6 +360,10 @@ export function CardModal({
                 <DesktopAddForm form={form} items={items} conditions={conditions} titleId={titleId} formErrorId={formErrorId} />
               ) : null}
             </section>
+
+            {canEdit && isOpenableCardType(card.cardType) ? (
+              <SealedOpeningsPanel printingId={printing.id} productName={title} items={items} titleId={titleId} />
+            ) : null}
 
             {WISHLIST_ENABLED && !readOnly && onSave ? <WishlistPanel printingId={printing.id} marketPrice={market} /> : null}
 

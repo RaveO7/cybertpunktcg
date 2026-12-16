@@ -30,8 +30,15 @@ const mutations: Mutation[] = [
     group: "history",
     name: "l'empreinte ignore les quantités",
     file: HISTORY,
-    from: "hash.update(`|${printingId}:${quantity}`);",
-    to: "hash.update(`|${printingId}`);",
+    from: "`${row.printingId}:${row.quantity}:",
+    to: "`${row.printingId}:",
+  },
+  {
+    group: "history",
+    name: "l'empreinte ignore l'ouverture d'un produit",
+    file: HISTORY,
+    from: ":${row.untilDay ?? \"\"}:",
+    to: ":",
   },
   {
     group: "history",
@@ -149,8 +156,8 @@ const mutations: Mutation[] = [
     group: "history",
     name: "la route historique ne demande plus de session",
     file: "src/app/api/investment/history/route.ts",
-    from: 'if (!user) return NextResponse.json({ error: "Session requise." }, { status: 401 });',
-    to: 'if (!user) return NextResponse.json({ kind: "portfolio", points: [], days: 0 });',
+    from: "if (!user) return sessionRequired(request);\n\n  const url = new URL(request.url);",
+    to: 'if (!user) return NextResponse.json({ kind: "portfolio", points: [], days: 0 });\n\n  const url = new URL(request.url);',
   },
   {
     group: "history",
@@ -220,10 +227,16 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 const write = (file: string, contents: string) => writeFileSync(path.join(root, file), contents);
 const runTests = (group: Group) => spawnSync(tests[group], { cwd: root, encoding: "utf8", shell: true });
 
+// Sous Windows (core.autocrlf), les sources sont extraites en CRLF : les extraits, écrits en LF, suivent
+// la fin de ligne du fichier visé.
+const withEol = (source: string, text: string) => (source.includes("\r\n") ? text.replaceAll("\n", "\r\n") : text);
+
 const originals = new Map<string, string>();
 for (const mutation of selected) {
   if (!originals.has(mutation.file)) originals.set(mutation.file, read(mutation.file));
   const source = originals.get(mutation.file) ?? "";
+  mutation.from = withEol(source, mutation.from);
+  mutation.to = withEol(source, mutation.to);
   if (!source.includes(mutation.from)) {
     console.error(`extrait introuvable pour: ${mutation.name}`);
     process.exit(1);

@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import type { MutationResult } from "./api-responses";
 import type { CollectionItemDTO } from "./types";
@@ -298,6 +299,62 @@ export async function patchCollectionLine(
     });
     return { item: toDTO(saved), deletedId: null };
   });
+}
+
+/** Ligne de la collection lue dans une transaction en cours, ou null. */
+export async function readCollectionLine(tx: Prisma.TransactionClient, userId: string, id: string) {
+  const row = await tx.collectionItem.findFirst({ where: { id, userId }, include });
+  return row ? toDTO(row) : null;
+}
+
+/** Exemplaires à verser dans la collection avec toutes leurs valeurs de ligne (null = « sans »). */
+export type LineDeposit = {
+  printingId: string;
+  conditionId: string;
+  conditionCode: string;
+  quantity: number;
+  notes: string | null;
+  purchasePrice: { toString(): string } | null;
+  purchaseCurrency: string | null;
+  purchasedAt: Date | null;
+};
+
+/**
+ * Ajoute des exemplaires dans une transaction en cours : chacun rejoint la ligne identique
+ * (carte × état × prix × date × notes), sinon une nouvelle ligne est créée. Renvoie les lignes écrites.
+ */
+export async function depositCollectionLines(tx: Prisma.TransactionClient, userId: string, deposits: LineDeposit[]) {
+  if (deposits.length === 0) return [];
+  const candidates = await tx.collectionItem.findMany({
+    where: { userId, printingId: { in: [...new Set(deposits.map((deposit) => deposit.printingId))] } },
+    include,
+    orderBy: { addedAt: "asc" },
+  });
+  const lines = candidates.map(toDTO);
+  const saved = new Map<string, CollectionItemDTO>();
+  for (const deposit of deposits) {
+    const fields = newLineFields(deposit);
+    const existing = matchLine(
+      lines.filter((line) => line.printingId === deposit.printingId),
+      { ...fields, conditionCode: deposit.conditionCode },
+    );
+    const row = existing
+      ? await tx.collectionItem.update({
+          where: { id: existing.id, userId },
+          data: { quantity: capped(existing.quantity + deposit.quantity) },
+          include,
+        })
+      : await tx.collectionItem.create({
+          data: { userId, printingId: deposit.printingId, conditionId: deposit.conditionId, quantity: capped(deposit.quantity), ...fields },
+          include,
+        });
+    const dto = toDTO(row);
+    // Un même lot peut viser deux fois la même ligne : la suite part de la quantité à jour.
+    if (existing) lines.splice(lines.indexOf(existing), 1, dto);
+    else lines.push(dto);
+    saved.set(dto.id, dto);
+  }
+  return [...saved.values()];
 }
 
 export async function deleteCollectionLine(userId: string, id: string): Promise<MutationResult> {

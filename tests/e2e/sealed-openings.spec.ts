@@ -1,0 +1,77 @@
+import { prisma } from "@/lib/prisma";
+import { SEALED_SET_PREFIX } from "@/lib/reference-data";
+import { expect, settle, snap, test } from "./fixtures";
+
+test("produit scellé : ouvrir un booster avec son contenu, le voir au journal, puis annuler", async ({ page, account }) => {
+  // Catalogue local en lecture seule ; la ligne de collection appartient au compte de test (supprimée avec lui).
+  const booster = await prisma.printing.findFirst({
+    where: { language: "en", isActive: true, card: { cardType: "Sealed" } },
+    select: { id: true, localizedName: true },
+  });
+  const candidates = await prisma.printing.findMany({
+    where: { language: "en", isActive: true, set: { code: { not: { startsWith: SEALED_SET_PREFIX } } } },
+    select: { id: true, localizedName: true, card: { select: { canonicalName: true } } },
+    orderBy: { id: "asc" },
+    take: 50,
+  });
+  // Deux cartes de noms différents : la recherche par nom désigne bien deux cartes distinctes.
+  const titleOf = (printing: (typeof candidates)[number]) => printing.localizedName || printing.card.canonicalName;
+  const pulls = candidates.filter((printing, index) => candidates.findIndex((other) => titleOf(other) === titleOf(printing)) === index).slice(0, 2);
+  test.skip(!booster || pulls.length < 2, "Catalogue local sans scellé ni cartes.");
+  const nm = await prisma.condition.findUniqueOrThrow({ where: { code: "NM" } });
+  await prisma.collectionItem.create({
+    data: {
+      userId: account.id,
+      printingId: booster!.id,
+      conditionId: nm.id,
+      quantity: 1,
+      purchasePrice: "5",
+      purchaseCurrency: "EUR",
+      purchasedAt: new Date(Date.UTC(2026, 0, 1)),
+    },
+  });
+
+  await page.goto(`/fr/cards?printing=${booster!.id}`);
+  const card = page.getByRole("dialog").first();
+  await expect(card).toBeVisible();
+  await settle(page);
+  await card.getByRole("button", { name: /Ouvrir un exemplaire de la ligne NM/ }).click();
+
+  const sheet = page.getByRole("dialog", { name: /^Ouvrir :/ });
+  await expect(sheet).toBeVisible();
+  for (const pull of pulls) {
+    const title = titleOf(pull);
+    await sheet.getByLabel("Chercher une carte").fill(title);
+    await sheet.getByRole("button", { name: `Ajouter ${title}` }).first().click();
+  }
+  await expect(sheet.getByRole("checkbox", { name: /Ajouter ces cartes à ma collection/ })).toBeChecked();
+  await snap(page, "ouverture-feuille");
+  await sheet.getByRole("button", { name: "Marquer comme ouvert" }).click();
+  await expect(sheet).toBeHidden();
+
+  await expect(card.getByText(/^Ouvert le/)).toBeVisible();
+  await expect(card.getByText("2 cartes")).toBeVisible();
+  await card.getByRole("heading", { name: "Ouvertures" }).scrollIntoViewIfNeeded();
+  await snap(page, "ouverture-fiche");
+  expect(await prisma.sealedOpening.count({ where: { userId: account.id } })).toBe(1);
+  expect(await prisma.collectionItem.count({ where: { userId: account.id, printingId: { not: booster!.id } } })).toBe(2);
+  expect(await prisma.collectionItem.count({ where: { userId: account.id, printingId: booster!.id } })).toBe(0);
+
+  await page.goto("/fr/investissement");
+  const journal = page.getByRole("region", { name: "Journal des ouvertures" });
+  await expect(journal).toBeVisible();
+  await expect(journal.getByText("5,00 €").filter({ visible: true })).toBeVisible();
+  await settle(page);
+  await snap(page, "ouverture-investissement");
+
+  await page.goto(`/fr/cards?printing=${booster!.id}`);
+  await settle(page);
+  page.once("dialog", (confirm) => void confirm.accept());
+  await page.getByRole("dialog").first().getByRole("button", { name: /^Annuler l’ouverture du/ }).click();
+  await expect(page.getByText(/Ouverture annulée/)).toBeVisible();
+  expect(await prisma.sealedOpening.count({ where: { userId: account.id } })).toBe(0);
+  const back = await prisma.collectionItem.findFirst({ where: { userId: account.id, printingId: booster!.id } });
+  expect(back?.purchasePrice?.toString()).toBe("5");
+  // Les cartes obtenues restent dans la collection.
+  expect(await prisma.collectionItem.count({ where: { userId: account.id, printingId: { not: booster!.id } } })).toBe(2);
+});

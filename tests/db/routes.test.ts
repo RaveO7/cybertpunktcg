@@ -290,7 +290,7 @@ describe.sequential("historique de prix", () => {
     }
     const response = await post({ items: [`inconnu-${stamp}`, `inconnu-${stamp}`] }, account.token);
     assert.equal(response.status, 200);
-    assert.deepEqual(await json(response), { kind: "portfolio", points: [], days: 0, purchases: [] });
+    assert.deepEqual(await json(response), { kind: "portfolio", points: [], days: 0, purchases: [], openings: [] });
   });
 
   it("courbe du portefeuille : filtres par défaut et inconnus", async () => {
