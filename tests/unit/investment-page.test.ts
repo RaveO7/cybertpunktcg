@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it, vi } from "vitest";
-import type { ChartPoint, ChartPurchase } from "../../src/components/price-chart/types";
-import { attachPurchases, chartRangeStart, filterChartRange } from "../../src/components/investment/chart-range";
+import type { ChartMarker, ChartPoint } from "../../src/components/price-chart/types";
+import { attachMarkers, chartRangeStart, filterChartRange } from "../../src/components/investment/chart-range";
 import { initialSortDir, sortPositionRows, sortSetRows } from "../../src/components/investment/sorting";
 import {
   NO_SELECTION,
@@ -127,30 +127,36 @@ describe("durée de la courbe", () => {
   });
 });
 
-describe("achats sur la courbe", () => {
+describe("achats et ouvertures sur la courbe", () => {
   const points: ChartPoint[] = ["2026-03-01", "2026-03-05", "2026-03-10"].map((day) => ({ day, value: 1 }));
-  const purchase = (day: string, title: string): ChartPurchase => ({ day, title, quantity: 1, unitPrice: 2, currency: "EUR" });
+  const purchase = (day: string, title: string): ChartMarker => ({ kind: "purchase", day, title, quantity: 1, unitPrice: 2, currency: "EUR" });
   const before = purchase("2026-02-10", "avant l'historique");
   const between = purchase("2026-03-03", "entre deux points");
   const onPoint = purchase("2026-03-05", "le jour d'un point");
   const after = purchase("2026-03-20", "après le dernier point");
-  const titles = (result: ChartPoint[]) => result.map((point) => point.purchases?.map((entry) => entry.title) ?? []);
+  const titles = (result: ChartPoint[]) => result.map((point) => point.markers?.map((entry) => entry.title) ?? []);
 
   it("chaque achat va sur le premier point à sa date ou après, sinon sur le dernier", () => {
-    const result = attachPurchases(points, [before, between, onPoint, after], null);
+    const result = attachMarkers(points, [before, between, onPoint, after], null);
     assert.deepEqual(titles(result), [["avant l'historique"], ["entre deux points", "le jour d'un point"], ["après le dernier point"]]);
-    assert.equal(points[1].purchases, undefined, "points d'origine intacts");
+    assert.equal(points[1].markers, undefined, "points d'origine intacts");
   });
 
   it("durée choisie : les achats d'avant son premier jour sont ignorés", () => {
-    const result = attachPurchases(points, [before, between, onPoint, after], "2026-03-04");
+    const result = attachMarkers(points, [before, between, onPoint, after], "2026-03-04");
     assert.deepEqual(titles(result), [[], ["le jour d'un point"], ["après le dernier point"]]);
   });
 
+  it("une ouverture se place comme un achat, à côté des achats du même point", () => {
+    const opening: ChartMarker = { kind: "opening", day: "2026-03-04", title: "ouverture", cost: 5, currency: "EUR", value: 8 };
+    const result = attachMarkers(points, [between, opening], null);
+    assert.deepEqual(result[1].markers?.map((entry) => entry.kind), ["purchase", "opening"]);
+  });
+
   it("sans achat à placer : la courbe telle quelle", () => {
-    assert.equal(attachPurchases(points, [], null), points);
-    assert.equal(attachPurchases(points, [before], "2026-03-01"), points);
-    assert.deepEqual(attachPurchases([], [between], null), []);
+    assert.equal(attachMarkers(points, [], null), points);
+    assert.equal(attachMarkers(points, [before], "2026-03-01"), points);
+    assert.deepEqual(attachMarkers([], [between], null), []);
   });
 });
 

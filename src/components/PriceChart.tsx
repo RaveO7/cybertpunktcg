@@ -41,7 +41,8 @@ export function PriceChart({ points: allPoints, label, emptyHint, height, compac
   );
 
   const hasInvested = points.some((point) => point.invested != null && point.invested > 0);
-  const hasPurchases = points.some((point) => (point.purchases?.length ?? 0) > 0);
+  const hasPurchases = points.some((point) => point.markers?.some((marker) => marker.kind === "purchase"));
+  const hasOpenings = points.some((point) => point.markers?.some((marker) => marker.kind === "opening"));
 
   const geometry = useMemo(
     () => computeGeometry({ points, width, height: resolvedHeight, compact, hasInvested }),
@@ -103,8 +104,8 @@ export function PriceChart({ points: allPoints, label, emptyHint, height, compac
           localeTag={localeTag}
         />
       ) : null}
-      {!compact && (hasInvested || hasPurchases) ? (
-        <ChartLegend hasInvested={hasInvested} hasPurchases={hasPurchases} />
+      {!compact && (hasInvested || hasPurchases || hasOpenings) ? (
+        <ChartLegend hasInvested={hasInvested} hasPurchases={hasPurchases} hasOpenings={hasOpenings} />
       ) : null}
       <div
         ref={setContainer}
@@ -134,7 +135,7 @@ export function PriceChart({ points: allPoints, label, emptyHint, height, compac
             ariaLabel={`${resolvedLabel} : ${fmt.money(geometry.last)}`}
             localeTag={localeTag}
             showDots={showDots}
-            hasPurchases={hasPurchases}
+            hasMarkers={hasPurchases || hasOpenings}
             activeCoord={activeCoord}
             lastCoord={lastCoord}
             selectionCoords={selectionCoords}

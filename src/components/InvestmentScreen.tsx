@@ -7,10 +7,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
 import { useNumberFormat } from "@/i18n/number-format";
-import type { ChartPurchase } from "@/components/price-chart/types";
+import type { ChartMarker } from "@/components/price-chart/types";
 import { useCollection } from "@/components/CollectionProvider";
 import { usePreloadAfterLoad } from "@/components/use-preload-after-load";
-import { attachPurchases, chartRangeStart, filterChartRange, type ChartRange } from "@/components/investment/chart-range";
+import { attachMarkers, chartRangeStart, filterChartRange, type ChartRange } from "@/components/investment/chart-range";
 import { InvestmentChart, chartRangeLabel } from "@/components/investment/InvestmentChart";
 import { InvestmentFilters } from "@/components/investment/InvestmentFilters";
 import { LineTable } from "@/components/investment/LineTable";
@@ -27,10 +27,12 @@ import { SetChip, SummaryStat, profitClass } from "@/components/investment/ui";
 import { investmentViewParams, parseInvestmentView } from "@/components/investment/url-state";
 import { useInvestmentHistory, usePeriodReference } from "@/components/investment/use-investment-history";
 import { displayRows, useLineSelection } from "@/components/investment/use-line-selection";
+import { OpeningsJournal } from "@/components/sealed-opening/OpeningsJournal";
 import { formatSignedPercent } from "@/components/TrendBadge";
 import { OverlaySkeleton, ScreenError, ScreenSkeleton, SkeletonBlock, SkeletonRows } from "@/components/site/ScreenSkeleton";
 import { applyInvestmentPeriod, buildInvestmentLines, filterInvestmentLines, groupInvestmentPositions, investmentBySet, summarizeInvestment, type InvestmentPerformance } from "@/lib/investment/portfolio";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
+import { openingBalance } from "@/lib/sealed-opening/value";
 import {
   CARDS_GROUP_FILTER,
   isSealedSetCode,
@@ -186,24 +188,32 @@ export function InvestmentScreen() {
     [chartRange, history.points, period.reference],
   );
 
-  // Achats datés affichés sur la courbe, avec le nom de la carte.
+  // Achats et ouvertures datés affichés sur la courbe, avec le nom de la carte ou du produit.
   const rangedChartPoints = useMemo(() => {
     const ranged = filterChartRange(history.points, chartRange);
-    if (!catalog || history.purchases.length === 0) return ranged;
+    if (!catalog || history.purchases.length + history.openings.length === 0) return ranged;
     const printingsById = new Map(catalog.printings.map((printing) => [printing.id, printing]));
-    const purchases: ChartPurchase[] = history.purchases.map((purchase) => {
-      const printing = printingsById.get(purchase.printingId);
+    const titleOf = (printingId: string) => {
+      const printing = printingsById.get(printingId);
       const card = printing ? cardsById.get(printing.cardId) : undefined;
-      return {
-        day: purchase.day,
-        title: printing && card ? printingTitle(card, printing) : purchase.printingId,
-        quantity: purchase.quantity,
-        unitPrice: purchase.unitPrice,
-        currency: purchase.currency,
-      };
-    });
-    return attachPurchases(ranged, purchases, periodStart);
-  }, [cardsById, catalog, chartRange, history.points, history.purchases, periodStart]);
+      return printing && card ? printingTitle(card, printing) : printingId;
+    };
+    const markers: ChartMarker[] = [
+      ...history.purchases.map((purchase) => ({ kind: "purchase" as const, ...purchase, title: titleOf(purchase.printingId) })),
+      ...history.openings.map((opening) => {
+        const balance = openingBalance(opening, (printingId) => printingsById.get(printingId)?.marketPrice);
+        return {
+          kind: "opening" as const,
+          day: opening.day,
+          title: titleOf(opening.printingId),
+          cost: balance.cost,
+          currency: balance.currency,
+          value: balance.value,
+        };
+      }),
+    ];
+    return attachMarkers(ranged, markers, periodStart);
+  }, [cardsById, catalog, chartRange, history.openings, history.points, history.purchases, periodStart]);
 
   const summary = useMemo(
     () => summarizeInvestment(selectedLines.length > 0 ? selectedLines : filtered),
@@ -362,6 +372,8 @@ export function InvestmentScreen() {
         referenceError={period.error}
         onRetryReference={period.retry}
       />
+
+      <OpeningsJournal />
 
       {/* Juste au-dessus des tableaux : les filtres agissent sur ce qui est affiché dessous. */}
       <InvestmentFilters

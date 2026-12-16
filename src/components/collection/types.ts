@@ -54,6 +54,8 @@ export type CollectionContextValue = {
   importLines: (input: { mode: "add" | "set"; lines: ImportLine[] }) => Promise<ImportSummary>;
   patchLine: (id: string, input: PatchInput) => Promise<void>;
   deleteLine: (id: string) => Promise<void>;
+  /** Lignes écrites par le serveur pour une autre action (ouverture d'un scellé) : appliquées telles quelles. */
+  applyLines: (items: CollectionItemDTO[], deletedIds: string[]) => void;
   /** Page réservée aux comptes : vérifie la session auprès du serveur même sans session mémorisée. */
   requireSession: () => void;
   /** Écran qui affiche le catalogue sur la liste des decks, où il n'est pas chargé d'office (useCatalogGate). */

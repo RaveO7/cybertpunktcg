@@ -43,12 +43,12 @@ SealedOpeningCard  id, openingId, printingId, conditionId, quantity Int
 ### 2. Domaine `src/lib/sealed-opening/` sur le modèle de `src/lib/tournament/`
 - `repository.ts` : requêtes Prisma. `userId` figure dans chaque `where`, et le retrait de l'exemplaire se fait par `updateMany({ where: { id, userId, quantity: { gte: 1 } } })` avec contrôle de `count` (pas de vérification puis écriture séparée).
 - `service.ts` : règles de gestion (produit `Sealed` uniquement, date ni future ni antérieure à l'achat, contenu sans scellé), dans une `prisma.$transaction` courte.
-- `errors.ts` : erreurs attendues typées (`not-sealed`, `not-found`, `invalid-date`, `sealed-in-contents`), renvoyées sous forme de valeurs et traduites par la route.
+- Erreurs attendues : `fail()` avec les messages du bloc `api.sealedOpenings` (convention du projet), pas de fichier `errors.ts` à part.
 - Un produit est ouvrable si `printing.card.cardType === "Sealed"`. C'est déjà la donnée qui distingue les lots (`Lot`), sans nouvelle colonne.
 
 ### 3. API
 - `POST /api/sealed-openings` `{ collectionItemId, openedAt?, contents?: [{ printingId, conditionCode, quantity }], addToCollection: boolean }` → ouverture créée + lignes de collection modifiées (pour mettre à jour le `CollectionProvider` sans tout recharger).
-- `GET /api/sealed-openings` → journal (ouvertures, contenu, coût, valeur actuelle calculée côté serveur avec les prix tendance déjà importés).
+- `GET /api/sealed-openings` → journal (ouvertures, contenu, coût). La valeur actuelle des cartes est calculée côté client avec les prix tendance du catalogue déjà chargé (`src/lib/sealed-opening/value.ts`, fonction pure testée), comme le reste de l'écran Investissement.
 - `PATCH /api/sealed-openings/[id]` `{ openedAt?, contents?, addToCollection }` → ajout ou correction du contenu. L'ajout à la collection ne porte que sur les cartes **ajoutées** par rapport au contenu précédent.
 - `DELETE /api/sealed-openings/[id]` → annulation : le produit est remis en collection, les lignes modifiées sont renvoyées.
 - Schémas Zod dans un nouveau `src/lib/api-schemas/sealed-openings.ts`, exportés par `index.ts`. Écritures limitées par `limitUserWrites`, comme `collection/bulk`.
@@ -61,10 +61,10 @@ SealedOpeningCard  id, openingId, printingId, conditionId, quantity Int
 - **Alternative écartée** : répartir le coût du produit sur les cartes obtenues (prix d'achat calculé). Ce serait arbitraire (quelle carte porte quel coût ?) et faux si l'option « ajouter à la collection » est décochée.
 
 ### 5. Repères d'ouverture
-- La réponse de `/api/investment/history` reçoit un tableau `openings` (`day`, `printingId`, coût, valeur des cartes obtenues), sur le modèle de `purchases`. `ChartPurchase` devient une union discriminée `{ kind: "purchase" | "opening", … }`, et l'info-bulle (`ChartTooltip`) affiche le bon libellé. Pas de second système de repères.
+- La réponse de `/api/investment/history` reçoit un tableau `openings` (`day`, `printingId`, coût, cartes obtenues), sur le modèle de `purchases`. `ChartPurchase` devient l'union discriminée `ChartMarker` (`kind: "purchase" | "opening"`) : losange pour un achat, anneau pour une ouverture, section dédiée dans l'info-bulle. Pas de second système de repères.
 
 ### 6. Interface
-- **Fiche du produit** (`CollectionLines.tsx`) : bouton « Ouvrir » sur chaque ligne d'un produit `Sealed`, plus une liste « Ouvertures de ce produit » (date, nombre de cartes) qui permet de modifier ou d'annuler.
+- **Fiche du produit** (panneau `SealedOpeningsPanel.tsx` sous « Ma collection ») : bouton « Ouvrir » sur chaque ligne d'un produit `Sealed`, plus une liste « Ouvertures de ce produit » (date, nombre de cartes) qui permet de modifier ou d'annuler.
 - **Feuille d'ouverture** (`src/components/sealed-opening/OpenSealedSheet.tsx`) : date (aujourd'hui par défaut) ; recherche de cartes sur le catalogue déjà chargé côté client, avec la même normalisation que la recherche du catalogue (`src/lib/cards/search`) ; liste des cartes choisies avec quantité, langue et état ; case « ajouter à ma collection » cochée. Sur mobile, la feuille occupe tout l'écran (comme `QuickAddSheet`) ; sur desktop, c'est une boîte de dialogue (`use-modal`).
 - **Journal** (`src/components/sealed-opening/OpeningsJournal.tsx`) : sur la page Investissement, sous la courbe, masqué s'il n'y a aucune ouverture. C'est un tableau sur desktop et des cartes empilées sur mobile.
 - Hors ligne : bouton désactivé avec un message « connexion nécessaire », comme les opérations groupées existantes.
