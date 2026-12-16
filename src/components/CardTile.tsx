@@ -57,6 +57,7 @@ export function CardTile({
   pressed,
   priority = false,
   imageSizes,
+  halo = false,
 }: {
   printing: PrintingDTO;
   card: CardDTO | undefined;
@@ -75,10 +76,15 @@ export function CardTile({
   tabIndex?: number;
   /** Mode sélection : la carte est un bouton à bascule (cochée ou non). */
   pressed?: boolean;
-  /** Carte visible au chargement : image chargée tout de suite et en priorité. */
+  /** Carte visible au chargement : image chargée en priorité. */
   priority?: boolean;
   /** Largeur affichée de l'image (attribut sizes), pour charger la miniature juste assez grande. */
   imageSizes?: string;
+  /**
+   * Halo lumineux au survol (2 images floues en plus). Seulement sur un appareil à souris : sur téléphone il
+   * n'apparaît jamais et alourdissait chaque rangée montée pendant un défilement rapide.
+   */
+  halo?: boolean;
 }) {
   const t = useTranslations();
   const { name, subname } = nameParts(card, printing);
@@ -93,7 +99,7 @@ export function CardTile({
 
   return (
     <div className="group relative h-full">
-      {printing.imagePath ? (
+      {halo && printing.imagePath ? (
         <>
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
             <CardImage src={printing.imagePath} sizes={sizes} alt="" role="presentation" draggable={false} className="card-ambilight" />
@@ -123,7 +129,9 @@ export function CardTile({
                 alt=""
                 draggable={false}
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                loading={priority ? "eager" : "lazy"}
+                // Pas de chargement différé : la grille ne monte que les rangées proches (~3 000 px), et le
+                // différé du navigateur (1 250 à 2 500 px) laissait des images noires en défilement rapide.
+                loading="eager"
                 fetchPriority={priority ? "high" : undefined}
                 decoding="async"
               />

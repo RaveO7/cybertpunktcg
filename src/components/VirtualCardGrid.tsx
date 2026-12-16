@@ -11,10 +11,20 @@ import {
   type MutableRefObject,
 } from "react";
 import { CardTile } from "@/components/CardTile";
+import { useHoverCapable } from "@/lib/client/use-hover-capable";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 
 const META_HEIGHT = 120;
-const OVERSCAN_ROWS = 4;
+const OVERSCAN_PX = 3000;
+
+/**
+ * Rangées rendues hors de l'écran, de chaque côté : environ 3 000 px d'avance. Un défilement rapide au doigt
+ * continue pendant que le fil principal est occupé (rendu des rangées qui entrent) : avec 4 rangées
+ * (~1 700 px sur téléphone), il dépassait les rangées prêtes et l'écran restait noir.
+ */
+export function overscanRows(rowHeight: number) {
+  return Math.max(4, Math.ceil(OVERSCAN_PX / rowHeight));
+}
 
 export type CardGridLayout = {
   cols: number;
@@ -70,6 +80,30 @@ export function cardIdsInBox(
     }
   }
   return ids;
+}
+
+/**
+ * Emplacements de cartes dessinés en fond de grille (écran tactile). Le compositeur les peint même quand le
+ * fil principal est en retard sur un défilement rapide : on voit des silhouettes de cartes au lieu d'un
+ * fond noir, le temps que les rangées soient rendues par-dessus.
+ */
+export function placeholderBackground({
+  colWidth,
+  gap,
+  rowHeight,
+  gapY,
+}: {
+  colWidth: number;
+  gap: number;
+  rowHeight: number;
+  gapY: number;
+}) {
+  const tileHeight = rowHeight - gapY;
+  return {
+    // Couche du dessus : l'espace entre deux rangées ; dessous : les colonnes de cartes.
+    backgroundImage: `linear-gradient(to bottom, transparent ${tileHeight}px, var(--background) ${tileHeight}px), linear-gradient(to right, var(--hud-border) ${colWidth}px, transparent ${colWidth}px)`,
+    backgroundSize: `100% ${rowHeight}px, ${colWidth + gap}px 100%`,
+  };
 }
 
 /** Première rangée de la grille : visible sans défiler, ses images (dont celle du LCP) partent en priorité. */
@@ -172,6 +206,7 @@ export function VirtualCardGrid({
   onGridKeyUp?: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  const halo = useHoverCapable();
   const [width, setWidth] = useState(0);
   const [scrollMargin, setScrollMargin] = useState(0);
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
@@ -224,11 +259,11 @@ export function VirtualCardGrid({
     updateSize();
     const observer = new ResizeObserver(updateSize);
     observer.observe(node);
-    scrollParent?.addEventListener("scroll", writeLayout, { passive: true });
+    // Pas de mise à jour au défilement : le lasso relit lui-même l'origine de la grille, et la relire ici
+    // forçait un calcul de mise en page à chaque événement.
     window.addEventListener("resize", updateSize);
     return () => {
       observer.disconnect();
-      scrollParent?.removeEventListener("scroll", writeLayout);
       window.removeEventListener("resize", updateSize);
     };
   }, [filtersCollapsed, items.length, layoutRef]);
@@ -237,7 +272,7 @@ export function VirtualCardGrid({
     count: rowCount,
     getScrollElement: () => scrollElement,
     estimateSize: () => rowHeight,
-    overscan: OVERSCAN_ROWS,
+    overscan: overscanRows(rowHeight),
     scrollMargin,
     useFlushSync: false,
   });
@@ -286,7 +321,10 @@ export function VirtualCardGrid({
       ref={listRef}
       data-card-grid=""
       className={addMode ? "relative cursor-crosshair pb-28 select-none" : "relative"}
-      style={{ height: `${virtualizer.getTotalSize()}px` }}
+      style={{
+        height: `${virtualizer.getTotalSize()}px`,
+        ...(halo ? null : placeholderBackground({ colWidth, gap, rowHeight, gapY })),
+      }}
       onFocus={onTileFocus}
       onKeyDown={onGridKeyDown}
       onKeyUp={onGridKeyUp}
@@ -307,6 +345,8 @@ export function VirtualCardGrid({
               width: "100%",
               columnGap: gap,
               paddingBottom: gapY,
+              // Fond opaque : cache les emplacements dessinés sous la rangée (leur hauteur est estimée).
+              background: halo ? undefined : "var(--background)",
             }}
           >
             {rowItems.map((printing, column) => (
@@ -329,6 +369,7 @@ export function VirtualCardGrid({
                 tabIndex={start + column === tabbable ? 0 : -1}
                 pressed={selecting ? (draft[printing.id] ?? 0) > 0 : undefined}
                 imageSizes={imageSizes}
+                halo={halo}
               />
             ))}
             {rowItems.length < cols
