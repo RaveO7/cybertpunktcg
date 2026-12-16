@@ -2,7 +2,7 @@
 // après mulligan avec les mêmes graines, contre tout le méta puis adversaire par adversaire.
 import type { MetaDeck } from "../decks";
 import { mulberry32, shuffle, type DeckList } from "../engine";
-import type { Weights } from "../ia";
+import type { GreedyOptions } from "../ia";
 import type { Pool } from "../pool";
 import type { Task } from "../worker";
 import { handType, r1, win, type Defs } from "./analyses";
@@ -21,7 +21,7 @@ export function interetParCarte(defs: Defs, rows: Pick<MainJouee, "codes" | "eca
   return [...byCard].map(([carte, ds]) => ({ carte, mains: ds.length, interet_garder_pts: r1(ds.reduce((a, b) => a + b, 0) / ds.length - meanD) })).sort((a, b) => b.interet_garder_pts - a.interet_garder_pts);
 }
 
-export async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, hands: number, perHand: number) {
+export async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: GreedyOptions, hands: number, perHand: number) {
   const rng = mulberry32(515151);
   const tasks: Task[] = [];
   const sampled: string[][] = [];
@@ -33,7 +33,7 @@ export async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field
     for (let k = 0; k < perHand; k++) {
       const seed = 6_000_000 + h * 1000 + k;
       for (const mull of [false, true])
-        tasks.push({ decks: [deck, field[(h + k) % field.length]], seed, agents: [{ weights: w }, { weights: w }], forceHand: hand, forceMulligan: mull, tag: `${h}:${mull ? "m" : "k"}` });
+        tasks.push({ decks: [deck, field[(h + k) % field.length]], seed, agents: [w, w], forceHand: hand, forceMulligan: mull, tag: `${h}:${mull ? "m" : "k"}` });
     }
   }
   const per = sampled.map(() => ({ keep: 0, mull: 0, nk: 0, nm: 0 }));
@@ -70,7 +70,7 @@ export async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field
   return { rows, types, cartes, meilleures: sorted.slice(0, 8), pires: sorted.slice(-8).reverse() };
 }
 
-export async function mulliganByOpp(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: Weights, hands: number, perHand: number) {
+export async function mulliganByOpp(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: GreedyOptions, hands: number, perHand: number) {
   const tasks: Task[] = [];
   const meta: { opp: string; type: string }[] = [];
   metas.forEach((m, mi) => {
@@ -82,7 +82,7 @@ export async function mulliganByOpp(pool: Pool, defs: Defs, deck: DeckList, meta
       for (let k = 0; k < perHand; k++) {
         const seed = 9_000_000 + mi * 100_000 + h * 10 + k;
         for (const mull of [false, true])
-          tasks.push({ decks: [deck, m], seed, agents: [{ weights: w }, { weights: w }], forceHand: hand, forceMulligan: mull, first: (k % 2) as 0 | 1, tag: String(meta.length) });
+          tasks.push({ decks: [deck, m], seed, agents: [w, w], forceHand: hand, forceMulligan: mull, first: (k % 2) as 0 | 1, tag: String(meta.length) });
         meta.push({ opp: m.archetype, type: handType(defs, hand) });
       }
     }

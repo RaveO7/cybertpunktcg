@@ -1,80 +1,114 @@
-// Auto-apprentissage des poids d'évaluation par auto-jeu (stratégie d'évolution (1+λ)) : à chaque génération,
-// λ variantes des poids du champion jouent contre lui sur des paires de parties à sièges inversés (même
-// graine, mêmes decks tirés dans le pool). La meilleure variante est revalidée sur des parties neuves
-// avant de remplacer le champion, pour ne pas garder un gagnant dû au hasard.
-import type { DeckList } from "./engine";
-import { DEFAULT_WEIGHTS, type Weights } from "./ia";
-import type { Pool } from "./pool";
+// Apprentissage de l'IA par population : à chaque génération, toutes les IA jouent contre le champion et un
+// panthéon d'anciens champions (parties à sièges inversés, même graine, mêmes decks tirés), toutes les parties
+// partant ensemble dans le pool. Les meilleures passent telles quelles, les autres naissent du croisement de
+// deux parents choisis par tournoi, puis d'une mutation. Un nouveau champion n'est adopté qu'après revalidation
+// sur des parties neuves, pour ne pas garder un gagnant dû au hasard.
+import { mulberry32, type DeckList } from "./engine";
+import { crossover, mutate, toOptions, type AiGenome } from "./genome-ia";
+import type { GreedyOptions } from "./ia";
+import type { Pool, Result } from "./pool";
 import type { Task } from "./worker";
 
 export type Generation = { gen: number; candidateWinRate: number; validated: number | null; accepted: boolean };
 
-function gauss(rng: () => number) {
-  const u = Math.max(1e-9, rng());
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
-}
+/** Seuil d'adoption du champion final contre l'IA en place. */
+export const ADOPTION_THRESHOLD = 0.55;
+const REVALIDATION_THRESHOLD = 0.52;
 
-function pairedTasks(decks: DeckList[], cand: Weights, champ: Weights, pairs: number, seed: number, rng: () => number): Task[] {
+function pairedTasks(decks: DeckList[], cand: GreedyOptions, other: GreedyOptions, pairs: number, seed: number, rng: () => number, tag: string): Task[] {
   const tasks: Task[] = [];
   for (let i = 0; i < pairs; i++) {
     const a = decks[Math.floor(rng() * decks.length)];
     const b = decks[Math.floor(rng() * decks.length)];
-    const s = seed + i;
-    tasks.push({ decks: [a, b], seed: s, agents: [{ weights: cand }, { weights: champ }], tag: "c0" });
-    tasks.push({ decks: [a, b], seed: s, agents: [{ weights: champ }, { weights: cand }], tag: "c1" });
+    tasks.push({ decks: [a, b], seed: seed + i, agents: [cand, other], tag: `${tag}|0` });
+    tasks.push({ decks: [a, b], seed: seed + i, agents: [other, cand], tag: `${tag}|1` });
   }
   return tasks;
 }
 
-/** Taux de victoire des poids `cand` contre `champ` (nuls = demi-victoire). */
-export async function headToHead(pool: Pool, decks: DeckList[], cand: Weights, champ: Weights, pairs: number, seed: number, rng: () => number) {
-  const results = await pool.run(pairedTasks(decks, cand, champ, pairs, seed, rng));
-  let score = 0;
+/** Taux de victoire du candidat par étiquette de match (nuls = demi-victoire). */
+function ratesByTag(results: (Result & { tag?: string })[]) {
+  const acc = new Map<string, { score: number; n: number }>();
   for (const r of results) {
-    const candSeat = r.tag === "c0" ? 0 : 1;
-    if (r.winner === candSeat) score += 1;
-    else if (r.winner === -1) score += 0.5;
+    const [tag, seat] = (r.tag as string).split("|");
+    const cur = acc.get(tag) ?? { score: 0, n: 0 };
+    cur.score += r.winner === Number(seat) ? 1 : r.winner === -1 ? 0.5 : 0;
+    cur.n++;
+    acc.set(tag, cur);
   }
-  return score / results.length;
+  return new Map([...acc].map(([k, v]) => [k, v.score / v.n]));
 }
 
-export async function learnWeights(
-  pool: Pool,
-  decks: DeckList[],
-  opts: { generations: number; lambda: number; pairs: number; rng: () => number; onGen?: (g: Generation, w: Weights) => void },
-): Promise<{ weights: Weights; history: Generation[] }> {
-  let champ = DEFAULT_WEIGHTS.slice();
+/** Taux de victoire de `cand` contre `other`. */
+export async function headToHead(pool: Pool, decks: DeckList[], cand: GreedyOptions, other: GreedyOptions, pairs: number, seed: number, rng: () => number) {
+  return ratesByTag(await pool.run(pairedTasks(decks, cand, other, pairs, seed, rng, "h"))).get("h") as number;
+}
+
+export type Scored = { genome: AiGenome; score: number };
+
+function tournament(ranked: Scored[], rng: () => number, size = 3): AiGenome {
+  let best = ranked[Math.floor(rng() * ranked.length)];
+  for (let i = 1; i < size; i++) {
+    const c = ranked[Math.floor(rng() * ranked.length)];
+    if (c.score > best.score) best = c;
+  }
+  return best.genome;
+}
+
+/** Génération suivante : les `elite` meilleures inchangées, puis des enfants croisés et mutés. */
+export function nextGeneration(ranked: Scored[], o: { size: number; elite: number; sigma: number }, rng: () => number): AiGenome[] {
+  const sorted = ranked.slice().sort((a, b) => b.score - a.score);
+  const next = sorted.slice(0, o.elite).map((s) => s.genome);
+  while (next.length < o.size) next.push(mutate(crossover(tournament(sorted, rng), tournament(sorted, rng), rng), o.sigma, rng));
+  return next;
+}
+
+export type EvolveOptions = {
+  generations: number;
+  population: number;
+  elite: number;
+  pairs: number;
+  hallSize: number;
+  rng: () => number;
+  onGen?: (g: Generation) => void;
+};
+
+export async function evolveAi(pool: Pool, decks: DeckList[], start: AiGenome, o: EvolveOptions): Promise<{ champion: AiGenome; history: Generation[] }> {
+  let champion = start;
+  const hall: AiGenome[] = [];
   const history: Generation[] = [];
-  let seed = 1_000_000;
   let sigma = 0.35;
-  for (let gen = 1; gen <= opts.generations; gen++) {
-    const mutants = Array.from({ length: opts.lambda }, () =>
-      champ.map((w, i) => (i === 0 ? w : w + sigma * (Math.abs(w) + 0.5) * gauss(opts.rng))),
-    );
-    let best = -1;
-    let bestRate = 0;
-    for (let m = 0; m < mutants.length; m++) {
-      const rate = await headToHead(pool, decks, mutants[m], champ, opts.pairs, seed, opts.rng);
-      seed += opts.pairs;
-      if (rate > bestRate) {
-        bestRate = rate;
-        best = m;
-      }
-    }
+  let population = [start, ...Array.from({ length: o.population - 1 }, () => mutate(start, sigma, o.rng))];
+  let seed = 1_000_000;
+  for (let gen = 1; gen <= o.generations; gen++) {
+    const opponents = [champion, ...hall];
+    // Mêmes parties (graines et decks) pour tous les individus face à un adversaire donné : comparaison à bruit égal.
+    const tasks = opponents.flatMap((opp, j) => {
+      const deckSeed = Math.floor(o.rng() * 2 ** 32);
+      return population.flatMap((ind, i) => pairedTasks(decks, toOptions(ind), toOptions(opp), o.pairs, seed + j * o.pairs, mulberry32(deckSeed), `${i}:${j}`));
+    });
+    seed += opponents.length * o.pairs;
+    const rates = ratesByTag(await pool.run(tasks));
+    const ranked: Scored[] = population.map((genome, i) => ({ genome, score: opponents.reduce((s, _, j) => s + (rates.get(`${i}:${j}`) as number), 0) / opponents.length }));
+    const challenger = ranked.filter((s) => s.genome !== champion).sort((a, b) => b.score - a.score)[0];
     let validated: number | null = null;
     let accepted = false;
-    if (bestRate > 0.52) {
-      validated = await headToHead(pool, decks, mutants[best], champ, opts.pairs * 2, seed, opts.rng);
-      seed += opts.pairs * 2;
-      if (validated >= 0.52) {
-        champ = mutants[best];
+    if (challenger.score > REVALIDATION_THRESHOLD) {
+      validated = await headToHead(pool, decks, toOptions(challenger.genome), toOptions(champion), o.pairs * 2, seed, o.rng);
+      seed += o.pairs * 2;
+      if (validated >= REVALIDATION_THRESHOLD) {
+        hall.push(champion);
+        if (hall.length > o.hallSize) hall.shift();
+        champion = challenger.genome;
         accepted = true;
       }
     }
     if (!accepted) sigma = Math.max(0.1, sigma * 0.85);
-    const g = { gen, candidateWinRate: bestRate, validated, accepted };
+    const g = { gen, candidateWinRate: challenger.score, validated, accepted };
     history.push(g);
-    opts.onGen?.(g, champ);
+    o.onGen?.(g);
+    population = nextGeneration(ranked, { size: o.population, elite: o.elite, sigma }, o.rng);
+    if (!population.includes(champion)) population[population.length - 1] = champion;
   }
-  return { weights: champ, history };
+  return { champion, history };
 }

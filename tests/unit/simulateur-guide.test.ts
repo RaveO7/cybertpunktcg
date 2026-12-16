@@ -6,7 +6,7 @@ import type { Result } from "../../scripts/simulateur/pool";
 import type { CardDef, GameEvent } from "../../scripts/simulateur/types";
 
 function card(code: string, type: CardDef["type"], cost: number | null, power: number, extra: Partial<CardDef> = {}): CardDef {
-  return { code, name: code.toUpperCase(), type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", ...extra };
+  return { code, name: code.toUpperCase(), type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true, ...extra };
 }
 
 const DEFS = new Map(

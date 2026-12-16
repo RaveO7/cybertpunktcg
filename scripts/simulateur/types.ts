@@ -19,6 +19,8 @@ export type CardDef = {
   goSolo: boolean;
   adrenaline: boolean;
   text: string;
+  /** Proposable dans un deck généré : active, légale et codée par le moteur. */
+  playable: boolean;
 };
 
 export type PlayerId = 0 | 1;
