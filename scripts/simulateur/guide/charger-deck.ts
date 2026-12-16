@@ -3,6 +3,7 @@
 import { postgresModule, prodUrl } from "../../prod-database";
 import { expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
+import type { Plafond } from "../etude";
 
 export type DeckTrouve = { status: "ok"; deck: DeckList; source: string } | { status: "error"; message: string };
 
@@ -62,4 +63,20 @@ export async function chargerDeck(recherche: string, metas: MetaDeck[]): Promise
   );
   if (meta.status === "error") return { status: "error", message: `${meta.message} (ni en production ni parmi les archétypes méta)` };
   return { status: "ok", deck: { name: meta.deck.archetype, legends: meta.deck.legends, cards: meta.deck.cards }, source: `archétype méta « ${meta.deck.archetype} » (base locale)` };
+}
+
+/** Collection d'un joueur en production (lecture seule, e-mail ou identifiant) : exemplaires par carte, toutes impressions confondues. */
+export async function chargerCollection(joueur: string): Promise<{ status: "ok"; plafond: Plafond; cartes: number } | { status: "error"; message: string }> {
+  const { PrismaClient } = postgresModule();
+  const db = new PrismaClient({ datasourceUrl: prodUrl() });
+  try {
+    const user = await db.user.findFirst({ where: { OR: [{ id: joueur }, { email: joueur }] }, select: { id: true } });
+    if (!user) return { status: "error", message: `aucun joueur « ${joueur} » en production` };
+    const items = await db.collectionItem.findMany({ where: { userId: user.id }, select: { quantity: true, printing: { select: { card: { select: { code: true } } } } } });
+    const possede = new Map<string, number>();
+    for (const i of items) possede.set(i.printing.card.code, (possede.get(i.printing.card.code) ?? 0) + i.quantity);
+    return { status: "ok", plafond: (code) => Math.min(3, possede.get(code) ?? 0), cartes: possede.size };
+  } finally {
+    await db.$disconnect();
+  }
 }
