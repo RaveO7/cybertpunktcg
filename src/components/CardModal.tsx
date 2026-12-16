@@ -152,6 +152,7 @@ export function CardModal({
   const locale = useLocale();
   const closeRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const figureRef = useRef<HTMLElement>(null);
   const titleId = useId();
   const formErrorId = useId();
   const form = useAddCopyForm(printing.id, onSave);
@@ -268,6 +269,7 @@ export function CardModal({
         <div className="flex flex-1 flex-col gap-5 p-4 sm:p-6 md:grid md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
           <aside className="contents md:sticky md:top-4 md:flex md:flex-col md:gap-5">
             <figure
+              ref={figureRef}
               className="order-1 mx-auto w-full max-w-[210px] overflow-hidden rounded-2xl border bg-black p-2 md:order-none md:max-w-none"
               style={
                 {
@@ -362,7 +364,7 @@ export function CardModal({
             </section>
 
             {canEdit && isOpenableCardType(card.cardType) ? (
-              <SealedOpeningsPanel printingId={printing.id} productName={title} items={items} titleId={titleId} />
+              <SealedOpeningsPanel printingId={printing.id} productName={title} items={items} titleId={titleId} figure={figureRef} />
             ) : null}
 
             {WISHLIST_ENABLED && !readOnly && onSave ? <WishlistPanel printingId={printing.id} marketPrice={market} /> : null}
