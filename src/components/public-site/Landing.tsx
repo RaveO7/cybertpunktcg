@@ -9,6 +9,7 @@ import { FeatureShowcase, type ShowcaseFeature, type ShowcaseText } from "@/comp
 import { GlitchDirector } from "@/components/public-site/GlitchDirector";
 import { HeroCardFan } from "@/components/public-site/HeroCardFan";
 import { LandingActions } from "@/components/public-site/LandingActions";
+import { LandingCatalogLinks } from "@/components/public-site/LandingCatalogLinks";
 import { LandingFinder } from "@/components/public-site/LandingFinder";
 import { RevealDirector } from "@/components/public-site/RevealDirector";
 import { initialShopDirectory } from "@/components/public-site/shop-pages";
@@ -246,6 +247,8 @@ export async function Landing({ locale }: { locale: Locale }) {
           />
         </div>
       </section>
+
+      <LandingCatalogLinks locale={locale} cards={cards} index="03 // " />
 
       {/* Bandeau final jaune plein, la couleur d'interface du jeu vidéo ; il se déploie de gauche à droite. */}
       <section {...reveal(0, "wipe")} className="cp-on-yellow bg-yellow text-black">

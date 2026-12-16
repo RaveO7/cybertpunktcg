@@ -62,28 +62,30 @@ describe("seo : pages carrefour du catalogue", () => {
     const cards = [
       card("a", { tags: ["Ganger", "Merc"] }),
       card("b", { tags: ["Ganger", "Merc"] }),
-      card("c", { tags: ["Ganger", "Merc"] }),
-      card("d", { tags: ["Ganger", "NCPD"] }),
+      card("c", { tags: ["Ganger", "Merc", "NCPD"] }),
+      card("d", { tags: ["Ganger", "Merc", "NCPD"] }),
+      card("e", { tags: ["Ganger", "NCPD"] }),
     ];
     const hubs = cardHubs(cards, "affiliation");
-    assert.deepEqual(hubs.map((hub) => [hub.slug, hub.cards.length]), [["ganger", 4], ["merc", 3]]);
+    assert.deepEqual(hubs.map((hub) => [hub.slug, hub.cards.length]), [["ganger", 5], ["merc", 4]]);
+    // 3 cartes : trop peu (Google les explore sans les indexer).
     assert.equal(findCardHub(cards, "affiliation", "ncpd"), null);
     assert.equal(findCardHub(cards, "affiliation", "merc")?.label, "Merc");
   });
 
   it("extensions : impressions anglaises seulement (les éditions françaises feraient des doublons)", () => {
     const fr = printing({ id: "fr", language: "fr", setName: "Welcome to Night City — Retail — FR" });
-    const cards = ["a", "b", "c"].map((slug) => card(slug, { printings: [printing({ id: `${slug}-en` }), fr] }));
+    const cards = ["a", "b", "c", "d"].map((slug) => card(slug, { printings: [printing({ id: `${slug}-en` }), fr] }));
     assert.deepEqual(cardHubs(cards, "set").map((hub) => hub.slug), ["welcome-to-night-city-retail"]);
   });
 
   it("illustrateurs et couleurs ; une carte n'est comptée qu'une fois par regroupement", () => {
-    const cards = ["a", "b", "c"].map((slug) =>
+    const cards = ["a", "b", "c", "d"].map((slug) =>
       card(slug, { color: "Blue", printings: [printing({ id: `${slug}-1` }), printing({ id: `${slug}-2`, setName: "Beta" })] }),
     );
-    assert.deepEqual(cardHubs(cards, "artist").map((hub) => [hub.slug, hub.cards.length]), [["ada", 3]]);
-    assert.deepEqual(cardHubs(cards, "color").map((hub) => [hub.label, hub.cards.length]), [["Blue", 3]]);
-    assert.deepEqual(cardHubs([...cards, card("d", { color: null })], "color").map((hub) => hub.cards.length), [3]);
+    assert.deepEqual(cardHubs(cards, "artist").map((hub) => [hub.slug, hub.cards.length]), [["ada", 4]]);
+    assert.deepEqual(cardHubs(cards, "color").map((hub) => [hub.label, hub.cards.length]), [["Blue", 4]]);
+    assert.deepEqual(cardHubs([...cards, card("z", { color: null })], "color").map((hub) => hub.cards.length), [4]);
   });
 
   it("regroupements d'une carte et cartes voisines dans l'ordre du catalogue", () => {

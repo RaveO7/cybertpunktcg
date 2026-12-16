@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { LOCALES } from "../../src/i18n/config";
 import { translatorFor } from "../../src/i18n/server";
 import { RELEASED_SET_NAME } from "../../src/lib/reference-data";
-import { fitTitle, pageMetadata, privateMetadata, truncateDescription } from "../../src/lib/seo/metadata";
+import { fitTitle, pageMetadata, privateMetadata, TITLE_MAX, truncateDescription } from "../../src/lib/seo/metadata";
 
 describe("seo : métadonnées", () => {
   it("laisse intacte une description courte", () => {
@@ -55,13 +55,13 @@ describe("seo : métadonnées", () => {
     assert.deepEqual(meta.robots, { index: false, follow: true });
   });
 
-  it("titres de 70 caractères au plus, marque ajoutée seulement si elle tient", async () => {
+  it("titres de TITLE_MAX caractères au plus, marque ajoutée seulement si elle tient", async () => {
     assert.deepEqual(fitTitle("Cartes"), { title: "Cartes", withBrand: true });
     const long = fitTitle("Arasaka Games & Co, boutique Cyberpunk TCG à Saint-Étienne");
     assert.equal(long.withBrand, false);
-    assert.ok(long.title.length <= 70);
+    assert.ok(long.title.length <= TITLE_MAX);
     const veryLong = fitTitle("Un nom de tournoi extrêmement long qui dépasse largement la limite des moteurs de recherche");
-    assert.ok(veryLong.title.length <= 70 && veryLong.title.endsWith("…"));
+    assert.ok(veryLong.title.length <= TITLE_MAX && veryLong.title.endsWith("…"));
     const meta = await pageMetadata({ locale: "fr", page: { key: "home" }, title: long.title, description: "x" });
     assert.deepEqual(meta.title, { absolute: long.title });
   });

@@ -8,7 +8,8 @@ import { SITE } from "@/lib/site";
 export const BRAND = SITE.name;
 
 export const DESCRIPTION_MAX = 160;
-export const TITLE_MAX = 70;
+// Au-delà d'environ 60 caractères, Google coupe le titre dans ses résultats (largeur de 600 px).
+export const TITLE_MAX = 60;
 
 export type ShareImage = { url: string; width: number; height: number; alt: string };
 
