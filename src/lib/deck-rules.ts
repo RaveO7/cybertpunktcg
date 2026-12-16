@@ -42,6 +42,8 @@ export type DeckAnalysis = {
   curve: number[];
   colorCounts: Record<string, number>;
   typeCounts: Record<string, number>;
+  /** Exemplaires (hors Legends) par affiliation (Merc, Braindance…) : une carte compte pour chacune des siennes. */
+  tagCounts: Record<string, number>;
 };
 
 export function isDeckCard(card: Pick<CardDTO, "cardType">) {
@@ -159,10 +161,12 @@ export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO
   const curve = [0, 0, 0, 0, 0, 0, 0, 0];
   const colorCounts: Record<string, number> = {};
   const typeCounts: Record<string, number> = {};
+  const tagCounts: Record<string, number> = {};
   for (const { card, quantity } of main) {
     if (card.cost != null) curve[costBucket(card.cost)] += quantity;
     if (card.color) colorCounts[card.color] = (colorCounts[card.color] ?? 0) + quantity;
     if (card.cardType) typeCounts[card.cardType] = (typeCounts[card.cardType] ?? 0) + quantity;
+    for (const tag of card.tags) tagCounts[tag] = (tagCounts[tag] ?? 0) + quantity;
   }
 
   return {
@@ -178,6 +182,7 @@ export function analyzeDeck(entries: DeckEntry[], cardsById: Map<string, CardDTO
     curve,
     colorCounts,
     typeCounts,
+    tagCounts,
   };
 }
 
