@@ -2,6 +2,7 @@
 // (tables MetaDeck*) et des variantes construites à partir des cartes existantes.
 import { prisma } from "../../src/lib/prisma";
 import type { DeckList } from "./engine";
+import { isPlayable } from "./recherche/regles";
 import type { CardDef, CardType } from "./types";
 
 const TYPES = new Set<CardType>(["Legend", "Unit", "Gear", "Program"]);
@@ -29,6 +30,7 @@ export async function loadDefs(): Promise<CardDef[]> {
       goSolo: type === "Legend" && c.cost !== null && /\{Go Solo\}/.test(text),
       adrenaline: type === "Unit" && /^\{Adrenaline\}/.test(text),
       text,
+      playable: isPlayable(c),
     });
   }
   return out;

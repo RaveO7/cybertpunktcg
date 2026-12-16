@@ -163,13 +163,15 @@ export function handFeatures(g: GameState, hand: string[]): HandFeatures {
   };
 }
 
-/** Catégorie d'une main de départ (utilisée par l'étude des mulligans). */
+export const HAND_CATEGORIES = ["0 Unit", "Units chères seulement (5+)", "1 seule Unit (≤4)", "2-3 Units dont 1+ à ≤4", "4+ Units"] as const;
+
+/** Catégorie d'une main de départ (étude des mulligans, règle de mulligan apprise). */
 export function handCategory(f: HandFeatures) {
-  if (f.units === 0) return "0 Unit";
-  if (f.cheapUnits === 0) return "Units chères seulement (5+)";
-  if (f.units === 1) return "1 seule Unit (≤4)";
-  if (f.units <= 3) return "2-3 Units dont 1+ à ≤4";
-  return "4+ Units";
+  if (f.units === 0) return HAND_CATEGORIES[0];
+  if (f.cheapUnits === 0) return HAND_CATEGORIES[1];
+  if (f.units === 1) return HAND_CATEGORIES[2];
+  if (f.units <= 3) return HAND_CATEGORIES[3];
+  return HAND_CATEGORIES[4];
 }
 
 function ruleMulligan(bad: string[]): MulliganPolicy {
@@ -178,6 +180,8 @@ function ruleMulligan(bad: string[]): MulliganPolicy {
 
 export type GreedyOptions = {
   weights?: Weights;
+  /** Poids des réactions (blocages compris) ; à défaut, ceux des actions. */
+  reactionWeights?: Weights;
   mulligan?: MulliganPolicy;
   /** Catégories de mains à renvoyer (règle apprise), ou « never ». Transmissible aux fils de calcul. */
   mulliganRule?: string[] | "never";
@@ -230,7 +234,7 @@ export function greedyAgent(opts: GreedyOptions = {}): Agent {
           ? ruleMulligan(opts.mulliganRule)
           : defaultMulligan),
     chooseGig: (g, p, options) => chooseGig(g, p, options, opts.gig ?? "eval", w),
-    chooseReaction: (g, p, reactions) => bestReaction(g, p, reactions, w, 1),
+    chooseReaction: (g, p, reactions) => bestReaction(g, p, reactions, opts.reactionWeights ?? w, 1),
     chooseMain: (g, p, actions) => {
       if (eps > 0 && g.rng() < eps) return Math.floor(g.rng() * actions.length);
       const base = determinize(g, p);

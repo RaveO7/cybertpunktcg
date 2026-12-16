@@ -48,5 +48,6 @@ Trois phrases : ce que montre le guide (victoires de la liste et de la recommand
 ## Limites à rappeler dans l'onglet Méthode
 
 - L'IA ne planifie pas sur plusieurs tours : les écarts entre decks sont plus fiables que les pourcentages absolus.
-- Cartes non codées (`UNSUPPORTED` de `scripts/simulateur/cards.ts`) : jamais proposées par l'optimisation ni le side ; si le deck en contient, le signaler.
+- Cartes non codées (`UNSUPPORTED` de `scripts/simulateur/cards.ts`), inactives ou « not-legal » : jamais proposées par l'optimisation ni le side ; si le deck en contient, le signaler.
+- IA : l'IA en place complète (poids, blocages, mulligan, dé de Gig) de `scripts/simulateur/poids-appris.json`, la même des deux côtés ; l'onglet Apprentissage montre son entraînement et son taux contre l'IA précédente.
 - Un trio de Legends du méta n'est représenté que par sa liste la plus jouée.

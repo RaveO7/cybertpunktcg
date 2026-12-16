@@ -1,13 +1,14 @@
 // Guide complet d'un deck par simulation : étude de la liste (matchups, classement, optimisation), versions
 // testées, puis étude de jeu de la version recommandée (tour par tour, adversaire par adversaire, mains de
 // départ, side deck). Écrit un JSON par jeu de données du tableau de bord, les visuels et les images des cartes.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { prisma } from "../../../src/lib/prisma";
 import { countsOf, expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
 import { runStudy } from "../etude";
-import type { Weights } from "../ia";
+import { readAiFile } from "../genome-ia";
+import type { GreedyOptions } from "../ia";
 import type { Pool, Result } from "../pool";
 import { analyse, own, perOpponent, perTurn, playsByTurn, profile, r1, reperes, wr, type Defs } from "./analyses";
 import { construireDonnees, slug, type Apprentissage, type Variante } from "./donnees";
@@ -29,11 +30,11 @@ function avecEchanges(deck: DeckList, steps: { outCode: string; inCode: string }
   return { name: deck.name, legends: deck.legends, cards: expand(c) };
 }
 
-async function jouerVariante(pool: Pool, v: DeckList, metas: MetaDeck[], w: Weights, n: number) {
+async function jouerVariante(pool: Pool, v: DeckList, metas: MetaDeck[], w: GreedyOptions, n: number) {
   const all: Result[] = [];
   const per: Record<string, number> = {};
   for (const m of metas) {
-    const rs = await pool.run(Array.from({ length: n }, (_, i) => ({ decks: [v, m] as [DeckList, DeckList], seed: 7_000_000 + i * 31 + m.archetype.length, agents: [{ weights: w }, { weights: w }] as [{ weights: Weights }, { weights: Weights }] })));
+    const rs = await pool.run(Array.from({ length: n }, (_, i) => ({ decks: [v, m] as [DeckList, DeckList], seed: 7_000_000 + i * 31 + m.archetype.length, agents: [w, w] as [GreedyOptions, GreedyOptions] })));
     per[m.archetype] = wr(rs) ?? 0;
     all.push(...rs);
   }
@@ -41,7 +42,7 @@ async function jouerVariante(pool: Pool, v: DeckList, metas: MetaDeck[], w: Weig
 }
 
 /** Copie la miniature anglaise de chaque carte affichée dans <out>/images (nom : slug de la carte). */
-async function copierImages(codes: string[], out: string) {
+export async function copierImages(codes: string[], out: string) {
   const dir = path.join(out, "images");
   mkdirSync(dir, { recursive: true });
   const cards = await prisma.card.findMany({ where: { code: { in: codes } }, include: { printings: { where: { language: "en", imagePath: { not: null } }, orderBy: { createdAt: "asc" } } } });
@@ -61,7 +62,7 @@ async function copierImages(codes: string[], out: string) {
   return { images, manquantes };
 }
 
-export async function runGuide(pool: Pool, defs: Defs, origine: DeckList, metas: MetaDeck[], w: Weights, o: GuideOptions) {
+export async function runGuide(pool: Pool, defs: Defs, origine: DeckList, metas: MetaDeck[], w: GreedyOptions, o: GuideOptions) {
   const t0 = Date.now();
   const log = (s: string) => console.log(`[${Math.round((Date.now() - t0) / 1000)} s] ${s}`);
   const n = (x: number) => Math.max(8, Math.round(x * o.scale));
@@ -101,7 +102,7 @@ export async function runGuide(pool: Pool, defs: Defs, origine: DeckList, metas:
   const matchups = [];
   const parAdv: Result[][] = [];
   for (const m of metas) {
-    const rs = await pool.run(Array.from({ length: n(600) }, (_, i) => ({ decks: [R, m] as [DeckList, DeckList], seed: 8_000_000 + i * 37 + m.archetype.length, agents: [{ weights: w }, { weights: w }] as [{ weights: Weights }, { weights: Weights }], first: (i % 2) as 0 | 1 })));
+    const rs = await pool.run(Array.from({ length: n(600) }, (_, i) => ({ decks: [R, m] as [DeckList, DeckList], seed: 8_000_000 + i * 37 + m.archetype.length, agents: [w, w] as [GreedyOptions, GreedyOptions], first: (i % 2) as 0 | 1 })));
     all.push(...rs);
     parAdv.push(rs);
     matchups.push({ adversaire: m.archetype, parties: rs.length, victoires: wr(rs), en_premier: wr(rs.filter((x) => x.first === 0)), en_second: wr(rs.filter((x) => x.first === 1)), tours_moyens: r1(rs.reduce((s, x) => s + own(x.turns, x.first, 0), 0) / rs.length) });
@@ -152,6 +153,7 @@ export async function runGuide(pool: Pool, defs: Defs, origine: DeckList, metas:
 }
 
 export function lireApprentissage(file: string): Apprentissage {
-  const j = JSON.parse(readFileSync(file, "utf8")) as Apprentissage;
+  const j = readAiFile(file);
+  if (!j) throw new Error(`IA apprise introuvable : ${file}`);
   return { history: j.history, finalVsDefault: j.finalVsDefault };
 }

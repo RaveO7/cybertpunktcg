@@ -3,8 +3,8 @@
 // validation sur des graines neuves ; un plan qui ne gagne rien à la validation est abandonné.
 import { countsOf, expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
-import { legalCandidates } from "../etude";
-import type { Weights } from "../ia";
+import { allowedCards } from "../recherche/regles";
+import type { GreedyOptions } from "../ia";
 import type { Pool, Result } from "../pool";
 import type { Task } from "../worker";
 import { r1, win, type Defs } from "./analyses";
@@ -25,8 +25,8 @@ function withChanges(deck: DeckList, base: Counts, ins: string[], outs: string[]
 }
 
 /** Mêmes graines pour toutes les variantes contre un adversaire : les écarts mesurent la carte, pas le tirage. */
-const tasks = (deck: DeckList, opp: DeckList, n: number, seed0: number, w: Weights): Task[] =>
-  Array.from({ length: n }, (_, i) => ({ decks: [deck, opp], seed: seed0 + i * 7919, agents: [{ weights: w }, { weights: w }], first: (i % 2) as 0 | 1 }));
+const tasks = (deck: DeckList, opp: DeckList, n: number, seed0: number, w: GreedyOptions): Task[] =>
+  Array.from({ length: n }, (_, i) => ({ decks: [deck, opp], seed: seed0 + i * 7919, agents: [w, w], first: (i % 2) as 0 | 1 }));
 
 /** Joue les lots par paquets et ne garde que le taux de victoire (les relevés complets saturent la mémoire). */
 async function runScored(pool: Pool, groups: { key: string; tasks: Task[] }[]) {
@@ -44,10 +44,10 @@ async function runScored(pool: Pool, groups: { key: string; tasks: Task[] }[]) {
   return out;
 }
 
-export async function sideDeck(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: Weights, n: Tailles, log: (s: string) => void) {
+export async function sideDeck(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: GreedyOptions, n: Tailles, log: (s: string) => void) {
   const name = (c: string) => defs.get(c)?.name ?? c;
   const gc = countsOf(deck);
-  const cands = legalCandidates(defs, deck).filter((c) => (gc[c] ?? 0) < 3);
+  const cands = allowedCards(defs, deck.legends).filter((c) => (gc[c] ?? 0) < 3);
   const outsAll = Object.keys(gc);
   const totalApp = metas.reduce((s, m) => s + m.appearances, 0);
   const weight = new Map(metas.map((m) => [m.archetype, m.appearances / totalApp]));
