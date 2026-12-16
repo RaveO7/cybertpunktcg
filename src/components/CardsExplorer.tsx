@@ -341,6 +341,7 @@ export function CardsExplorer({
       </div>
       {selected && selectedCard ? (
         <CardModal
+          closeOnBack={false}
           printing={selected}
           card={selectedCard}
           siblings={siblingPrintings(catalog.printings, selected)}

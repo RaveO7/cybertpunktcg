@@ -5,7 +5,9 @@ import { useEffect, useRef, type RefObject } from "react";
 /**
  * Comportement commun des fenêtres modales et des feuilles : focus initial, Tab et Maj+Tab bouclent
  * dans la fenêtre, arrière-plan inerte, page bloquée, Échap ferme la plus haute des fenêtres
- * ouvertes, et le focus revient à l'élément qui l'a ouverte.
+ * ouvertes, et le focus revient à l'élément qui l'a ouverte. Le bouton « retour » (navigateur, geste
+ * du téléphone) ferme la fenêtre du dessus comme sa croix, au lieu de quitter la page : l'ouverture
+ * ajoute une entrée d'historique, que la fermeture par la croix retire.
  *
  * `ref` désigne l'élément qui contient toute la fenêtre (son voile compris s'il est à côté d'elle) :
  * tout ce qui est en dehors devient inerte.
@@ -18,6 +20,7 @@ export function useModal(
     initialFocus,
     closeOnEscape = true,
     lockScroll = true,
+    closeOnBack = true,
   }: {
     open?: boolean;
     onClose: () => void;
@@ -26,6 +29,8 @@ export function useModal(
     /** false pendant un enregistrement en cours : Échap ne ferme pas. */
     closeOnEscape?: boolean;
     lockScroll?: boolean;
+    /** false quand la page inscrit déjà l'ouverture dans l'URL (fiche du catalogue) : pas d'entrée en plus. */
+    closeOnBack?: boolean;
   },
 ) {
   const onCloseRef = useRef(onClose);
@@ -38,7 +43,13 @@ export function useModal(
   useEffect(() => {
     const root = ref.current;
     if (!open || !root) return;
-    const entry = { root };
+    const entry: StackEntry = {
+      root,
+      historyId: closeOnBack ? openHistoryEntry() : null,
+      closedByBack: false,
+      close: () => onCloseRef.current(),
+      canClose: () => escapeRef.current,
+    };
     // Élément d'origine : celui qui a le focus, sauf s'il est dans la fenêtre (second montage du mode
     // strict) ou s'il a disparu (fenêtre remontée) ; sinon le dernier focalisé hors des fenêtres.
     const active = document.activeElement;
@@ -89,11 +100,12 @@ export function useModal(
       if (index !== -1) stack.splice(index, 1);
       restoreInert();
       unlockScroll();
+      if (entry.historyId !== null && !entry.closedByBack) closeHistoryEntry(entry.historyId);
       // Après la levée de `inert` : un élément inerte ne peut pas recevoir le focus.
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ouverture et fermeture seulement
-  }, [open, ref, lockScroll]);
+  }, [open, ref, lockScroll, closeOnBack]);
 }
 
 /** Une fenêtre modale est ouverte : les raccourcis de la page (Échap compris) doivent s'effacer. */
@@ -101,8 +113,97 @@ export function isModalOpen() {
   return stack.length > 0;
 }
 
+type StackEntry = {
+  root: HTMLElement;
+  /** Numéro de l'entrée d'historique ajoutée à l'ouverture (null : pas d'entrée). */
+  historyId: number | null;
+  /** Fermée par « retour » : son entrée a déjà quitté l'historique. */
+  closedByBack: boolean;
+  close: () => void;
+  canClose: () => boolean;
+};
+
 /** Fenêtres ouvertes, de la plus ancienne à la plus haute. */
-const stack: { root: HTMLElement }[] = [];
+const stack: StackEntry[] = [];
+
+/** Clé ajoutée à l'état d'historique de Next (conservé tel quel : le routeur reconnaît l'entrée). */
+const HISTORY_KEY = "__modal";
+let nextHistoryId = 1;
+/** Retrait d'entrée différé : une fenêtre rouverte aussitôt (carte suivante, mode strict) la reprend. */
+let pendingBack: ReturnType<typeof setTimeout> | null = null;
+/** « retour » lancés par nous-mêmes, dont le popstate ne doit rien fermer. */
+let ignoredPops = 0;
+/** Adresse de la page à l'ouverture de chaque entrée. */
+const historyHrefs = new Map<number, string>();
+
+function currentHistoryId() {
+  const state: unknown = window.history.state;
+  if (typeof state !== "object" || state === null || !(HISTORY_KEY in state)) return 0;
+  const id: unknown = state[HISTORY_KEY];
+  return typeof id === "number" ? id : 0;
+}
+
+function historyStateWith(id: number) {
+  const state: unknown = window.history.state;
+  return { ...(typeof state === "object" ? state : null), [HISTORY_KEY]: id };
+}
+
+function openHistoryEntry() {
+  const id = nextHistoryId++;
+  historyHrefs.set(id, window.location.href);
+  if (pendingBack !== null) {
+    clearTimeout(pendingBack);
+    pendingBack = null;
+    window.history.replaceState(historyStateWith(id), "");
+  } else {
+    window.history.pushState(historyStateWith(id), "");
+  }
+  return id;
+}
+
+function closeHistoryEntry(id: number) {
+  const href = historyHrefs.get(id);
+  historyHrefs.delete(id);
+  if (currentHistoryId() !== id) return;
+  if (pendingBack !== null) clearTimeout(pendingBack);
+  pendingBack = setTimeout(() => {
+    pendingBack = null;
+    // Une navigation a eu lieu entre-temps (lien dans la fenêtre) : surtout ne pas l'annuler.
+    if (currentHistoryId() !== id || window.location.href !== href) return;
+    ignoredPops += 1;
+    window.history.back();
+  }, 0);
+}
+
+if (typeof window !== "undefined") {
+  // Écouteur posé avant celui du routeur de Next (dès le chargement du module) : un retour entre deux
+  // entrées de même adresse ne lui est pas transmis, sinon sa restauration annulerait une navigation en
+  // cours (router.replace juste après la fermeture d'une confirmation).
+  window.addEventListener("popstate", (event) => {
+    if (ignoredPops > 0) {
+      ignoredPops -= 1;
+      event.stopImmediatePropagation();
+      return;
+    }
+    // Ferme, du dessus vers le dessous, les fenêtres dont l'entrée vient de quitter l'historique.
+    const current = currentHistoryId();
+    for (let index = stack.length - 1; index >= 0; index -= 1) {
+      const entry = stack[index];
+      if (entry.historyId === null) continue;
+      if (entry.historyId <= current) break;
+      if (!entry.canClose()) {
+        // Enregistrement en cours : la fenêtre reste, son entrée est remise.
+        window.history.pushState(historyStateWith(entry.historyId), "");
+        break;
+      }
+      entry.closedByBack = true;
+      const href = historyHrefs.get(entry.historyId);
+      historyHrefs.delete(entry.historyId);
+      if (href === window.location.href) event.stopImmediatePropagation();
+      entry.close();
+    }
+  });
+}
 
 /** Dernier élément focalisé en dehors de toute fenêtre : celui qui a ouvert la fenêtre courante. */
 let lastOutsideFocus: HTMLElement | null = null;
