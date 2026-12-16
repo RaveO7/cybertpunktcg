@@ -77,9 +77,9 @@ test("deck : import et export d'une liste texte", async ({ page, account, isMobi
   await page.getByRole("button", { name: "Importer" }).click();
   await page.getByRole("region", { name: "Importer une liste" }).getByRole("textbox").fill("1 V: Streetkid\n3 Japantown Jonin");
   await press(page, page.getByRole("button", { name: /^Remplacer le deck/ }));
-  // Téléphone : l'onglet « Deck N » compte les cartes ; ordinateur (lg:) : le deck est une colonne, sans onglets.
+  // Téléphone : l'onglet « Deck N » compte les cartes hors Legends ; ordinateur (lg:) : le deck est une colonne, sans onglets.
   const expectImported = async () => {
-    if (isMobile) return expect(page.getByRole("tab", { name: "Deck 4" })).toBeVisible();
+    if (isMobile) return expect(page.getByRole("tab", { name: "Deck 3" })).toBeVisible();
     const deck = page.getByRole("complementary", { name: "Deck" });
     await expect(deck.getByRole("heading", { name: "Legends · 1/3" })).toBeVisible();
     await expect(deck.getByRole("button", { name: "Voir Japantown Jonin" })).toBeVisible();
@@ -341,6 +341,10 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", as
       // Annuaire public puis fiche.
       await ready(p, "/fr/tournois");
       await snap(p, "g-annuaire");
+      // Carte du tournoi créé sur l'app : nombre d'inscrits (Alice) en plus des places.
+      await ready(p, "/fr/tournois?source=site");
+      await expect(p.getByRole("link", { name: /Open E2E/ }).first()).toContainText("1 inscrit");
+      await snap(p, "g-annuaire-app");
       const res = await p.goto(`/fr/tournois/publics/${id}`);
       await settle(p);
       expect(res?.status()).toBe(200);
