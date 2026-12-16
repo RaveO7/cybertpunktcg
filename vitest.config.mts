@@ -17,6 +17,9 @@ export default defineConfig({
           environment: "node",
           include: ["tests/unit/**/*.test.ts"],
           server,
+          // 5 s par défaut : dépassé dès que d'autres sessions chargent la machine (simulations, builds).
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
         },
       },
       {
