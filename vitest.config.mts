@@ -33,8 +33,9 @@ export default defineConfig({
           setupFiles: ["tests/setup/local-db-only.ts"],
           // Une seule base SQLite partagée : les fichiers s'exécutent l'un après l'autre.
           fileParallelism: false,
-          testTimeout: 60_000,
-          hookTimeout: 120_000,
+          // Le test des pages personnage (seo) approche déjà 60 s à vide : sous charge il dépasse.
+          testTimeout: 180_000,
+          hookTimeout: 180_000,
         },
       },
     ],
