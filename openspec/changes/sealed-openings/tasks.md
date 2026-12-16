@@ -38,7 +38,7 @@
 ## 6. Intégration
 
 - [x] 6.1 Essai complet dans l'app locale (serveur de test `next dev` de l'e2e) avec un compte `@example.com` supprimé à la fin : ouverture, contenu complété après coup, courbe et repère, annulation ; vérifier les captures desktop et mobile de la fiche produit et de la page Investissement
-- [ ] 6.2 `npm run verify` vert (hook de fin de tâche)
+- [x] 6.2 `npm run verify` vert (hook de fin de tâche)
 
 ## Suite du workflow
 
