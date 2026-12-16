@@ -10,11 +10,11 @@ import {
   runAttack,
   startTurn,
 } from "../../scripts/simulateur/engine";
-import { greedyAgent } from "../../scripts/simulateur/ia";
+import { DEFAULT_WEIGHTS, greedyAgent } from "../../scripts/simulateur/ia";
 import type { CardDef, GameState } from "../../scripts/simulateur/types";
 
 function card(code: string, type: CardDef["type"], cost: number | null, power: number, extra: Partial<CardDef> = {}): CardDef {
-  return { code, name: code, type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", ...extra };
+  return { code, name: code, type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true, ...extra };
 }
 
 const DEFS = new Map(
@@ -65,6 +65,19 @@ describe("moteur du simulateur", () => {
     const a2 = place(g, 0, "u5");
     const d2 = place(g, 1, "u5");
     expect(fight(g, 0, a2, 1, d2)).toEqual({ attackerDied: true, defenderDied: true });
+  });
+
+  it("les poids de réaction décident du blocage, sans toucher aux poids des actions", () => {
+    const g = game();
+    g.players[1].gigs = [{ sides: 6, value: 3 }];
+    const a = place(g, 0, "u5");
+    const b = place(g, 1, "blk");
+    g.attack = { attacker: 0, unitUid: a.uid, targetUid: null, redirected: false, stealMinus: 0 };
+    const reactions = [{ k: "pass" as const }, { k: "block" as const, uid: b.uid }];
+    // Garder ses Units vaut plus qu'un Gig : on laisse passer ; poids par défaut : on bloque.
+    const keepUnits = DEFAULT_WEIGHTS.map((w, i) => (i === 6 ? 100 : w));
+    expect(greedyAgent().chooseReaction(g, 1, reactions)).toBe(1);
+    expect(greedyAgent({ reactionWeights: keepUnits }).chooseReaction(g, 1, reactions)).toBe(0);
   });
 
   it("un bloqueur redirige l'attaque : combat, aucun Gig volé", () => {

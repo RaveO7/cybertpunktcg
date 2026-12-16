@@ -4,12 +4,12 @@
 // optimisation de la liste par recherche locale. Résultats : resultats.json + rapport.md + parties commentées.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { UNSUPPORTED } from "./cards";
 import { countsOf, expand, type MetaDeck } from "./decks";
 import { mulberry32, shuffle, type DeckList } from "./engine";
-import { FEATURES, handCategory, handFeatures, type GreedyOptions, type Weights } from "./ia";
+import { DEFAULT_WEIGHTS, FEATURES, handCategory, handFeatures, type GreedyOptions } from "./ia";
 import { playGame } from "./match";
 import { renderReport } from "./rapport";
+import { allowedCards } from "./recherche/regles";
 import type { Pool, Result } from "./pool";
 import type { CardDef, GameState, PlayerId } from "./types";
 import type { Task } from "./worker";
@@ -32,9 +32,9 @@ function seedBase(label: string) {
   return (h >>> 0) % 1e8;
 }
 
-function vsTasks(deck: DeckList, rival: DeckList, n: number, w: Weights, label: string, extra: Partial<Task> = {}): Task[] {
+function vsTasks(deck: DeckList, rival: DeckList, n: number, w: GreedyOptions, label: string, extra: Partial<Task> = {}): Task[] {
   const base = seedBase(label + rival.name);
-  return Array.from({ length: n }, (_, i) => ({ decks: [deck, rival], seed: base + i, agents: [{ weights: w }, { weights: w }], tag: rival.name, ...extra }));
+  return Array.from({ length: n }, (_, i) => ({ decks: [deck, rival], seed: base + i, agents: [w, w], tag: rival.name, ...extra }));
 }
 
 // ---------- 1. Matchups ----------
@@ -255,7 +255,7 @@ function keyMoments(defs: Defs, rs: Result[]) {
 // ---------- 5. Mains de départ ----------
 
 /** Parties appariées : la même main initiale (même graine) jouée en gardant puis en faisant mulligan. */
-async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, hands: number, perHand: number) {
+async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: GreedyOptions, hands: number, perHand: number) {
   const rng = mulberry32(424242);
   const tasks: Task[] = [];
   const sampled: string[][] = [];
@@ -268,7 +268,7 @@ async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field: DeckL
       const rival = field[(h + k) % field.length];
       const seed = 5_000_000 + h * 1000 + k;
       for (const mull of [false, true]) {
-        tasks.push({ decks: [deck, rival], seed, agents: [{ weights: w }, { weights: w }], forceHand: hand, forceMulligan: mull, tag: `${h}:${mull ? "m" : "k"}` });
+        tasks.push({ decks: [deck, rival], seed, agents: [w, w], forceHand: hand, forceMulligan: mull, tag: `${h}:${mull ? "m" : "k"}` });
       }
     }
   }
@@ -335,23 +335,17 @@ function fake(defs: Defs) {
 export type Plafond = (code: string) => number;
 export const SANS_PLAFOND: Plafond = () => 3;
 
+/** Cartes permises avec ces Legends (règles de construction) et dont le joueur a au moins un exemplaire. */
 export function legalCandidates(defs: Defs, deck: DeckList, plafond: Plafond = SANS_PLAFOND): string[] {
-  const ram = new Map<string, number>();
-  for (const l of deck.legends) {
-    const d = defs.get(l) as CardDef;
-    ram.set(d.color, (ram.get(d.color) ?? 0) + d.ram);
-  }
-  return [...defs.values()]
-    .filter((d) => d.type !== "Legend" && d.code.startsWith("cb-") && !UNSUPPORTED.has(d.code) && d.ram <= (ram.get(d.color) ?? 0) && plafond(d.code) > 0)
-    .map((d) => d.code);
+  return allowedCards(defs, deck.legends).filter((c) => plafond(c) > 0);
 }
 
-async function fieldWR(pool: Pool, deck: DeckList, field: DeckList[], w: Weights, perRival: number, label: string) {
+async function fieldWR(pool: Pool, deck: DeckList, field: DeckList[], w: GreedyOptions, perRival: number, label: string) {
   const tasks = field.flatMap((r) => vsTasks(deck, r, perRival, w, label));
   return score(await pool.run(tasks));
 }
 
-async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: Weights, log: (s: string) => void, per: number, plafond: Plafond) {
+async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: GreedyOptions, log: (s: string) => void, per: number, plafond: Plafond) {
   const candidates = legalCandidates(defs, deck, plafond);
   const rng = mulberry32(99);
   let current = deck;
@@ -396,7 +390,7 @@ async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckL
 
 // ---------- Étude complète ----------
 
-export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: Weights, out: string, scale = 1, plafond = SANS_PLAFOND) {
+export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: GreedyOptions, out: string, scale = 1, plafond = SANS_PLAFOND) {
   const n = (x: number) => Math.max(8, Math.round(x * scale));
   const t0 = Date.now();
   const log = (s: string) => console.log(`[${Math.round((Date.now() - t0) / 1000)} s] ${s}`);
@@ -449,7 +443,7 @@ export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: Me
     ["mulligan : jamais", { mulliganRule: "never" }],
   ];
   for (const [name, o] of variants) {
-    const tasks = field.flatMap((r) => vsTasks(deck, r, n(200), w, "pol").map((t) => ({ ...t, agents: [{ weights: w, ...o }, { weights: w }] as Task["agents"] })));
+    const tasks = field.flatMap((r) => vsTasks(deck, r, n(200), w, "pol").map((t) => ({ ...t, agents: [{ ...w, ...o }, w] as Task["agents"] })));
     const wr = score(await pool.run(tasks));
     policies.push({ name, winRate: wr, ci: ci(wr, tasks.length) });
     log(`  ${name} : ${pct(wr)}`);
@@ -463,7 +457,7 @@ export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: Me
   log("7. Parties commentées");
   const examples: { title: string; log: string[] }[] = [];
   for (const [i, rival] of [field[0], field[1], field[2]].entries()) {
-    const rec = playGame(defs, [deck, rival], 777 + i, [{ weights: w }, { weights: w }], { log: true });
+    const rec = playGame(defs, [deck, rival], 777 + i, [w, w], { log: true });
     examples.push({ title: `${deck.name} contre ${rival.name} (${rec.winner === 0 ? "victoire" : rec.winner === 1 ? "défaite" : "nul"}, ${rec.turns} tours)`, log: rec.log ?? [] });
   }
 
@@ -471,7 +465,7 @@ export async function runStudy(pool: Pool, defs: Defs, deck: DeckList, metas: Me
     date: new Date().toISOString(),
     deck: { name: deck.name, legends: deck.legends.map((c) => defs.get(c)?.name), cards: countsOf(deck) },
     games: mainRs.length + rrRs.length + opening.hands * opening.perHand * 2,
-    weights: Object.fromEntries(FEATURES.map((f, i) => [f, Number(w[i].toFixed(2))])),
+    weights: Object.fromEntries(FEATURES.map((f, i) => [f, Number((w.weights ?? DEFAULT_WEIGHTS)[i].toFixed(2))])),
     overall,
     matchups,
     ranking,
