@@ -17,6 +17,7 @@ npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" --out <scratchpad>/guide
 
 - Le deck est cherché par nom dans les decks des joueurs en **production, en lecture seule** (nom exact, sinon un seul nom qui contient la recherche), puis parmi les archétypes méta de la base locale. « Deck introuvable : plusieurs decks correspondent… » : me demander lequel (la liste donne l'identifiant et la date de chaque deck ; deux joueurs peuvent avoir un deck du même nom), relancer avec `--deck <id>`.
 - Adversaires : les archétypes méta de la base locale (un représentant par trio de Legends). Méta ancien → `npx tsx scripts/import-meta-decks.ts` d'abord si je l'ai demandé.
+- `--collection <e-mail ou id du joueur>` : « seulement avec mes cartes » — optimisation et side limités aux cartes de sa collection en production (lecture seule), au plus les exemplaires possédés. Le compte de l'utilisateur est l'admin propriétaire des decks « Adam Smasher / … ».
 - `--echelle 0.05` : essai rapide (≈ 3 min) pour vérifier que tout tourne ; jamais pour le guide publié.
 - Étapes affichées : 1 étude de la liste (matchups, classement toutes rondes, cartes, combos, Go Solo, optimisation), 2 versions du deck (échanges de l'optimisation cumulés, 400 parties par adversaire), 3 étude de jeu de la version recommandée (600 parties par adversaire), 4 mains de départ, 5 side deck.
 

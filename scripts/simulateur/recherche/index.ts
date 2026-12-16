@@ -8,6 +8,7 @@ import type { MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
 import { mulberry32 } from "../engine";
 import { r1, win, type Defs } from "../guide/analyses";
+import { SANS_PLAFOND } from "../etude";
 import { sideDeck, type SideResult } from "../guide/side";
 import type { GreedyOptions } from "../ia";
 import type { Pool, Result } from "../pool";
@@ -138,7 +139,7 @@ export async function searchBestDeck(pool: Pool, defs: Defs, metas: MetaDeck[], 
     .map((f) => ({ ...f, parties: valPer * opponents.length }))
     .sort((a, b) => b.score - a.score);
   const winner = finalists[0];
-  const side = await sideDeck(pool, defs, toDeckList(winner.genome, "Meilleur deck"), metas, w, { tri: n(200), echanges: n(300), validation: n(1500) }, o.log);
+  const side = await sideDeck(pool, defs, toDeckList(winner.genome, "Meilleur deck"), metas, w, { tri: n(200), echanges: n(300), validation: n(1500) }, o.log, SANS_PLAFOND);
   return {
     trios: ranks,
     generations,

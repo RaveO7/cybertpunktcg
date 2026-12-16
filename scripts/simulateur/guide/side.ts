@@ -3,7 +3,7 @@
 // validation sur des graines neuves ; un plan qui ne gagne rien à la validation est abandonné.
 import { countsOf, expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
-import { allowedCards } from "../recherche/regles";
+import { legalCandidates, type Plafond } from "../etude";
 import type { GreedyOptions } from "../ia";
 import type { Pool, Result } from "../pool";
 import type { Task } from "../worker";
@@ -44,10 +44,10 @@ async function runScored(pool: Pool, groups: { key: string; tasks: Task[] }[]) {
   return out;
 }
 
-export async function sideDeck(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: GreedyOptions, n: Tailles, log: (s: string) => void) {
+export async function sideDeck(pool: Pool, defs: Defs, deck: DeckList, metas: MetaDeck[], w: GreedyOptions, n: Tailles, log: (s: string) => void, plafond: Plafond) {
   const name = (c: string) => defs.get(c)?.name ?? c;
   const gc = countsOf(deck);
-  const cands = allowedCards(defs, deck.legends).filter((c) => (gc[c] ?? 0) < 3);
+  const cands = legalCandidates(defs, deck, plafond).filter((c) => (gc[c] ?? 0) < plafond(c));
   const outsAll = Object.keys(gc);
   const totalApp = metas.reduce((s, m) => s + m.appearances, 0);
   const weight = new Map(metas.map((m) => [m.archetype, m.appearances / totalApp]));
@@ -109,7 +109,7 @@ export async function sideDeck(pool: Pool, defs: Defs, deck: DeckList, metas: Me
   for (let k = 0; k < SIDE; k++) {
     let best: { c: string; v: number } | null = null;
     for (const c of pickable) {
-      if ((side[c] ?? 0) + (gc[c] ?? 0) >= 3) continue;
+      if ((side[c] ?? 0) + (gc[c] ?? 0) >= plafond(c)) continue;
       const v = valueOf({ ...side, [c]: (side[c] ?? 0) + 1 });
       if (!best || v > best.v) best = { c, v };
     }
@@ -121,7 +121,7 @@ export async function sideDeck(pool: Pool, defs: Defs, deck: DeckList, metas: Me
     let improved = false;
     for (const out of Object.keys(side))
       for (const c of pickable) {
-        if (c === out || !side[out] || (side[c] ?? 0) + (gc[c] ?? 0) >= 3) continue;
+        if (c === out || !side[out] || (side[c] ?? 0) + (gc[c] ?? 0) >= plafond(c)) continue;
         const trial: Counts = { ...side, [out]: side[out] - 1, [c]: (side[c] ?? 0) + 1 };
         if (trial[out] === 0) delete trial[out];
         if (valueOf(trial) > valueOf(side) + 1e-9) {

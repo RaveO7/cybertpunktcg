@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyse, own, perTurn, profile, reperes } from "../../scripts/simulateur/guide/analyses";
+import { legalCandidates } from "../../scripts/simulateur/etude";
 import { choisirDeck, deckDepuisLignes } from "../../scripts/simulateur/guide/charger-deck";
 import { interetParCarte } from "../../scripts/simulateur/guide/mains";
 import type { Result } from "../../scripts/simulateur/pool";
@@ -96,5 +97,19 @@ describe("interetParCarte", () => {
     ]);
     expect(cartes.map((c) => c.carte)).toEqual(["Three Mouths, One Desire", "U1", "U2", "PROG"]);
     expect(cartes[0]).toEqual({ carte: "Three Mouths, One Desire", mains: 1, interet_garder_pts: 10 });
+  });
+});
+
+describe("legalCandidates", () => {
+  const defs = new Map(
+    [card("cb-leg", "Legend", null, 0, { ram: 3 }), card("cb-a", "Unit", 2, 3), card("cb-b", "Unit", 3, 4), card("cb-c", "Program", 1, 0)].map((c) => [c.code, c]),
+  );
+  const deck = { name: "t", legends: ["cb-leg"], cards: ["cb-a"] };
+  it("propose toutes les cartes jouables sans collection", () => {
+    expect(legalCandidates(defs, deck)).toEqual(["cb-a", "cb-b", "cb-c"]);
+  });
+  it("écarte les cartes que le joueur ne possède pas", () => {
+    const possede: Record<string, number> = { "cb-a": 2, "cb-c": 1 };
+    expect(legalCandidates(defs, deck, (c) => possede[c] ?? 0)).toEqual(["cb-a", "cb-c"]);
   });
 });

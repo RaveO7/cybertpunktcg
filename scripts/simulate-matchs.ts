@@ -4,8 +4,9 @@
 //   npx tsx scripts/simulate-matchs.ts demo [--seed 1] [--vs <archétype>]   une partie commentée
 //   npx tsx scripts/simulate-matchs.ts apprendre [--gens 30] [--echelle 1]  apprentissage de l'IA par population
 //   npx tsx scripts/simulate-matchs.ts etude [--out <dossier>]            étude complète du deck du joueur
-//   npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" [--out <dossier>] [--echelle 0.1]
-//       guide complet d'un deck (production en lecture seule, sinon archétype méta) pour le tableau de bord
+//   npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" [--out <dossier>] [--echelle 0.1] [--collection <e-mail ou id>]
+//       guide complet d'un deck (production en lecture seule, sinon archétype méta) pour le tableau de bord ;
+//       --collection : optimisation et side limités aux cartes que ce joueur possède (production, lecture seule)
 //   npx tsx scripts/simulate-matchs.ts meilleur-deck [--out <dossier>] [--echelle 0.05] [--trios 8]
 //       recherche du meilleur deck sur tous les trios de Legends permis, pour le tableau de bord
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -16,7 +17,8 @@ import { ADOPTION_THRESHOLD, evolveAi, headToHead } from "./simulateur/apprentis
 import { closeDb, loadDefs, loadMetaDecks, representatives, USER_DECK } from "./simulateur/decks";
 import { mulberry32, type DeckList } from "./simulateur/engine";
 import { lireApprentissage, runGuide } from "./simulateur/guide";
-import { chargerDeck } from "./simulateur/guide/charger-deck";
+import { chargerCollection, chargerDeck } from "./simulateur/guide/charger-deck";
+import { SANS_PLAFOND, type Plafond } from "./simulateur/etude";
 import { genomeFrom, learnedAgent, readAiFile, toOptions } from "./simulateur/genome-ia";
 import { searchBestDeck } from "./simulateur/recherche";
 import { ecrireResultats } from "./simulateur/recherche/sortie";
@@ -36,6 +38,7 @@ const { positionals, values } = parseArgs({
     deck: { type: "string" },
     echelle: { type: "string", default: "1" },
     trios: { type: "string", default: "8" },
+    collection: { type: "string" },
   },
 });
 
@@ -54,7 +57,7 @@ async function main() {
     console.log(`Vainqueur : J${rec.winner} (J0 = ${USER_DECK.name}, J1 = ${rival.name}), ${rec.turns} tours`);
     return;
   }
-  let guideDeck: { deck: DeckList; source: string } | null = null;
+  let guideDeck: { deck: DeckList; source: string; plafond: Plafond } | null = null;
   if (command === "guide") {
     if (!values.deck) throw new Error('--deck "<nom du deck>" manquant');
     const found = await chargerDeck(values.deck, metas);
@@ -63,7 +66,16 @@ async function main() {
       process.exitCode = 1;
       return;
     }
-    guideDeck = found;
+    guideDeck = { ...found, plafond: SANS_PLAFOND };
+    if (values.collection) {
+      const col = await chargerCollection(values.collection);
+      if (col.status === "error") {
+        console.error(`Collection introuvable : ${col.message}`);
+        process.exitCode = 1;
+        return;
+      }
+      guideDeck = { deck: found.deck, source: `${found.source} ; échanges et side limités aux ${col.cartes} cartes de la collection du joueur`, plafond: col.plafond };
+    }
   }
   const pool = new Pool(defsList);
   try {
@@ -120,12 +132,12 @@ async function main() {
       return;
     }
     if (guideDeck) {
-      const { deck, source } = guideDeck;
+      const { deck, source, plafond } = guideDeck;
       const slug = deck.name.normalize("NFD").replace(/\W+/g, "-").replace(/^-|-$/g, "").toLowerCase();
       const out = values.out ?? path.join(tmpdir(), "guides-deck", slug);
       // Un archétype méta étudié ne figure pas parmi ses propres adversaires.
       const field = metas.filter((m) => m.archetype !== deck.name);
-      await runGuide(pool, defs, deck, field, learnedAgentNow(), { out, scale: Number(values.echelle), source, apprentissage: lireApprentissage(WEIGHTS_FILE) });
+      await runGuide(pool, defs, deck, field, learnedAgentNow(), { out, scale: Number(values.echelle), source, apprentissage: lireApprentissage(WEIGHTS_FILE), plafond });
       return;
     }
     throw new Error(`Commande inconnue : ${command}`);
