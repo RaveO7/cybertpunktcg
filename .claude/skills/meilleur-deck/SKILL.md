@@ -1,6 +1,6 @@
 ---
 name: meilleur-deck
-description: Recherche par simulation (matchs Bo3, modes rapide, normal, long) du meilleur deck possible sans partir d'une liste — tous les trios de Legends permis criblés, évolution génétique des meilleurs (40 à 50 cartes, règles de construction de l'app), validation, side de 7 cartes — puis publication directe en tableau de bord (artifact). À utiliser pour « trouve le meilleur deck », « quel est le deck le plus fort », « relance la recherche du meilleur deck ». Argument optionnel : le mode (`rapide`, `normal`, `long`), `--trios N`.
+description: Recherche par simulation (matchs Bo3, modes rapide, normal, long) du meilleur deck possible sans partir d'une liste — tous les trios de Legends permis criblés, évolution génétique des meilleurs (40 à 50 cartes, règles de construction de l'app), validation, side de 7 cartes — puis publication directe en tableau de bord (artifact). À utiliser pour « trouve le meilleur deck », « quel est le deck le plus fort », « relance la recherche du meilleur deck », « le meilleur deck avec mes cartes ». Argument optionnel : le mode (`rapide`, `normal`, `long`), `--trios N`, « avec ma collection ».
 ---
 
 Options : $ARGUMENTS
@@ -22,7 +22,9 @@ Depuis le dossier `simulateur/` du dossier principal du projet, en arrière-plan
 npm run sim -- meilleur-deck --mode <mode> --out <scratchpad>/meilleur-deck [--trios 8]
 ```
 
-`--echelle x` et `--trios n` remplacent les volumes du mode. Étapes affichées : 1 criblage de tous les trios, 2 évolution des `--trios` meilleurs (une ligne par génération), 3 validation des 3 finalistes par l'IA publiée, puis side et matchups publiés (sans puis avec side).
+`--echelle x` et `--trios n` remplacent les volumes du mode.
+
+« Avec mes cartes », « ma collection » : ajouter `--collection cmuk0meq60007vb0w41w7b29y` (compte de l'utilisateur, ou l'e-mail/id d'un autre joueur s'il le donne). Seuls les trios de Legends possédés qui permettent 40 cartes sont criblés ; decks et side ne prennent que des cartes possédées, au plus les exemplaires de la collection. `methode` et `resume.json` le disent (`cartes`) ; titre du tableau de bord : « Meilleur deck avec ta collection — <Legends> ». Aucun trio possible : la commande le dit et s'arrête. Étapes affichées : 1 criblage de tous les trios, 2 évolution des `--trios` meilleurs (une ligne par génération), 3 validation des 3 finalistes par l'IA publiée, puis side et matchups publiés (sans puis avec side).
 
 Tout deck publié est contrôlé par les règles de construction du simulateur (`simulateur/src/regles-deck.ts`, alignées sur celles de l'app) (3 Legends de noms distincts, 40 à 50 cartes, 3 exemplaires au plus deck + side, RAM, cartes légales) ; « Deck hors règles » = bug de la recherche, à corriger avant de publier. Cartes non codées (`UNSUPPORTED` de `simulateur/src/cards.ts`), inactives ou « not-legal » : jamais proposées.
 

@@ -11,7 +11,7 @@ import type { MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
 import { mulberry32 } from "../engine";
 import { r1, type Defs } from "../guide/analyses";
-import { SANS_PLAFOND } from "../etude/commun";
+import type { Plafond } from "../etude/commun";
 import { sideDeck, validerSide, type SideValide } from "../guide/side";
 import type { GreedyOptions } from "../ia";
 import type { MatchResult, Pool } from "../pool";
@@ -19,7 +19,7 @@ import { miroir } from "../premier-joueur";
 import { colonnesBo3, tauxMatchs, tauxParties } from "../resultats";
 import type { MatchTask } from "../worker";
 import { cardPopularity, crossoverDecks, initialDeck, mutateDeck, toDeckList, type DeckContext, type DeckGenome } from "./genome-deck";
-import { allowedCards, legendTrios } from "./regles";
+import { ownedAllowed, possibleTrios } from "./regles";
 
 export type Colonnes = ReturnType<typeof colonnesBo3>;
 export type Evaluated = { genome: DeckGenome; score: number; per: Record<string, number>; cols: Record<string, Colonnes> };
@@ -74,7 +74,8 @@ function tournament(pop: Evaluated[], rng: () => number) {
   return best.genome;
 }
 
-export type SearchOptions = { scale: number; trios: number; seed: number; matchsPublies: number; log: (s: string) => void };
+/** `plafond` : exemplaires utilisables par carte, Legends comprises (3, ou ceux de la collection du joueur). */
+export type SearchOptions = { scale: number; trios: number; seed: number; matchsPublies: number; plafond: Plafond; log: (s: string) => void };
 
 /** IA des étapes de volume (rapide) et de la validation publiée (forte si adoptée et si le mode le prévoit). */
 export type IasRecherche = { rapide: GreedyOptions; publiee: AgentSpec };
@@ -89,10 +90,10 @@ export async function searchBestDeck(pool: Pool, defs: Defs, metas: MetaDeck[], 
   const ctxOf = new Map<string, DeckContext>();
   const ctx = (legends: string[]) => {
     const key = legends.join("+");
-    if (!ctxOf.has(key)) ctxOf.set(key, { defs, allowed: allowedCards(defs, legends), popularity });
+    if (!ctxOf.has(key)) ctxOf.set(key, { defs, allowed: ownedAllowed(defs, legends, o.plafond), popularity, plafond: o.plafond });
     return ctxOf.get(key) as DeckContext;
   };
-  const trios = legendTrios(defs).filter((t) => ctx(t).allowed.length * 3 >= 40);
+  const trios = possibleTrios(defs, o.plafond);
 
   // 1. Criblage : quelques decks initiaux par trio (trois à pleine échelle), contre le méta.
   const screenDecks = n(3);
@@ -155,7 +156,7 @@ export async function searchBestDeck(pool: Pool, defs: Defs, metas: MetaDeck[], 
     .sort((a, b) => b.score - a.score);
   const winner = finalists[0];
   const best = toDeckList(winner.genome, "Meilleur deck");
-  const sideCalcule = await sideDeck(pool, defs, best, metas, ias.rapide, { tri: n(200), echanges: n(300) }, o.log, SANS_PLAFOND);
+  const sideCalcule = await sideDeck(pool, defs, best, metas, ias.rapide, { tri: n(200), echanges: n(300) }, o.log, o.plafond);
   o.log(`   matchups publiés : ${o.matchsPublies} matchs Bo3 par adversaire, sans puis avec side`);
   const side = { ...sideCalcule, resultat: (await validerSide(pool, defs, best, metas, sideCalcule, ias.publiee, o.matchsPublies)).resultat };
   return {

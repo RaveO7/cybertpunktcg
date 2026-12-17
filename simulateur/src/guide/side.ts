@@ -5,7 +5,8 @@
 import { rapide, type AgentSpec } from "../agents";
 import { countsOf, expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
-import { legalCandidates, type Plafond } from "../etude/commun";
+import type { Plafond } from "../etude/commun";
+import { ownedAllowed } from "../recherche/regles";
 import type { GreedyOptions } from "../ia";
 import { trioKey, type SidePlan } from "../match-bo3";
 import type { MatchResult, Pool } from "../pool";
@@ -54,7 +55,7 @@ export async function sideDeck(pool: Pool, defs: Defs, deck: DeckList, metas: Me
   const name = (c: string) => defs.get(c)?.name ?? c;
   const spec = rapide(w);
   const gc = countsOf(deck);
-  const cands = legalCandidates(defs, deck, plafond).filter((c) => (gc[c] ?? 0) < plafond(c));
+  const cands = ownedAllowed(defs, deck.legends, plafond).filter((c) => (gc[c] ?? 0) < plafond(c));
   const outsAll = Object.keys(gc);
   const totalApp = metas.reduce((s, m) => s + m.appearances, 0);
   const weight = new Map(metas.map((m) => [m.archetype, m.appearances / totalApp]));

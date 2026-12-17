@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { mulberry32 } from "../src/engine";
+import { SANS_PLAFOND } from "../src/etude/commun";
 import { construireDonnees } from "../src/recherche/donnees";
 import { crossoverDecks, initialDeck, mutateDeck, toDeckList } from "../src/recherche/genome-deck";
 import type { SearchResult } from "../src/recherche";
-import { allowedCards, isPlayable, legendTrios, repair } from "../src/recherche/regles";
+import { allowedCards, isPlayable, legendTrios, ownedAllowed, possibleTrios, repair } from "../src/recherche/regles";
 import { controlerDeck, type CarteRegles } from "../src/regles-deck";
 import type { CardDef, CardType } from "../src/types";
 import cartes from "./fixtures/cartes.json";
@@ -105,18 +106,18 @@ describe("règles de construction", () => {
     const rng = mulberry32(1);
     const t = trios[0];
     const allowed = allowedCards(DEFS, t);
-    const counts = repair({ [allowed[0]]: 7, "cb-kiroshi-optics": 2, [allowed[1]]: 40, [allowed[2]]: 30 }, allowed, rng);
+    const counts = repair({ [allowed[0]]: 7, "cb-kiroshi-optics": 2, [allowed[1]]: 40, [allowed[2]]: 30 }, allowed, rng, SANS_PLAFOND);
     const cards = Object.entries(counts).flatMap(([c, n]) => Array<string>(n).fill(c));
     expect(cards.length).toBeLessThanOrEqual(50);
     expect(appIssues(t, cards)).toEqual([]);
-    const small = repair({}, allowed, rng);
+    const small = repair({}, allowed, rng, SANS_PLAFOND);
     expect(Object.values(small).reduce((s, n) => s + n, 0)).toBe(40);
   });
 });
 
 describe("données publiées", () => {
   const legends = legendTrios(DEFS)[0];
-  const ctx = { defs: DEFS, allowed: allowedCards(DEFS, legends), popularity: new Map<string, number>() };
+  const ctx = { defs: DEFS, allowed: allowedCards(DEFS, legends), popularity: new Map<string, number>(), plafond: SANS_PLAFOND };
   const counts = initialDeck(ctx, mulberry32(8));
   const col = (victoires: number) => ({ matchs: 50, victoires, partie_1: victoires - 5, parties_2_3: victoires + 5 });
   const ev = { genome: { legends, counts }, score: 61.25, per: { A: 70, B: 52.5, P: 48 }, cols: { A: col(70), B: col(52.5), P: col(48) } };
@@ -140,7 +141,7 @@ describe("données publiées", () => {
   };
 
   it("produit une liste texte « N Nom: Sous-titre » complète, side après « Sideboard: »", () => {
-    const d = construireDonnees(result, { defs: DEFS, cards: REGLES, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" });
+    const d = construireDonnees(result, { defs: DEFS, cards: REGLES, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test", cartes: "toutes les cartes jouables" });
     const { texte } = d.liste_texte[0] as { texte: string };
     const [principal, side] = texte.split("\n\nSideboard:\n");
     const parLabel = new Map([...REGLES.values()].map((c) => [c.label, c.code]));
@@ -164,7 +165,7 @@ describe("données publiées", () => {
 
   it("refuse de publier un deck hors règles", () => {
     const bad = { ...result, winner: { ...result.winner, genome: { legends, counts: { [ctx.allowed[0]]: 4 } } } };
-    expect(() => construireDonnees(bad, { defs: DEFS, cards: REGLES, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" })).toThrow(/hors règles/);
+    expect(() => construireDonnees(bad, { defs: DEFS, cards: REGLES, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test", cartes: "toutes les cartes jouables" })).toThrow(/hors règles/);
   });
 });
 
@@ -176,7 +177,7 @@ describe("génome de deck", () => {
     let checked = 0;
     while (checked < 1000) {
       const legends = trios[Math.floor(rng() * trios.length)];
-      const ctx = { defs: DEFS, allowed: allowedCards(DEFS, legends), popularity };
+      const ctx = { defs: DEFS, allowed: allowedCards(DEFS, legends), popularity, plafond: SANS_PLAFOND };
       if (ctx.allowed.length * 3 < 40) continue;
       const a = initialDeck(ctx, rng);
       const b = mutateDeck(initialDeck(ctx, rng), ctx, rng);
@@ -191,7 +192,7 @@ describe("génome de deck", () => {
 
   it("le croisement ne prend que des cartes des parents tant qu'il reste au moins 40 cartes", () => {
     const legends = legendTrios(DEFS)[0];
-    const ctx = { defs: DEFS, allowed: allowedCards(DEFS, legends), popularity: new Map<string, number>() };
+    const ctx = { defs: DEFS, allowed: allowedCards(DEFS, legends), popularity: new Map<string, number>(), plafond: SANS_PLAFOND };
     for (let s = 0; s < 50; s++) {
       const rng = mulberry32(s);
       const a = initialDeck(ctx, rng);
@@ -200,6 +201,38 @@ describe("génome de deck", () => {
       const fromParents = Object.keys(child).every((c) => c in a || c in b);
       // Seule la réparation (enfant tombé sous 40) peut ajouter une carte nouvelle.
       if (!fromParents) expect(Object.values(child).reduce((x, n) => x + n, 0)).toBe(40);
+    }
+  });
+});
+
+describe("recherche limitée à la collection du joueur", () => {
+  const trio = legendTrios(DEFS)[0];
+  const permises = allowedCards(DEFS, trio);
+  // Les 3 Legends, 14 cartes en 3 exemplaires (42) et une carte en 1 exemplaire.
+  const possede = new Map<string, number>([...trio.map((l) => [l, 1] as const), ...permises.slice(0, 14).map((c) => [c, 3] as const), [permises[14], 1]]);
+  const plafond = (c: string) => Math.min(3, possede.get(c) ?? 0);
+
+  it("ne garde que les trios de Legends possédés qui permettent 40 cartes", () => {
+    const trios = possibleTrios(DEFS, plafond);
+    expect(trios).toContainEqual(trio);
+    for (const t of trios) for (const l of t) expect(plafond(l)).toBeGreaterThan(0);
+    // Deux cartes en moins : 12 × 3 + 1 = 37 exemplaires, pas assez pour 40.
+    const court = (c: string) => (c === permises[0] || c === permises[1] ? 0 : plafond(c));
+    expect(possibleTrios(DEFS, court)).not.toContainEqual(trio);
+  });
+
+  it("ne propose que des cartes possédées, dans la limite des exemplaires", () => {
+    const rng = mulberry32(5);
+    const ctx = { defs: DEFS, allowed: ownedAllowed(DEFS, trio, plafond), popularity: new Map<string, number>(), plafond };
+    expect(ctx.allowed).toHaveLength(15);
+    for (let s = 0; s < 100; s++) {
+      const a = initialDeck(ctx, rng);
+      const b = mutateDeck(a, ctx, rng);
+      const c = crossoverDecks(a, b, ctx, rng);
+      for (const counts of [a, b, c]) {
+        for (const [code, n] of Object.entries(counts)) expect(n).toBeLessThanOrEqual(plafond(code));
+        expect(appIssues(trio, toDeckList({ legends: trio, counts }, "x").cards)).toEqual([]);
+      }
     }
   });
 });
