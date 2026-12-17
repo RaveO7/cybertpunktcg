@@ -15,6 +15,7 @@ import { SANS_PLAFOND } from "../etude/commun";
 import { sideDeck, validerSide, type SideValide } from "../guide/side";
 import type { GreedyOptions } from "../ia";
 import type { MatchResult, Pool } from "../pool";
+import { miroir } from "../premier-joueur";
 import { colonnesBo3, tauxMatchs, tauxParties } from "../resultats";
 import type { MatchTask } from "../worker";
 import { cardPopularity, crossoverDecks, initialDeck, mutateDeck, toDeckList, type DeckContext, type DeckGenome } from "./genome-deck";
@@ -47,7 +48,10 @@ async function evaluate(pool: Pool, genomes: DeckGenome[], opponents: DeckList[]
   genomes.forEach((g, i) => {
     const deck = toDeckList(g, `d${i}`);
     opponents.forEach((opp, j) => {
-      for (let k = 0; k < matchs; k++) tasks.push({ decks: [deck, opp], seed: seed + j * 10_007 + k, agents: [spec, spec], first: (k % 2) as 0 | 1, tag: `${i}|${j}` });
+      for (let m = 0; m < matchs; m++) {
+        const { k, first } = miroir(m);
+        tasks.push({ decks: [deck, opp], seed: seed + j * 10_007 + k, agents: [spec, spec], first, tag: `${i}|${j}` });
+      }
     });
   });
   const byTag = new Map<string, MatchResult[]>();
