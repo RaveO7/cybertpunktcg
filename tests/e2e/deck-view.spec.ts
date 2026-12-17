@@ -38,12 +38,15 @@ test("la vue d'un deck se regroupe et se filtre par couleur et par coût", async
   const tiles = page.getByRole("region", { name: "Deck" }).getByRole("button", { name: /^Voir / });
   await expect(tiles).toHaveCount(6);
 
-  // Composition, repliée par défaut : part de chaque type parmi les 3 cartes du deck (Legends exclues).
-  const composition = page.locator("details").filter({ hasText: "Composition" });
-  await expect(composition.getByText("Unit", { exact: true })).toBeHidden();
-  await composition.getByText("Composition", { exact: true }).click();
+  // Composition : part de chaque type parmi les 3 cartes du deck (Legends exclues), visible d'emblée ;
+  // affiliations repliées jusqu'au clic.
+  const composition = page.getByRole("region", { name: "Composition" });
   await expect(composition.getByText("Unit", { exact: true })).toBeVisible();
   await expect(composition.getByText(/^100\s%$/)).toBeVisible();
+  const affiliations = composition.locator("details");
+  await expect(affiliations.getByText("Corpo", { exact: true })).toBeHidden();
+  await affiliations.getByText("Affiliations").click();
+  await expect(affiliations.getByText("Corpo", { exact: true })).toBeVisible();
   await composition.scrollIntoViewIfNeeded();
   await snap(page, "deck-vue-composition");
 

@@ -317,12 +317,12 @@ for (const timing of ["en attente", "en cours d'envoi"] as const) {
     await page.waitForURL(/deck=/);
     await settle(page);
     if (timing === "en cours d'envoi") {
-      // Enregistrement lent : sa réponse arrive après celle de la suppression.
+      // Réseau lent : l'enregistrement parti avant la suppression n'atteint le serveur qu'après 1,5 s ;
+      // la suppression doit l'attendre au lieu de le croiser.
       await page.route("**/api/decks/*", async (route) => {
         if (route.request().method() !== "PATCH") return route.fallback();
-        const response = await route.fetch();
         await new Promise((resolve) => setTimeout(resolve, 1500));
-        await route.fulfill({ response });
+        await route.fallback();
       });
     }
     await page.getByRole("button", { name: "Ajouter un exemplaire de V: Streetkid" }).click();
