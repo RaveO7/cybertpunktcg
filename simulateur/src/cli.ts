@@ -6,10 +6,12 @@
 //   npm run sim -- apprendre [--gens 30] [--echelle 1]  apprentissage de l'IA rapide par population
 //   npm run sim -- etude [--out <dossier>]            étude complète du deck du joueur (IA rapide)
 //   npm run sim -- guide --deck "<nom>" --mode rapide|normal|long [--out <dossier>] [--echelle x]
-//       [--collection <e-mail ou id>] : guide complet d'un deck (production en lecture seule, sinon archétype méta)
-//       pour le tableau de bord ; --collection : optimisation et side limités aux cartes que ce joueur possède
+//       [--collection <e-mail ou id>] [--contre "<deck visé>"] : guide complet d'un deck (production en lecture
+//       seule, sinon archétype méta) pour le tableau de bord ; --collection : optimisation et side limités aux
+//       cartes que ce joueur possède ; --contre : un seul adversaire (deck d'un joueur ou archétype méta)
 //   npm run sim -- meilleur-deck --mode rapide|normal|long [--out <dossier>] [--echelle x] [--trios n]
-//       recherche du meilleur deck sur tous les trios de Legends permis, pour le tableau de bord
+//       [--collection <e-mail ou id>] : recherche du meilleur deck sur tous les trios de Legends permis, pour le
+//       tableau de bord ; --collection : seulement les Legends et cartes possédées, dans la limite des exemplaires
 //   npm run sim -- duel --a rapide --b mcts:200 [--parties 200]
 //       taux de victoire d'une IA contre une autre (rapide, forte, candidate, mcts:<simulations>[:<T>]), sans rien adopter
 //   npm run sim -- entrainer --etape mcts [--simulations 50] [--parties 2000]
@@ -29,7 +31,7 @@ import { parseArgs } from "node:util";
 import type { SimContext } from "./agents";
 import { ADOPTION_THRESHOLD, evolveAi, headToHead } from "./apprentissage";
 import { iasPour, SIM_DIR, WEIGHTS_FILE } from "./choix-ia";
-import { closeDb, loadDefs, loadMetaDecks, representatives, USER_DECK } from "./decks";
+import { closeDb, loadDefs, loadMetaDecks, representatives, USER_DECK, type MetaDeck } from "./decks";
 import { mulberry32, type DeckList } from "./engine";
 import { duel, etapeMcts, etapeReseau, MCTS_PAR_DEFAUT, specNommee } from "./entrainement";
 import { SANS_PLAFOND, type Plafond } from "./etude/commun";
@@ -43,10 +45,13 @@ import { Pool } from "./pool";
 import { ecrireMesure, mesurerPremier, perdantCommence } from "./premier-joueur";
 import { pythonEntrainement } from "./reseau/autojeu";
 import { searchBestDeck } from "./recherche";
+import { possibleTrios } from "./recherche/regles";
 import { ecrireResultats } from "./recherche/sortie";
 import { rapide } from "./agents";
 
 const CANDIDATE_FILE = path.join(SIM_DIR, "ia-candidate.json");
+
+const slugDe = (name: string) => name.normalize("NFD").replace(/\W+/g, "-").replace(/^-|-$/g, "").toLowerCase();
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -60,6 +65,7 @@ const { positionals, values } = parseArgs({
     echelle: { type: "string" },
     trios: { type: "string" },
     collection: { type: "string" },
+    contre: { type: "string" },
     etape: { type: "string" },
     simulations: { type: "string" },
     parties: { type: "string" },
@@ -97,26 +103,39 @@ async function main() {
     console.log(`Vainqueur : J${rec.winner} (J0 = ${USER_DECK.name}, J1 = ${rival.name}), ${rec.turns} tours — ${ias.labels.publiee}`);
     return;
   }
-  let guideDeck: { deck: DeckList; source: string; plafond: Plafond } | null = null;
-  if (command === "guide") {
-    if (!values.deck) throw new Error('--deck "<nom du deck>" manquant');
-    const found = await chargerDeck(values.deck, metas);
-    if (found.status === "error") {
-      console.error(`Deck introuvable : ${found.message}`);
-      process.exitCode = 1;
-      return;
-    }
-    guideDeck = { ...found, plafond: SANS_PLAFOND };
-    if (values.collection) {
-      const col = await chargerCollection(values.collection);
-      if (col.status === "error") {
-        console.error(`Collection introuvable : ${col.message}`);
-        process.exitCode = 1;
-        return;
-      }
-      guideDeck = { deck: found.deck, source: `${found.source} ; échanges et side limités aux ${col.cartes} cartes de la collection du joueur`, plafond: col.plafond };
-    }
+  const echec = (message: string) => {
+    console.error(message);
+    process.exitCode = 1;
+  };
+  // Collection du joueur (guide, meilleur-deck) : exemplaires utilisables par carte, Legends comprises.
+  let collection: { plafond: Plafond; cartes: number } | null = null;
+  if (values.collection) {
+    const col = await chargerCollection(values.collection);
+    if (col.status === "error") return echec(`Collection introuvable : ${col.message}`);
+    collection = col;
   }
+  const plafond = collection?.plafond ?? SANS_PLAFOND;
+  let guideDeck: { deck: DeckList; source: string; adversaires: MetaDeck[]; suffixe: string } | null = null;
+  if (command === "guide") {
+    if (!values.deck) return echec('--deck "<nom du deck>" manquant');
+    const found = await chargerDeck(values.deck, metas);
+    if (found.status === "error") return echec(`Deck introuvable : ${found.message}`);
+    let source = found.source + (collection ? ` ; échanges et side limités aux ${collection.cartes} cartes de la collection du joueur` : "");
+    // Un archétype méta étudié ne figure pas parmi ses propres adversaires.
+    let adversaires = metas.filter((m) => m.archetype !== found.deck.name);
+    let suffixe = "";
+    if (values.contre) {
+      const cible = await chargerDeck(values.contre, metas);
+      if (cible.status === "error") return echec(`Deck visé introuvable : ${cible.message}`);
+      // Duel ciblé : ce deck est le seul adversaire (matchups, plan de jeu, mains et side dédiés).
+      adversaires = [{ ...cible.deck, archetype: cible.deck.name, appearances: 1, bestPlacement: 99 }];
+      source += ` ; étudié contre un seul adversaire : ${cible.source}`;
+      suffixe = `-contre-${slugDe(cible.deck.name)}`;
+    }
+    guideDeck = { deck: found.deck, source, adversaires, suffixe };
+  }
+  if (command === "meilleur-deck" && possibleTrios(defs, plafond).length === 0)
+    return echec("Aucun trio de Legends possédé ne permet un deck de 40 cartes avec les exemplaires de la collection");
   const pool = new Pool(defsList, priors);
   try {
     if (command === "apprendre") {
@@ -201,22 +220,21 @@ async function main() {
       return;
     }
     if (command === "meilleur-deck" && mode) {
-      const out = values.out ?? path.join(tmpdir(), "meilleur-deck");
+      const out = values.out ?? path.join(tmpdir(), collection ? "meilleur-deck-collection" : "meilleur-deck");
       const started = Date.now();
       const log = (s: string) => console.log(`${s} (${Math.round((Date.now() - started) / 1000)} s)`);
       const trios = values.trios ? Number(values.trios) : mode.volumes.trios;
-      const result = await searchBestDeck(pool, defs, metas, ias, { scale, trios, seed: Number(values.seed), matchsPublies: mode.volumes.matchsPublies, log });
-      const n = await ecrireResultats(result, defs, { out, metas: metas.length, scale, mode: mode.mode, iaVolume: ias.labels.volume, iaPubliee: ias.labels.publiee });
+      const cartes = collection ? `collection du joueur (${collection.cartes} cartes différentes, exemplaires possédés)` : "toutes les cartes jouables";
+      log(`Cartes utilisables : ${cartes}`);
+      const result = await searchBestDeck(pool, defs, metas, ias, { scale, trios, seed: Number(values.seed), matchsPublies: mode.volumes.matchsPublies, plafond, log });
+      const n = await ecrireResultats(result, defs, { out, metas: metas.length, scale, mode: mode.mode, iaVolume: ias.labels.volume, iaPubliee: ias.labels.publiee, cartes });
       log(`Terminé : ${n} jeux de données dans ${out}`);
       return;
     }
     if (guideDeck && mode) {
-      const { deck, source, plafond } = guideDeck;
-      const slug = deck.name.normalize("NFD").replace(/\W+/g, "-").replace(/^-|-$/g, "").toLowerCase();
-      const out = values.out ?? path.join(tmpdir(), "guides-deck", slug);
-      // Un archétype méta étudié ne figure pas parmi ses propres adversaires.
-      const field = metas.filter((m) => m.archetype !== deck.name);
-      await runGuide(pool, ctx, deck, field, ias, {
+      const { deck, source, adversaires, suffixe } = guideDeck;
+      const out = values.out ?? path.join(tmpdir(), "guides-deck", slugDe(deck.name) + suffixe);
+      await runGuide(pool, ctx, deck, adversaires, ias, {
         out,
         scale,
         matchsPublies: mode.volumes.matchsPublies,
