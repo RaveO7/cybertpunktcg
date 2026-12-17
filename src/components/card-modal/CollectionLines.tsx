@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 import { useNumberFormat } from "@/i18n/number-format";
@@ -13,6 +13,7 @@ import {
   toAmount,
   todayInputValue,
 } from "@/components/card-modal/shared";
+import { QuantityStepper } from "@/components/collection/QuantityStepper";
 import { conditionOptionLabel } from "@/lib/condition-label";
 import { CURRENCIES } from "@/lib/parse";
 import type { CollectionItemDTO, ConditionDTO } from "@/lib/types";
@@ -51,17 +52,7 @@ export function LineEditor({
   const fmt = useNumberFormat();
   const t = useTranslations();
   const locale = useLocale();
-  // Quantité saisie mais pas encore envoyée : affichée tout de suite, envoyée en un seul PATCH
-  // une fois les clics terminés. null = on affiche la valeur de la collection.
-  const [pendingQty, setPendingQty] = useState<number | null>(null);
-  const [draft, setDraft] = useState<string | null>(null);
-  const pendingRef = useRef<number | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onPatchRef = useRef(onPatch);
-  useEffect(() => {
-    onPatchRef.current = onPatch;
-  }, [onPatch]);
-  const quantity = pendingQty ?? item.quantity;
+  const quantity = item.quantity;
   const tErrors = useTranslations("errors.request");
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -70,28 +61,6 @@ export function LineEditor({
     setSaveError(null);
     action.catch((error: unknown) => setSaveError(error instanceof Error ? error.message : tErrors("saveFailed")));
   }
-
-  function flushQuantity() {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = null;
-    const value = pendingRef.current;
-    if (value == null) return;
-    pendingRef.current = null;
-    setPendingQty(null);
-    // En cas d'échec, le provider restaure la ligne (l'affichage revient à la valeur serveur) et le message s'affiche.
-    show(onPatchRef.current(item.id, { quantity: value }));
-  }
-
-  function setQuantity(next: number) {
-    pendingRef.current = next;
-    setPendingQty(next);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (next <= 0) flushQuantity();
-    else timerRef.current = setTimeout(flushQuantity, 350);
-  }
-
-  // Fermer la fenêtre pendant le délai ne doit pas perdre la dernière quantité.
-  useEffect(() => () => flushQuantity(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [notes, setNotes] = useState(item.notes ?? "");
   const [price, setPrice] = useState(item.purchasePrice ?? "");
@@ -168,37 +137,14 @@ export function LineEditor({
         <span className={labelClass} aria-hidden="true">
           {t("modal.quantity")}
         </span>
-        <div className="inline-flex h-10 w-full items-stretch border border-line-field bg-background focus-within:border-cyan focus-within:ring-1 focus-within:ring-cyan">
-          <button
-            type="button"
-            className={iconBtnClass}
-            aria-label={t("modal.decreaseQty")}
-            onClick={() => setQuantity(quantity - 1)}
-          >
-            −
-          </button>
-          <input
-            aria-label={t("modal.quantity")}
-            inputMode="numeric"
-            className="min-w-0 flex-1 bg-transparent text-center font-mono text-sm outline-none"
-            value={draft ?? String(quantity)}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={() => {
-              if (draft == null) return;
-              setDraft(null);
-              const next = Number(draft);
-              if (draft.trim() !== "" && Number.isInteger(next) && next !== quantity) setQuantity(next);
-            }}
-          />
-          <button
-            type="button"
-            className={iconBtnClass}
-            aria-label={t("modal.increaseQty")}
-            onClick={() => setQuantity(quantity + 1)}
-          >
-            +
-          </button>
-        </div>
+        {/* En cas d'échec, le provider restaure la ligne (l'affichage revient à la valeur serveur) et le message s'affiche. */}
+        <QuantityStepper
+          quantity={item.quantity}
+          onCommit={(next) => show(onPatch(item.id, { quantity: next }))}
+          label={t("modal.quantity")}
+          className="inline-flex h-10 w-full items-stretch border border-line-field bg-background focus-within:border-cyan focus-within:ring-1 focus-within:ring-cyan"
+          buttonClassName={iconBtnClass}
+        />
       </div>
 
       <div className="col-span-2 md:col-span-1">

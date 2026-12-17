@@ -66,6 +66,7 @@
   "clearSet": "Retirer le filtre : {set}",
   "selectLine": "Sélectionner {name}",
   "openCard": "Ouvrir la fiche de {name}",
+  "quantityOf": "Quantité de {name}",
   "selectedLines": "{count} {n, plural, one {ligne sélectionnée} other {lignes sélectionnées}}",
   "selectHint": "Clic sur une ligne : n’afficher qu’elle. Ctrl+clic : ajouter ou retirer une ligne. Alt+clic sur une ligne, puis clic sur une autre : sélectionner toutes les lignes entre les deux. Clic sur l’image ou le nom : ouvrir la fiche. Relâchez Ctrl ou Alt : seules les lignes sélectionnées restent affichées ; la croix de l’étiquette les réaffiche toutes.",
   "purchaseCount": "{n, plural, one {# achat} other {# achats}}",
