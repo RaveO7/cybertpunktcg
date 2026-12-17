@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { DecksTabs } from "@/components/decks/DecksTabs";
 import { MetaDeckList } from "@/components/decks/meta/MetaDeckList";
 import { META_MAX_PAGES, metaDecksQuerySchema } from "@/lib/api-schemas";
@@ -7,10 +7,17 @@ import { matchesMetaFilter } from "@/lib/meta-decks/filters";
 import { listMetaDecks, META_PAGE_SIZE, metaDeckFilters } from "@/lib/meta-decks/read";
 import { listPreconDecks } from "@/lib/precon-decks/read";
 import { prisma } from "@/lib/prisma";
-import { privateMetadata } from "@/lib/seo/metadata";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-// Page publique (visiteurs compris) mais non indexée : comme les autres écrans de l'application.
-export const metadata = privateMetadata;
+/**
+ * Page publique et indexée : les decks du méta répondent aux recherches « Cyberpunk TCG meta decks ».
+ * Les vues filtrées (?legend=…) ont pour canonique la liste complète.
+ */
+export async function generateMetadata() {
+  const locale = await getLocale();
+  const t = await getTranslations({ locale, namespace: "decks" });
+  return pageMetadata({ locale, page: { key: "metaDecks" }, title: t("meta.metaTitle"), description: t("meta.metaDescription") });
+}
 
 /** Onglet Méta : decks importés chaque jour (cf. specs/decks/meta), complétion calculée côté client. */
 export default async function MetaDecksPage({ params, searchParams }: PageProps<"/[locale]/decks/meta">) {

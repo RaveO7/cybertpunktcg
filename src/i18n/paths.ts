@@ -25,6 +25,7 @@ export const PUBLIC_ROUTES = {
   terms: "/cgu",
   privacy: "/confidentialite",
   login: "/connexion",
+  metaDecks: "/decks/meta",
 } as const satisfies Record<string, AppPathname>;
 
 export type PublicRouteKey = keyof typeof PUBLIC_ROUTES;
