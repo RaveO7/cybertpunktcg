@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { DecksTabs } from "@/components/decks/DecksTabs";
 import { MetaDeckList } from "@/components/decks/meta/MetaDeckList";
+import { Link } from "@/i18n/navigation";
 import { META_MAX_PAGES, metaDecksQuerySchema } from "@/lib/api-schemas";
 import { cardLanguage } from "@/lib/cards/default-printing";
 import { matchesMetaFilter } from "@/lib/meta-decks/filters";
@@ -39,6 +40,9 @@ export default async function MetaDecksPage({ params, searchParams }: PageProps<
         <div>
           <h1 className="text-2xl text-yellow sm:text-4xl">{t("meta.title")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">{t("meta.subtitle")}</p>
+          <Link href="/decks/meta/rapports" className="mt-2 inline-block text-sm text-cyan underline-offset-2 hover:underline">
+            {t("reports.link")} →
+          </Link>
         </div>
         <DecksTabs current="meta" />
       </div>

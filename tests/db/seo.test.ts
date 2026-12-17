@@ -39,6 +39,7 @@ let tournamentPages: typeof import("../../src/components/public-site/tournament-
 let shopPages: typeof import("../../src/components/public-site/shop-pages");
 const userIds: string[] = [];
 const tournamentIds: string[] = [];
+const metaEventIds: string[] = [];
 let ownerId: string;
 let counter = 0;
 const previousAppUrl = process.env.APP_URL;
@@ -97,6 +98,7 @@ afterAll(async () => {
   if (previousAppUrl === undefined) delete process.env.APP_URL;
   else process.env.APP_URL = previousAppUrl;
   try {
+    if (prisma && metaEventIds.length) await prisma.metaEvent.deleteMany({ where: { id: { in: metaEventIds } } });
     if (prisma && tournamentIds.length) await prisma.tournament.deleteMany({ where: { id: { in: tournamentIds } } });
     // Supprimer le compte supprime aussi ses boutiques (cascade).
     if (prisma && userIds.length) await prisma.user.deleteMany({ where: { id: { in: userIds } } });
@@ -121,6 +123,26 @@ describe("sitemap", () => {
     });
     const { _max } = await prisma.metaDeck.aggregate({ _max: { lastPlacedAt: true } });
     assert.equal(meta.lastModified?.valueOf(), _max.lastPlacedAt?.valueOf());
+  });
+
+  it("rapports méta : index et chaque rapport hors LJD, dans chaque langue, datés par leur import", async () => {
+    const importedAt = new Date(Date.UTC(2031, 0, 3));
+    const weekly = await prisma.metaEvent.create({
+      data: { slug: `weekly-meta-2031-w01-${stamp}`, kind: "weekly", name: "Week 1", date: importedAt, sourceUrl: "https://example.com/w1", importedAt },
+    });
+    const ljd = await prisma.metaEvent.create({
+      data: { slug: `ljd-${stamp}`, kind: "ljd", name: "LJD", date: importedAt, sourceUrl: "https://example.com/ljd", importedAt: new Date(Date.UTC(2031, 0, 4)) },
+    });
+    metaEventIds.push(weekly.id, ljd.id);
+
+    const entries = await sitemap.buildSitemap();
+    const report = entries.find((entry) => entry.url === `${SITE}/de/decks/meta/rapports/${weekly.slug}`);
+    assert.ok(report, "rapport absent du sitemap");
+    assert.equal(report.lastModified?.valueOf(), importedAt.valueOf());
+    assert.equal(Object.keys(report.alternates?.languages ?? {}).length, 6);
+    assert.ok(!entries.some((entry) => entry.url.includes(ljd.slug)), "le classement LJD n'a pas de page");
+    const index = entries.find((entry) => entry.url === `${SITE}/fr/decks/meta/rapports`);
+    assert.equal(index?.lastModified?.valueOf(), importedAt.valueOf(), "l'index est daté par le dernier import hors LJD");
   });
 
   it("liste les boutiques non refusées et les tournois publics non annulés, dans chaque langue", async () => {
@@ -310,6 +332,26 @@ describe("métadonnées des fiches", () => {
     assert.equal((red.alternates?.languages as Record<string, string>).en, "/en/cards/color/red");
     assert.ok(String(red.description).length <= 160);
     assert.deepEqual((await hubPages.hubMetadata("fr", "affiliation", "inconnue")).robots, { index: false, follow: false });
+  });
+
+  it("rapport méta : indexable, canonique, 5 langues et x-default, fil RSS ; inconnu ou LJD : noindex", async () => {
+    const reportPages = await import("../../src/components/decks/meta/reports/report-pages");
+    const date = new Date(Date.UTC(2031, 1, 7));
+    const weekly = await prisma.metaEvent.create({
+      data: { slug: `weekly-meta-2031-w06-${stamp}`, kind: "weekly", name: "Week 6", date, sourceUrl: "https://example.com/w6", importedAt: date },
+    });
+    const ljd = await prisma.metaEvent.create({ data: { slug: `ljd-meta-${stamp}`, kind: "ljd", name: "LJD", date, sourceUrl: "https://example.com/l", importedAt: date } });
+    metaEventIds.push(weekly.id, ljd.id);
+
+    const meta = await reportPages.reportMetadata("en", weekly.slug);
+    assert.equal(meta.robots, undefined);
+    assert.equal(meta.alternates?.canonical, `/en/decks/meta/rapports/${weekly.slug}`);
+    assert.deepEqual(Object.keys(meta.alternates?.languages ?? {}).sort(), ["de", "en", "es", "fr", "it", "x-default"]);
+    assert.deepEqual(meta.alternates?.types, { "application/rss+xml": "/rss/meta/en.xml" });
+    // Slug suffixé par le test : pas un slug hebdo reconnu, le titre est le nom de l'événement.
+    assert.ok(titleText(meta.title).length <= TITLE_MAX);
+    assert.deepEqual((await reportPages.reportMetadata("fr", ljd.slug)).robots, { index: false, follow: false });
+    assert.deepEqual((await reportPages.reportMetadata("fr", `inconnu-${stamp}`)).robots, { index: false, follow: false });
   });
 
   it("pages personnage : titre sans double marque, canonique, sitemap et hreflang des seules langues où toutes ses cartes sont traduites", async () => {

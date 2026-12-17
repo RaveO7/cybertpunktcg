@@ -5,6 +5,7 @@ import { isSealedSetCode } from "@/lib/reference-data";
 import { loadCardTranslations } from "@/i18n/cards";
 import { INTERNATIONAL_LOCALE, LOCALES, type Locale } from "@/i18n/config";
 import { languageAlternates, localizedPath, type PublicRouteKey } from "@/i18n/paths";
+import { latestReportImport, listReportSlugs } from "@/lib/meta-decks/reports";
 import { allCardHubs, HUB_KINDS, HUB_ROUTES, hubIndexableLocales } from "@/lib/seo/card-hubs";
 import { publicCards, type PublicCard } from "@/lib/seo/public-catalog";
 import { absoluteUrl } from "@/lib/seo/site";
@@ -92,7 +93,7 @@ function hubSitemapEntries(cardsByLocale: CardsByLocale, catalogUpdatedAt: Date 
 export async function buildSitemap(now = new Date()): Promise<MetadataRoute.Sitemap> {
   const since = new Date(now.getTime() - SITEMAP_TOURNAMENT_DAYS * DAY_MS);
   const byLocale = await publicCardsByLocale();
-  const [cards, shops, tournaments, meta] = await Promise.all([
+  const [cards, shops, tournaments, meta, reports, reportsUpdatedAt] = await Promise.all([
     cardSitemapEntries(byLocale),
     prisma.shop.findMany({ where: { status: { not: "rejected" } }, select: { slug: true, updatedAt: true }, orderBy: { slug: "asc" } }),
     prisma.tournament.findMany({
@@ -102,6 +103,9 @@ export async function buildSitemap(now = new Date()): Promise<MetadataRoute.Site
     }),
     // Decks méta : datés par le classement le plus récent (import quotidien).
     prisma.metaDeck.aggregate({ _max: { lastPlacedAt: true } }),
+    // Rapports méta (hors LJD) : chacun daté par son dernier import, l'index par le plus récent.
+    listReportSlugs(prisma),
+    latestReportImport(prisma),
   ]);
 
   const cardDates = cards.flatMap((entry) => (entry.lastModified instanceof Date ? [entry.lastModified] : []));
@@ -111,6 +115,8 @@ export async function buildSitemap(now = new Date()): Promise<MetadataRoute.Site
     ...cards,
     ...hubSitemapEntries(byLocale, catalogUpdatedAt),
     ...localized("metaDecks", {}, meta._max.lastPlacedAt ?? undefined),
+    ...localized("metaReports", {}, reportsUpdatedAt ?? undefined),
+    ...reports.flatMap((report) => localized("metaReport", { slug: report.slug }, report.importedAt)),
     ...shops.flatMap((shop) => localized("shop", { slug: shop.slug }, shop.updatedAt)),
     ...tournaments.flatMap((t) => localized("tournament", { id: t.id }, t.updatedAt)),
   ];
