@@ -17,8 +17,8 @@ function tagHue(rank: number) {
 }
 
 /**
- * Part de chaque type (Unit, Program, Gear) puis de chaque affiliation (Merc, Braindance…) dans le deck,
- * Legends exclues, repliée par défaut. Une carte à plusieurs affiliations compte pour chacune : leur total peut dépasser 100 %.
+ * Part de chaque type (Unit, Program, Gear), toujours visible, puis de chaque affiliation (Merc, Braindance…),
+ * repliée par défaut. Legends exclues. Une carte à plusieurs affiliations compte pour chacune : leur total peut dépasser 100 %.
  */
 export function DeckComposition({ analysis }: { analysis: Pick<DeckAnalysis, "mainCount" | "typeCounts" | "tagCounts"> }) {
   const t = useTranslations();
@@ -27,38 +27,43 @@ export function DeckComposition({ analysis }: { analysis: Pick<DeckAnalysis, "ma
   const tags = Object.entries(analysis.tagCounts).sort(([a, x], [b, y]) => y - x || a.localeCompare(b, "en"));
   const maxTag = Math.max(1, ...tags.map(([, count]) => count));
   return (
-    <details className={`${panelClass} group`}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 focus-visible:outline-2 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
-        <h2 className="hud-label">{t("decks.composition")}</h2>
-        <svg viewBox="0 0 16 16" className="h-4 w-4 text-muted transition group-open:rotate-180" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <path d="m4 6 4 4 4-4" />
-        </svg>
-      </summary>
-      <div className="flex flex-col gap-4 px-4 pb-4">
-        <div className="flex h-2 overflow-hidden bg-line/60" aria-hidden="true">
-          {TYPES.map(({ type, bar }) => (
-            <span key={type} className={bar} style={{ width: `${((analysis.typeCounts[type] ?? 0) / analysis.mainCount) * 100}%` }} />
-          ))}
-        </div>
-        <dl className="grid grid-cols-3 gap-2">
-          {TYPES.map(({ type, bar, text }) => {
-            const count = analysis.typeCounts[type] ?? 0;
-            return (
-              <div key={type} className="border border-line px-2 py-1.5">
-                <dt className="flex items-center gap-1.5 truncate text-[12px] text-muted">
-                  <span className={`h-2 w-2 shrink-0 ${bar}`} aria-hidden="true" />
-                  {type}
-                </dt>
-                <dd className="font-mono tabular-nums">
-                  <span className={`text-lg ${text}`}>{share(count)}</span>
-                  <span className="ml-1.5 text-[12px] text-muted">{fmt.int(count)}</span>
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-        {tags.length > 0 ? (
-          <dl className="flex flex-col gap-1.5 border-t border-line pt-3">
+    <section className={`${panelClass} flex flex-col gap-4 p-4`} aria-labelledby="deck-composition">
+      <h2 id="deck-composition" className="hud-label">
+        {t("decks.composition")}
+      </h2>
+      <div className="flex h-2 overflow-hidden bg-line/60" aria-hidden="true">
+        {TYPES.map(({ type, bar }) => (
+          <span key={type} className={bar} style={{ width: `${((analysis.typeCounts[type] ?? 0) / analysis.mainCount) * 100}%` }} />
+        ))}
+      </div>
+      <dl className="grid grid-cols-3 gap-2">
+        {TYPES.map(({ type, bar, text }) => {
+          const count = analysis.typeCounts[type] ?? 0;
+          return (
+            <div key={type} className="border border-line px-2 py-1.5">
+              <dt className="flex items-center gap-1.5 truncate text-[12px] text-muted">
+                <span className={`h-2 w-2 shrink-0 ${bar}`} aria-hidden="true" />
+                {type}
+              </dt>
+              <dd className="font-mono tabular-nums">
+                <span className={`text-lg ${text}`}>{share(count)}</span>
+                <span className="ml-1.5 text-[12px] text-muted">{fmt.int(count)}</span>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      {tags.length > 0 ? (
+        <details className="group border-t border-line pt-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-cyan [&::-webkit-details-marker]:hidden">
+            <h3 className="hud-label">
+              {t("decks.affiliations")} <span className="text-muted">{fmt.int(tags.length)}</span>
+            </h3>
+            <svg viewBox="0 0 16 16" className="h-4 w-4 text-muted transition group-open:rotate-180" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </summary>
+          <dl className="mt-3 flex flex-col gap-1.5">
             {tags.map(([tag, count], rank) => {
               // --chart-l : luminosité adaptée au thème clair ou sombre (globals.css).
               const color = `oklch(var(--chart-l) 0.15 ${tagHue(rank)})`;
@@ -77,8 +82,8 @@ export function DeckComposition({ analysis }: { analysis: Pick<DeckAnalysis, "ma
               );
             })}
           </dl>
-        ) : null}
-      </div>
-    </details>
+        </details>
+      ) : null}
+    </section>
   );
 }
