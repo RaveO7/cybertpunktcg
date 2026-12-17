@@ -5,29 +5,24 @@ import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 import { useCollection } from "@/components/CollectionProvider";
 import { conditionTone } from "@/components/card-modal/shared";
-import { OpenSealedSheet, type OpeningDraft } from "@/components/sealed-opening/OpenSealedSheet";
+import { EditOpeningSheet, type OpeningDraft } from "@/components/sealed-opening/EditOpeningSheet";
 import { SealedOpeningIntro, introImage } from "@/components/sealed-opening/SealedOpeningIntro";
 import { useSealedOpenings } from "@/components/sealed-opening/use-sealed-openings";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
-import { productContentPrintings } from "@/lib/sealed-opening/product-contents";
-import type { CatalogDTO, CollectionItemDTO, SealedOpeningDTO } from "@/lib/types";
+import { ALL_SETS_ID } from "@/lib/reference-data";
+import { useRouter } from "@/i18n/navigation";
+import { productContents } from "@/lib/sealed-opening/product-contents";
+import type { CollectionItemDTO, SealedOpeningDTO } from "@/lib/types";
 
-type Sheet =
-  | { kind: "intro"; line: CollectionItemDTO; imageSrc: string }
-  | { kind: "open"; line: CollectionItemDTO }
-  | { kind: "edit"; opening: SealedOpeningDTO };
+type Sheet = { kind: "intro"; line: CollectionItemDTO; imageSrc: string } | { kind: "edit"; opening: SealedOpeningDTO };
 
 const actionClass =
   "inline-flex h-9 items-center border px-3 text-xs transition focus-visible:outline-none focus-visible:ring-1 disabled:opacity-50";
 
-/** Cartes que peut contenir le produit (vide : inconnues). */
-function contentsOf(catalog: CatalogDTO, printingId: string) {
-  const product = catalog.printings.find((printing) => printing.id === printingId);
-  const card = product && catalog.cards.find((entry) => entry.id === product.cardId);
-  return product && card ? productContentPrintings(card.canonicalName, product.language, catalog.printings) : [];
-}
-
-/** Fiche d'un produit scellé ouvrable : ouvrir un exemplaire d'une ligne, corriger ou annuler ses ouvertures. */
+/**
+ * Fiche d'un produit scellé ouvrable : ouvrir un exemplaire d'une ligne (mise en scène, puis page d'ouverture
+ * en mode ajout), corriger ou annuler ses ouvertures.
+ */
 export function SealedOpeningsPanel({
   printingId,
   productName,
@@ -46,7 +41,8 @@ export function SealedOpeningsPanel({
   const t = useTranslations("sealed");
   const locale = intlLocale(useLocale());
   const { catalog } = useCollection();
-  const { openings, error: loadError, retry, open, update, cancel } = useSealedOpenings();
+  const router = useRouter();
+  const { openings, error: loadError, retry, update, cancel } = useSealedOpenings();
   const errorMessage = useApiErrorMessage();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [notice, setNotice] = useState<{ tone: "info" | "error"; text: string } | null>(null);
@@ -71,10 +67,14 @@ export function SealedOpeningsPanel({
     }
   }
 
-  async function submit(current: Exclude<Sheet, { kind: "intro" }>, draft: OpeningDraft) {
+  async function submitEdit(opening: SealedOpeningDTO, draft: OpeningDraft) {
     setNotice(null);
-    if (current.kind === "open") await open({ collectionItemId: current.line.id, ...draft });
-    else await update(current.opening.id, draft);
+    await update(opening.id, draft);
+  }
+
+  // Toutes les cartes du produit, dans toutes les collections : on note ce qui est sorti, possédé ou non.
+  function goToOpening(line: CollectionItemDTO) {
+    router.push({ pathname: "/ouverture/[lineId]", params: { lineId: line.id }, query: { set: ALL_SETS_ID, collection: "all" } });
   }
 
   return (
@@ -96,7 +96,8 @@ export function SealedOpeningsPanel({
                   className={`${actionClass} gap-2 border-yellow/60 text-yellow hover:bg-yellow/10 focus-visible:ring-yellow`}
                   onClick={() => {
                     const imageSrc = introImage(figure);
-                    setSheet(imageSrc ? { kind: "intro", line, imageSrc } : { kind: "open", line });
+                    if (imageSrc) setSheet({ kind: "intro", line, imageSrc });
+                    else goToOpening(line);
                   }}
                   aria-label={t("openLineLabel", { condition: line.conditionCode, quantity: line.quantity })}
                 >
@@ -165,22 +166,17 @@ export function SealedOpeningsPanel({
           figure={figure}
           imageSrc={sheet.imageSrc}
           productName={productName}
-          onDone={() => setSheet({ kind: "open", line: sheet.line })}
+          onDone={() => goToOpening(sheet.line)}
           onCancel={() => setSheet(null)}
         />
       ) : sheet ? (
-        <OpenSealedSheet
+        <EditOpeningSheet
           productName={productName}
-          editing={sheet.kind === "edit"}
-          initial={
-            sheet.kind === "edit"
-              ? { openedAt: sheet.opening.openedAt, contents: sheet.opening.cards }
-              : { openedAt: null, contents: [] }
-          }
-          minDate={sheet.kind === "edit" ? sheet.opening.purchasedAt : sheet.line.purchasedAt}
+          initial={{ openedAt: sheet.opening.openedAt, contents: sheet.opening.cards }}
+          minDate={sheet.opening.purchasedAt}
           catalog={catalog}
-          productPrintings={contentsOf(catalog, printingId)}
-          onSubmit={(draft) => submit(sheet, draft)}
+          productPrintings={productContents(catalog, printingId)}
+          onSubmit={(draft) => submitEdit(sheet.opening, draft)}
           onClose={() => setSheet(null)}
         />
       ) : null}

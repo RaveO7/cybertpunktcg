@@ -48,5 +48,13 @@
   "introTapLabel": "Open {name}: {left, plural, one {# more tap} other {# more taps}}",
   "introSkip": "Skip",
   "filterLabel": "Cards in this product ({count})",
-  "gridHint": "Tap a card to record one copy; − / + to adjust."
+  "gridHint": "Tap a card to record one copy; − / + to adjust.",
+  "finishOpening": "Finish opening",
+  "pageHint": "Record the cards you pulled, then finish the opening.",
+  "backToProduct": "Back to product",
+  "backToCards": "Back to cards",
+  "lineGone": "This copy is no longer in your collection.",
+  "opened": "Opening saved.",
+  "openingModeHelp": "Click: +1 copy. Card − / + badge: adjust. Right-click: remove the card. Ctrl+drag toggles the cards it covers. Ctrl+A: select all. Alt+click one card, then click or Alt+click another: selects every number between them. The condition chosen below applies to every recorded card.",
+  "openingModeHelpTouch": "Tap a card to record one copy; the − / + badge adjusts the count. “Select all” takes every card shown. The condition chosen below applies to every recorded card."
 }

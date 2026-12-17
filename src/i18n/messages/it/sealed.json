@@ -48,5 +48,13 @@
   "introTapLabel": "Apri {name}: ancora {left, plural, one {# tocco} other {# tocchi}}",
   "introSkip": "Salta",
   "filterLabel": "Carte del prodotto ({count})",
-  "gridHint": "Tocca una carta per annotare una copia; − / + per correggere."
+  "gridHint": "Tocca una carta per annotare una copia; − / + per correggere.",
+  "finishOpening": "Completa l’apertura",
+  "pageHint": "Annota le carte trovate, poi completa l’apertura.",
+  "backToProduct": "Torna al prodotto",
+  "backToCards": "Torna alle carte",
+  "lineGone": "Questa copia non è più nella tua collezione.",
+  "opened": "Apertura salvata.",
+  "openingModeHelp": "Clic: +1 copia. Badge − / + della carta: correggere. Clic destro: rimuovi la carta. Ctrl+trascina inverte le carte coperte. Ctrl+A: seleziona tutto. Alt+clic su una carta, poi clic o Alt+clic su un’altra: seleziona tutti i numeri tra le due. La condizione scelta qui sotto vale per tutte le carte annotate.",
+  "openingModeHelpTouch": "Tocca una carta per annotare una copia; il badge − / + corregge il numero. «Seleziona tutto» prende tutte le carte mostrate. La condizione scelta qui sotto vale per tutte le carte annotate."
 }

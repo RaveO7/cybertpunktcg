@@ -15,15 +15,17 @@ type AddModeOptions = {
   update: (partial: Partial<Filters>) => void;
   openPrinting: (printingId: string) => void;
   saveBatch: (input: { conditionCode: string; lines: { printingId: string; quantity: number }[] }) => Promise<unknown>;
+  /** Ouverture d'un produit : mode ajout dès l'arrivée, et toucher une carte en note un exemplaire (pas de feuille d'ajout). */
+  opening: boolean;
 };
 
 /**
  * Mode ajout de l'explorateur : sélection de cartes (clic, plage, Ctrl, rectangle, clavier), quantités en
  * attente (`draft`), feuille d'ajout rapide, confirmation de sortie et enregistrement du lot.
  */
-export function useAddMode({ readOnly, filtered, defaultCondition, update, openPrinting, saveBatch }: AddModeOptions) {
+export function useAddMode({ readOnly, filtered, defaultCondition, update, openPrinting, saveBatch, opening }: AddModeOptions) {
   const t = useTranslations();
-  const [addMode, setAddMode] = useState(false);
+  const [addMode, setAddMode] = useState(opening);
   const effectiveAddMode = readOnly ? false : addMode;
   const [addCondition, setAddCondition] = useState(defaultCondition);
   const [draft, setDraft] = useState<Record<string, number>>({});
@@ -174,7 +176,8 @@ export function useAddMode({ readOnly, filtered, defaultCondition, update, openP
       selectCards([printingId]);
       return;
     }
-    setQuickAddId(printingId);
+    if (opening) queueCard(printingId);
+    else setQuickAddId(printingId);
   }
 
   function exitAddMode() {

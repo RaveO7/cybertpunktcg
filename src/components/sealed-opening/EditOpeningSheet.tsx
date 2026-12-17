@@ -12,12 +12,11 @@ import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 export type OpeningDraft = { openedAt: string; contents: OpeningContents; addToCollection: boolean };
 
 /**
- * Feuille d'ouverture d'un produit scellé (nouvelle ouverture ou correction) : date, cartes obtenues et
+ * Correction d'une ouverture de produit scellé : date, cartes obtenues et
  * ajout à la collection. Plein écran en bas sur téléphone, fenêtre centrée sur ordinateur.
  */
-export function OpenSealedSheet({
+export function EditOpeningSheet({
   productName,
-  editing,
   initial,
   minDate,
   catalog,
@@ -26,8 +25,6 @@ export function OpenSealedSheet({
   onClose,
 }: {
   productName: string;
-  /** Correction d'une ouverture existante (sinon : nouvelle ouverture). */
-  editing: boolean;
   initial: { openedAt: string | null; contents: OpeningContents };
   /** Date d'achat du produit : l'ouverture ne peut pas la précéder. */
   minDate: string | null;
@@ -80,7 +77,7 @@ export function OpenSealedSheet({
       >
         <div className="mx-auto h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden />
         <h2 id={titleId} className="text-xl font-bold text-foreground">
-          {editing ? t("titleEdit", { name: productName }) : t("titleOpen", { name: productName })}
+          {t("titleEdit", { name: productName })}
         </h2>
 
         <div>
@@ -114,7 +111,7 @@ export function OpenSealedSheet({
           <span>
             {t("addToCollection")}
             <span className="block text-xs text-muted">
-              {editing ? t("addToCollectionEditHint") : t("addToCollectionHint")}
+              {t("addToCollectionEditHint")}
             </span>
           </span>
         </label>
@@ -132,7 +129,7 @@ export function OpenSealedSheet({
             {t("close")}
           </button>
           <button type="submit" disabled={saving || !openedAt} className="h-12 bg-yellow text-base font-semibold text-black disabled:opacity-50">
-            {saving ? t("saving") : editing ? t("submitEdit") : t("submitOpen")}
+            {saving ? t("saving") : t("submitEdit")}
           </button>
         </div>
       </form>
