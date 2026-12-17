@@ -95,6 +95,8 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
   const [error, setError] = useState<string | null>(null);
   const pending = useRef<DeckPatch | null>(null);
   const inFlight = useRef(false);
+  // Fin de l'envoi en cours (ne rejette jamais) : une suppression l'attend pour ne pas croiser l'enregistrement.
+  const settled = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Suppression du deck en cours : rien ne part plus, et une réponse arrivée après ne remet pas le deck dans la liste.
   const paused = useRef(false);
@@ -108,29 +110,33 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
     timer.current = null;
     if (inFlight.current || paused.current) return;
     inFlight.current = true;
-    try {
-      // Les modifications arrivées pendant une requête partent juste après.
-      while (pending.current && !paused.current) {
-        const body: DeckPatch = pending.current;
-        pending.current = null;
-        setStatus("saving");
-        try {
-          const { deck } = await translated(api(`/api/decks/${deckId}`, { method: "PATCH", body, schema: "deckResponseSchema" }));
-          if (paused.current) return;
-          onSavedRef.current(deck);
-          setError(null);
-          setStatus("saved");
-        } catch (reason) {
-          // On garde la modification pour « Réessayer », fusionnée avec les plus récentes.
-          pending.current = { ...body, ...(pending.current ?? {}) };
-          setError(reason instanceof Error ? reason.message : null);
-          setStatus("error");
-          return;
+    const run = async () => {
+      try {
+        // Les modifications arrivées pendant une requête partent juste après.
+        while (pending.current && !paused.current) {
+          const body: DeckPatch = pending.current;
+          pending.current = null;
+          setStatus("saving");
+          try {
+            const { deck } = await translated(api(`/api/decks/${deckId}`, { method: "PATCH", body, schema: "deckResponseSchema" }));
+            if (paused.current) return;
+            onSavedRef.current(deck);
+            setError(null);
+            setStatus("saved");
+          } catch (reason) {
+            // On garde la modification pour « Réessayer », fusionnée avec les plus récentes.
+            pending.current = { ...body, ...(pending.current ?? {}) };
+            setError(reason instanceof Error ? reason.message : null);
+            setStatus("error");
+            return;
+          }
         }
+      } finally {
+        inFlight.current = false;
       }
-    } finally {
-      inFlight.current = false;
-    }
+    };
+    settled.current = run();
+    await settled.current;
   }, [deckId, translated]);
 
   const queue = useCallback(
@@ -165,7 +171,7 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
       const body: DeckPatch = pending.current;
       pending.current = null;
       inFlight.current = true;
-      api(`/api/decks/${deckId}`, { method: "PATCH", body, keepalive: true, schema: "deckResponseSchema" })
+      settled.current = api(`/api/decks/${deckId}`, { method: "PATCH", body, keepalive: true, schema: "deckResponseSchema" })
         .then(({ deck }) => {
           inFlight.current = false;
           if (paused.current) return;
@@ -199,11 +205,15 @@ export function useDeckSaver(deckId: string, onSaved: (deck: DeckDTO) => void) {
     error,
     queue,
     retry: flush,
-    /** Avant de supprimer le deck : les modifications en attente sont gardées mais n'envoient plus rien. */
-    pause: () => {
+    /**
+     * Avant de supprimer le deck : les modifications en attente sont gardées mais n'envoient plus rien,
+     * et l'envoi déjà parti se termine avant la suppression (sinon le serveur les croise).
+     */
+    pause: async () => {
       paused.current = true;
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
+      await settled.current;
     },
     /** Suppression échouée : l'enregistrement reprend avec ce qui attendait. */
     resume: () => {

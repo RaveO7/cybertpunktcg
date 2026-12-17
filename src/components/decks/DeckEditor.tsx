@@ -145,7 +145,7 @@ export function DeckEditor({
 
   async function remove() {
     setDeleteError(null);
-    saver.pause();
+    await saver.pause();
     try {
       await onDelete(deck.id);
       // replace : « Précédent » ne doit pas ramener à l'adresse du deck supprimé.

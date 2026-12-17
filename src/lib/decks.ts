@@ -1,5 +1,6 @@
 // Decks enregistrés par compte. La validité (Legends, taille, RAM…) est calculée à l'affichage
 // (src/lib/deck-rules.ts) : un deck en cours de construction peut être incomplet.
+import { Prisma } from "@prisma/client";
 import { DECK_RULES, isDeckCard, isLegend } from "./deck-rules";
 import { prisma } from "./prisma";
 import type { DeckDTO } from "./types";
@@ -90,17 +91,23 @@ export async function updateDeck(userId: string, id: string, input: PatchInput) 
   const resolved = await resolveCards(input.cards ?? [], input.sideboard ?? []);
   // Écritures imbriquées : remplacement des listes et mise à jour du deck dans une seule opération atomique.
   const replace = (list: CardInput[] | undefined, entries: CardInput[]) => (list === undefined ? undefined : { deleteMany: {}, create: entries });
-  const row = await prisma.deck.update({
-    where: { id, userId },
-    data: {
-      updatedAt: new Date(),
-      name: input.name,
-      notes: input.notes,
-      cards: replace(input.cards, resolved.cards),
-      sideboard: replace(input.sideboard, resolved.sideboard),
-    },
-    include,
-  });
+  const row = await prisma.deck
+    .update({
+      where: { id, userId },
+      data: {
+        updatedAt: new Date(),
+        name: input.name,
+        notes: input.notes,
+        cards: replace(input.cards, resolved.cards),
+        sideboard: replace(input.sideboard, resolved.sideboard),
+      },
+      include,
+    })
+    .catch((error: unknown) => {
+      // Deck supprimé entre le contrôle ci-dessus et l'écriture : même réponse que s'il était déjà absent.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") fail("decks.notFound", 404);
+      throw error;
+    });
   return toDTO(row);
 }
 
