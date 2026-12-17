@@ -14,6 +14,7 @@ import type { Plafond } from "../etude/commun";
 import { readAiFile } from "../genome-ia";
 import type { GreedyOptions } from "../ia";
 import type { Pool, Result } from "../pool";
+import { miroir } from "../premier-joueur";
 import { colonnesBo3, matchsPour, parties, tauxMatchs } from "../resultats";
 import { perOpponent } from "./adversaires";
 import { analyse, own, perTurn, playsByTurn, profile, r1, reperes, wr, type Defs } from "./analyses";
@@ -56,7 +57,12 @@ async function jouerVariante(pool: Pool, v: DeckList, metas: MetaDeck[], w: Gree
   const spec = rapide(w);
   let total = 0;
   for (const m of metas) {
-    const ms = await pool.runMatches(Array.from({ length: matchsPour(n) }, (_, i) => ({ decks: [v, m] as [DeckList, DeckList], seed: 7_000_000 + i * 31 + m.archetype.length, agents: [spec, spec] as [AgentSpec, AgentSpec], first: (i % 2) as 0 | 1 })));
+    const ms = await pool.runMatches(
+      Array.from({ length: matchsPour(n) }, (_, i) => {
+        const { k, first } = miroir(i);
+        return { decks: [v, m] as [DeckList, DeckList], seed: 7_000_000 + k * 31 + m.archetype.length, agents: [spec, spec] as [AgentSpec, AgentSpec], first };
+      }),
+    );
     per[m.archetype] = r1(100 * tauxMatchs(ms));
     total += tauxMatchs(ms);
     all.push(...parties(ms));
