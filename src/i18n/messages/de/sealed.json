@@ -46,5 +46,7 @@
   "chartOpenings": "{n, plural, one {# Öffnung} other {# Öffnungen}}",
   "introHint": "Zum Öffnen tippen",
   "introTapLabel": "{name} öffnen: noch {left, plural, one {# Mal} other {# Mal}} tippen",
-  "introSkip": "Überspringen"
+  "introSkip": "Überspringen",
+  "filterLabel": "Karten dieses Produkts ({count})",
+  "gridHint": "Tippe auf eine Karte, um ein Exemplar zu erfassen; − / + zum Korrigieren."
 }
