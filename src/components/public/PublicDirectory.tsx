@@ -9,10 +9,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { LazyMap, type MapMarker } from "@/components/geo/LazyMap";
 import { localizedPath } from "@/i18n/paths";
-import { buttonClass, MY_TOURNAMENTS_ID, panelClass } from "@/components/tournament/ui";
+import { buttonClass, panelClass } from "@/components/tournament/ui";
 import type { DirectoryResult } from "@/lib/tournament/directory";
 import { DEFAULT_TOURNAMENT_RADIUS_KM } from "@/lib/tournament/listing";
 import { DirectoryFilters } from "./DirectoryFilters";
@@ -107,17 +106,6 @@ export function PublicDirectory({
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl text-yellow sm:text-4xl">{t("tournaments.title")}</h1>
           <p className="max-w-2xl text-sm text-muted">{t("publicTournaments.subtitle")}</p>
-          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <a href={`#${MY_TOURNAMENTS_ID}`} className="text-cyan underline">
-              {t("tournaments.mineLink")} ↓
-            </a>
-            <Link href="/boutiques" className="text-cyan underline">
-              {t("publicTournaments.shopsLink")}
-            </Link>
-            <Link href="/compte/boutique" className="text-cyan underline">
-              {t("publicTournaments.myShopLink")}
-            </Link>
-          </p>
         </div>
       )}
 
