@@ -23,6 +23,7 @@
   "leaveTitle": "Nicht gespeicherte Auswahl",
   "leaveBody": "{count} {noun} {n, plural, one {wurde} other {wurden}} nicht zur Sammlung hinzugefügt. Beim Verlassen des Hinzufügen-Modus wird die Auswahl gelöscht.",
   "stay": "Bleiben",
+  "saveAndLeave": "Speichern und verlassen",
   "leave": "Ohne Speichern verlassen",
   "noneSelected": "Keine Karten ausgewählt",
   "selectionSummary": "{copies} {copyNoun} · {cards} {cardNoun}",

@@ -92,6 +92,11 @@ test("confirmation sur un deck : Échap ne ferme que la confirmation", async ({ 
   await expect(page).toHaveURL(/deck=/);
   await expect(remove).toBeFocused();
   expect(await prisma.deck.count({ where: { userId: account.id } })).toBe(1);
+
+  // Hors fenêtre, Échap quitte la modification du deck (enregistrement automatique : rien à confirmer).
+  await expect(page.getByRole("button", { name: "Terminer les modifications" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Modifier", exact: true })).toBeVisible();
 });
 
 test("sélection au clavier : Espace puis Maj+Flèche droite sélectionnent 3 cartes", async ({ page, account, isMobile }) => {
@@ -117,4 +122,35 @@ test("sélection au clavier : Espace puis Maj+Flèche droite sélectionnent 3 ca
   // Aucune fiche ni feuille d'ajout ouverte par Espace.
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
+});
+
+test("mode ajout : Échap quitte, et demande confirmation avec une sélection", async ({ page, account, isMobile }) => {
+  test.skip(isMobile, "clavier physique : ordinateur seulement");
+  await page.goto("/fr/cards");
+  await settle(page);
+  const addMode = page.getByRole("button", { name: "Mode ajout", exact: true });
+
+  // Sans sélection : Échap sort tout de suite.
+  await addMode.click();
+  await expect(addMode).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(addMode).toHaveAttribute("aria-pressed", "false");
+
+  // Avec une sélection : confirmation ; la croix reste dans le mode, la sélection intacte.
+  await addMode.click();
+  await page.getByRole("button", { name: /^Ajouter un exemplaire de Dexter DeShawn/ }).click();
+  await expect(page.getByText("1 exemplaire à ajouter")).toBeAttached();
+  await page.keyboard.press("Escape");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Rester" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(addMode).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("1 exemplaire à ajouter")).toBeAttached();
+
+  // « Enregistrer et quitter » ajoute la sélection à la collection et sort du mode.
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Enregistrer et quitter" }).click();
+  await expect(addMode).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => prisma.collectionItem.count({ where: { userId: account.id } }), { timeout: 10_000 }).toBe(1);
 });

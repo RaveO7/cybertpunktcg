@@ -1,4 +1,4 @@
-import { expect, settle, test } from "./fixtures";
+import { expect, settle, snap, test } from "./fixtures";
 
 test.use({ signedIn: false });
 
@@ -40,16 +40,18 @@ test.describe("connecté", () => {
     await expect(page.getByText("1 exemplaire à ajouter")).toBeAttached();
     await expect(page.getByRole("status").filter({ hasText: /1 exemplaire · 1 carte/ })).toBeVisible();
 
-    // Quitter avec une sélection : dialogue modal, focus sur « Rester », Échap le ferme et rend le focus.
+    // Quitter avec une sélection : dialogue modal, focus sur « Enregistrer et quitter », Échap le ferme et rend le focus.
     // Au clavier : Safari ne donne pas le focus à un bouton cliqué.
     await addMode.focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Rester" })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await expect(dialog.getByRole("button", { name: "Rester" })).toBeFocused();
+    const save = dialog.getByRole("button", { name: "Enregistrer et quitter" });
+    await expect(save).toBeFocused();
+    await snap(page, "leave-add-mode-dialog");
+    // Trois boutons (croix « Rester », « Quitter sans enregistrer », « Enregistrer et quitter ») : Tab boucle.
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+    await expect(save).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(addMode).toBeFocused();
