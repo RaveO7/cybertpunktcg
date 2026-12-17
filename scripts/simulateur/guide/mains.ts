@@ -1,5 +1,6 @@
 // Mains de départ de la version étudiée, en parties appariées : chaque main tirée est jouée gardée puis
 // après mulligan avec les mêmes graines, contre tout le méta puis adversaire par adversaire.
+import { rapide } from "../agents";
 import type { MetaDeck } from "../decks";
 import { mulberry32, shuffle, type DeckList } from "../engine";
 import type { GreedyOptions } from "../ia";
@@ -33,7 +34,7 @@ export async function openingStudy(pool: Pool, defs: Defs, deck: DeckList, field
     for (let k = 0; k < perHand; k++) {
       const seed = 6_000_000 + h * 1000 + k;
       for (const mull of [false, true])
-        tasks.push({ decks: [deck, field[(h + k) % field.length]], seed, agents: [w, w], forceHand: hand, forceMulligan: mull, tag: `${h}:${mull ? "m" : "k"}` });
+        tasks.push({ decks: [deck, field[(h + k) % field.length]], seed, agents: [rapide(w), rapide(w)], forceHand: hand, forceMulligan: mull, tag: `${h}:${mull ? "m" : "k"}` });
     }
   }
   const per = sampled.map(() => ({ keep: 0, mull: 0, nk: 0, nm: 0 }));
@@ -82,7 +83,7 @@ export async function mulliganByOpp(pool: Pool, defs: Defs, deck: DeckList, meta
       for (let k = 0; k < perHand; k++) {
         const seed = 9_000_000 + mi * 100_000 + h * 10 + k;
         for (const mull of [false, true])
-          tasks.push({ decks: [deck, m], seed, agents: [w, w], forceHand: hand, forceMulligan: mull, first: (k % 2) as 0 | 1, tag: String(meta.length) });
+          tasks.push({ decks: [deck, m], seed, agents: [rapide(w), rapide(w)], forceHand: hand, forceMulligan: mull, first: (k % 2) as 0 | 1, tag: String(meta.length) });
         meta.push({ opp: m.archetype, type: handType(defs, hand) });
       }
     }

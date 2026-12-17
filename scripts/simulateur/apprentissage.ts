@@ -3,9 +3,9 @@
 // partant ensemble dans le pool. Les meilleures passent telles quelles, les autres naissent du croisement de
 // deux parents choisis par tournoi, puis d'une mutation. Un nouveau champion n'est adopté qu'après revalidation
 // sur des parties neuves, pour ne pas garder un gagnant dû au hasard.
+import { rapide, type AgentSpec } from "./agents";
 import { mulberry32, type DeckList } from "./engine";
 import { crossover, mutate, toOptions, type AiGenome } from "./genome-ia";
-import type { GreedyOptions } from "./ia";
 import type { Pool, Result } from "./pool";
 import type { Task } from "./worker";
 
@@ -15,7 +15,7 @@ export type Generation = { gen: number; candidateWinRate: number; validated: num
 export const ADOPTION_THRESHOLD = 0.55;
 const REVALIDATION_THRESHOLD = 0.52;
 
-function pairedTasks(decks: DeckList[], cand: GreedyOptions, other: GreedyOptions, pairs: number, seed: number, rng: () => number, tag: string): Task[] {
+function pairedTasks(decks: DeckList[], cand: AgentSpec, other: AgentSpec, pairs: number, seed: number, rng: () => number, tag: string): Task[] {
   const tasks: Task[] = [];
   for (let i = 0; i < pairs; i++) {
     const a = decks[Math.floor(rng() * decks.length)];
@@ -40,7 +40,7 @@ function ratesByTag(results: (Result & { tag?: string })[]) {
 }
 
 /** Taux de victoire de `cand` contre `other`. */
-export async function headToHead(pool: Pool, decks: DeckList[], cand: GreedyOptions, other: GreedyOptions, pairs: number, seed: number, rng: () => number) {
+export async function headToHead(pool: Pool, decks: DeckList[], cand: AgentSpec, other: AgentSpec, pairs: number, seed: number, rng: () => number) {
   return ratesByTag(await pool.run(pairedTasks(decks, cand, other, pairs, seed, rng, "h"))).get("h") as number;
 }
 
@@ -85,7 +85,7 @@ export async function evolveAi(pool: Pool, decks: DeckList[], start: AiGenome, o
     // Mêmes parties (graines et decks) pour tous les individus face à un adversaire donné : comparaison à bruit égal.
     const tasks = opponents.flatMap((opp, j) => {
       const deckSeed = Math.floor(o.rng() * 2 ** 32);
-      return population.flatMap((ind, i) => pairedTasks(decks, toOptions(ind), toOptions(opp), o.pairs, seed + j * o.pairs, mulberry32(deckSeed), `${i}:${j}`));
+      return population.flatMap((ind, i) => pairedTasks(decks, rapide(toOptions(ind)), rapide(toOptions(opp)), o.pairs, seed + j * o.pairs, mulberry32(deckSeed), `${i}:${j}`));
     });
     seed += opponents.length * o.pairs;
     const rates = ratesByTag(await pool.run(tasks));
@@ -94,7 +94,7 @@ export async function evolveAi(pool: Pool, decks: DeckList[], start: AiGenome, o
     let validated: number | null = null;
     let accepted = false;
     if (challenger.score > REVALIDATION_THRESHOLD) {
-      validated = await headToHead(pool, decks, toOptions(challenger.genome), toOptions(champion), o.pairs * 2, seed, o.rng);
+      validated = await headToHead(pool, decks, rapide(toOptions(challenger.genome)), rapide(toOptions(champion)), o.pairs * 2, seed, o.rng);
       seed += o.pairs * 2;
       if (validated >= REVALIDATION_THRESHOLD) {
         hall.push(champion);

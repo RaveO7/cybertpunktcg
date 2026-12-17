@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyse, own, perTurn, profile, reperes } from "../../scripts/simulateur/guide/analyses";
-import { legalCandidates } from "../../scripts/simulateur/etude";
+import { legalCandidates } from "../../scripts/simulateur/etude/commun";
 import { choisirDeck, deckDepuisLignes } from "../../scripts/simulateur/guide/charger-deck";
 import { interetParCarte } from "../../scripts/simulateur/guide/mains";
 import type { Result } from "../../scripts/simulateur/pool";

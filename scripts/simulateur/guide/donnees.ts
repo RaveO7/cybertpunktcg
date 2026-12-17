@@ -3,10 +3,11 @@
 import type { runStudy } from "../etude";
 import type { DeckList } from "../engine";
 import { countsOf } from "../decks";
-import type { analyse, Defs, perOpponent, perTurn, playsByTurn, profile, Reperes } from "./analyses";
+import type { perOpponent } from "./adversaires";
+import type { analyse, Defs, perTurn, playsByTurn, profile, Reperes } from "./analyses";
 import { r1 } from "./analyses";
 import type { mulliganByOpp, openingStudy } from "./mains";
-import type { SideResult } from "./side";
+import type { SideValide } from "./side";
 
 export type Variante = { id: string; nom: string; changements: string; deck: DeckList; parties: number; total: number; per: Record<string, number> };
 export type Apprentissage = { history: { gen: number; candidateWinRate: number; validated: number | null; accepted: boolean }[]; finalVsDefault: number };
@@ -20,14 +21,14 @@ export type Entrees = {
   recommandee: Variante;
   reperes: Reperes;
   guide: ReturnType<typeof analyse>;
-  matchups: { adversaire: string; parties: number; victoires: number | null; en_premier: number | null; en_second: number | null; tours_moyens: number }[];
+  matchups: { adversaire: string; matchs: number; victoires: number; partie_1: number; parties_2_3: number; parties: number; en_premier: number | null; en_second: number | null; tours_moyens: number }[];
   tours: ReturnType<typeof perTurn>;
   actions: ReturnType<typeof playsByTurn>;
   adversaires: ReturnType<typeof perOpponent>[];
   profils: { A: ReturnType<typeof profile>; R: ReturnType<typeof profile> };
   mains: Awaited<ReturnType<typeof openingStudy>>;
   mulligans: Awaited<ReturnType<typeof mulliganByOpp>>;
-  side: SideResult;
+  side: SideValide;
 };
 
 const pct = (x: number) => r1(x * 100);

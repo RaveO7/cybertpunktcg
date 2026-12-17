@@ -19,7 +19,7 @@ export function appAnalysis(deck: DeckList, side: string[], cards: Map<string, C
   return a;
 }
 
-export type Contexte = { defs: Defs; cards: Map<string, CardDTO>; metas: number; scale: number; ia: string };
+export type Contexte = { defs: Defs; cards: Map<string, CardDTO>; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string };
 
 export function construireDonnees(r: SearchResult, c: Contexte): Record<string, unknown[]> {
   const name = (code: string) => c.defs.get(code)?.name ?? code;
@@ -38,24 +38,30 @@ export function construireDonnees(r: SearchResult, c: Contexte): Record<string, 
     generations: r.generations.map((g) => ({ generation: g.generation, trio: trioName(g.trio), meilleur: g.meilleur, moyenne: g.moyenne })),
     meilleur_deck: [...winner.legends.map((l) => ligne(l, 1)), ...Object.entries(r.winner.genome.counts).map(([code, n]) => ligne(code, n))],
     liste_texte: [{ texte: deckToText([...analysis.legends, ...analysis.main], analysis.sideboard), cartes: analysis.mainCount, side: analysis.sideboardCount }],
-    matchups: Object.entries(r.winner.per)
-      .map(([adversaire, v]) => ({ adversaire, victoires: r1(v), parties: r.volumes.validation }))
-      .sort((a, b) => b.victoires - a.victoires),
+    // Méta : matchs Bo3 avec le side appliqué entre les parties ; panthéon : matchs de validation, sans side.
+    matchups: [
+      ...r.side.resultat.map((p) => ({ adversaire: p.adversaire, victoires: p.victoires, partie_1: p.partie_1, parties_2_3: p.parties_2_3, matchs: p.matchs, side: "oui" })),
+      ...r.hall.map((h) => ({ adversaire: h.name, ...r.winner.cols[h.name], side: "non" })),
+    ].sort((a, b) => b.victoires - a.victoires),
     side: r.side.side.map((s) => ({ carte: s.carte, code: s.code, type: s.type, cout: s.cout, couleur: s.couleur, exemplaires: s.exemplaires })),
     side_plans: r.side.resultat.map((p) => ({ adversaire: p.adversaire, sans_side: p.sans_side, avec_side: p.avec_side, gain: p.gain, plan: p.plan.map((x) => `${x.entre} pour ${x.sort}`).join(", ") })),
-    finalistes: r.finalists.map((f, i) => ({ rang: i + 1, trio: trioName(f.genome.legends), cartes: Object.values(f.genome.counts).reduce((s, x) => s + x, 0), victoires: r1(f.score), parties: f.parties })),
+    finalistes: r.finalists.map((f, i) => ({ rang: i + 1, trio: trioName(f.genome.legends), cartes: Object.values(f.genome.counts).reduce((s, x) => s + x, 0), victoires: r1(f.score), matchs: f.matchs })),
     methode: [
       { cle: "trios criblés", valeur: r.trios.length },
-      { cle: "parties par trio au criblage", valeur: r.volumes.criblage },
+      { cle: "format", valeur: "matchs Bo3 : partie 1 sans connaître la liste adverse (déduite du méta), parties 2-3 en la connaissant" },
+      { cle: "mode", valeur: c.mode },
+      { cle: "IA du criblage, de l'évolution et du side", valeur: c.iaVolume },
+      { cle: "IA de la validation et des matchups publiés", valeur: c.iaPubliee },
+      { cle: "matchs par trio au criblage", valeur: r.volumes.criblage },
       { cle: "trios retenus pour l'évolution", valeur: r.volumes.evolution.trios },
       { cle: "population par trio", valeur: r.volumes.evolution.population },
       { cle: "générations", valeur: r.volumes.evolution.generations },
-      { cle: "parties par adversaire pendant l'évolution", valeur: r.volumes.evolution.parParAdversaire },
-      { cle: "parties par adversaire à la validation", valeur: r.volumes.validation },
+      { cle: "matchs par adversaire pendant l'évolution", valeur: r.volumes.evolution.parParAdversaire },
+      { cle: "matchs par adversaire à la validation des finalistes", valeur: r.volumes.validation },
+      { cle: "matchs par adversaire des matchups publiés", valeur: r.volumes.matchsPublies },
       { cle: "adversaires méta", valeur: c.metas },
       { cle: "decks du panthéon", valeur: r.hall.length },
       { cle: "échelle", valeur: c.scale },
-      { cle: "IA", valeur: c.ia },
       { cle: "cartes non codées exclues", valeur: [...UNSUPPORTED].filter((u) => c.defs.has(u)).map(name).join(", ") },
     ],
   };

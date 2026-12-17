@@ -1,32 +1,47 @@
-// Simulateur de parties Cyberpunk TCG : l'IA joue contre elle-même pour mesurer les matchups, les mains
-// de départ, l'impact des cartes et les meilleures lignes de jeu d'un deck.
+// Simulateur de parties Cyberpunk TCG : l'IA joue contre elle-même pour mesurer les matchups (matchs Bo3), les
+// mains de départ, l'impact des cartes et les meilleures lignes de jeu d'un deck.
 // Usage (depuis la racine) :
-//   npx tsx scripts/simulate-matchs.ts demo [--seed 1] [--vs <archétype>]   une partie commentée
-//   npx tsx scripts/simulate-matchs.ts apprendre [--gens 30] [--echelle 1]  apprentissage de l'IA par population
-//   npx tsx scripts/simulate-matchs.ts etude [--out <dossier>]            étude complète du deck du joueur
-//   npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" [--out <dossier>] [--echelle 0.1] [--collection <e-mail ou id>]
-//       guide complet d'un deck (production en lecture seule, sinon archétype méta) pour le tableau de bord ;
-//       --collection : optimisation et side limités aux cartes que ce joueur possède (production, lecture seule)
-//   npx tsx scripts/simulate-matchs.ts meilleur-deck [--out <dossier>] [--echelle 0.05] [--trios 8]
+//   npx tsx scripts/simulate-matchs.ts demo [--seed 1] [--vs <archétype>]   une partie commentée (IA publiée)
+//   npx tsx scripts/simulate-matchs.ts apprendre [--gens 30] [--echelle 1]  apprentissage de l'IA rapide par population
+//   npx tsx scripts/simulate-matchs.ts etude [--out <dossier>]            étude complète du deck du joueur (IA rapide)
+//   npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" --mode rapide|normal|long [--out <dossier>] [--echelle x]
+//       [--collection <e-mail ou id>] : guide complet d'un deck (production en lecture seule, sinon archétype méta)
+//       pour le tableau de bord ; --collection : optimisation et side limités aux cartes que ce joueur possède
+//   npx tsx scripts/simulate-matchs.ts meilleur-deck --mode rapide|normal|long [--out <dossier>] [--echelle x] [--trios n]
 //       recherche du meilleur deck sur tous les trios de Legends permis, pour le tableau de bord
+//   npx tsx scripts/simulate-matchs.ts duel --a rapide --b mcts:200 [--parties 200]
+//       taux de victoire d'une IA contre une autre (rapide, forte, candidate, mcts:<simulations>[:<T>]), sans rien adopter
+//   npx tsx scripts/simulate-matchs.ts entrainer --etape mcts [--simulations 50] [--parties 2000]
+//       étape 1 de l'IA forte : Monte-Carlo sans réseau, adoptée (ia-forte.json) si elle bat l'IA en place à plus de 55 %
+//   npx tsx scripts/simulate-matchs.ts entrainer --etape reseau --mode rapide|normal|long [--parties 2000]
+//       [--echelle x] [--out <dossier>]
+//       étape 2 : réseaux politique/valeur par auto-jeu (PyTorch, reprise automatique depuis data/ia-entrainement),
+//       adoptés (reseau/modele.json) si l'IA forte avec réseau bat l'IA en place à plus de 55 %
+// Sans --mode, guide, meilleur-deck et entrainer --etape reseau affichent les modes et leur durée estimée, puis s'arrêtent.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import type { SimContext } from "./simulateur/agents";
 import { ADOPTION_THRESHOLD, evolveAi, headToHead } from "./simulateur/apprentissage";
+import { iasPour, SIM_DIR, WEIGHTS_FILE } from "./simulateur/choix-ia";
 import { closeDb, loadDefs, loadMetaDecks, representatives, USER_DECK } from "./simulateur/decks";
 import { mulberry32, type DeckList } from "./simulateur/engine";
+import { duel, etapeMcts, etapeReseau, MCTS_PAR_DEFAUT, specNommee } from "./simulateur/entrainement";
+import { SANS_PLAFOND, type Plafond } from "./simulateur/etude/commun";
+import { genomeFrom, toOptions } from "./simulateur/genome-ia";
 import { lireApprentissage, runGuide } from "./simulateur/guide";
 import { chargerCollection, chargerDeck } from "./simulateur/guide/charger-deck";
-import { SANS_PLAFOND, type Plafond } from "./simulateur/etude";
-import { genomeFrom, learnedAgent, readAiFile, toOptions } from "./simulateur/genome-ia";
+import { priorsOf } from "./simulateur/information";
+import { playGame } from "./simulateur/match";
+import { lireMode, tableModes } from "./simulateur/modes";
+import { Pool } from "./simulateur/pool";
+import { pythonEntrainement } from "./simulateur/reseau/autojeu";
 import { searchBestDeck } from "./simulateur/recherche";
 import { ecrireResultats } from "./simulateur/recherche/sortie";
-import { playGame } from "./simulateur/match";
-import { Pool } from "./simulateur/pool";
+import { rapide } from "./simulateur/agents";
 
-const WEIGHTS_FILE = path.join(__dirname, "simulateur", "poids-appris.json");
-const CANDIDATE_FILE = path.join(__dirname, "simulateur", "ia-candidate.json");
+const CANDIDATE_FILE = path.join(SIM_DIR, "ia-candidate.json");
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -36,25 +51,45 @@ const { positionals, values } = parseArgs({
     gens: { type: "string", default: "30" },
     out: { type: "string" },
     deck: { type: "string" },
-    echelle: { type: "string", default: "1" },
-    trios: { type: "string", default: "8" },
+    mode: { type: "string" },
+    echelle: { type: "string" },
+    trios: { type: "string" },
     collection: { type: "string" },
+    etape: { type: "string" },
+    simulations: { type: "string" },
+    parties: { type: "string" },
+    a: { type: "string", default: "forte" },
+    b: { type: "string", default: "rapide" },
   },
 });
 
-const learnedAgentNow = () => learnedAgent(WEIGHTS_FILE);
-
 async function main() {
+  const command = positionals[0] ?? "demo";
+  const modeCmd = command === "guide" ? "guide" : command === "meilleur-deck" ? "meilleurDeck" : command === "entrainer" && values.etape === "reseau" ? "entrainer" : null;
+  const mode = modeCmd ? lireMode(values.mode, modeCmd) : null;
+  if (mode?.status === "error") {
+    console.error(mode.message);
+    process.exitCode = 1;
+    return;
+  }
+  if (mode && modeCmd) console.log(`Mode ${mode.mode} (${mode.volumes.duree[modeCmd]} estimées) :\n${tableModes(modeCmd)}`);
+  const volumes = mode?.status === "ok" ? mode.volumes : null;
+  const scale = values.echelle ? Number(values.echelle) : (volumes?.echelle ?? 1);
+
   const defsList = await loadDefs();
   const defs = new Map(defsList.map((d) => [d.code, d]));
-  const metas = representatives(await loadMetaDecks());
-  const command = positionals[0] ?? "demo";
+  const allMetas = await loadMetaDecks();
+  const metas = representatives(allMetas);
+  // Toutes les listes méta (pas seulement les représentants) : hypothèses de liste adverse en partie 1.
+  const priors = priorsOf(allMetas);
+  const ctx: SimContext = { defs, priors };
+  const ias = iasPour(volumes);
+
   if (command === "demo") {
     const rival = metas.find((m) => !values.vs || m.name.toLowerCase().includes(values.vs.toLowerCase())) ?? metas[0];
-    const w = learnedAgentNow();
-    const rec = playGame(defs, [USER_DECK, rival], Number(values.seed), [w, w], { log: true });
+    const rec = playGame(ctx, [USER_DECK, rival], Number(values.seed), [ias.publiee, ias.publiee], { log: true });
     console.log(rec.log?.join("\n"));
-    console.log(`Vainqueur : J${rec.winner} (J0 = ${USER_DECK.name}, J1 = ${rival.name}), ${rec.turns} tours`);
+    console.log(`Vainqueur : J${rec.winner} (J0 = ${USER_DECK.name}, J1 = ${rival.name}), ${rec.turns} tours — ${ias.labels.publiee}`);
     return;
   }
   let guideDeck: { deck: DeckList; source: string; plafond: Plafond } | null = null;
@@ -77,14 +112,13 @@ async function main() {
       guideDeck = { deck: found.deck, source: `${found.source} ; échanges et side limités aux ${col.cartes} cartes de la collection du joueur`, plafond: col.plafond };
     }
   }
-  const pool = new Pool(defsList);
+  const pool = new Pool(defsList, priors);
   try {
     if (command === "apprendre") {
       const decks = [USER_DECK, ...metas];
       const rng = mulberry32(Number(values.seed));
-      const scale = Number(values.echelle);
       const started = Date.now();
-      const inPlace = learnedAgentNow();
+      const inPlace = ias.rapide;
       const { champion, history } = await evolveAi(pool, decks, genomeFrom(inPlace), {
         generations: Number(values.gens),
         population: 24,
@@ -102,7 +136,7 @@ async function main() {
       });
       // Adoption : le champion doit battre l'IA en place sur des parties neuves.
       const pairs = Math.max(10, Math.round(1000 * scale));
-      const final = await headToHead(pool, decks, toOptions(champion), inPlace, pairs, 9_000_000, mulberry32(7));
+      const final = await headToHead(pool, decks, rapide(toOptions(champion)), rapide(inPlace), pairs, 9_000_000, mulberry32(7));
       const adopted = final > ADOPTION_THRESHOLD;
       const file = adopted ? WEIGHTS_FILE : CANDIDATE_FILE;
       writeFileSync(file, JSON.stringify({ ...champion, history, finalVsDefault: final, date: new Date().toISOString() }, null, 1));
@@ -112,32 +146,70 @@ async function main() {
       );
       return;
     }
+    if (command === "duel") {
+      const a = specNommee(values.a, ias.rapide);
+      const b = specNommee(values.b, ias.rapide);
+      if (a.status === "error" || b.status === "error") throw new Error(a.status === "error" ? a.message : b.status === "error" ? b.message : "");
+      const parties = Number(values.parties ?? 200);
+      const started = Date.now();
+      const taux = await duel(pool, [USER_DECK, ...metas], a.spec, b.spec, parties, Number(values.seed) * 1_000_003);
+      console.log(`${values.a} contre ${values.b} : ${(taux * 100).toFixed(1)} % sur ${parties} parties (${Math.round((Date.now() - started) / 1000)} s)`);
+      return;
+    }
+    if (command === "entrainer" && values.etape === "mcts") {
+      const parties = Number(values.parties ?? 2000);
+      const reglages = { ...MCTS_PAR_DEFAUT, simulations: Number(values.simulations ?? MCTS_PAR_DEFAUT.simulations), reseau: null };
+      console.log(`Étape 1 : IA Monte-Carlo (${reglages.simulations} simulations) contre l'IA en place, ${parties} parties`);
+      const r = await etapeMcts(pool, [USER_DECK, ...metas], ias.rapide, reglages, parties);
+      console.log(`${(r.taux * 100).toFixed(1)} % contre l'IA ${r.contre} → ${r.adopted ? `adoptée (${path.basename(r.file)})` : `non adoptée, écrite dans ${path.basename(r.file)}`}`);
+      return;
+    }
+    if (command === "entrainer" && values.etape === "reseau" && mode) {
+      const py = pythonEntrainement();
+      if (py.status === "error") throw new Error(py.message);
+      const iterations = mode.volumes.entrainement.iterations;
+      const matchs = Math.max(2, Math.round(mode.volumes.entrainement.matchs * (values.echelle ? scale : 1)));
+      const parties = Number(values.parties ?? 2000);
+      const started = Date.now();
+      const log = (s: string) => console.log(`${s} (${Math.round((Date.now() - started) / 1000)} s)`);
+      log(`Étape 2 : réseaux par auto-jeu, ${iterations} itérations de ${matchs} matchs, entraînement sur ${py.appareil}`);
+      const r = await etapeReseau(pool, [USER_DECK, ...metas], ias.rapide, [...defs.keys()].sort(), { iterations, matchs, parties, python: py.python, dossier: values.out, log });
+      if (r.status === "aucun") log("Aucun réseau n'a battu Monte-Carlo sans réseau : rien d'adopté");
+      else log(`Meilleur réseau : ${(r.taux * 100).toFixed(1)} % contre l'IA ${r.contre} → ${r.adopted ? `adopté (${path.basename(r.file)})` : `non adopté, écrit dans ${path.basename(r.file)}`}`);
+      return;
+    }
     if (command === "etude") {
       const out = values.out ?? path.join("docs", "simulations");
       mkdirSync(out, { recursive: true });
       const { runStudy } = await import("./simulateur/etude");
-      await runStudy(pool, defs, USER_DECK, metas, learnedAgentNow(), out);
+      await runStudy(pool, ctx, USER_DECK, metas, ias.rapide, out);
       return;
     }
-    if (command === "meilleur-deck") {
+    if (command === "meilleur-deck" && mode) {
       const out = values.out ?? path.join(tmpdir(), "meilleur-deck");
-      const scale = Number(values.echelle);
       const started = Date.now();
       const log = (s: string) => console.log(`${s} (${Math.round((Date.now() - started) / 1000)} s)`);
-      const ai = readAiFile(WEIGHTS_FILE);
-      const result = await searchBestDeck(pool, defs, metas, learnedAgentNow(), { scale, trios: Number(values.trios), seed: Number(values.seed), log });
-      const ia = ai ? `IA apprise du ${ai.date?.slice(0, 10) ?? "?"} (${Math.round(ai.finalVsDefault * 1000) / 10} % contre l'IA précédente)` : "IA par défaut";
-      const n = await ecrireResultats(result, defs, { out, metas: metas.length, scale, ia });
+      const trios = values.trios ? Number(values.trios) : mode.volumes.trios;
+      const result = await searchBestDeck(pool, defs, metas, ias, { scale, trios, seed: Number(values.seed), matchsPublies: mode.volumes.matchsPublies, log });
+      const n = await ecrireResultats(result, defs, { out, metas: metas.length, scale, mode: mode.mode, iaVolume: ias.labels.volume, iaPubliee: ias.labels.publiee });
       log(`Terminé : ${n} jeux de données dans ${out}`);
       return;
     }
-    if (guideDeck) {
+    if (guideDeck && mode) {
       const { deck, source, plafond } = guideDeck;
       const slug = deck.name.normalize("NFD").replace(/\W+/g, "-").replace(/^-|-$/g, "").toLowerCase();
       const out = values.out ?? path.join(tmpdir(), "guides-deck", slug);
       // Un archétype méta étudié ne figure pas parmi ses propres adversaires.
       const field = metas.filter((m) => m.archetype !== deck.name);
-      await runGuide(pool, defs, deck, field, learnedAgentNow(), { out, scale: Number(values.echelle), source, apprentissage: lireApprentissage(WEIGHTS_FILE), plafond });
+      await runGuide(pool, ctx, deck, field, ias, {
+        out,
+        scale,
+        matchsPublies: mode.volumes.matchsPublies,
+        source,
+        apprentissage: lireApprentissage(WEIGHTS_FILE),
+        plafond,
+        methode: { mode: mode.mode, iaVolume: ias.labels.volume, iaPubliee: ias.labels.publiee },
+      });
       return;
     }
     throw new Error(`Commande inconnue : ${command}`);

@@ -1,0 +1,202 @@
+{
+ "modele": {
+  "version": 1,
+  "vocab": [
+   "a",
+   "b",
+   "c"
+  ],
+  "h1": 6,
+  "h2": 4,
+  "poids": {
+   "W1": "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",
+   "b1": "WVCaPoyz+j3C1pq9mkEIv0DT8j4XN3G/",
+   "W2": "WQGgPScK8T7wzM++ZUwfP9K5nj/7bVu/4t9pP41swb1ixJc+1P3CvUs/EL9ZtgC+tHATPrX6qb2NljC/dNHIPdgXF7+Q8wU/0EUMv2sD475RKqw+/bK8vnxpQL/NAu08",
+   "b2": "yHgtP9CGAj9N9ru+HbLtPg==",
+   "wv": "E6uZvjI+AD/LBBg+IF+Rvg==",
+   "bv": "dtUrPg==",
+   "Wa": "i/t8vq7qJ7wXuxG/SwoPvudkHz/we5A/iIkBvwUf/j5J/AK+4SVHPsEFvT17Dxa+m4/avn1UKz/+DQE9qfelPiCuDL/F1pa+L5bOPuNBYD+jLY++eB8KPtC64z4fQ7E+huo+vZpW/r6kpse986VuPgm0a78ppM8+Ue+TPpkrnL7RkmU+jhOzPhIFAD5PJOg+p9cLvh/dqj4ROCq+2yOKPiSP0D4W3CY9e24zvyXGXD7wol890vIivhxywT502fg+2ZHOvSqtPD90SzS+1ROdPrQ1OL8K7/S+ZvUqP88Dnz75gzO/lMRpPzdaAz8oNfK+7gzCvoMA3L7fjqq9YatKv8vCKT/LVqO+10sDPh79h77xTd++pSSqvdjEjL5miBm/iLnNPv6JrD9Tafe9kKwZP4r+DT+raQK/IXGPPl+smL4Noz681iJev+4eJz4YCrK+6uzYusGNML2zygK/QFVvPhMCpjpZVvq9LFIrvZuLC7/e/mE+raKWvQ4DEb8n/Bg/tu3pvoRY+j1WGx6/0n+Uvqrhjb0204U+XS6yPvTLn77Cck8/mT+Jvxdz/L7LJxW/",
+   "ba": "JjmMv+Xuzb4dpjY/J1CSPg=="
+  }
+ },
+ "cas": [
+  {
+   "x": [
+    [
+     8,
+     15,
+     17,
+     32,
+     57,
+     63
+    ],
+    [
+     0.361,
+     -0.102,
+     -0.95,
+     0.439,
+     2.467,
+     -0.051
+    ]
+   ],
+   "actions": [
+    [
+     8,
+     14,
+     23
+    ]
+   ],
+   "valeur": 0.2831036448478699,
+   "logits": [
+    -3.995147466659546
+   ]
+  },
+  {
+   "x": [
+    [
+     2,
+     3,
+     13,
+     29,
+     40,
+     68
+    ],
+    [
+     1.248,
+     -1.954,
+     2.406,
+     1.432,
+     2.845,
+     1.629
+    ]
+   ],
+   "actions": [
+    [
+     15,
+     17
+    ],
+    [
+     11
+    ]
+   ],
+   "valeur": 0.16974864900112152,
+   "logits": [
+    -12.675236701965332,
+    -2.588728666305542
+   ]
+  },
+  {
+   "x": [
+    [
+     2,
+     28,
+     29,
+     37,
+     53,
+     58
+    ],
+    [
+     2.188,
+     0.782,
+     1.211,
+     -1.07,
+     2.963,
+     2.3
+    ]
+   ],
+   "actions": [
+    [
+     10,
+     22,
+     23
+    ]
+   ],
+   "valeur": 0.3364057242870331,
+   "logits": [
+    -1.7727649211883545
+   ]
+  },
+  {
+   "x": [
+    [
+     24,
+     36,
+     38,
+     54,
+     64,
+     71
+    ],
+    [
+     0.938,
+     2.412,
+     2.231,
+     0.526,
+     0.945,
+     -1.827
+    ]
+   ],
+   "actions": [
+    [
+     12,
+     13,
+     25
+    ],
+    [
+     5,
+     11,
+     17
+    ]
+   ],
+   "valeur": 0.23420189321041107,
+   "logits": [
+    -6.805236339569092,
+    -6.02595329284668
+   ]
+  },
+  {
+   "x": [
+    [
+     11,
+     13,
+     20,
+     47,
+     56,
+     65
+    ],
+    [
+     0.605,
+     -0.034,
+     0.448,
+     -1.852,
+     -1.783,
+     1.517
+    ]
+   ],
+   "actions": [
+    [
+     5,
+     7,
+     16
+    ],
+    [
+     24
+    ],
+    [
+     17
+    ],
+    [
+     7,
+     12,
+     16
+    ]
+   ],
+   "valeur": 0.7322683334350586,
+   "logits": [
+    -0.32199206948280334,
+    -0.5455061197280884,
+    -1.0903348922729492,
+    0.8282549977302551
+   ]
+  }
+ ]
+}

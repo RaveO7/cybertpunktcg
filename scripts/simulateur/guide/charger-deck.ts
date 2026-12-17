@@ -3,7 +3,7 @@
 import { postgresModule, prodUrl } from "../../prod-database";
 import { expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
-import type { Plafond } from "../etude";
+import type { Plafond } from "../etude/commun";
 
 export type DeckTrouve = { status: "ok"; deck: DeckList; source: string } | { status: "error"; message: string };
 

@@ -96,31 +96,45 @@ describe("données publiées", () => {
   const legends = legendTrios(DEFS)[0];
   const ctx = { defs: DEFS, allowed: allowedCards(DEFS, legends), popularity: new Map<string, number>() };
   const counts = initialDeck(ctx, mulberry32(8));
-  const ev = { genome: { legends, counts }, score: 61.25, per: { A: 70, B: 52.5 } };
+  const col = (victoires: number) => ({ matchs: 50, victoires, partie_1: victoires - 5, parties_2_3: victoires + 5 });
+  const ev = { genome: { legends, counts }, score: 61.25, per: { A: 70, B: 52.5, P: 48 }, cols: { A: col(70), B: col(52.5), P: col(48) } };
   const sideCode = ctx.allowed.find((c) => !counts[c]) as string;
   const result: SearchResult = {
     trios: [{ legends, score: 55, best: ev }],
     generations: [{ generation: 1, trio: legends, meilleur: 61.3, moyenne: 50 }],
-    finalists: [{ ...ev, parties: 800 }],
-    winner: { ...ev, parties: 800 },
-    hall: [],
-    side: { side: [{ code: sideCode, carte: "x", exemplaires: 2, type: "Unit", cout: 2, couleur: "Red" }], resultat: [], tri_entrees: [] },
-    volumes: { criblage: 4, evolution: { trios: 1, population: 4, generations: 1, parParAdversaire: 1 }, validation: 400 },
+    finalists: [{ ...ev, matchs: 150 }],
+    winner: { ...ev, matchs: 150 },
+    hall: [{ name: "P", legends, cards: [] }],
+    side: {
+      side: [{ code: sideCode, carte: "x", exemplaires: 2, type: "Unit", cout: 2, couleur: "Red" }],
+      plans: [],
+      tri_entrees: [],
+      resultat: [
+        { adversaire: "A", poids_meta: 60, sans_side: 70, avec_side: 72, gain: 2, ...col(72), plan: [] },
+        { adversaire: "B", poids_meta: 40, sans_side: 52.5, avec_side: 52.5, gain: 0, ...col(52.5), plan: [] },
+      ],
+    },
+    volumes: { criblage: 4, evolution: { trios: 1, population: 4, generations: 1, parParAdversaire: 1 }, validation: 50, matchsPublies: 200 },
   };
 
   it("produit une liste que l'import de l'app relit sans perte", () => {
-    const d = construireDonnees(result, { defs: DEFS, cards: DTOS, metas: 2, scale: 1, ia: "test" });
+    const d = construireDonnees(result, { defs: DEFS, cards: DTOS, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" });
     const { texte } = d.liste_texte[0] as { texte: string };
     const parsed = parseDeckText(texte, [...DTOS.values()]);
     expect(parsed.unmatched).toEqual([]);
     expect(parsed.entries.reduce((s, e) => s + e.quantity, 0)).toBe(3 + Object.values(counts).reduce((s, n) => s + n, 0));
     expect(parsed.sideboard).toEqual([{ cardId: sideCode, quantity: 2 }]);
-    expect(d.matchups).toEqual([{ adversaire: "A", victoires: 70, parties: 400 }, { adversaire: "B", victoires: 52.5, parties: 400 }]);
+    // Méta : matchs Bo3 avec side ; panthéon : matchs de validation sans side.
+    expect(d.matchups).toEqual([
+      { adversaire: "A", ...col(72), side: "oui" },
+      { adversaire: "B", ...col(52.5), side: "oui" },
+      { adversaire: "P", ...col(48), side: "non" },
+    ]);
   });
 
   it("refuse de publier un deck hors règles", () => {
     const bad = { ...result, winner: { ...result.winner, genome: { legends, counts: { [ctx.allowed[0]]: 4 } } } };
-    expect(() => construireDonnees(bad, { defs: DEFS, cards: DTOS, metas: 2, scale: 1, ia: "test" })).toThrow(/hors règles/);
+    expect(() => construireDonnees(bad, { defs: DEFS, cards: DTOS, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" })).toThrow(/hors règles/);
   });
 });
 

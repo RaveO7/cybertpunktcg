@@ -1,7 +1,7 @@
 // IA du simulateur : évaluation linéaire d'une position (poids apprenables par auto-apprentissage) et
 // choix glouton par anticipation : chaque action possible est jouée sur une copie de la partie où les
-// informations cachées sont retirées (main adverse et ordre des decks remélangés), puis la position
-// obtenue est évaluée. Les réactions adverses sont elles-mêmes anticipées (un niveau).
+// informations cachées sont remplacées par un échantillon compatible avec ce que sait le joueur
+// (information.ts), puis la position obtenue est évaluée. Les réactions adverses sont anticipées (un niveau).
 import {
   applyAction,
   applyReaction,
@@ -15,10 +15,10 @@ import {
   minGigs,
   opp,
   resolveAttackNow,
-  shuffle,
   unitPower,
   valuePairs,
 } from "./engine";
+import { echantillonner, INCONNUE, type InfoContext } from "./information";
 import type { Action, Agent, GameState, PlayerId, Reaction, UnitInst } from "./types";
 
 export const FEATURES = [
@@ -120,21 +120,9 @@ export function evaluate(g: GameState, p: PlayerId, w: Weights): number {
 }
 
 /** Position en fin de tour de p : l'adversaire gagnera au début de son tour s'il a 7 Gigs. */
-function evaluateEndOfTurn(g: GameState, p: PlayerId, w: Weights) {
+export function evaluateEndOfTurn(g: GameState, p: PlayerId, w: Weights) {
   if (g.winner === null && g.players[opp(p)].gigs.length >= 7) return -1e4;
   return evaluate(g, p, w);
-}
-
-/** Copie sans information cachée pour p : sa pioche et la main + pioche adverses remélangées. */
-function determinize(g: GameState, p: PlayerId): GameState {
-  const c = cloneGame(g);
-  shuffle(c.players[p].deck, g.rng);
-  const them = c.players[opp(p)];
-  const pool = them.deck.concat(them.hand);
-  shuffle(pool, g.rng);
-  them.hand = pool.splice(0, them.hand.length);
-  them.deck = pool;
-  return c;
 }
 
 export type MulliganPolicy = (g: GameState, p: PlayerId) => boolean;
@@ -192,20 +180,21 @@ export type GreedyOptions = {
 };
 
 /** Agent utilisé dans les copies d'anticipation : réactions évaluées sur un niveau, le reste par défaut. */
-function lookaheadAgent(w: Weights, depth: number): Agent {
+export function lookaheadAgent(w: Weights, depth: number): Agent {
   return {
     name: "anticipation",
     mulligan: () => false,
     chooseMain: () => 0,
     chooseGig: (_g, _p, options) => options.length - 1,
-    chooseReaction: (g, p, reactions) => (depth >= 2 ? 0 : bestReaction(g, p, reactions, w, depth + 1)),
+    chooseReaction: (g, p, reactions) => (depth >= 2 ? 0 : bestReaction(g, p, reactions, w, depth + 1, null)),
   };
 }
 
-function bestReaction(g: GameState, p: PlayerId, reactions: Reaction[], w: Weights, depth: number): number {
+/** Meilleure réaction sur un niveau ; avec `info` (partie réelle), l'information cachée est d'abord échantillonnée. */
+export function bestReaction(g: GameState, p: PlayerId, reactions: Reaction[], w: Weights, depth: number, info: InfoContext | null): number {
   let best = 0;
   let bestScore = -Infinity;
-  const base = depth === 1 ? determinize(g, p) : g;
+  const base = info ? echantillonner(g, p, info, g.rng) : g;
   reactions.forEach((r, i) => {
     const c = cloneGame(base);
     c.depth = depth;
@@ -221,7 +210,8 @@ function bestReaction(g: GameState, p: PlayerId, reactions: Reaction[], w: Weigh
   return best;
 }
 
-export function greedyAgent(opts: GreedyOptions = {}): Agent {
+/** `info` : ce que l'agent sait de son adversaire (par défaut, partie isolée sans hypothèse de méta). */
+export function greedyAgent(opts: GreedyOptions = {}, info: InfoContext = { knowledge: INCONNUE, priors: [] }): Agent {
   const w = opts.weights ?? DEFAULT_WEIGHTS;
   const eps = opts.epsilon ?? 0;
   return {
@@ -234,29 +224,33 @@ export function greedyAgent(opts: GreedyOptions = {}): Agent {
           ? ruleMulligan(opts.mulliganRule)
           : defaultMulligan),
     chooseGig: (g, p, options) => chooseGig(g, p, options, opts.gig ?? "eval", w),
-    chooseReaction: (g, p, reactions) => bestReaction(g, p, reactions, opts.reactionWeights ?? w, 1),
+    chooseReaction: (g, p, reactions) => bestReaction(g, p, reactions, opts.reactionWeights ?? w, 1, info),
     chooseMain: (g, p, actions) => {
       if (eps > 0 && g.rng() < eps) return Math.floor(g.rng() * actions.length);
-      const base = determinize(g, p);
-      let best = 0;
-      let bestScore = -Infinity;
-      actions.forEach((a, i) => {
-        const c = cloneGame(base);
-        c.depth = 1;
-        c.agents = [lookaheadAgent(w, 1), lookaheadAgent(w, 1)];
-        // Fin de tour : évaluée juste avant le tour adverse (même horizon que les autres actions).
-        if (a.k === "end") finishTurn(c);
-        else applyAction(c, a);
-        const score = (a.k === "end" ? evaluateEndOfTurn(c, p, w) : evaluate(c, p, w)) + tieBreak(a);
-        if (g.log && process.env.SIM_DEBUG) g.log.push(`    ? ${JSON.stringify(a)} = ${score.toFixed(2)} [${features(c, p).map((x) => x.toFixed(1)).join(" ")}]`);
-        if (score > bestScore) {
-          bestScore = score;
-          best = i;
-        }
-      });
-      return best;
+      return greedyChoice(echantillonner(g, p, info, g.rng), p, actions, w, g.log);
     },
   };
+}
+
+/** Évaluation à un coup de chaque action, sur une position sans information cachée (déjà échantillonnée). */
+export function greedyScores(base: GameState, p: PlayerId, actions: Action[], w: Weights, log: string[] | null = null): number[] {
+  return actions.map((a) => {
+    const c = cloneGame(base);
+    c.depth = 1;
+    c.agents = [lookaheadAgent(w, 1), lookaheadAgent(w, 1)];
+    // Fin de tour : évaluée juste avant le tour adverse (même horizon que les autres actions).
+    if (a.k === "end") finishTurn(c);
+    else applyAction(c, a);
+    const score = (a.k === "end" ? evaluateEndOfTurn(c, p, w) : evaluate(c, p, w)) + tieBreak(a);
+    if (log && process.env.SIM_DEBUG) log.push(`    ? ${JSON.stringify(a)} = ${score.toFixed(2)} [${features(c, p).map((x) => x.toFixed(1)).join(" ")}]`);
+    return score;
+  });
+}
+
+/** Action de l'IA rapide : meilleure évaluation à un coup (la première à égalité). */
+export function greedyChoice(base: GameState, p: PlayerId, actions: Action[], w: Weights, log: string[] | null = null): number {
+  const scores = greedyScores(base, p, actions, w, log);
+  return scores.indexOf(Math.max(...scores));
 }
 
 /** Départage : à valeur égale, agir plutôt que finir son tour. */

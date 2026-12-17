@@ -1,7 +1,9 @@
 // Une partie complète entre deux decks, avec relevé des données utiles aux statistiques.
+import { makeAgent, type AgentSpec, type SimContext } from "./agents";
 import { createGame, mulberry32, runGame, shuffle, type DeckList } from "./engine";
-import { greedyAgent, type GreedyOptions } from "./ia";
-import type { Agent, CardDef, GameEvent, PlayerId } from "./types";
+import { INCONNUE, type Knowledge } from "./information";
+import type { Enregistreur } from "./mcts/agent";
+import type { Agent, GameEvent, PlayerId } from "./types";
 
 export type GameRecord = {
   winner: PlayerId | -1;
@@ -23,18 +25,20 @@ export type PlayOptions = {
   forceHand?: string[];
   /** Décision de mulligan imposée au joueur 0 (sinon celle de l'IA). */
   forceMulligan?: boolean;
+  /** Ce que chaque siège sait de la liste adverse ; partie isolée : rien (comme une partie 1 de Bo3). */
+  knowledge?: [Knowledge, Knowledge];
+  /** Auto-jeu : décisions de l'IA forte enregistrées pour l'entraînement des réseaux. */
+  enregistrer?: Enregistreur;
 };
 
-export function playGame(
-  defs: Map<string, CardDef>,
-  decks: [DeckList, DeckList],
-  seed: number,
-  agentOpts: [GreedyOptions, GreedyOptions],
-  opts: PlayOptions = {},
-): GameRecord {
-  const agents: [Agent, Agent] = [greedyAgent(agentOpts[0]), greedyAgent(agentOpts[1])];
+export function playGame(ctx: SimContext, decks: [DeckList, DeckList], seed: number, specs: [AgentSpec, AgentSpec], opts: PlayOptions = {}): GameRecord {
+  const knowledge = opts.knowledge ?? [INCONNUE, INCONNUE];
+  const agents: [Agent, Agent] = [
+    makeAgent(specs[0], { knowledge: knowledge[0], priors: ctx.priors }, opts.enregistrer),
+    makeAgent(specs[1], { knowledge: knowledge[1], priors: ctx.priors }, opts.enregistrer),
+  ];
   const rng = mulberry32(seed);
-  const g = createGame(defs, decks, agents, rng, { log: opts.log, events: true, first: opts.first });
+  const g = createGame(ctx.defs, decks, agents, rng, { log: opts.log, events: true, first: opts.first });
   if (opts.forceHand) {
     const ps = g.players[0];
     ps.deck.push(...ps.hand);

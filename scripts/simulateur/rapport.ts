@@ -13,10 +13,10 @@ function table(head: string[], rows: (string | number)[][]) {
 export function renderReport(r: Results): string {
   const out: string[] = [];
   out.push(`# Simulation : ${r.deck.name}`, "");
-  out.push(`Legends : ${r.deck.legends.join(", ")} · ${r.games} parties simulées · ${r.date.slice(0, 10)}`, "");
-  out.push(`## Bilan contre le méta`, "", `Taux de victoire global : **${pct(r.overall.winRate)}** ± ${pct(r.overall.ci)} (${r.overall.n} parties) — en commençant : ${pct(r.overall.onPlay)}, en second : ${pct(r.overall.onDraw)}.`, "");
-  out.push(table(["Adversaire", "Victoires", "± IC 95 %", "En 1er", "En 2e", "Tours moyens"], r.matchups.map((m) => [m.rival, pct(m.winRate), pct(m.ci), pct(m.onPlay), pct(m.onDraw), m.avgTurns.toFixed(1)])), "");
-  out.push(`## Classement du méta (toutes rondes, 200 parties par paire)`, "", table(["Rang", "Deck", "Victoires moyennes"], r.ranking.map((x, i) => [i + 1, x.deck, pct(x.fieldWR)])), "");
+  out.push(`Legends : ${r.deck.legends.join(", ")} · ${r.matchs} matchs Bo3 (${r.games} parties) simulés · ${r.date.slice(0, 10)}`, "");
+  out.push(`## Bilan contre le méta`, "", `Matchs Bo3 gagnés : **${pct(r.overall.winRate)}** ± ${pct(r.overall.ci)} (${r.overall.n} matchs) — partie 1 (liste adverse inconnue) : ${pct(r.overall.game1)}, parties 2-3 : ${pct(r.overall.games23)} ; parties en commençant : ${pct(r.overall.onPlay)}, en second : ${pct(r.overall.onDraw)}.`, "");
+  out.push(table(["Adversaire", "Matchs gagnés", "± IC 95 %", "Partie 1", "Parties 2-3", "En 1er", "En 2e", "Tours moyens"], r.matchups.map((m) => [m.rival, pct(m.winRate), pct(m.ci), pct(m.game1), pct(m.games23), pct(m.onPlay), pct(m.onDraw), m.avgTurns.toFixed(1)])), "");
+  out.push(`## Classement du méta (toutes rondes en Bo3, ~80 matchs par paire)`, "", table(["Rang", "Deck", "Matchs gagnés en moyenne"], r.ranking.map((x, i) => [i + 1, x.deck, pct(x.fieldWR)])), "");
   out.push(`## Impact des cartes`, "", "« Vue » = en main de départ ou piochée. Impact = victoires quand vue − victoires quand jamais vue.", "");
   out.push(
     table(
@@ -39,7 +39,7 @@ export function renderReport(r: Results): string {
   out.push(`## Politiques testées`, "", table(["Politique", "Victoires", "± IC 95 %"], r.policies.map((p) => [p.name, pct(p.winRate), pct(p.ci)])), "");
   out.push(`## Optimisation de la liste`, "");
   out.push(r.optimization.steps.length ? r.optimization.steps.map((s) => `- −${s.out} +${s.in} : ${pct(s.before)} → ${pct(s.after)}`).join("\n") : "- aucun échange ne bat la liste d'origine de façon nette", "");
-  out.push(`Liste d'origine : ${pct(r.optimization.original)} · liste optimisée : ${pct(r.optimization.optimized)} (${r.optimization.n} parties chacune).`, "");
+  out.push(`Liste d'origine : ${pct(r.optimization.original)} · liste optimisée : ${pct(r.optimization.optimized)} (${r.optimization.n} matchs Bo3 chacune).`, "");
   out.push(table(["Carte", "Ex."], Object.entries(r.optimization.list).map(([n, c]) => [n, c])), "");
   out.push(`## Ce que l'IA a appris (poids de l'évaluation)`, "", table(["Critère", "Poids"], Object.entries(r.weights).map(([k, v]) => [k, v])), "");
   return out.join("\n");
