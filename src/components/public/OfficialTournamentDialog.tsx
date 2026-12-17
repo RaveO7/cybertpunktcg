@@ -37,7 +37,7 @@ export function OfficialTournamentDialog({
   return createPortal(
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
