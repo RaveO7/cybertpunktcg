@@ -86,6 +86,8 @@ export async function pageMetadata(options: {
   noindex?: boolean;
   /** Versions linguistiques indexées (hreflang) ; toutes par défaut. Ignoré pour une page noindex. */
   indexedLocales?: readonly Locale[];
+  /** Chemin d'un fil RSS déclaré dans l'en-tête de la page. */
+  feed?: string;
 }): Promise<Metadata> {
   const { locale, page } = options;
   const { title, withBrand } = fitTitle(options.title, options.absoluteTitle);
@@ -98,7 +100,7 @@ export async function pageMetadata(options: {
   return {
     title: withBrand ? title : { absolute: title },
     description,
-    alternates: { canonical, ...(languages ? { languages } : {}) },
+    alternates: { canonical, ...(languages ? { languages } : {}), ...(options.feed ? { types: { "application/rss+xml": options.feed } } : {}) },
     openGraph: {
       title: fullTitle,
       description,
