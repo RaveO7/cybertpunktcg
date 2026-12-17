@@ -62,7 +62,6 @@
   "curve": "Cost curve",
   "curveBar": "Cost {cost}: {n} card(s)",
   "composition": "Composition",
-  "affiliations": "Affiliations",
   "missingTitle": "Cards to buy",
   "missingHint": "Cardmarket trend price of the cheapest printing.",
   "copyList": "Copy list",
