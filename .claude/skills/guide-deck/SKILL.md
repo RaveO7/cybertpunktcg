@@ -1,28 +1,39 @@
 ---
 name: guide-deck
-description: Guide complet d'un deck par simulation, publié en tableau de bord (artifact) sur le modèle du guide « Smasher / Padre / V » — matchups contre le méta, versions du deck testées et liste recommandée, plan de jeu tour par tour, mains de départ et mulligan, adversaire par adversaire, pièges, side deck de 7 cartes. À utiliser quand je donne un nom de deck et demande son guide, sa simulation, son étude, « refais le guide pour <deck> ». Argument : le nom du deck (deck d'un joueur en production, ou archétype méta comme « Dexter / Saburo / Smasher »).
+description: Guide complet d'un deck par simulation en matchs Bo3 (modes rapide, normal, long), publié en tableau de bord (artifact) sur le modèle du guide « Smasher / Padre / V » — matchups contre le méta, versions du deck testées et liste recommandée, plan de jeu tour par tour, mains de départ et mulligan, adversaire par adversaire, pièges, side deck de 7 cartes. À utiliser quand je donne un nom de deck et demande son guide, sa simulation, son étude, « refais le guide pour <deck> ». Argument : le nom du deck (deck d'un joueur en production, ou archétype méta comme « Dexter / Saburo / Smasher »).
 ---
 
 Deck demandé : $ARGUMENTS
 
-Tout se fait sans me redemander : seul un nom de deck ambigu (plusieurs decks trouvés) justifie une question, avec la liste des candidats.
+Seules questions permises : le **mode** s'il n'est pas dans la demande, et un nom de deck ambigu (plusieurs decks trouvés), avec la liste des candidats. Les deux en une seule fois.
 
-## 1. Simulation (≈ 1 h sur 20 cœurs)
+## 0. Mode
 
-Depuis le dossier principal du projet (rien n'est modifié dans le dépôt, aucun worktree nécessaire), en arrière-plan :
+Si la demande ne dit pas « rapide », « normal » ou « long », demander (outil de questions, recommandation en premier) :
+- **normal** (recommandé, ≈ 2 h) : guide publiable ;
+- **rapide** (≈ 5 min) : voir vite comment se joue un deck, chiffres indicatifs ;
+- **long** (≈ 6 h) : construction poussée, IA forte avec 4 fois plus de simulations.
+
+`npm run sim -- guide` sans `--mode` affiche la table à jour des modes et durées.
+
+## 1. Simulation
+
+Depuis le dossier `simulateur/` du dossier principal du projet (rien n'est modifié dans le dépôt, aucun worktree nécessaire), en arrière-plan. Première fois : `npm install` dans `simulateur/`, et `simulateur/.env` avec `SIM_DATABASE_URL` (adresse de la base de production, lue en lecture seule) :
 
 ```
-npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" --out <scratchpad>/guide-<slug>
+npm run sim -- guide --deck "<nom>" --mode <mode> --out <scratchpad>/guide-<slug>
 ```
 
-- Le deck est cherché par nom dans les decks des joueurs en **production, en lecture seule** (nom exact, sinon un seul nom qui contient la recherche), puis parmi les archétypes méta de la base locale. « Deck introuvable : plusieurs decks correspondent… » : me demander lequel (la liste donne l'identifiant et la date de chaque deck ; deux joueurs peuvent avoir un deck du même nom), relancer avec `--deck <id>`.
-- Adversaires : les archétypes méta de la base locale (un représentant par trio de Legends). Méta ancien → `npx tsx scripts/import-meta-decks.ts` d'abord si je l'ai demandé.
+- Le deck est cherché par nom dans les decks des joueurs en **production, en lecture seule** (nom exact, sinon un seul nom qui contient la recherche), puis parmi les archétypes méta. « Deck introuvable : plusieurs decks correspondent… » : me demander lequel (la liste donne l'identifiant et la date de chaque deck ; deux joueurs peuvent avoir un deck du même nom), relancer avec `--deck <id>`.
+- Adversaires : les archétypes méta de la production, mis à jour chaque jour par le site (un représentant par trio de Legends).
 - `--collection <e-mail ou id du joueur>` : « seulement avec mes cartes » — optimisation et side limités aux cartes de sa collection en production (lecture seule), au plus les exemplaires possédés. Le compte de l'utilisateur est l'admin propriétaire des decks « Adam Smasher / … ».
-- `--echelle 0.05` : essai rapide (≈ 3 min) pour vérifier que tout tourne ; jamais pour le guide publié.
-- Étapes affichées : 1 étude de la liste (matchups, classement toutes rondes, cartes, combos, Go Solo, optimisation), 2 versions du deck (échanges de l'optimisation cumulés, 400 parties par adversaire), 3 étude de jeu de la version recommandée (600 parties par adversaire), 4 mains de départ, 5 side deck.
+- `--echelle x` remplace l'échelle du mode (essai technique seulement).
+- **Format** : tout se joue en matchs Bo3, comme en tournoi. Partie 1 sans rien savoir du deck adverse (liste déduite des cartes vues parmi les decks méta connus) ; parties 2 et 3 en connaissant sa liste, avec le side appliqué selon le trio adverse ; le perdant commence la suivante.
+- **Deux IA** : l'IA rapide joue les étapes de volume (étude, versions, mains, calcul du side) ; l'IA publiée joue l'étude de jeu finale et la validation du side. L'IA publiée est l'IA forte (`simulateur/src/ia-forte.json` : Monte-Carlo, avec réseaux si adoptés) en modes normal et long, l'IA rapide en mode rapide ou sans IA forte adoptée. `resume.json` et le jeu de données de méthode disent laquelle a joué.
+- Étapes affichées : 1 étude de la liste (matchups, classement toutes rondes, cartes, combos, Go Solo, optimisation), 2 versions du deck (échanges de l'optimisation cumulés), 3 mains de départ, 4 calcul du side (IA rapide), 5 étude de jeu de la version recommandée par l'IA publiée, sans puis avec side.
 
 Sortie dans le dossier `--out` :
-- `donnees/*.json` : un fichier par jeu de données du tableau de bord, mêmes noms et colonnes que le modèle (les ids `g_*` désignent la version recommandée).
+- `donnees/*.json` : un fichier par jeu de données du tableau de bord, mêmes noms et colonnes que le modèle (les ids `g_*` désignent la version recommandée). Les matchups portent en plus, par adversaire : `matchs` (nombre de matchs Bo3), `victoires` (% de matchs gagnés), `partie_1` (% de parties 1 gagnées, à l'aveugle) et `parties_2_3` (% des parties 2 et 3, liste connue et side). Les afficher : l'écart partie 1 / parties 2-3 montre ce que vaut la surprise et ce qu'apporte le side.
 - `visuels.json` : cartes à montrer (Legends, liste par type avec écarts `+1`/`−2`/`nouveau`, 5 cartes clés, carte de chaque tour, mains d'exemple, side, Legends et Units menaçantes de chaque adversaire) ; `cards` donne pour chaque slug son nom et son image dans `images/`.
 - `resume.json` : source du deck, version recommandée et ses changements, victoires avant/après, cartes repères (Units clés, Legends à Go Solo), images manquantes.
 - `resultats.json`, `tableaux.md`, `partie-*.txt` : l'étude brute de la liste d'origine.
@@ -44,11 +55,13 @@ Modèle : l'artifact « Smasher / Padre / V — guide du deck par simulation » 
 
 ## 3. Compte rendu
 
-Trois phrases : ce que montre le guide (victoires de la liste et de la recommandée, principaux changements), ce qui est supposé (IA identique des deux côtés, méta de la base locale, écart < 2 points = marge d'erreur), et que tous ceux qui ouvrent le tableau de bord lisent ses fichiers joints. Puis le lien. Les numéros de version des fichiers et le détail des étapes, seulement si je les demande.
+Trois phrases : ce que montre le guide (victoires en matchs Bo3 de la liste et de la recommandée, principaux changements), ce qui est supposé (mode et IA publiée, même IA des deux côtés, méta de la production, écart < 2 points = marge d'erreur), et que tous ceux qui ouvrent le tableau de bord lisent ses fichiers joints. Puis le lien. Les numéros de version des fichiers et le détail des étapes, seulement si je les demande.
 
 ## Limites à rappeler dans l'onglet Méthode
 
-- L'IA ne planifie pas sur plusieurs tours : les écarts entre decks sont plus fiables que les pourcentages absolus.
-- Cartes non codées (`UNSUPPORTED` de `scripts/simulateur/cards.ts`), inactives ou « not-legal » : jamais proposées par l'optimisation ni le side ; si le deck en contient, le signaler.
-- IA : l'IA en place complète (poids, blocages, mulligan, dé de Gig) de `scripts/simulateur/poids-appris.json`, la même des deux côtés ; l'onglet Apprentissage montre son entraînement et son taux contre l'IA précédente.
+- Format Bo3 : victoires en % de matchs ; partie 1 à l'aveugle, parties 2 et 3 avec la liste adverse connue et le side.
+- IA publiée (mode, IA rapide ou forte, simulations par décision) : celle de `resume.json`. L'IA forte cherche sur son tour et le tour adverse suivant, pas au-delà : les écarts entre decks sont plus fiables que les pourcentages absolus.
+- Information cachée : la main et la pioche adverses sont tirées au sort à chaque décision (déterminisation) ; en partie 1, la liste adverse est déduite des cartes vues parmi les decks méta connus, ou supposée à partir des couleurs vues.
+- Cartes non codées (`UNSUPPORTED` de `simulateur/src/cards.ts`), inactives ou « not-legal » : jamais proposées par l'optimisation ni le side ; si le deck en contient, le signaler.
+- IA rapide : l'IA en place complète (poids, blocages, mulligan, dé de Gig) de `simulateur/src/poids-appris.json`, la même des deux côtés ; l'onglet Apprentissage montre son entraînement et son taux contre l'IA précédente.
 - Un trio de Legends du méta n'est représenté que par sa liste la plus jouée.

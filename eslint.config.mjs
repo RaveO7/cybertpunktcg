@@ -65,6 +65,8 @@ const eslintConfig = defineConfig([
     ".next-e2e-prod/**",
     "test-results/**",
     "playwright-report/**",
+    // Simulateur de parties : projet séparé du site (son propre package.json, ses tests).
+    "simulateur/**",
   ]),
 ]);
 

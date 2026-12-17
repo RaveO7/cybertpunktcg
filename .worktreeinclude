@@ -7,3 +7,5 @@
 data/collection.db
 # Guide de prix Cardmarket qui correspond à cette base (tests/db/cardmarket.test.ts compare les deux).
 data/cardmarket
+# Adresse de la base de production en lecture pour le simulateur (SIM_DATABASE_URL).
+simulateur/.env
