@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createGame, legalActions, mulberry32, newUnit, startTurn } from "../../scripts/simulateur/engine";
-import { greedyAgent } from "../../scripts/simulateur/ia";
-import { assumedList, echantillonner, INCONNUE, publicCards, type InfoContext, type Prior } from "../../scripts/simulateur/information";
-import type { CardDef, GameState } from "../../scripts/simulateur/types";
+import { createGame, legalActions, mulberry32, newUnit, startTurn } from "../src/engine";
+import { greedyAgent } from "../src/ia";
+import { assumedList, echantillonner, INCONNUE, publicCards, type InfoContext, type Prior } from "../src/information";
+import type { CardDef, GameState } from "../src/types";
 
 function card(code: string, type: CardDef["type"], color: string, extra: Partial<CardDef> = {}): CardDef {
   return { code, name: code, type, color, cost: type === "Legend" ? null : 2, power: 3, ram: 1, sell: true, tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true, ...extra };

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { apresIteration, lireEtat, type EtatEntrainement } from "../../scripts/simulateur/reseau/autojeu";
+import { apresIteration, lireEtat, type EtatEntrainement } from "../src/reseau/autojeu";
 
 const vide: EtatEntrainement = { vocab: ["A", "B"], meilleur: null, iterations: [] };
 const it1 = { iteration: 1, echantillons: 120, secondes: 30 };

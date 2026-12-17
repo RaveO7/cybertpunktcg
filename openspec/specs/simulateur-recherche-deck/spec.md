@@ -25,7 +25,7 @@ Tout deck généré, croisé, muté ou proposé par le simulateur SHALL respecte
 Le simulateur MUST NOT proposer une carte non légale (« not-legal ») ou non codée par son moteur, que ce soit comme Legend, carte du deck ou carte de side. La règle vaut pour la recherche du meilleur deck, l'optimisation de liste et le side des guides existants.
 
 #### Scenario: Carte bannie
-- **WHEN** une carte est marquée « not-legal » dans la base locale
+- **WHEN** une carte est marquée « not-legal » dans la base de production
 - **THEN** elle n'apparaît dans aucun deck ni side proposé
 
 #### Scenario: Legend non codée
@@ -49,7 +49,7 @@ Le mode (rapide, normal ou long) MUST fixer le nombre de trios retenus et le vol
 - **THEN** elle parcourt toutes les étapes en quelques minutes, avec des volumes réduits et l'IA rapide seule
 
 ### Requirement: Adversaires de la recherche
-Les decks SHALL être évalués contre les archétypes méta de la base locale (un représentant par trio) et contre un panthéon des meilleurs decks trouvés pendant la recherche.
+Les decks SHALL être évalués contre les archétypes méta de la base de production (un représentant par trio) et contre un panthéon des meilleurs decks trouvés pendant la recherche.
 
 Chaque évaluation MUST se jouer en matchs Bo3 des deux côtés de la table :
 - criblage et évolution : par l'IA rapide, sans side, avec pour note le taux de victoire par partie ;
@@ -82,4 +82,4 @@ Chaque nombre affiché MUST provenir des données de la recherche.
 - **THEN** il indique :
   - le mode et les volumes de parties ;
   - l'IA utilisée à chaque étape (rapide ou forte, avec son taux d'adoption) ;
-  - les limites : méta de la base locale, marge d'erreur, liste adverse déduite en partie 1.
+  - les limites : méta de la base de production, marge d'erreur, liste adverse déduite en partie 1.

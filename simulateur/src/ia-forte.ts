@@ -15,7 +15,7 @@ const iaForteSchema = z.object({
   simulations: z.number().int().positive(),
   cPuct: z.number().positive(),
   T: z.number().positive(),
-  /** Chemin du modèle relatif à scripts/simulateur, ou null : évaluation de l'IA rapide. */
+  /** Chemin du modèle relatif à simulateur/src, ou null : évaluation de l'IA rapide. */
   reseau: z.string().nullable(),
   adoption: z.object({ contre: z.enum(["rapide", "forte"]), taux: z.number(), parties: z.number().int(), date: z.string() }),
 });

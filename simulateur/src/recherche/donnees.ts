@@ -1,33 +1,29 @@
 // Résultat de la recherche du meilleur deck mis en jeux de données du tableau de bord (un fichier JSON par
 // source) et en visuels (cartes à afficher, en slugs sans « cb- »). Chaque deck publié passe d'abord par
-// l'analyse de deck de l'app : une anomalie est un bug de la recherche, la publication s'arrête.
-import { analyzeDeck, deckToText, type DeckEntry } from "../../../src/lib/deck-rules";
-import type { CardDTO } from "../../../src/lib/types";
+// les règles de construction (regles-deck.ts) : une anomalie est un bug de la recherche, la publication s'arrête.
 import { UNSUPPORTED } from "../cards";
 import type { DeckList } from "../engine";
 import { r1, type Defs } from "../guide/analyses";
 import { slug } from "../guide/donnees";
+import { controlerDeck, listeTexte, type CarteRegles } from "../regles-deck";
 import type { SearchResult } from "./index";
 import { toDeckList } from "./genome-deck";
 
-const entries = (codes: string[]): DeckEntry[] => [...new Set(codes)].map((cardId) => ({ cardId, quantity: codes.filter((c) => c === cardId).length }));
-
-/** Analyse d'un deck du simulateur par les règles de l'app (cartes indexées par code). */
-export function appAnalysis(deck: DeckList, side: string[], cards: Map<string, CardDTO>) {
-  const a = analyzeDeck(entries([...deck.legends, ...deck.cards]), cards, entries(side));
-  if (!a.valid) throw new Error(`Deck hors règles (${deck.name}) : ${JSON.stringify(a.issues)}`);
-  return a;
+/** Arrête la publication si un deck enfreint les règles de construction. */
+function exigerConforme(deck: DeckList, side: string[], cards: Map<string, CarteRegles>) {
+  const anomalies = controlerDeck(deck.legends, deck.cards, side, cards);
+  if (anomalies.length > 0) throw new Error(`Deck hors règles (${deck.name}) : ${JSON.stringify(anomalies)}`);
 }
 
-export type Contexte = { defs: Defs; cards: Map<string, CardDTO>; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string };
+export type Contexte = { defs: Defs; cards: Map<string, CarteRegles>; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string };
 
 export function construireDonnees(r: SearchResult, c: Contexte): Record<string, unknown[]> {
   const name = (code: string) => c.defs.get(code)?.name ?? code;
   const trioName = (legends: string[]) => legends.map(name).join(" / ");
   const winner = toDeckList(r.winner.genome, "Meilleur deck");
   const side = r.side.side.flatMap((s) => Array<string>(s.exemplaires).fill(s.code));
-  const analysis = appAnalysis(winner, side, c.cards);
-  for (const f of r.finalists) appAnalysis(toDeckList(f.genome, trioName(f.genome.legends)), [], c.cards);
+  exigerConforme(winner, side, c.cards);
+  for (const f of r.finalists) exigerConforme(toDeckList(f.genome, trioName(f.genome.legends)), [], c.cards);
 
   const ligne = (code: string, exemplaires: number) => {
     const d = c.defs.get(code);
@@ -37,7 +33,7 @@ export function construireDonnees(r: SearchResult, c: Contexte): Record<string, 
     trios: r.trios.map((t, i) => ({ rang: i + 1, trio: trioName(t.legends), victoires_criblage: t.score, retenu: i < r.volumes.evolution.trios ? "oui" : "non" })),
     generations: r.generations.map((g) => ({ generation: g.generation, trio: trioName(g.trio), meilleur: g.meilleur, moyenne: g.moyenne })),
     meilleur_deck: [...winner.legends.map((l) => ligne(l, 1)), ...Object.entries(r.winner.genome.counts).map(([code, n]) => ligne(code, n))],
-    liste_texte: [{ texte: deckToText([...analysis.legends, ...analysis.main], analysis.sideboard), cartes: analysis.mainCount, side: analysis.sideboardCount }],
+    liste_texte: [{ texte: listeTexte(winner.legends, winner.cards, side, c.cards), cartes: winner.cards.length, side: side.length }],
     // Méta : matchs Bo3 avec le side appliqué entre les parties ; panthéon : matchs de validation, sans side.
     matchups: [
       ...r.side.resultat.map((p) => ({ adversaire: p.adversaire, victoires: p.victoires, partie_1: p.partie_1, parties_2_3: p.parties_2_3, matchs: p.matchs, side: "oui" })),

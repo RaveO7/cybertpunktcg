@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lireMode, MODES } from "../../scripts/simulateur/modes";
+import { lireMode, MODES } from "../src/modes";
 
 describe("modes du simulateur", () => {
   it("lit les trois modes", () => {

@@ -8,7 +8,7 @@ import { mulberry32, type DeckList } from "./engine";
 import type { GreedyOptions } from "./ia";
 import { adopterOuCandidate, readStrongAi, STRONG_CANDIDATE_FILE, strongSpec, type IaForte } from "./ia-forte";
 import type { Pool } from "./pool";
-import { boucleAutojeu } from "./reseau/autojeu";
+import { boucleAutojeu, RACINE } from "./reseau/autojeu";
 
 /** Réglages par défaut d'une nouvelle IA Monte-Carlo (T calibré sur des parties de l'IA rapide, voir design). */
 export const MCTS_PAR_DEFAUT = { simulations: 50, cPuct: 1.5, T: 60 };
@@ -34,7 +34,7 @@ export function duel(pool: Pool, decks: DeckList[], a: AgentSpec, b: AgentSpec, 
 }
 
 /** Dossier de travail de l'auto-jeu (échantillons, modèles par itération, état de reprise), hors Git. */
-export const DOSSIER_ENTRAINEMENT = path.join(process.cwd(), "data", "ia-entrainement");
+export const DOSSIER_ENTRAINEMENT = path.join(RACINE, "data", "ia-entrainement");
 
 /**
  * Étape 2 : boucle d'auto-jeu, puis le meilleur réseau affronte l'IA en place ; adopté à plus de 55 %

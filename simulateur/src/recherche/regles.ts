@@ -1,6 +1,6 @@
-// Règles de construction appliquées par le simulateur : les constantes et la légalité viennent de l'app
-// (src/lib/deck-rules.ts) ; ici, seulement le contrôle rapide et la réparation pendant la recherche.
-import { DECK_RULES, isLegal } from "../../../src/lib/deck-rules";
+// Règles de construction appliquées pendant la recherche : contrôle rapide et réparation (constantes et légalité :
+// regles-deck.ts).
+import { DECK_RULES, isLegal } from "../regles-deck";
 import { UNSUPPORTED } from "../cards";
 import type { CardDef } from "../types";
 

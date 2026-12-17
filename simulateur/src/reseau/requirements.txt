@@ -1,8 +1,9 @@
 # Entraînement des réseaux du simulateur (entrainer.py). PyTorch CUDA pour le GPU NVIDIA (RTX série 50 : CUDA 12.8+),
 # torch pris sur l'index CUDA seulement (PyPI fournit une version sans CUDA) :
-#   python -m venv scripts/simulateur/reseau/.venv
-#   scripts/simulateur/reseau/.venv/Scripts/python -m pip install -r scripts/simulateur/reseau/requirements.txt
-#   scripts/simulateur/reseau/.venv/Scripts/python -m pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu128
+#   (depuis le dossier simulateur/)
+#   python -m venv .venv
+#   .venv/Scripts/python -m pip install -r src/reseau/requirements.txt
+#   .venv/Scripts/python -m pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu128
 # Sans GPU NVIDIA, la première commande pip suffit (entraînement sur le processeur).
 torch>=2.7
 numpy>=1.26

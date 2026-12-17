@@ -65,8 +65,8 @@ const eslintConfig = defineConfig([
     ".next-e2e-prod/**",
     "test-results/**",
     "playwright-report/**",
-    // Environnement Python de l'entraînement des réseaux (PyTorch embarque du JS minifié).
-    "scripts/simulateur/reseau/.venv/**",
+    // Simulateur de parties : projet séparé du site (son propre package.json, ses tests).
+    "simulateur/**",
   ]),
 ]);
 

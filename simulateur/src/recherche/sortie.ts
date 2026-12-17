@@ -2,8 +2,7 @@
 // des cartes) et resume.json, dans le dossier de sortie.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { loadCatalog } from "../../../src/lib/catalog";
-import { prisma } from "../../../src/lib/prisma";
+import { loadCartesRegles } from "../decks";
 import { copierImages } from "../guide";
 import type { Defs } from "../guide/analyses";
 import { construireDonnees, construireVisuels } from "./donnees";
@@ -11,11 +10,7 @@ import type { SearchResult } from "./index";
 
 export async function ecrireResultats(r: SearchResult, defs: Defs, o: { out: string; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string }) {
   mkdirSync(path.join(o.out, "donnees"), { recursive: true });
-  // Cartes de l'app (CardDTO, cartes actives) indexées par le code du simulateur.
-  const [catalog, codes] = await Promise.all([loadCatalog(), prisma.card.findMany({ select: { id: true, code: true } })]);
-  const codeOf = new Map(codes.map((c) => [c.id, c.code]));
-  const cards = new Map(catalog.cards.map((c) => [codeOf.get(c.id) as string, { ...c, id: codeOf.get(c.id) as string }]));
-  const donnees = construireDonnees(r, { defs, cards, metas: o.metas, scale: o.scale, mode: o.mode, iaVolume: o.iaVolume, iaPubliee: o.iaPubliee });
+  const donnees = construireDonnees(r, { defs, cards: await loadCartesRegles(), metas: o.metas, scale: o.scale, mode: o.mode, iaVolume: o.iaVolume, iaPubliee: o.iaPubliee });
   for (const [k, rows] of Object.entries(donnees)) writeFileSync(path.join(o.out, "donnees", `${k}.json`), JSON.stringify(rows));
   const { codes: shown, ...page } = construireVisuels(r, defs);
   // Images d'un lancement précédent dans le même dossier : retirées, pour n'envoyer que celles affichées.

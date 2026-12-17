@@ -33,12 +33,12 @@ export function apresIteration(etat: EtatEntrainement, it: Omit<Iteration, "acce
   return { ...etat, meilleur: accepte ? modele : etat.meilleur, iterations: [...etat.iterations, { ...it, accepte }] };
 }
 
-/** Python de l'entraînement : celui de reseau/.venv s'il existe, sinon celui du système ; PyTorch requis. */
+/** Python de l'entraînement : celui de simulateur/.venv s'il existe, sinon celui du système ; PyTorch requis. */
 export function pythonEntrainement(): { status: "ok"; python: string; appareil: string } | { status: "error"; message: string } {
-  const venv = [path.join(__dirname, ".venv", "Scripts", "python.exe"), path.join(__dirname, ".venv", "bin", "python")].find(existsSync);
+  const venv = [path.join(RACINE, ".venv", "Scripts", "python.exe"), path.join(RACINE, ".venv", "bin", "python")].find(existsSync);
   const python = venv ?? "python";
   const r = spawnSync(python, ["-c", "import torch;print('GPU ' + torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'processeur')"], { encoding: "utf8" });
-  if (r.status !== 0) return { status: "error", message: `PyTorch introuvable pour ${python}. Installer : voir scripts/simulateur/reseau/requirements.txt` };
+  if (r.status !== 0) return { status: "error", message: `PyTorch introuvable pour ${python}. Installer : voir simulateur/src/reseau/requirements.txt` };
   return { status: "ok", python, appareil: r.stdout.trim() };
 }
 
@@ -53,6 +53,9 @@ export type AutojeuOptions = {
   python: string;
   log: (s: string) => void;
 };
+
+/** Racine du simulateur (dossier simulateur/) : venv Python et données d'entraînement. */
+export const RACINE = path.join(__dirname, "..", "..");
 
 const CHUNK = 100;
 

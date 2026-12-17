@@ -1,6 +1,6 @@
 // Génome d'un deck pour la recherche génétique : trois Legends fixes et les comptes de cartes. Chaque opération
 // (deck initial, croisement, mutation) se termine par une réparation : le deck reste toujours dans les règles.
-import { DECK_RULES } from "../../../src/lib/deck-rules";
+import { DECK_RULES } from "../regles-deck";
 import type { DeckList } from "../engine";
 import type { CardDef } from "../types";
 import { repair, type Counts } from "./regles";

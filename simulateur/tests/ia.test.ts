@@ -2,10 +2,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { ADOPTION_THRESHOLD, nextGeneration } from "../../scripts/simulateur/apprentissage";
-import { mulberry32 } from "../../scripts/simulateur/engine";
-import { crossover, defaultGenome, genomeFrom, learnedAgent, mutate, type AiGenome } from "../../scripts/simulateur/genome-ia";
-import { DEFAULT_WEIGHTS, HAND_CATEGORIES } from "../../scripts/simulateur/ia";
+import { ADOPTION_THRESHOLD, nextGeneration } from "../src/apprentissage";
+import { mulberry32 } from "../src/engine";
+import { crossover, defaultGenome, genomeFrom, learnedAgent, mutate, type AiGenome } from "../src/genome-ia";
+import { DEFAULT_WEIGHTS, HAND_CATEGORIES } from "../src/ia";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sim-ia-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

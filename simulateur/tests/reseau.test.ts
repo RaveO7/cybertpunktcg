@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { createGame, legalActions, mulberry32, newUnit } from "../../scripts/simulateur/engine";
-import { greedyAgent } from "../../scripts/simulateur/ia";
-import { mctsAgent } from "../../scripts/simulateur/mcts/agent";
-import { actionSize, encodeAction, encodeState, inputSize, makeVocab, SCALAIRES } from "../../scripts/simulateur/reseau/encodage";
-import { networkEvaluator } from "../../scripts/simulateur/reseau/evaluateur";
-import { lireModele, logits, tronc, valeur } from "../../scripts/simulateur/reseau/modele";
-import type { CardDef, GameState } from "../../scripts/simulateur/types";
+import { createGame, legalActions, mulberry32, newUnit } from "../src/engine";
+import { greedyAgent } from "../src/ia";
+import { mctsAgent } from "../src/mcts/agent";
+import { actionSize, encodeAction, encodeState, inputSize, makeVocab, SCALAIRES } from "../src/reseau/encodage";
+import { networkEvaluator } from "../src/reseau/evaluateur";
+import { lireModele, logits, tronc, valeur } from "../src/reseau/modele";
+import type { CardDef, GameState } from "../src/types";
 
 function card(code: string, type: CardDef["type"], cost: number | null, power: number): CardDef {
   return { code, name: code, type, color: "Red", cost, power, ram: 1, sell: true, tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true };
@@ -29,7 +29,7 @@ function game(): GameState {
   return g;
 }
 
-const FIXTURE = JSON.parse(readFileSync(path.join(__dirname, "../fixtures/reseau-parite.json"), "utf8")) as {
+const FIXTURE = JSON.parse(readFileSync(path.join(__dirname, "./fixtures/reseau-parite.json"), "utf8")) as {
   modele: unknown;
   cas: { x: [number[], number[]]; actions: number[][]; valeur: number; logits: number[] }[];
 };

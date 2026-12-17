@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { mulberry32 } from "../../scripts/simulateur/engine";
-import { construireDonnees } from "../../scripts/simulateur/recherche/donnees";
-import { crossoverDecks, initialDeck, mutateDeck, toDeckList } from "../../scripts/simulateur/recherche/genome-deck";
-import type { SearchResult } from "../../scripts/simulateur/recherche";
-import { allowedCards, isPlayable, legendTrios, repair } from "../../scripts/simulateur/recherche/regles";
-import type { CardDef, CardType } from "../../scripts/simulateur/types";
-import { analyzeDeck, parseDeckText } from "../../src/lib/deck-rules";
-import type { CardDTO } from "../../src/lib/types";
-import catalog from "../fixtures/catalog.json";
+import { mulberry32 } from "../src/engine";
+import { construireDonnees } from "../src/recherche/donnees";
+import { crossoverDecks, initialDeck, mutateDeck, toDeckList } from "../src/recherche/genome-deck";
+import type { SearchResult } from "../src/recherche";
+import { allowedCards, isPlayable, legendTrios, repair } from "../src/recherche/regles";
+import { controlerDeck, type CarteRegles } from "../src/regles-deck";
+import type { CardDef, CardType } from "../src/types";
+import cartes from "./fixtures/cartes.json";
 
-type Row = (typeof catalog.cards)[number];
-const ROWS = catalog.cards.filter((c: Row) => c.cardType && ["Legend", "Unit", "Gear", "Program"].includes(c.cardType));
+type Row = (typeof cartes)[number];
+const ROWS: Row[] = cartes;
 
 // Mêmes champs que loadDefs, sans la base.
 function toDef(c: Row): CardDef {
@@ -33,17 +32,17 @@ function toDef(c: Row): CardDef {
   };
 }
 
-function toDTO(c: Row): CardDTO {
-  return { id: c.code, externalId: c.externalId, slug: c.slug, name: c.name, subname: c.subname, canonicalName: c.canonicalName, rulesText: null, flavorText: null, color: c.color, cardType: c.cardType, isEddiable: c.isEddiable, cost: c.cost, power: c.power, ram: c.ram, legality: c.legality, tags: [], keywords: [] };
+// Mêmes champs que loadCartesRegles.
+function toRegles(c: Row): CarteRegles {
+  return { code: c.code, name: c.name, label: c.subname ? `${c.name}: ${c.subname}` : c.name, type: c.cardType as CardType, color: c.color ?? "", cost: c.cost, ram: c.ram ?? 0, legality: c.legality };
 }
 
-const DEFS = new Map(ROWS.map((c: Row) => [c.code, toDef(c)]));
-const DTOS = new Map(ROWS.map((c: Row) => [c.code, toDTO(c)]));
+const DEFS = new Map(ROWS.map((c) => [c.code, toDef(c)]));
+const REGLES = new Map(ROWS.map((c) => [c.code, toRegles(c)]));
 
-/** Anomalies vues par l'app (src/lib/deck-rules.ts), Legends comprises. */
+/** Anomalies vues par les règles de construction, Legends comprises. */
 function appIssues(legends: string[], cards: string[], side: string[] = []) {
-  const entries = (codes: string[]) => [...new Set(codes)].map((cardId) => ({ cardId, quantity: codes.filter((c) => c === cardId).length }));
-  return analyzeDeck(entries([...legends, ...cards]), DTOS, entries(side)).issues;
+  return controlerDeck(legends, cards, side, REGLES);
 }
 
 describe("isPlayable", () => {
@@ -55,6 +54,29 @@ describe("isPlayable", () => {
     expect(isPlayable({ ...base, isActive: false })).toBe(false);
     expect(isPlayable({ ...base, code: "dmarket:1" })).toBe(false);
     expect(isPlayable({ ...base, code: "cb-kiroshi-optics" })).toBe(false);
+  });
+});
+
+describe("contrôle d'un deck", () => {
+  const trio = legendTrios(DEFS)[0];
+  const permises = allowedCards(DEFS, trio);
+  const deck40 = Array.from({ length: 40 }, (_, i) => permises[Math.floor(i / 3)]);
+
+  it("accepte un deck conforme et signale chaque règle enfreinte", () => {
+    expect(controlerDeck(trio, deck40, [], REGLES)).toEqual([]);
+    const codes = (a: { code: string }[]) => a.map((x) => x.code);
+    expect(codes(controlerDeck(trio.slice(0, 2), deck40, [], REGLES))).toContain("legendes");
+    expect(codes(controlerDeck(trio, deck40.slice(0, 39), [], REGLES))).toContain("taille");
+    expect(codes(controlerDeck(trio, deck40, [deck40[0]], REGLES))).toContain("exemplaires");
+    expect(codes(controlerDeck(trio, deck40, Array<string>(8).fill(permises[20]), REGLES))).toContain("side");
+    expect(codes(controlerDeck(trio, [...deck40.slice(0, 39), "cb-inconnue"], [], REGLES))).toEqual(["inconnue"]);
+    const horsRam = [...REGLES.values()].find((c) => c.type !== "Legend" && c.ram > 0 && !permises.includes(c.code) && c.legality !== "not-legal");
+    if (horsRam) expect(codes(controlerDeck(trio, [...deck40.slice(0, 39), horsRam.code], [], REGLES))).toContain("ram");
+    const memeNom = [...REGLES.values()].filter((c) => c.type === "Legend").find((c, _, all) => all.some((o) => o.code !== c.code && o.name === c.name));
+    if (memeNom) {
+      const double = [...REGLES.values()].find((o) => o.type === "Legend" && o.code !== memeNom.code && o.name === memeNom.name) as CarteRegles;
+      expect(codes(controlerDeck([memeNom.code, double.code, trio[2]], deck40, [], REGLES))).toContain("legende-en-double");
+    }
   });
 });
 
@@ -70,12 +92,12 @@ describe("règles de construction", () => {
   });
 
   it("ne permet que des cartes jouables dans la RAM des Legends", () => {
-    const notLegal = ROWS.find((c: Row) => c.legality === "not-legal" && c.cardType !== "Legend");
+    const notLegal = ROWS.find((c) => c.legality === "not-legal" && c.cardType !== "Legend");
     for (const t of trios.slice(0, 40)) {
       const allowed = allowedCards(DEFS, t);
       if (notLegal) expect(allowed).not.toContain(notLegal.code);
       expect(allowed).not.toContain("cb-kiroshi-optics");
-      for (const c of allowed) expect(appIssues(t, [c, ...allowed.slice(0, 39)]).filter((i) => i.code === "ram" || i.code === "not-legal")).toEqual([]);
+      for (const c of allowed) expect(appIssues(t, [c, ...allowed.slice(0, 39)]).filter((i) => i.code === "ram" || i.code === "non-legale")).toEqual([]);
     }
   });
 
@@ -117,13 +139,21 @@ describe("données publiées", () => {
     volumes: { criblage: 4, evolution: { trios: 1, population: 4, generations: 1, parParAdversaire: 1 }, validation: 50, matchsPublies: 200 },
   };
 
-  it("produit une liste que l'import de l'app relit sans perte", () => {
-    const d = construireDonnees(result, { defs: DEFS, cards: DTOS, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" });
+  it("produit une liste texte « N Nom: Sous-titre » complète, side après « Sideboard: »", () => {
+    const d = construireDonnees(result, { defs: DEFS, cards: REGLES, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" });
     const { texte } = d.liste_texte[0] as { texte: string };
-    const parsed = parseDeckText(texte, [...DTOS.values()]);
-    expect(parsed.unmatched).toEqual([]);
-    expect(parsed.entries.reduce((s, e) => s + e.quantity, 0)).toBe(3 + Object.values(counts).reduce((s, n) => s + n, 0));
-    expect(parsed.sideboard).toEqual([{ cardId: sideCode, quantity: 2 }]);
+    const [principal, side] = texte.split("\n\nSideboard:\n");
+    const parLabel = new Map([...REGLES.values()].map((c) => [c.label, c.code]));
+    const lire = (bloc: string) =>
+      bloc.split("\n").map((l) => {
+        const m = /^(\d+) (.+)$/.exec(l) as RegExpExecArray;
+        return { code: parLabel.get(m[2]), n: Number(m[1]) };
+      });
+    const lignes = lire(principal);
+    expect(lignes.every((l) => l.code)).toBe(true);
+    expect(lignes.slice(0, 3).map((l) => l.code)).toEqual(expect.arrayContaining(legends));
+    expect(lignes.reduce((s, l) => s + l.n, 0)).toBe(3 + Object.values(counts).reduce((s, n) => s + n, 0));
+    expect(lire(side)).toEqual([{ code: sideCode, n: 2 }]);
     // Méta : matchs Bo3 avec side ; panthéon : matchs de validation sans side.
     expect(d.matchups).toEqual([
       { adversaire: "A", ...col(72), side: "oui" },
@@ -134,7 +164,7 @@ describe("données publiées", () => {
 
   it("refuse de publier un deck hors règles", () => {
     const bad = { ...result, winner: { ...result.winner, genome: { legends, counts: { [ctx.allowed[0]]: 4 } } } };
-    expect(() => construireDonnees(bad, { defs: DEFS, cards: DTOS, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" })).toThrow(/hors règles/);
+    expect(() => construireDonnees(bad, { defs: DEFS, cards: REGLES, metas: 2, scale: 1, mode: "rapide", iaVolume: "test", iaPubliee: "test" })).toThrow(/hors règles/);
   });
 });
 

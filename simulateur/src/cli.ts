@@ -1,19 +1,20 @@
 // Simulateur de parties Cyberpunk TCG : l'IA joue contre elle-même pour mesurer les matchups (matchs Bo3), les
 // mains de départ, l'impact des cartes et les meilleures lignes de jeu d'un deck.
-// Usage (depuis la racine) :
-//   npx tsx scripts/simulate-matchs.ts demo [--seed 1] [--vs <archétype>]   une partie commentée (IA publiée)
-//   npx tsx scripts/simulate-matchs.ts apprendre [--gens 30] [--echelle 1]  apprentissage de l'IA rapide par population
-//   npx tsx scripts/simulate-matchs.ts etude [--out <dossier>]            étude complète du deck du joueur (IA rapide)
-//   npx tsx scripts/simulate-matchs.ts guide --deck "<nom>" --mode rapide|normal|long [--out <dossier>] [--echelle x]
+// Données : base de production du jeu en lecture seule (SIM_DATABASE_URL dans simulateur/.env, voir base.ts).
+// Usage (depuis le dossier simulateur/) :
+//   npm run sim -- demo [--seed 1] [--vs <archétype>]   une partie commentée (IA publiée)
+//   npm run sim -- apprendre [--gens 30] [--echelle 1]  apprentissage de l'IA rapide par population
+//   npm run sim -- etude [--out <dossier>]            étude complète du deck du joueur (IA rapide)
+//   npm run sim -- guide --deck "<nom>" --mode rapide|normal|long [--out <dossier>] [--echelle x]
 //       [--collection <e-mail ou id>] : guide complet d'un deck (production en lecture seule, sinon archétype méta)
 //       pour le tableau de bord ; --collection : optimisation et side limités aux cartes que ce joueur possède
-//   npx tsx scripts/simulate-matchs.ts meilleur-deck --mode rapide|normal|long [--out <dossier>] [--echelle x] [--trios n]
+//   npm run sim -- meilleur-deck --mode rapide|normal|long [--out <dossier>] [--echelle x] [--trios n]
 //       recherche du meilleur deck sur tous les trios de Legends permis, pour le tableau de bord
-//   npx tsx scripts/simulate-matchs.ts duel --a rapide --b mcts:200 [--parties 200]
+//   npm run sim -- duel --a rapide --b mcts:200 [--parties 200]
 //       taux de victoire d'une IA contre une autre (rapide, forte, candidate, mcts:<simulations>[:<T>]), sans rien adopter
-//   npx tsx scripts/simulate-matchs.ts entrainer --etape mcts [--simulations 50] [--parties 2000]
+//   npm run sim -- entrainer --etape mcts [--simulations 50] [--parties 2000]
 //       étape 1 de l'IA forte : Monte-Carlo sans réseau, adoptée (ia-forte.json) si elle bat l'IA en place à plus de 55 %
-//   npx tsx scripts/simulate-matchs.ts entrainer --etape reseau --mode rapide|normal|long [--parties 2000]
+//   npm run sim -- entrainer --etape reseau --mode rapide|normal|long [--parties 2000]
 //       [--echelle x] [--out <dossier>]
 //       étape 2 : réseaux politique/valeur par auto-jeu (PyTorch, reprise automatique depuis data/ia-entrainement),
 //       adoptés (reseau/modele.json) si l'IA forte avec réseau bat l'IA en place à plus de 55 %
@@ -22,24 +23,24 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { SimContext } from "./simulateur/agents";
-import { ADOPTION_THRESHOLD, evolveAi, headToHead } from "./simulateur/apprentissage";
-import { iasPour, SIM_DIR, WEIGHTS_FILE } from "./simulateur/choix-ia";
-import { closeDb, loadDefs, loadMetaDecks, representatives, USER_DECK } from "./simulateur/decks";
-import { mulberry32, type DeckList } from "./simulateur/engine";
-import { duel, etapeMcts, etapeReseau, MCTS_PAR_DEFAUT, specNommee } from "./simulateur/entrainement";
-import { SANS_PLAFOND, type Plafond } from "./simulateur/etude/commun";
-import { genomeFrom, toOptions } from "./simulateur/genome-ia";
-import { lireApprentissage, runGuide } from "./simulateur/guide";
-import { chargerCollection, chargerDeck } from "./simulateur/guide/charger-deck";
-import { priorsOf } from "./simulateur/information";
-import { playGame } from "./simulateur/match";
-import { lireMode, tableModes } from "./simulateur/modes";
-import { Pool } from "./simulateur/pool";
-import { pythonEntrainement } from "./simulateur/reseau/autojeu";
-import { searchBestDeck } from "./simulateur/recherche";
-import { ecrireResultats } from "./simulateur/recherche/sortie";
-import { rapide } from "./simulateur/agents";
+import type { SimContext } from "./agents";
+import { ADOPTION_THRESHOLD, evolveAi, headToHead } from "./apprentissage";
+import { iasPour, SIM_DIR, WEIGHTS_FILE } from "./choix-ia";
+import { closeDb, loadDefs, loadMetaDecks, representatives, USER_DECK } from "./decks";
+import { mulberry32, type DeckList } from "./engine";
+import { duel, etapeMcts, etapeReseau, MCTS_PAR_DEFAUT, specNommee } from "./entrainement";
+import { SANS_PLAFOND, type Plafond } from "./etude/commun";
+import { genomeFrom, toOptions } from "./genome-ia";
+import { lireApprentissage, runGuide } from "./guide";
+import { chargerCollection, chargerDeck } from "./guide/charger-deck";
+import { priorsOf } from "./information";
+import { playGame } from "./match";
+import { lireMode, tableModes } from "./modes";
+import { Pool } from "./pool";
+import { pythonEntrainement } from "./reseau/autojeu";
+import { searchBestDeck } from "./recherche";
+import { ecrireResultats } from "./recherche/sortie";
+import { rapide } from "./agents";
 
 const CANDIDATE_FILE = path.join(SIM_DIR, "ia-candidate.json");
 
@@ -179,9 +180,9 @@ async function main() {
       return;
     }
     if (command === "etude") {
-      const out = values.out ?? path.join("docs", "simulations");
+      const out = values.out ?? path.join(tmpdir(), "etude");
       mkdirSync(out, { recursive: true });
-      const { runStudy } = await import("./simulateur/etude");
+      const { runStudy } = await import("./etude");
       await runStudy(pool, ctx, USER_DECK, metas, ias.rapide, out);
       return;
     }

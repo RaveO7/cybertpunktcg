@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { rapide, type SimContext } from "../../scripts/simulateur/agents";
-import { applySide, gameSetup, matchWinner, nextFirst, playMatch, trioKey, type SidePlan } from "../../scripts/simulateur/match-bo3";
-import { colonnesBo3, matchsPour, tauxMatchs, tauxParties } from "../../scripts/simulateur/resultats";
-import { toSidePlan } from "../../scripts/simulateur/guide/side";
-import type { CardDef } from "../../scripts/simulateur/types";
+import { rapide, type SimContext } from "../src/agents";
+import { applySide, gameSetup, matchWinner, nextFirst, playMatch, trioKey, type SidePlan } from "../src/match-bo3";
+import { colonnesBo3, matchsPour, tauxMatchs, tauxParties } from "../src/resultats";
+import { toSidePlan } from "../src/guide/side";
+import type { CardDef } from "../src/types";
 
 function card(code: string, type: CardDef["type"], cost: number | null, power: number): CardDef {
   return { code, name: code, type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true };

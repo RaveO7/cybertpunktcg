@@ -9,9 +9,9 @@ import {
   resolveAttackNow,
   runAttack,
   startTurn,
-} from "../../scripts/simulateur/engine";
-import { DEFAULT_WEIGHTS, greedyAgent } from "../../scripts/simulateur/ia";
-import type { CardDef, GameState } from "../../scripts/simulateur/types";
+} from "../src/engine";
+import { DEFAULT_WEIGHTS, greedyAgent } from "../src/ia";
+import type { CardDef, GameState } from "../src/types";
 
 function card(code: string, type: CardDef["type"], cost: number | null, power: number, extra: Partial<CardDef> = {}): CardDef {
   return { code, name: code, type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true, ...extra };

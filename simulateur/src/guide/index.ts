@@ -4,7 +4,8 @@
 // rapide. Écrit un JSON par jeu de données du tableau de bord, les visuels et les images des cartes.
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { prisma } from "../../../src/lib/prisma";
+import { z } from "zod";
+import { lire } from "../base";
 import { rapide, type AgentSpec, type SimContext } from "../agents";
 import { countsOf, expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
@@ -63,25 +64,39 @@ async function jouerVariante(pool: Pool, v: DeckList, metas: MetaDeck[], w: Gree
   return { all, per, total: r1((100 * total) / metas.length) };
 }
 
+const imageSchema = z.object({ code: z.string(), name: z.string(), imagePath: z.string() });
+
+/**
+ * Miniatures des cartes : les images téléchargées une fois par l'import des cartes du dépôt (public/card-images),
+ * les liens officiels de la base n'étant plus servis. Seul accès du simulateur aux fichiers du dépôt.
+ */
+const MINIATURES = path.join(__dirname, "..", "..", "..", "public", "card-images", "thumb", "320");
+
 /** Copie la miniature anglaise de chaque carte affichée dans <out>/images (nom : slug de la carte). */
 export async function copierImages(codes: string[], out: string) {
   const dir = path.join(out, "images");
   mkdirSync(dir, { recursive: true });
-  const cards = await prisma.card.findMany({ where: { code: { in: codes } }, include: { printings: { where: { language: "en", imagePath: { not: null } }, orderBy: { createdAt: "asc" } } } });
+  const cartes = z.array(imageSchema).parse(
+    await lire(
+      `SELECT DISTINCT ON (c.code) c.code, c.name, p."imagePath"
+         FROM "Card" c JOIN "Printing" p ON p."cardId" = c.id
+        WHERE c.code = ANY($1) AND p.language = 'en' AND p."imagePath" IS NOT NULL
+        ORDER BY c.code, p."createdAt"`,
+      [codes],
+    ),
+  );
   const images: Record<string, { n: string; fichier: string }> = {};
-  const manquantes: string[] = [];
-  for (const card of cards) {
-    const file = card.printings[0]?.imagePath?.split("/").pop();
-    const thumb = file && path.join("public", "card-images", "thumb", "320", file.replace(/\.[^.]+$/, ".webp"));
-    if (!thumb || !existsSync(thumb)) {
-      manquantes.push(card.code);
-      continue;
-    }
-    const fichier = `${slug(card.code)}.webp`;
-    copyFileSync(thumb, path.join(dir, fichier));
-    images[slug(card.code)] = { n: card.name, fichier };
+  const trouvees = new Set<string>();
+  for (const carte of cartes) {
+    const miniature = path.join(MINIATURES, path.basename(carte.imagePath).replace(/\.[^.]+$/, ".webp"));
+    // Miniature absente (dépôt sans images générées) : la carte est signalée dans images_manquantes.
+    if (!existsSync(miniature)) continue;
+    const fichier = `${slug(carte.code)}.webp`;
+    copyFileSync(miniature, path.join(dir, fichier));
+    images[slug(carte.code)] = { n: carte.name, fichier };
+    trouvees.add(carte.code);
   }
-  return { images, manquantes };
+  return { images, manquantes: codes.filter((c) => !trouvees.has(c)) };
 }
 
 export async function runGuide(pool: Pool, ctx: SimContext, origine: DeckList, metas: MetaDeck[], ias: IasGuide, o: GuideOptions) {

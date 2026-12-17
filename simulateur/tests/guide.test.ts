@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { analyse, own, perTurn, profile, reperes } from "../../scripts/simulateur/guide/analyses";
-import { legalCandidates } from "../../scripts/simulateur/etude/commun";
-import { choisirDeck, deckDepuisLignes } from "../../scripts/simulateur/guide/charger-deck";
-import { interetParCarte } from "../../scripts/simulateur/guide/mains";
-import type { Result } from "../../scripts/simulateur/pool";
-import type { CardDef, GameEvent } from "../../scripts/simulateur/types";
+import { analyse, own, perTurn, profile, reperes } from "../src/guide/analyses";
+import { legalCandidates } from "../src/etude/commun";
+import { choisirDeck, deckDepuisLignes } from "../src/guide/charger-deck";
+import { interetParCarte } from "../src/guide/mains";
+import type { Result } from "../src/pool";
+import type { CardDef, GameEvent } from "../src/types";
 
 function card(code: string, type: CardDef["type"], cost: number | null, power: number, extra: Partial<CardDef> = {}): CardDef {
   return { code, name: code.toUpperCase(), type, color: "Red", cost, power, ram: 1, sell: type !== "Unit", tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true, ...extra };

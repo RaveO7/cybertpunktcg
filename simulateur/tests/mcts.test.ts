@@ -2,14 +2,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { specNommee } from "../../scripts/simulateur/entrainement";
-import { adopterOuCandidate, readStrongAi, strongSpec } from "../../scripts/simulateur/ia-forte";
-import { createGame, legalActions, mulberry32, newUnit } from "../../scripts/simulateur/engine";
-import { DEFAULT_WEIGHTS, greedyAgent, type GreedyOptions } from "../../scripts/simulateur/ia";
-import type { InfoContext } from "../../scripts/simulateur/information";
-import { finalChoice, selectEdge, type Edge } from "../../scripts/simulateur/mcts/arbre";
-import { linearEvaluator, mctsAgent, type MctsOptions } from "../../scripts/simulateur/mcts/agent";
-import type { CardDef, GameState } from "../../scripts/simulateur/types";
+import { specNommee } from "../src/entrainement";
+import { adopterOuCandidate, readStrongAi, strongSpec } from "../src/ia-forte";
+import { createGame, legalActions, mulberry32, newUnit } from "../src/engine";
+import { DEFAULT_WEIGHTS, greedyAgent, type GreedyOptions } from "../src/ia";
+import type { InfoContext } from "../src/information";
+import { finalChoice, selectEdge, type Edge } from "../src/mcts/arbre";
+import { linearEvaluator, mctsAgent, type MctsOptions } from "../src/mcts/agent";
+import type { CardDef, GameState } from "../src/types";
 
 function card(code: string, type: CardDef["type"], cost: number | null, power: number, extra: Partial<CardDef> = {}): CardDef {
   return { code, name: code, type, color: "Red", cost, power, ram: 1, sell: false, tags: [], blocker: false, quick: false, goSolo: false, adrenaline: false, text: "", playable: true, ...extra };
