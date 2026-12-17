@@ -80,7 +80,8 @@ test("vue dans l'URL, tri par défaut et sélection", async ({ page, account, is
     await expect(detail.getByRole("columnheader", { name: /Marché/ })).toHaveAttribute("aria-sort", "descending");
     const rows = detail.locator("tbody > tr");
     await expect(rows).toHaveCount(2);
-    await rows.first().locator("td").nth(2).click();
+    // Colonne Extension : la quantité, elle, est un sélecteur qui ne sélectionne pas la ligne.
+    await rows.first().locator("td").nth(1).click();
     await expect(selectionChip).toBeVisible();
     await expect(rows).toHaveCount(1);
     await snap(page, "investissement-selection");
@@ -112,5 +113,32 @@ test("plusieurs exemplaires : prix unitaire sous la valeur, sur téléphone comm
   await expect(unitPrice).toBeVisible();
   await unitPrice.scrollIntoViewIfNeeded();
   await snap(page, "investissement-prix-unitaire");
+  await expectNoHorizontalScroll(page);
+});
+
+test("quantité modifiée directement dans le détail, sans sélectionner la ligne", async ({ page, account }) => {
+  const [printingId] = await pricedPrintings();
+  test.skip(!printingId, "Pas d'historique de prix local.");
+  const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
+  const item = await prisma.collectionItem.create({
+    data: { userId: account.id, printingId, conditionId: condition.id, quantity: 2 },
+  });
+
+  await ready(page, "/fr/investissement");
+  const detail = page.locator("section").filter({ has: page.getByRole("heading", { name: "Détail des cartes" }) });
+  const field = detail.getByRole("textbox", { name: /^Quantité de / });
+  await expect(field).toHaveValue("2");
+  await detail.getByRole("button", { name: "Augmenter la quantité" }).click();
+  await expect(field).toHaveValue("3");
+  // Le clic sur le sélecteur ne sélectionne pas la ligne.
+  await expect(detail.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(0);
+  await expect.poll(async () => (await prisma.collectionItem.findUnique({ where: { id: item.id } }))?.quantity).toBe(3);
+
+  // Saisie directe, validée par Entrée.
+  await field.fill("7");
+  await field.press("Enter");
+  await expect.poll(async () => (await prisma.collectionItem.findUnique({ where: { id: item.id } }))?.quantity).toBe(7);
+  await field.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await snap(page, "investissement-quantite");
   await expectNoHorizontalScroll(page);
 });
