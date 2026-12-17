@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   // recharger quand le service worker lui a servi une ancienne version (src/lib/client/app-update.ts).
   env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "dev" },
   experimental: {
+    // Build des e2e (scripts/verify.mjs --train) : processus de génération des pages limités, sinon les ~1 400 pages
+    // statiques sur tous les cœurs épuisent la mémoire de la machine. Non défini (Vercel) : choix de Next.
+    cpus: Number(process.env.NEXT_BUILD_CPUS) || undefined,
     // Mise en page racine sous [locale] : la 404 des URL sans route est rendue à part.
     globalNotFound: true,
     // Pas d'inlineCss : Next recopie alors le CSS deux fois dans le HTML (<style> + flux RSC), 144 → 378 Ko
