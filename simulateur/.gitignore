@@ -1,0 +1,10 @@
+node_modules/
+.venv/
+# Adresse de la base de production (lecture seule) : SIM_DATABASE_URL
+.env
+# État de l'entraînement par auto-jeu (échantillons, modèles par itération)
+data/
+# IA candidates refusées (n'ont pas battu l'IA en place)
+src/ia-candidate.json
+src/ia-forte-candidate.json
+src/reseau/modele-candidat.json

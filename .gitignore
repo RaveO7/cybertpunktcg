@@ -69,6 +69,3 @@ __pycache__/
 
 # worktrees des sessions et agents Claude Code en parallèle
 /.claude/worktrees/
-
-# IA candidate non adoptée (simulate-matchs apprendre)
-/scripts/simulateur/ia-candidate.json
