@@ -73,7 +73,8 @@ test("decks : créer, renommer, ajouter des cartes, supprimer", async ({ page, a
   // Les légendes sont limitées à un exemplaire : on ajoute les deux premiers boutons encore actifs.
   for (let i = 0; i < 2; i++) await page.locator("button[aria-label^='Ajouter un exemplaire de']:not([disabled])").first().click();
   // Téléphone : onglet « Deck N » à ouvrir ; ordinateur (lg:) : le deck est une colonne toujours affichée.
-  if (isMobile) await expect(page.getByRole("tab", { name: /^Deck [1-9]/ })).toBeVisible();
+  // L'onglet compte les cartes hors Legends : trois Legends seules laissent « Deck 0 ».
+  if (isMobile) await expect(page.getByRole("tab", { name: /^Deck 0/ })).toBeVisible();
   else await expect(page.getByRole("complementary", { name: "Deck" }).getByRole("heading", { name: "Legends · 3/3" })).toBeVisible();
   await expect.poll(async () => (await prisma.deck.findFirst({ where: { userId: account.id } }))?.name, { timeout: 10_000 }).toBe("Deck E2E");
   if (isMobile) await page.getByRole("tab", { name: /^Deck/ }).click();

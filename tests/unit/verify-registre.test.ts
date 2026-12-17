@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "vitest";
+import { doitAligner } from "../../scripts/schema-local.mjs";
+import { urlAvecAttente } from "../e2e/setup/serveur.mjs";
 import {
   aReussi,
   basesTrain,
@@ -73,5 +75,19 @@ describe("sélection des tests", () => {
     assert.equal(touchesConfig(["package.json"]), true);
     assert.equal(touchesConfig(["prisma/schema.prisma"]), true);
     assert.equal(touchesConfig(["src/lib/deck-rules.ts"]), false);
+  });
+});
+
+describe("base locale de la vérification", () => {
+  it("aligne le schéma seulement sur un SQLite local dont l'empreinte a changé", () => {
+    assert.equal(doitAligner({ empreinteSchema: "a", empreinteAppliquee: "b", databaseUrl: "file:./data/x.db" }), true);
+    assert.equal(doitAligner({ empreinteSchema: "a", empreinteAppliquee: "a", databaseUrl: "file:./data/x.db" }), false);
+    assert.equal(doitAligner({ empreinteSchema: "a", empreinteAppliquee: "b", databaseUrl: "postgres://h/db" }), false);
+  });
+
+  it("fait attendre le verrou SQLite sans doubler le paramètre", () => {
+    assert.equal(urlAvecAttente("file:./x.db"), "file:./x.db?socket_timeout=20");
+    assert.equal(urlAvecAttente("file:./x.db?a=1"), "file:./x.db?a=1&socket_timeout=20");
+    assert.equal(urlAvecAttente("file:./x.db?socket_timeout=5"), "file:./x.db?socket_timeout=5");
   });
 });

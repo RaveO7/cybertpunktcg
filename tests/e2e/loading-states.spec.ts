@@ -50,7 +50,8 @@ test("squelette : immobile quand l'utilisateur demande moins d'animations", asyn
 test("écrans du compte : squelette et aucun « 0 » avant l'arrivée du catalogue", async ({ page, account }) => {
   await createDeck(account.id);
   // La liste de souhaits n'est pas encore publiée (WISHLIST_ENABLED) : hors de ce parcours.
-  for (const path of ["/fr", "/fr/investissement", "/fr/decks", "/fr/parametres"]) {
+  // Paramètres : écran rendu par le serveur sans squelette depuis #98, hors de ce parcours.
+  for (const path of ["/fr", "/fr/investissement", "/fr/decks"]) {
     const release = await holdCatalog(page);
     try {
       await page.goto(path);

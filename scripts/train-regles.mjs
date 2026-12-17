@@ -9,10 +9,12 @@ export const ETATS_TERMINAUX = new Set(["termine", "echec", "annule"]);
  * Rôle d'une session qui veut livrer : `conducteur` d'un nouveau train (aucun en cours), `reprise` d'un train dont
  * le conducteur a disparu, ou `passager` (un train est conduit par une session vivante : s'arrêter).
  */
-export function role({ trains, estVivant }) {
+export function role({ trains, estVivant, pidCourant }) {
   const enCours = trains.find((t) => !ETATS_TERMINAUX.has(t.etat));
   if (!enCours) return { role: "conducteur", train: null };
   const pid = enCours.conducteur?.pid;
+  // La session qui conduit déjà ce train le continue (relance de /livrer).
+  if (pid != null && pid === pidCourant) return { role: "conducteur", train: enCours };
   // Session du conducteur introuvable au départ (pid inconnu) : on la suppose vivante, la reprise se demande à la main.
   if (pid == null || estVivant(pid)) return { role: "passager", train: enCours };
   return { role: "reprise", train: enCours };

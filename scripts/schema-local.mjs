@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 const SCHEMA = "prisma/schema.prisma";
 const NOTE = "data/.schema-applique";
@@ -24,4 +25,19 @@ export function alignerSchemaLocal(journal = console.log) {
     throw new Error(`prisma db push a échoué (serveur de dev à arrêter ?) :\n${`${resultat.stdout}${resultat.stderr}`.trim().slice(-2000)}`);
   }
   writeFileSync(NOTE, empreinteSchema);
+}
+
+/**
+ * Base locale en WAL (réglage gardé dans le fichier) : les e2e en parallèle lisent pendant qu'un test écrit,
+ * au lieu de se bloquer sur le verrou de toute la base. Base distante : jamais touchée.
+ */
+export async function passerEnWal() {
+  if (!process.env.DATABASE_URL?.startsWith("file:")) return;
+  const { PrismaClient } = createRequire(import.meta.url)("@prisma/client");
+  const client = new PrismaClient();
+  try {
+    await client.$queryRawUnsafe("PRAGMA journal_mode=WAL");
+  } finally {
+    await client.$disconnect();
+  }
 }

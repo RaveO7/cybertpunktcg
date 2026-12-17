@@ -17,10 +17,19 @@ export function portE2e(dossier = process.cwd()) {
   return 3101 + (hash % 800);
 }
 
+/**
+ * Mode train (e2e en parallèle) : une connexion SQLite attend jusqu'à 20 s qu'une écriture voisine libère la base
+ * (Prisma traduit socket_timeout en busy_timeout) au lieu d'échouer sur « database is locked ».
+ */
+export function urlAvecAttente(databaseUrl) {
+  if (databaseUrl.includes("socket_timeout=")) return databaseUrl;
+  return `${databaseUrl}${databaseUrl.includes("?") ? "&" : "?"}socket_timeout=20`;
+}
+
 /** Environnement du serveur de test ; `train` : build de production (servi par `next start`). */
 export function envServeur({ databaseUrl, baseURL, train }) {
   return {
-    DATABASE_URL: databaseUrl,
+    DATABASE_URL: train ? urlAvecAttente(databaseUrl) : databaseUrl,
     NEXT_DIST_DIR: train ? DOSSIER_BUILD_TRAIN : ".next-e2e",
     // Build des e2e : génération des pages sur 6 processus (tous les cœurs épuisent la mémoire, cf. next.config.ts).
     ...(train ? { NEXT_BUILD_CPUS: process.env.NEXT_BUILD_CPUS ?? "6" } : {}),

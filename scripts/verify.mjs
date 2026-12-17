@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
 import { prendreBanc } from "./banc.mjs";
-import { alignerSchemaLocal } from "./schema-local.mjs";
+import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
 import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
 import {
   aReussi,
@@ -71,6 +71,7 @@ const niveau = train ? "train" : "rapide";
 // Le banc ne sert qu'au niveau train : une seule vérification lourde à la fois sur la machine.
 if (train && !listOnly) await prendreBanc({ libelle: `verify ${seulement.length ? "--seulement" : "--train"}` });
 if (!listOnly) alignerSchemaLocal();
+if (train && !listOnly) await passerEnWal();
 
 const tree = fingerprint();
 if (!listOnly && !seulement.length && aReussi(lireRegistre(dossierVerif), tree, niveau)) {

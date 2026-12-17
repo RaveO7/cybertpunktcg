@@ -164,9 +164,9 @@ const actions = {
 
   monter() {
     const resultat = avecVerrou(() => {
-      const r = role({ trains: trains(), estVivant: vivant });
-      if (r.role === "passager") return { role: "passager", train: r.train };
       const pid = pidSession();
+      const r = role({ trains: trains(), estVivant: vivant, pidCourant: pid });
+      if (r.role === "passager" || (r.role === "conducteur" && r.train)) return { role: r.role, train: r.train };
       const conducteur = { branche: brancheCourante(), worktree: git(["rev-parse", "--show-toplevel"]).out, pid };
       if (r.role === "reprise") {
         const t = r.train;

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { requireLocalDatabase } from "./tests/e2e/setup/local-db";
-import { envServeur, portE2e } from "./tests/e2e/setup/serveur.mjs";
+import { envServeur, portE2e, urlAvecAttente } from "./tests/e2e/setup/serveur.mjs";
 
 // Avant tout démarrage du serveur : jamais de test contre une autre base que le SQLite local.
 const databaseUrl = requireLocalDatabase();
@@ -17,6 +17,8 @@ const baseURL = `http://localhost:${PORT}`;
 // essais à la main) : `next dev`, un navigateur, aucune relance.
 const TRAIN = process.env.E2E_MODE === "train";
 const WORKERS = Number(process.env.E2E_WORKERS) || 4;
+// Fixtures des tests (workers) : même attente du verrou SQLite que le serveur.
+if (TRAIN) process.env.DATABASE_URL = urlAvecAttente(databaseUrl);
 
 const APPAREILS = [
   ["iphone", devices["iPhone 15"]],
@@ -44,7 +46,7 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   // Mode train : rapport JSON lu par verify (échecs, tests instables) ; chemin fixé par PLAYWRIGHT_JSON_OUTPUT_FILE.
-  reporter: TRAIN ? [["list"], ["json"]] : [["list"]],
+  reporter: TRAIN ? [["list"], ["json"], ["./tests/e2e/setup/progression.mjs"]] : [["list"], ["./tests/e2e/setup/progression.mjs"]],
   use: {
     baseURL,
     // Téléphone en thème clair, application en thème sombre : le cas des barres du navigateur.

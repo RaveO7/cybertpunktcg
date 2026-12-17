@@ -6,15 +6,21 @@ describe("rôle d'une session qui livre", () => {
   const train = (etat: string, pid: number | null) => ({ etat, conducteur: { pid } });
 
   it("devient conductrice sans train en cours", () => {
-    assert.equal(role({ trains: [train("termine", 1)], estVivant: () => true }).role, "conducteur");
+    assert.equal(role({ trains: [train("termine", 1)], estVivant: () => true, pidCourant: 7 }).role, "conducteur");
   });
 
   it("s'arrête quand un conducteur vivant conduit, même lentement", () => {
-    assert.equal(role({ trains: [train("verifie", 42)], estVivant: () => true }).role, "passager");
+    assert.equal(role({ trains: [train("verifie", 42)], estVivant: () => true, pidCourant: 7 }).role, "passager");
+  });
+
+  it("laisse la session conductrice continuer son propre train", () => {
+    const r = role({ trains: [train("verifie", 42)], estVivant: () => true, pidCourant: 42 });
+    assert.equal(r.role, "conducteur");
+    assert.equal(r.train?.etat, "verifie");
   });
 
   it("reprend le train d'un conducteur dont la session est fermée", () => {
-    assert.equal(role({ trains: [train("pr", 42)], estVivant: () => false }).role, "reprise");
+    assert.equal(role({ trains: [train("pr", 42)], estVivant: () => false, pidCourant: 7 }).role, "reprise");
   });
 });
 
