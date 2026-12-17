@@ -32,7 +32,7 @@ describe("niveau de livraison", () => {
   });
 
   it("ne demande pas de preview à une fonctionnalité qui ne touche que des outils", () => {
-    assert.equal(classer(["scripts/simulateur/guide/index.ts", ".claude/skills/guide-deck/SKILL.md", "tests/unit/x.test.ts"], ["feat/skill-guide-deck"]), "aucun");
+    assert.equal(classer(["simulateur/src/guide/index.ts", ".claude/skills/guide-deck/SKILL.md", "tests/unit/x.test.ts"], ["feat/skill-guide-deck"]), "aucun");
     assert.equal(classer(["scripts/prisma.mjs"], ["feat/outil"]), "complet");
   });
 
