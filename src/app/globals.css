@@ -18,6 +18,8 @@
   --danger: #ff5d6c;
   --gain: #3ecf8e;
   --cp-red: #ff2a55;
+  /* Luminosité OKLCH des couleurs de graphiques calculées (affiliations du deck). */
+  --chart-l: 0.78;
   --body-glow: rgba(62, 224, 255, 0.08);
   --hud-panel: #0a0c16;
   --hud-border: rgba(0, 240, 255, 0.18);
@@ -44,6 +46,7 @@
   --cyan: #08748a;
   --danger: #b8293a;
   --cp-red: #d1103f;
+  --chart-l: 0.6;
   --gain: #157a4b;
   --body-glow: rgba(11, 143, 168, 0.14);
   --hud-panel: #f7fafc;
