@@ -15,7 +15,7 @@ function exigerConforme(deck: DeckList, side: string[], cards: Map<string, Carte
   if (anomalies.length > 0) throw new Error(`Deck hors règles (${deck.name}) : ${JSON.stringify(anomalies)}`);
 }
 
-export type Contexte = { defs: Defs; cards: Map<string, CarteRegles>; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string };
+export type Contexte = { defs: Defs; cards: Map<string, CarteRegles>; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string; cartes: string };
 
 export function construireDonnees(r: SearchResult, c: Contexte): Record<string, unknown[]> {
   const name = (code: string) => c.defs.get(code)?.name ?? code;
@@ -43,6 +43,7 @@ export function construireDonnees(r: SearchResult, c: Contexte): Record<string, 
     side_plans: r.side.resultat.map((p) => ({ adversaire: p.adversaire, sans_side: p.sans_side, avec_side: p.avec_side, gain: p.gain, plan: p.plan.map((x) => `${x.entre} pour ${x.sort}`).join(", ") })),
     finalistes: r.finalists.map((f, i) => ({ rang: i + 1, trio: trioName(f.genome.legends), cartes: Object.values(f.genome.counts).reduce((s, x) => s + x, 0), victoires: r1(f.score), matchs: f.matchs })),
     methode: [
+      { cle: "cartes utilisables", valeur: c.cartes },
       { cle: "trios criblés", valeur: r.trios.length },
       { cle: "format", valeur: "matchs Bo3 : partie 1 sans connaître la liste adverse (déduite du méta), parties 2-3 en la connaissant" },
       { cle: "mode", valeur: c.mode },

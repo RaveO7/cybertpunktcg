@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyse, own, perTurn, profile, reperes } from "../src/guide/analyses";
-import { legalCandidates } from "../src/etude/commun";
+import { SANS_PLAFOND } from "../src/etude/commun";
+import { ownedAllowed } from "../src/recherche/regles";
 import { choisirDeck, deckDepuisLignes } from "../src/guide/charger-deck";
 import { interetParCarte } from "../src/guide/mains";
 import type { Result } from "../src/pool";
@@ -100,16 +101,16 @@ describe("interetParCarte", () => {
   });
 });
 
-describe("legalCandidates", () => {
+describe("ownedAllowed", () => {
   const defs = new Map(
     [card("cb-leg", "Legend", null, 0, { ram: 3 }), card("cb-a", "Unit", 2, 3), card("cb-b", "Unit", 3, 4), card("cb-c", "Program", 1, 0)].map((c) => [c.code, c]),
   );
   const deck = { name: "t", legends: ["cb-leg"], cards: ["cb-a"] };
   it("propose toutes les cartes jouables sans collection", () => {
-    expect(legalCandidates(defs, deck)).toEqual(["cb-a", "cb-b", "cb-c"]);
+    expect(ownedAllowed(defs, deck.legends, SANS_PLAFOND)).toEqual(["cb-a", "cb-b", "cb-c"]);
   });
   it("écarte les cartes que le joueur ne possède pas", () => {
     const possede: Record<string, number> = { "cb-a": 2, "cb-c": 1 };
-    expect(legalCandidates(defs, deck, (c) => possede[c] ?? 0)).toEqual(["cb-a", "cb-c"]);
+    expect(ownedAllowed(defs, deck.legends, (c) => possede[c] ?? 0)).toEqual(["cb-a", "cb-c"]);
   });
 });

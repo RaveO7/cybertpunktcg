@@ -1,9 +1,8 @@
-// Outils partagés par les étapes de l'étude : taux, graines, tâches contre un adversaire, cartes permises.
+// Outils partagés par les étapes de l'étude : taux, graines, tâches contre un adversaire, plafond d'exemplaires.
 import type { DeckList } from "../engine";
 import { rapide, type AgentSpec } from "../agents";
 import type { GreedyOptions } from "../ia";
 import { miroir } from "../premier-joueur";
-import { allowedCards } from "../recherche/regles";
 import { matchsPour, points } from "../resultats";
 import type { CardDef, GameState, PlayerId } from "../types";
 import type { MatchTask } from "../worker";
@@ -43,9 +42,4 @@ export function fake(defs: Defs) {
 /** Exemplaires d'une carte utilisables au plus (liste + side) : 3, ou ceux de la collection du joueur. */
 export type Plafond = (code: string) => number;
 export const SANS_PLAFOND: Plafond = () => 3;
-
-/** Cartes permises avec ces Legends (règles de construction) et dont le joueur a au moins un exemplaire. */
-export function legalCandidates(defs: Defs, deck: DeckList, plafond: Plafond = SANS_PLAFOND): string[] {
-  return allowedCards(defs, deck.legends).filter((c) => plafond(c) > 0);
-}
 

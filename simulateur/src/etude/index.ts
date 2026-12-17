@@ -88,7 +88,8 @@ export async function runStudy(pool: Pool, ctx: SimContext, deck: DeckList, meta
 
   log("7. Parties commentées");
   const examples: { title: string; log: string[] }[] = [];
-  for (const [i, rival] of [field[0], field[1], field[2]].entries()) {
+  // Trois premiers adversaires ; en duel ciblé (--contre), le seul adversaire.
+  for (const [i, rival] of field.slice(0, 3).entries()) {
     const rec = playGame(ctx, [deck, rival], 777 + i, [rapide(w), rapide(w)], { log: true });
     examples.push({ title: `${deck.name} contre ${rival.name} (${rec.winner === 0 ? "victoire" : rec.winner === 1 ? "défaite" : "nul"}, ${rec.turns} tours)`, log: rec.log ?? [] });
   }

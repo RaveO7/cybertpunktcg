@@ -8,9 +8,9 @@ import type { Defs } from "../guide/analyses";
 import { construireDonnees, construireVisuels } from "./donnees";
 import type { SearchResult } from "./index";
 
-export async function ecrireResultats(r: SearchResult, defs: Defs, o: { out: string; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string }) {
+export async function ecrireResultats(r: SearchResult, defs: Defs, o: { out: string; metas: number; scale: number; mode: string; iaVolume: string; iaPubliee: string; cartes: string }) {
   mkdirSync(path.join(o.out, "donnees"), { recursive: true });
-  const donnees = construireDonnees(r, { defs, cards: await loadCartesRegles(), metas: o.metas, scale: o.scale, mode: o.mode, iaVolume: o.iaVolume, iaPubliee: o.iaPubliee });
+  const donnees = construireDonnees(r, { defs, cards: await loadCartesRegles(), metas: o.metas, scale: o.scale, mode: o.mode, iaVolume: o.iaVolume, iaPubliee: o.iaPubliee, cartes: o.cartes });
   for (const [k, rows] of Object.entries(donnees)) writeFileSync(path.join(o.out, "donnees", `${k}.json`), JSON.stringify(rows));
   const { codes: shown, ...page } = construireVisuels(r, defs);
   // Images d'un lancement précédent dans le même dossier : retirées, pour n'envoyer que celles affichées.
@@ -26,6 +26,7 @@ export async function ecrireResultats(r: SearchResult, defs: Defs, o: { out: str
         mode: o.mode,
         ia_volume: o.iaVolume,
         ia_publiee: o.iaPubliee,
+        cartes: o.cartes,
         trios: r.trios.length,
         meilleur_deck: r.winner.genome.legends.map((c) => defs.get(c)?.name ?? c),
         victoires: Math.round(r.winner.score * 10) / 10,

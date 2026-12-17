@@ -4,7 +4,8 @@ import { mulberry32, type DeckList } from "../engine";
 import type { GreedyOptions } from "../ia";
 import type { Pool } from "../pool";
 import { tauxParties } from "../resultats";
-import { legalCandidates, pct, vsTasks, type Defs, type Plafond } from "./commun";
+import { ownedAllowed } from "../recherche/regles";
+import { pct, vsTasks, type Defs, type Plafond } from "./commun";
 
 async function fieldWR(pool: Pool, deck: DeckList, field: DeckList[], w: GreedyOptions, perRival: number, label: string) {
   const tasks = field.flatMap((r) => vsTasks(deck, r, perRival, w, label));
@@ -12,7 +13,7 @@ async function fieldWR(pool: Pool, deck: DeckList, field: DeckList[], w: GreedyO
 }
 
 export async function optimizeDeck(pool: Pool, defs: Defs, deck: DeckList, field: DeckList[], w: GreedyOptions, log: (s: string) => void, per: number, plafond: Plafond) {
-  const candidates = legalCandidates(defs, deck, plafond);
+  const candidates = ownedAllowed(defs, deck.legends, plafond);
   const rng = mulberry32(99);
   let current = deck;
   let currentWR = await fieldWR(pool, current, field, w, per * 2, "opt-base");

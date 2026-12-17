@@ -1,5 +1,6 @@
 // Génome d'un deck pour la recherche génétique : trois Legends fixes et les comptes de cartes. Chaque opération
 // (deck initial, croisement, mutation) se termine par une réparation : le deck reste toujours dans les règles.
+import type { Plafond } from "../etude/commun";
 import { DECK_RULES } from "../regles-deck";
 import type { DeckList } from "../engine";
 import type { CardDef } from "../types";
@@ -30,12 +31,14 @@ function weightedPick(codes: string[], weight: (c: string) => number, rng: () =>
   return codes[codes.length - 1];
 }
 
-export type DeckContext = { defs: Defs; allowed: string[]; popularity: Map<string, number> };
+/** `plafond` : exemplaires utilisables par carte (3, ou ceux de la collection du joueur). */
+export type DeckContext = { defs: Defs; allowed: string[]; popularity: Map<string, number>; plafond: Plafond };
 
 const weightOf = (ctx: DeckContext) => (c: string) => (1 + (ctx.popularity.get(c) ?? 0)) * curveFactor((ctx.defs.get(c) as CardDef).cost);
 
 function addOne(counts: Counts, ctx: DeckContext, rng: () => number) {
-  const open = ctx.allowed.filter((c) => (counts[c] ?? 0) < DECK_RULES.maxCopies);
+  const open = ctx.allowed.filter((c) => (counts[c] ?? 0) < Math.min(DECK_RULES.maxCopies, ctx.plafond(c)));
+  if (open.length === 0) return;
   const c = weightedPick(open, weightOf(ctx), rng);
   counts[c] = (counts[c] ?? 0) + 1;
 }
@@ -52,7 +55,7 @@ const total = (counts: Counts) => Object.values(counts).reduce((s, n) => s + n, 
 export function initialDeck(ctx: DeckContext, rng: () => number): Counts {
   const counts: Counts = {};
   while (total(counts) < DECK_RULES.minCards) addOne(counts, ctx, rng);
-  return repair(counts, ctx.allowed, rng);
+  return repair(counts, ctx.allowed, rng, ctx.plafond);
 }
 
 /** Croisement de deux decks du même trio : chaque carte prend le compte de l'un des parents. */
@@ -62,7 +65,7 @@ export function crossoverDecks(a: Counts, b: Counts, ctx: DeckContext, rng: () =
     const n = rng() < 0.5 ? (a[c] ?? 0) : (b[c] ?? 0);
     if (n > 0) child[c] = n;
   }
-  return repair(child, ctx.allowed, rng);
+  return repair(child, ctx.allowed, rng, ctx.plafond);
 }
 
 /** Une à trois mutations : échange d'une carte, exemplaire en plus ou en moins (taille libre de 40 à 50). */
@@ -77,7 +80,7 @@ export function mutateDeck(counts: Counts, ctx: DeckContext, rng: () => number):
     } else if (r < 0.8 && total(out) < DECK_RULES.maxCards) addOne(out, ctx, rng);
     else if (total(out) > DECK_RULES.minCards) removeOne(out, rng);
   }
-  return repair(out, ctx.allowed, rng);
+  return repair(out, ctx.allowed, rng, ctx.plafond);
 }
 
 export const toDeckList = (g: DeckGenome, name: string): DeckList => ({ name, legends: g.legends, cards: Object.entries(g.counts).flatMap(([c, n]) => Array<string>(n).fill(c)) });
