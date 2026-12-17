@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { conditionTone, iconBtnClass } from "@/components/card-modal/shared";
+import { OpeningCardGrid } from "@/components/sealed-opening/OpeningCardGrid";
 import type { OpeningContents } from "@/components/sealed-opening/use-sealed-openings";
 import { printingTitle } from "@/lib/cards/printings";
 import { printingSearchEntry, rankBySearch, searchScore } from "@/lib/cards/search";
@@ -13,13 +14,19 @@ import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 /** Résultats de recherche affichés : assez pour trouver une carte, légers sur téléphone. */
 const MAX_RESULTS = 30;
 
-/** Cartes obtenues : recherche dans le catalogue chargé (cartes seulement), quantité et état de chacune. */
+/**
+ * Cartes obtenues, avec la quantité et l'état de chacune : grille des cartes du produit quand on les connaît,
+ * sinon recherche dans tout le catalogue chargé (cartes seulement).
+ */
 export function OpeningContentsEditor({
   catalog,
+  productPrintings,
   contents,
   onChange,
 }: {
   catalog: CatalogDTO;
+  /** Cartes que contient le produit (vide : inconnues). */
+  productPrintings: PrintingDTO[];
   contents: OpeningContents;
   onChange: (contents: OpeningContents) => void;
 }) {
@@ -55,6 +62,15 @@ export function OpeningContentsEditor({
     );
   }
 
+  /** Un exemplaire de moins : sur la dernière ligne notée de cette carte. */
+  function remove(printingId: string) {
+    const index = contents.findLastIndex((line) => line.printingId === printingId);
+    if (index !== -1) update(index, { quantity: contents[index].quantity - 1 });
+  }
+
+  const quantities = new Map<string, number>();
+  for (const line of contents) quantities.set(line.printingId, (quantities.get(line.printingId) ?? 0) + line.quantity);
+
   function update(index: number, change: Partial<OpeningContents[number]>) {
     const next = contents.map((line, position) => (position === index ? { ...line, ...change } : line));
     onChange(next.filter((line) => line.quantity > 0));
@@ -62,46 +78,50 @@ export function OpeningContentsEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <div>
-        <label htmlFor={searchId} className="mb-1.5 block text-sm font-semibold">
-          {t("sealed.searchLabel")}
-        </label>
-        <input
-          id={searchId}
-          type="search"
-          autoComplete="off"
-          placeholder={t("sealed.searchPlaceholder")}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="h-11 w-full border border-line-field bg-panel-2 px-3 text-base outline-none focus:border-cyan"
-        />
-        {query.trim().length >= 2 ? (
-          results.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">{t("sealed.noResult")}</p>
-          ) : (
-            <ul className="scrollbar-hud mt-2 max-h-56 overflow-y-auto border border-line">
-              {results.map((printing) => (
-                <li key={printing.id} className="border-t border-line/50 first:border-t-0">
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
-                    onClick={() => add(printing.id)}
-                    aria-label={t("sealed.addCard", { name: titleOf(printing) })}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm">{titleOf(printing)}</span>
-                      <span className="block truncate font-mono text-xs text-muted">{detailOf(printing)}</span>
-                    </span>
-                    <span className="shrink-0 font-mono text-cyan" aria-hidden="true">
-                      +
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )
-        ) : null}
-      </div>
+      {productPrintings.length > 0 ? (
+        <OpeningCardGrid printings={productPrintings} cardsById={cardsById} quantities={quantities} onAdd={add} onRemove={remove} />
+      ) : (
+        <div>
+          <label htmlFor={searchId} className="mb-1.5 block text-sm font-semibold">
+            {t("sealed.searchLabel")}
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            autoComplete="off"
+            placeholder={t("sealed.searchPlaceholder")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-11 w-full border border-line-field bg-panel-2 px-3 text-base outline-none focus:border-cyan"
+          />
+          {query.trim().length >= 2 ? (
+            results.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">{t("sealed.noResult")}</p>
+            ) : (
+              <ul className="scrollbar-hud mt-2 max-h-56 overflow-y-auto border border-line">
+                {results.map((printing) => (
+                  <li key={printing.id} className="border-t border-line/50 first:border-t-0">
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-panel-2 focus-visible:bg-panel-2 focus-visible:outline-none"
+                      onClick={() => add(printing.id)}
+                      aria-label={t("sealed.addCard", { name: titleOf(printing) })}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{titleOf(printing)}</span>
+                        <span className="block truncate font-mono text-xs text-muted">{detailOf(printing)}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-cyan" aria-hidden="true">
+                        +
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : null}
+        </div>
+      )}
 
       {contents.length === 0 ? (
         <p className="text-sm text-muted">{t("sealed.emptyContents")}</p>

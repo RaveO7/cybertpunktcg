@@ -1,15 +1,15 @@
 import { prisma } from "@/lib/prisma";
-import { SEALED_SET_PREFIX } from "@/lib/reference-data";
 import { expect, settle, snap, test } from "./fixtures";
 
 test("produit scellé : ouvrir un booster avec son contenu, le voir au journal, puis annuler", async ({ page, account }) => {
   // Catalogue local en lecture seule ; la ligne de collection appartient au compte de test (supprimée avec lui).
   const booster = await prisma.printing.findFirst({
-    where: { language: "en", isActive: true, card: { cardType: "Sealed" } },
+    where: { language: "en", isActive: true, card: { canonicalName: "Welcome to Night City - Retail Booster" } },
     select: { id: true, localizedName: true },
   });
+  // Cartes du booster : la fiche d'ouverture ne propose que celles de son extension.
   const candidates = await prisma.printing.findMany({
-    where: { language: "en", isActive: true, set: { code: { not: { startsWith: SEALED_SET_PREFIX } } } },
+    where: { language: "en", isActive: true, set: { code: "welcometonightcityretail" } },
     select: { id: true, localizedName: true, card: { select: { canonicalName: true } } },
     orderBy: { id: "asc" },
     take: 50,
@@ -50,11 +50,16 @@ test("produit scellé : ouvrir un booster avec son contenu, le voir au journal, 
 
   const sheet = page.getByRole("dialog", { name: /^Ouvrir :/ });
   await expect(sheet).toBeVisible();
+  // Grille des cartes du produit, comme la page Cartes en mode ajout ; le champ la filtre.
+  await expect(sheet.getByLabel(/^Cartes du produit \(\d+\)$/)).toBeVisible();
+  await snap(page, "ouverture-grille");
   for (const pull of pulls) {
-    const title = titleOf(pull);
-    await sheet.getByLabel("Chercher une carte").fill(title);
-    await sheet.getByRole("button", { name: `Ajouter ${title}` }).first().click();
+    await sheet.getByLabel(/^Cartes du produit/).fill(titleOf(pull));
+    await sheet.getByRole("button", { name: /^Ajouter un exemplaire de / }).first().click();
   }
+  // Un exemplaire de plus puis de moins sur la dernière carte : il en reste un.
+  await sheet.getByRole("button", { name: /^Ajouter un exemplaire de / }).first().click();
+  await sheet.getByRole("button", { name: /^Retirer un exemplaire de / }).first().click();
   await expect(sheet.getByRole("checkbox", { name: /Ajouter ces cartes à ma collection/ })).toBeChecked();
   await snap(page, "ouverture-feuille");
   await sheet.getByRole("button", { name: "Marquer comme ouvert" }).click();

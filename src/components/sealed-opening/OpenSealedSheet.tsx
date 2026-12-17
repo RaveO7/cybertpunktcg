@@ -7,7 +7,7 @@ import { useModal } from "@/components/use-modal";
 import { OpeningContentsEditor } from "@/components/sealed-opening/OpeningContentsEditor";
 import type { OpeningContents } from "@/components/sealed-opening/use-sealed-openings";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
-import type { CatalogDTO } from "@/lib/types";
+import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 
 export type OpeningDraft = { openedAt: string; contents: OpeningContents; addToCollection: boolean };
 
@@ -21,6 +21,7 @@ export function OpenSealedSheet({
   initial,
   minDate,
   catalog,
+  productPrintings,
   onSubmit,
   onClose,
 }: {
@@ -31,6 +32,8 @@ export function OpenSealedSheet({
   /** Date d'achat du produit : l'ouverture ne peut pas la précéder. */
   minDate: string | null;
   catalog: CatalogDTO;
+  /** Cartes que contient le produit, proposées en grille (vide : recherche dans tout le catalogue). */
+  productPrintings: PrintingDTO[];
   onSubmit: (draft: OpeningDraft) => Promise<void>;
   onClose: () => void;
 }) {
@@ -73,7 +76,7 @@ export function OpenSealedSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         action={submitAction}
-        className="pb-safe scrollbar-hud flex max-h-[92dvh] w-full max-w-xl flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain border-t border-yellow/60 bg-panel px-4 pt-2 shadow-[0_-12px_40px_rgba(0,0,0,0.6)] outline-none sm:border sm:pt-4 sm:pb-4"
+        className={`pb-safe scrollbar-hud flex max-h-[92dvh] w-full ${productPrintings.length > 0 ? "max-w-5xl" : "max-w-xl"} flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain border-t border-yellow/60 bg-panel px-4 pt-2 shadow-[0_-12px_40px_rgba(0,0,0,0.6)] outline-none sm:border sm:pt-4 sm:pb-4`}
       >
         <div className="mx-auto h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden />
         <h2 id={titleId} className="text-xl font-bold text-foreground">
@@ -98,7 +101,7 @@ export function OpenSealedSheet({
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-semibold">{t("contents")}</legend>
-          <OpeningContentsEditor catalog={catalog} contents={contents} onChange={setContents} />
+          <OpeningContentsEditor catalog={catalog} productPrintings={productPrintings} contents={contents} onChange={setContents} />
         </fieldset>
 
         <label className="flex items-start gap-3 text-sm">
@@ -122,7 +125,9 @@ export function OpenSealedSheet({
           </p>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-3 pb-3">
+        {/* Toujours visibles en bas de la feuille, même au milieu d'une longue grille de cartes. */}
+        <div className="sticky bottom-0 z-30 -mx-4 grid grid-cols-2 gap-3 border-t border-line bg-panel px-4 pt-3 pb-3">
+
           <button type="button" className="h-12 border border-line text-base" onClick={onClose} disabled={saving}>
             {t("close")}
           </button>
