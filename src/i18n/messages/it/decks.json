@@ -95,7 +95,6 @@
   "reasonLegendName": "C'è già una Legend chiamata {name} nel mazzo.",
   "ownedOnly": "Solo possedute",
   "ramOnly": "Compatibili con la RAM",
-  "ramFilter": "Filtra per RAM",
   "noResults": "Nessuna carta corrisponde.",
   "resultCount": "{n, plural, one {# carta} other {# carte}}",
   "loading": "Caricamento dei mazzi…",
