@@ -11,11 +11,9 @@ const TYPES = [
   { type: "Gear", bar: "bg-gain", text: "text-gain" },
 ] as const;
 
-/** Teinte stable par affiliation (même couleur d'un deck à l'autre), répartie par l'angle d'or. */
-function tagHue(tag: string) {
-  let hash = 0;
-  for (const char of tag) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return (Math.abs(hash) * 137.508) % 360;
+/** Teinte de la n-ième affiliation : l'angle d'or écarte au plus les teintes des rangs voisins, sans doublon visible. */
+function tagHue(rank: number) {
+  return (200 + rank * 137.508) % 360;
 }
 
 /**
@@ -61,9 +59,9 @@ export function DeckComposition({ analysis }: { analysis: Pick<DeckAnalysis, "ma
         </dl>
         {tags.length > 0 ? (
           <dl className="flex flex-col gap-1.5 border-t border-line pt-3">
-            {tags.map(([tag, count]) => {
+            {tags.map(([tag, count], rank) => {
               // --chart-l : luminosité adaptée au thème clair ou sombre (globals.css).
-              const color = `oklch(var(--chart-l) 0.15 ${tagHue(tag)})`;
+              const color = `oklch(var(--chart-l) 0.15 ${tagHue(rank)})`;
               return (
                 <div key={tag} className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3rem_1.5rem] items-center gap-2 text-[12px]">
                   <dt className="flex items-center gap-1.5 truncate" title={tag}>
