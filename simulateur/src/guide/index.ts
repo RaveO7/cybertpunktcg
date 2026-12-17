@@ -18,6 +18,7 @@ import { miroir } from "../premier-joueur";
 import { colonnesBo3, matchsPour, parties, tauxMatchs } from "../resultats";
 import { perOpponent } from "./adversaires";
 import { analyse, own, perTurn, playsByTurn, profile, r1, reperes, wr, type Defs } from "./analyses";
+import { completerDeck, exemplairesManquants } from "./completer";
 import { construireDonnees, slug, type Apprentissage, type Variante } from "./donnees";
 import { mulliganByOpp, openingStudy } from "./mains";
 import { sideDeck, validerSide } from "./side";
@@ -105,13 +106,17 @@ export async function copierImages(codes: string[], out: string) {
   return { images, manquantes: codes.filter((c) => !trouvees.has(c)) };
 }
 
-export async function runGuide(pool: Pool, ctx: SimContext, origine: DeckList, metas: MetaDeck[], ias: IasGuide, o: GuideOptions) {
+export async function runGuide(pool: Pool, ctx: SimContext, liste: DeckList, metas: MetaDeck[], ias: IasGuide, o: GuideOptions) {
   const defs: Defs = ctx.defs;
   const w = ias.rapide;
   const t0 = Date.now();
   const log = (s: string) => console.log(`[${Math.round((Date.now() - t0) / 1000)} s] ${s}`);
   const n = (x: number) => Math.max(8, Math.round(x * o.scale));
   mkdirSync(path.join(o.out, "donnees"), { recursive: true });
+
+  // Avec une collection : les exemplaires qui manquent au joueur sont d'abord remplacés par ses meilleures cartes.
+  if (Object.keys(exemplairesManquants(liste, o.plafond)).length > 0) log("Étape 0/5 : remplacement des cartes manquantes par les meilleures cartes de la collection");
+  const { deck: origine, remplacements } = await completerDeck(pool, defs, liste, metas, w, o.plafond, n(200), log);
 
   log(`Étape 1/5 : étude de la liste (${o.source})`);
   const study = await runStudy(pool, ctx, origine, metas, w, o.out, o.scale, o.plafond);
@@ -169,6 +174,7 @@ export async function runGuide(pool: Pool, ctx: SimContext, origine: DeckList, m
 
   const entrees = { defs, study, apprentissage: o.apprentissage, variantes, origine, recommandee, reperes: rep, guide, matchups: matchups.sort((a, b) => (b.victoires ?? 0) - (a.victoires ?? 0)), tours: perTurn(defs, all), actions: playsByTurn(defs, all), adversaires, profils, mains, mulligans, side };
   const donnees = construireDonnees(entrees);
+  if (remplacements.length > 0) donnees.remplacements = remplacements.map((r) => ({ ...r, options: r.options.map((x) => `${x.carte} ${x.victoires} %`).join(", ") }));
   for (const [k, rows] of Object.entries(donnees)) writeFileSync(path.join(o.out, "donnees", `${k}.json`), JSON.stringify(rows));
   const visuels = construireVisuels(entrees);
   const { images, manquantes } = await copierImages(visuels.codes, o.out);
@@ -193,6 +199,7 @@ export async function runGuide(pool: Pool, ctx: SimContext, origine: DeckList, m
         victoires_origine: profils.A.victoires,
         victoires_recommandee: profils.R.victoires,
         changements: recommandee.changements,
+        remplacements_collection: remplacements.map((r) => `${r.manquante} → ${r.remplacant}`),
         reperes: { units_cles: rep.unitsCles.map((c) => defs.get(c)?.name), go_solo: rep.goSolo.map((c) => defs.get(c)?.name) },
         images_manquantes: manquantes,
         jeux_de_donnees: Object.keys(donnees),
