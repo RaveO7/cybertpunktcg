@@ -48,23 +48,30 @@ test("produit scellé : ouvrir un booster avec son contenu, le voir au journal, 
   await page.getByRole("button", { name: /: encore 2 touches$/ }).click({ force: true });
   await page.getByRole("button", { name: /: encore 1 touche$/ }).click({ force: true });
 
-  const sheet = page.getByRole("dialog", { name: /^Ouvrir :/ });
-  await expect(sheet).toBeVisible();
-  // Grille des cartes du produit, comme la page Cartes en mode ajout ; le champ la filtre.
-  await expect(sheet.getByLabel(/^Cartes du produit \(\d+\)$/)).toBeVisible();
-  await snap(page, "ouverture-grille");
+  // Page d'ouverture : l'explorateur de la page Cartes en mode ajout, réduit aux cartes du booster.
+  await expect(page).toHaveURL(/\/fr\/ouverture\//);
+  await expect(page.getByRole("heading", { name: /^Ouvrir : / })).toBeVisible();
+  const search = page.getByRole("searchbox").first();
+  // Toucher une tuile en note un exemplaire.
+  const tile = page.locator("[data-card-id]").first();
   for (const pull of pulls) {
-    await sheet.getByLabel(/^Cartes du produit/).fill(titleOf(pull));
-    await sheet.getByRole("button", { name: /^Ajouter un exemplaire de / }).first().click();
+    await search.fill(titleOf(pull));
+    await tile.locator(":scope > button").click();
   }
-  // Un exemplaire de plus puis de moins sur la dernière carte : il en reste un.
-  await sheet.getByRole("button", { name: /^Ajouter un exemplaire de / }).first().click();
-  await sheet.getByRole("button", { name: /^Retirer un exemplaire de / }).first().click();
-  await expect(sheet.getByRole("checkbox", { name: /Ajouter ces cartes à ma collection/ })).toBeChecked();
-  await snap(page, "ouverture-feuille");
-  await sheet.getByRole("button", { name: "Marquer comme ouvert" }).click();
-  await expect(sheet).toBeHidden();
+  // Un exemplaire de plus puis de moins (badge − / + en haut de la tuile) : il en reste un.
+  await tile.getByRole("button", { name: /^Ajouter un exemplaire de / }).last().click();
+  await tile.getByRole("button", { name: /^Retirer un exemplaire de / }).click();
+  await expect(page.getByRole("status").filter({ hasText: /2 exemplaires/ })).toBeVisible();
+  await snap(page, "ouverture-page");
+  await page.getByRole("button", { name: "Valider l’ouverture" }).click();
 
+  const finish = page.getByRole("dialog", { name: /^Ouvrir :/ });
+  await expect(finish.getByRole("checkbox", { name: /Ajouter ces cartes à ma collection/ })).toBeChecked();
+  await snap(page, "ouverture-validation");
+  await finish.getByRole("button", { name: "Marquer comme ouvert" }).click();
+
+  // Retour à la fiche du produit.
+  await expect(page).toHaveURL(new RegExp(`printing=${booster!.id}`));
   await expect(card.getByText(/^Ouvert le/)).toBeVisible();
   await expect(card.getByText("2 cartes")).toBeVisible();
   await card.getByRole("heading", { name: "Ouvertures" }).scrollIntoViewIfNeeded();
@@ -91,14 +98,14 @@ test("produit scellé : ouvrir un booster avec son contenu, le voir au journal, 
   // Les cartes obtenues restent dans la collection.
   expect(await prisma.collectionItem.count({ where: { userId: account.id, printingId: { not: booster!.id } } })).toBe(2);
 
-  // « Passer » mène au formulaire ; animations réduites : formulaire directement.
+  // « Passer » mène aussi à la page ; animations réduites : la page directement.
   const openLine = page.getByRole("dialog").first().getByRole("button", { name: /Ouvrir un exemplaire de la ligne NM/ });
   await openLine.click();
   await page.getByRole("button", { name: "Passer" }).click();
-  await expect(sheet).toBeVisible();
-  await sheet.getByRole("button", { name: "Fermer" }).click();
+  await expect(page).toHaveURL(/\/fr\/ouverture\//);
+  await page.getByRole("link", { name: "Retour à la fiche" }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openLine.click();
-  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/fr\/ouverture\//);
   await expect(page.getByText("Touchez pour ouvrir")).toHaveCount(0);
 });

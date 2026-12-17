@@ -11,6 +11,8 @@ export function SelectionBar({
   addError,
   rangeAnchor,
   adding,
+  canCommit,
+  commitLabel,
   onClear,
   onCommit,
 }: {
@@ -20,8 +22,10 @@ export function SelectionBar({
   addError: string | null;
   rangeAnchor: string | null;
   adding: boolean;
+  canCommit: boolean;
+  commitLabel: string;
   onClear: () => void;
-  onCommit: () => Promise<void>;
+  onCommit: () => Promise<void> | void;
 }) {
   const fmt = useNumberFormat();
   const t = useTranslations();
@@ -55,10 +59,10 @@ export function SelectionBar({
           <button
             type="button"
             className="h-11 min-w-0 flex-1 truncate bg-yellow px-3 text-sm font-semibold text-black disabled:opacity-50 sm:flex-none sm:px-4 sm:text-base"
-            disabled={draftCards === 0 || adding}
+            disabled={!canCommit}
             onClick={() => void onCommit()}
           >
-            {adding ? t("cards.adding") : t("cards.addSelection")}
+            {commitLabel}
           </button>
         </div>
       </div>

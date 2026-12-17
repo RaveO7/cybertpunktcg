@@ -13,6 +13,7 @@ export function AddModeHelp({
   onConditionChange,
   onSelectAll,
   onClearSelection,
+  opening,
 }: {
   conditions: ConditionDTO[];
   addCondition: string;
@@ -22,12 +23,16 @@ export function AddModeHelp({
   onConditionChange: (code: string) => void;
   onSelectAll: () => void;
   onClearSelection: () => void;
+  /** Ouverture d'un produit : toucher une carte en note un exemplaire (aide adaptée). */
+  opening: boolean;
 }) {
   const t = useTranslations();
   return (
     <div data-add-help="" className="mb-3 flex flex-col gap-3 border border-yellow/50 bg-panel p-3">
-      <p className="text-sm text-muted pointer-coarse:hidden">{t("cards.addModeHelp")}</p>
-      <p className="hidden text-sm text-muted pointer-coarse:block">{t("cards.addModeHelpTouch")}</p>
+      <p className="text-sm text-muted pointer-coarse:hidden">{t(opening ? "sealed.openingModeHelp" : "cards.addModeHelp")}</p>
+      <p className="hidden text-sm text-muted pointer-coarse:block">
+        {t(opening ? "sealed.openingModeHelpTouch" : "cards.addModeHelpTouch")}
+      </p>
       {rangeStartNumber !== null ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-cyan">{t("cards.rangeStart", { number: rangeStartNumber })}</p>

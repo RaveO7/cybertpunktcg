@@ -1,4 +1,5 @@
-import type { PrintingDTO } from "@/lib/types";
+import { isSealedSetCode } from "@/lib/reference-data";
+import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 
 /**
  * Extensions dont un produit scellé contient les cartes, par nom canonique du produit (le catalogue ne relie pas
@@ -51,3 +52,21 @@ export function productContentPrintings(productName: string, productLanguage: st
 }
 
 const collectorOrder = new Intl.Collator("en", { numeric: true });
+
+/** Cartes que peut contenir le produit `productPrintingId` du catalogue (vide : inconnues). */
+export function productContents(catalog: CatalogDTO, productPrintingId: string) {
+  const product = catalog.printings.find((printing) => printing.id === productPrintingId);
+  const card = product && catalog.cards.find((entry) => entry.id === product.cardId);
+  return product && card ? productContentPrintings(card.canonicalName, product.language, catalog.printings) : [];
+}
+
+/**
+ * Catalogue réduit aux cartes du produit, pour l'explorateur de la page d'ouverture ; produit aux cartes
+ * inconnues : toutes les cartes (produits scellés exclus).
+ */
+export function openingCatalog(catalog: CatalogDTO, productPrintingId: string): CatalogDTO {
+  const contents = productContents(catalog, productPrintingId);
+  const printings = contents.length > 0 ? contents : catalog.printings.filter((printing) => !isSealedSetCode(printing.setCode));
+  const codes = new Set(printings.map((printing) => printing.setCode));
+  return { ...catalog, printings, sets: catalog.sets.filter((set) => codes.has(set.code)) };
+}
