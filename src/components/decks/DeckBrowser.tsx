@@ -8,7 +8,6 @@ import { colorDotClass } from "@/components/card-color";
 import { CardFacts, Stepper, chipClass } from "@/components/decks/ui";
 import { cardLabel, isLegend, OTHER_EXTENSION, ramAllowed, type DeckAnalysis } from "@/lib/deck-rules";
 import { cardSearchEntry, rankBySearch, searchScore } from "@/lib/cards/search";
-import { matchesRam, ramValues } from "@/lib/deck-ram";
 import { BLOCKS, COLOR_ORDER, TYPE_ORDER } from "@/lib/reference-data";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 
@@ -18,13 +17,11 @@ export type BrowserFilters = {
   extension: string;
   colors: string[];
   type: string;
-  /** RAM exactes choisies ; vide = toutes. */
-  rams: number[];
   ownedOnly: boolean;
   ramOnly: boolean;
 };
 
-export const DEFAULT_FILTERS: BrowserFilters = { query: "", extension: "", colors: [], type: "", rams: [], ownedOnly: false, ramOnly: true };
+export const DEFAULT_FILTERS: BrowserFilters = { query: "", extension: "", colors: [], type: "", ownedOnly: false, ramOnly: true };
 
 /** Cartes à ajouter : barre de filtres (collée en haut sur bureau) et grille d'images qui défile avec la page. */
 export function DeckBrowser({
@@ -58,7 +55,6 @@ export function DeckBrowser({
     const present = new Set(pool.flatMap((card) => [...(extensions.get(card.id) ?? [])]));
     return [...BLOCKS.map((block) => block.name), OTHER_EXTENSION].filter((name) => present.has(name));
   }, [pool, extensions]);
-  const ramOptions = useMemo(() => ramValues(pool), [pool]);
   const hasLegends = analysis.legends.length > 0;
   // Même recherche que l'explorateur (fautes tolérées, pertinence) ; le filtrage suit la saisie sans la bloquer.
   const query = useDeferredValue(filters.query);
@@ -67,7 +63,6 @@ export function DeckBrowser({
     if (filters.colors.length > 0 && !filters.colors.includes(card.color ?? "")) return false;
     if (filters.extension && !extensions.get(card.id)?.has(filters.extension)) return false;
     if (filters.type && card.cardType !== filters.type) return false;
-    if (!matchesRam(card, filters.rams)) return false;
     if (filters.ownedOnly && !(owned.get(card.id) ?? 0)) return false;
     if (filters.ramOnly && hasLegends && !isLegend(card) && !ramAllowed(card, analysis.ramLimits)) return false;
     return true;
@@ -137,26 +132,6 @@ export function DeckBrowser({
               {entry}
             </button>
           ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("decks.ramFilter")}>
-          <span className="pr-1 font-mono text-[10px] tracking-[0.12em] text-muted uppercase" aria-hidden="true">
-            RAM
-          </span>
-          {ramOptions.map((ram) => {
-            const active = filters.rams.includes(ram);
-            return (
-              <button
-                key={ram}
-                type="button"
-                aria-pressed={active}
-                aria-label={t("decks.ram", { n: ram })}
-                className={chipClass(active)}
-                onClick={() => update({ rams: active ? filters.rams.filter((entry) => entry !== ram) : [...filters.rams, ram] })}
-              >
-                {ram}
-              </button>
-            );
-          })}
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
           <label className="inline-flex min-h-8 items-center gap-2">
