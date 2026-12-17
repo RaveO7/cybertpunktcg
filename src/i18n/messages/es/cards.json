@@ -23,6 +23,7 @@
   "leaveTitle": "Selección no guardada",
   "leaveBody": "{count} {noun} no se {n, plural, one {ha añadido} other {han añadido}} a la colección. Salir del modo añadir borra esta selección.",
   "stay": "Quedarse",
+  "saveAndLeave": "Guardar y salir",
   "leave": "Salir sin guardar",
   "noneSelected": "Ninguna carta seleccionada",
   "selectionSummary": "{copies} {copyNoun} · {cards} {cardNoun}",

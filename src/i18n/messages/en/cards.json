@@ -23,6 +23,7 @@
   "leaveTitle": "Unsaved selection",
   "leaveBody": "{count} {noun} {n, plural, one {has} other {have}} not been added to the collection. Leaving add mode clears this selection.",
   "stay": "Stay",
+  "saveAndLeave": "Save and leave",
   "leave": "Leave without saving",
   "noneSelected": "No cards selected",
   "selectionSummary": "{copies} {copyNoun} · {cards} {cardNoun}",
