@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { analyse, own, perTurn, profile, reperes } from "../src/guide/analyses";
 import { SANS_PLAFOND } from "../src/etude/commun";
 import { ownedAllowed } from "../src/recherche/regles";
-import { choisirDeck, deckDepuisLignes } from "../src/guide/charger-deck";
+import { choisirDeck, deckDepuisLignes, rechercheDepuisLien } from "../src/guide/charger-deck";
+import { exemplairesManquants } from "../src/guide/completer";
 import { interetParCarte } from "../src/guide/mains";
 import type { Result } from "../src/pool";
 import type { CardDef, GameEvent } from "../src/types";
@@ -112,5 +113,19 @@ describe("ownedAllowed", () => {
   it("écarte les cartes que le joueur ne possède pas", () => {
     const possede: Record<string, number> = { "cb-a": 2, "cb-c": 1 };
     expect(ownedAllowed(defs, deck.legends, (c) => possede[c] ?? 0)).toEqual(["cb-a", "cb-c"]);
+  });
+});
+
+describe("deck à compléter avec la collection", () => {
+  it("lit l'identifiant d'un lien de l'app, laisse un nom tel quel", () => {
+    expect(rechercheDepuisLien("https://cybertpunktcg.vercel.app/en/decks/meta/cmxebagrr0001lc08i8whbk92")).toBe("cmxebagrr0001lc08i8whbk92");
+    expect(rechercheDepuisLien("  Dexter / Saburo / Smasher ")).toBe("Dexter / Saburo / Smasher");
+  });
+
+  it("compte les exemplaires au-delà de la collection", () => {
+    const d = { name: "d", legends: [], cards: ["a", "a", "b", "b", "b", "c"] };
+    const possede: Record<string, number> = { a: 2, b: 1 };
+    expect(exemplairesManquants(d, (c) => possede[c] ?? 0)).toEqual({ b: 2, c: 1 });
+    expect(exemplairesManquants(d, SANS_PLAFOND)).toEqual({});
   });
 });

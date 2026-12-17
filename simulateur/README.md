@@ -4,6 +4,7 @@
 |---|---|---|
 | `/guide-deck` | `/guide-deck Opti Adam Smasher / Padre / V normal` | Guide complet d'un deck contre le méta : matchups, classement du méta, meilleure version, mains de départ, plan de jeu et side de 7 cartes. |
 | `/guide-deck` + collection | `/guide-deck Opti Adam Smasher / Padre / V avec ma collection` | Le même guide, mais les améliorations et le side n'utilisent que les cartes que tu possèdes. |
+| `/guide-deck` + lien et collection | `/guide-deck https://cybertpunktcg.vercel.app/en/decks/meta/cmxebagrr0001lc08i8whbk92 avec ma collection normal` | Reprend ce deck méta, remplace les cartes qui te manquent par tes meilleures cartes (testées en simulation), puis fait le guide complet. |
 | `/guide-deck` + contre | `/guide-deck Opti Adam Smasher / Padre / V contre Dexter / Jackie Mama / Padre` | Duel ciblé : tout le guide (matchup, plan de jeu, side) est calculé contre ce seul deck. |
 | `/meilleur-deck` | `/meilleur-deck normal` | Cherche le meilleur deck possible en partant de zéro, parmi tous les trios de Legends. |
 | `/meilleur-deck` + collection | `/meilleur-deck normal avec ma collection` | Cherche le meilleur deck que tu peux construire avec tes propres cartes. |

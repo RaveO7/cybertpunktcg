@@ -2,7 +2,7 @@
 // archétype méta (« Dexter / Saburo / Smasher »).
 import { z } from "zod";
 import { lire } from "../base";
-import { expand, type MetaDeck } from "../decks";
+import { archetypeName, expand, type MetaDeck } from "../decks";
 import type { DeckList } from "../engine";
 import type { Plafond } from "../etude/commun";
 
@@ -49,7 +49,23 @@ export function deckDepuisLignes(name: string, lignes: Ligne[]): DeckList {
   return { name, legends, cards };
 }
 
-export async function chargerDeck(recherche: string, metas: MetaDeck[]): Promise<DeckTrouve> {
+/** Un lien de l'app (…/decks/meta/<id>, …/decks/<id>) vaut son identifiant (dernier segment). */
+export const rechercheDepuisLien = (recherche: string) => (/^https?:\/\//.test(recherche.trim()) ? (new URL(recherche.trim()).pathname.split("/").filter(Boolean).pop() ?? "") : recherche.trim());
+
+/** Deck méta de la production par son identifiant (liste principale, sans le side). */
+async function deckMeta(id: string): Promise<DeckList | null> {
+  const lignes = z.array(ligneSchema).parse(
+    await lire(`SELECT mc."deckId", mc.quantity, c.code, c."cardType" FROM "MetaDeckCard" mc JOIN "Card" c ON c.id = mc."cardId" WHERE mc."deckId" = $1 AND NOT mc.sideboard`, [id]),
+  );
+  if (lignes.length === 0) return null;
+  const deck = deckDepuisLignes("", lignes.map((l) => ({ quantity: l.quantity, card: { code: l.code, cardType: l.cardType } })));
+  return { ...deck, name: archetypeName(deck.legends) };
+}
+
+export async function chargerDeck(saisie: string, metas: MetaDeck[]): Promise<DeckTrouve> {
+  const recherche = rechercheDepuisLien(saisie);
+  const meta = await deckMeta(recherche);
+  if (meta) return { status: "ok", deck: meta, source: `deck méta ${recherche} « ${meta.name} » (production, lecture seule)` };
   const joueurs = await decksJoueurs(recherche);
   if (joueurs.length > 0) {
     const choix = choisirDeck(joueurs, recherche);
@@ -57,12 +73,12 @@ export async function chargerDeck(recherche: string, metas: MetaDeck[]): Promise
     const d = choix.deck;
     return { status: "ok", deck: deckDepuisLignes(d.name, d.cards), source: `deck « ${d.name} » (production, lecture seule, modifié le ${d.updatedAt.toISOString().slice(0, 10)})` };
   }
-  const meta = choisirDeck(
+  const archetype = choisirDeck(
     metas.map((m) => ({ ...m, name: m.archetype })),
     recherche,
   );
-  if (meta.status === "error") return { status: "error", message: `${meta.message} (ni parmi les decks des joueurs ni parmi les archétypes méta)` };
-  return { status: "ok", deck: { name: meta.deck.archetype, legends: meta.deck.legends, cards: meta.deck.cards }, source: `archétype méta « ${meta.deck.archetype} »` };
+  if (archetype.status === "error") return { status: "error", message: `${archetype.message} (ni parmi les decks des joueurs ni parmi les archétypes méta)` };
+  return { status: "ok", deck: { name: archetype.deck.archetype, legends: archetype.deck.legends, cards: archetype.deck.cards }, source: `archétype méta « ${archetype.deck.archetype} »` };
 }
 
 const possedeSchema = z.object({ code: z.string(), quantite: z.coerce.number().int() });
