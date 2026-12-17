@@ -22,7 +22,7 @@
 
 ## 4. Tests instables (projet)
 
-- [ ] 4.1 Vitest `--retry=1` en mode train + lecture du rapport JSON ; Playwright statut `flaky` — vérifié : test unitaire de l'extraction sur des rapports d'exemple
+- [x] 4.1 Vitest `--retry=1` en mode train + lecture du rapport JSON ; Playwright statut `flaky` — vérifié : test unitaire de l'extraction sur des rapports d'exemple
 - [ ] 4.2 `instables.json` (ajout, compteur, `--instable-corrige`) et affichage en fin de vérification — vérifié : test unitaire + test volontairement instable sur une branche jetable
 
 ## 5. Garde de livraison (projet)
@@ -35,27 +35,27 @@
 - [ ] 6.1 Module partagé `git-livre.mjs` (contenu déjà dans `origin/main`) utilisé par `nettoyer` et `ranger-worktrees` — vérifié : essai sur une branche squashée
 - [x] 6.2 Pid de la session Claude Code ancêtre (Windows + repli), stocké au `monter` ; train unique ; passager qui s'arrête ; reprise d'un train dont le conducteur est mort ; suppression de « muet », battement, `attendre-depart`, `attendre`, `fermer`, `descendre` — vérifié : scénario scripté à deux processus (premier conducteur, second passager ; premier tué → second reprend)
 - [ ] 6.3 États `assemble → verifie → pr → preview → fusionne → production → termine | echec`, `T suivant` (file restante), `T rapport` (tâches, niveau, durées, instables) — vérifié : `T etat` sur un train d'essai
-- [ ] 6.4 Extraire la sélection des tests de `verify.mjs` dans `scripts/selection-tests.mjs` ; `T attribuer` : fautif déduit sans rejeu, rejeu des seuls candidats si ambigu, « interaction entre wagons » sinon — vérifié : tests unitaires de l'attribution (un candidat, plusieurs, aucun) + train d'essai A+B où B casse un test jetable : B mis de côté sans rejeu
+- [x] 6.4 Extraire la sélection des tests de `verify.mjs` dans `scripts/selection-tests.mjs` ; `T attribuer` : fautif déduit sans rejeu, rejeu des seuls candidats si ambigu, « interaction entre wagons » sinon — vérifié : tests unitaires de l'attribution (un candidat, plusieurs, aucun) + train d'essai A+B où B casse un test jetable : B mis de côté sans rejeu
 - [ ] 6.5 Fautifs mis de côté, le reste livré après revérification ciblée ; puis le conducteur reprend chaque fautif (corrige, revérifie, train suivant) ; skill `livrer` décrit cette boucle — vérifié : même train d'essai, A livré, B corrigé puis livré dans le train suivant
-- [ ] 6.6 Revérification ciblée : base vérifiée la plus proche, différence hors configuration → typecheck + lint/Vitest/e2e de la différence + échecs connus ; configuration touchée ou premier train du jour → complet ; `main` inscrit au registre à chaque fusion — vérifié : tests unitaires de la décision (différence simple, `package.json`, échecs connus) + essai : correction d'un fichier → seuls ses tests relancés
-- [ ] 6.7 Format d'état incompatible : `nettoyer` annule les anciens trains non terminaux — vérifié : essai sur une copie de l'état actuel
+- [x] 6.6 Revérification ciblée : base vérifiée la plus proche, différence hors configuration → typecheck + lint/Vitest/e2e de la différence + échecs connus ; configuration touchée ou premier train du jour → complet ; `main` inscrit au registre à chaque fusion — vérifié : tests unitaires de la décision (différence simple, `package.json`, échecs connus) + essai : correction d'un fichier → seuls ses tests relancés
+- [x] 6.7 Format d'état incompatible : `nettoyer` annule les anciens trains non terminaux — vérifié : essai sur une copie de l'état actuel
 
 ## 7. Rangement (`~/.claude`)
 
-- [ ] 7.1 `ranger-worktrees.mjs` : ne supprime ni un worktree sans commit propre, ni un worktree de moins de 24 h, ni une session vivante — vérifié : essai (worktree neuf conservé, worktree livré ancien supprimé)
-- [ ] 7.2 `worktree-prep.mjs` : verrouille le worktree entré (par `name` ou `path`) avec le pid de la session — vérifié : `git worktree list --porcelain` après EnterWorktree
+- [x] 7.1 `ranger-worktrees.mjs` : ne supprime ni un worktree sans commit propre, ni un worktree de moins de 24 h, ni une session vivante — vérifié : essai (worktree neuf conservé, worktree livré ancien supprimé)
+- [x] 7.2 `worktree-prep.mjs` : verrouille le worktree entré (par `name` ou `path`) avec le pid de la session — vérifié : `git worktree list --porcelain` après EnterWorktree
 
 ## 8. Documentation et consignes
 
 - [x] 8.1 `docs/livraison.md` : états, qui fait quoi, durées, que faire à chaque échec — vérifié : relu contre la spec
-- [ ] 8.2 Skills `livrer` et `commit-pr` réécrites (boucle du conducteur, passager qui s'arrête, isolement, rapport), section « Livraison » et « Commandes de vérification » du CLAUDE.md projet, section Git du CLAUDE.md global — vérifié : aucune mention restante de `--full`, « muet », `attendre-depart`, `verify-before-push` (`grep`)
-- [ ] 8.3 Skill `point` : afficher la liste des tests instables — vérifié : lecture de la skill
+- [x] 8.2 Skills `livrer` et `commit-pr` réécrites (boucle du conducteur, passager qui s'arrête, isolement, rapport), section « Livraison » et « Commandes de vérification » du CLAUDE.md projet, section Git du CLAUDE.md global — vérifié : aucune mention restante de `--full`, « muet », `attendre-depart`, `verify-before-push` (`grep`)
+- [x] 8.3 Skill `point` : afficher la liste des tests instables — vérifié : lecture de la skill
 
 ## 9. Validation de bout en bout
 
 - [ ] 9.1 Deux sessions simulées livrent en même temps (deux tâches jetables `aucun`) : un seul train, les deux tâches dedans — vérifié : état du train et PR
 - [ ] 9.2 Vérification train complète chronométrée sur la branche de la refonte — vérifié : durée et résultat notés
-- [ ] 9.3 `openspec validate refonte-circuit-livraison` — vérifié : sortie « valid »
+- [x] 9.3 `openspec validate refonte-circuit-livraison` — vérifié : sortie « valid »
 
 ## Workflow follow-up
 

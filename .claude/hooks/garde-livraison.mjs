@@ -19,7 +19,11 @@ const git = (args, dir = cwd) => {
 };
 const racine = git(["rev-parse", "--show-toplevel"]);
 if (!racine || !existsSync(path.join(racine, "scripts", "garde-livraison.mjs"))) process.exit(0);
-const regles = await import(pathToFileURL(path.join(racine, "scripts", "garde-livraison.mjs")).href);
+// Règles illisibles (erreur de syntaxe en cours d'édition…) : on refuse plutôt que de laisser passer (code 2).
+const regles = await import(pathToFileURL(path.join(racine, "scripts", "garde-livraison.mjs")).href).catch((error) => {
+  console.error(`Garde de livraison : règles illisibles (${error.message}), push et fusion refusés.`);
+  process.exit(2);
+});
 
 const commun = git(["rev-parse", "--path-format=absolute", "--git-common-dir"]);
 const lireJson = (fichier, defaut) => {
@@ -47,7 +51,15 @@ if (push) {
   const source = regles.sourcePoussee(push.args);
   const branche = source === "HEAD" ? git(["rev-parse", "--abbrev-ref", "HEAD"], dossier) : source;
   const arbre = git(["rev-parse", `${source}^{tree}`], dossier);
-  const decision = regles.decider({ type: "push", branche, arbre, train, registre });
+  const decision = regles.decider({
+    type: "push",
+    branche,
+    destination: regles.destinationPoussee(push.args),
+    large: regles.estPushLarge(push.args),
+    arbre,
+    train,
+    registre,
+  });
   if (!decision.ok) refuser(decision.message);
 }
 

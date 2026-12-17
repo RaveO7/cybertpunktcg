@@ -252,6 +252,9 @@ const actions = {
     const t = lireTrain(opts.train);
     const echec = lireDernierEchec(dossierVerif);
     if (!echec) throw new Error("aucun échec de vérification train enregistré.");
+    // Fichier commun à tous les dossiers : il doit décrire ce train-ci (même arbre), pas un autre verify --train.
+    const arbreTrain = git(["rev-parse", `${t.brancheTrain}^{tree}`], { tolerer: true }).out;
+    if (echec.arbre !== arbreTrain) throw new Error(`dernier échec enregistré pour un autre code que le train ${t.id} : relancer « node scripts/verify.mjs --train » sur sa branche.`);
     const embarques = t.wagons.filter((w) => w.statut === "embarque");
     const specsConnues = lignes(git(["ls-files", "tests/e2e/*.spec.ts"]).out).map(specName);
     const importsDe = (fichier) => (fs.existsSync(fichier) ? importsRelatifs(fichier, fs.readFileSync(fichier, "utf8")) : []);
@@ -266,10 +269,19 @@ const actions = {
           const w = embarques.find((x) => x.branche === branche);
           const essai = `essai-${t.id}-${Date.now()}`;
           git(["switch", "-q", "-c", essai, "origin/main"]);
-          git(["merge", "--no-ff", "--no-edit", w.sha], { tolerer: true });
-          const r = spawnSync("node", ["scripts/verify.mjs", "--seulement", e.cle], { stdio: "inherit" });
-          git(["switch", "-q", retour]);
-          git(["branch", "-q", "-D", essai]);
+          let r;
+          try {
+            // Seul sur main, le wagon ne se fusionne pas : on ne peut rien rejouer, l'échec reste à départager à la main.
+            if (!git(["merge", "--no-ff", "--no-edit", w.sha], { tolerer: true }).ok) {
+              git(["merge", "--abort"], { tolerer: true });
+              continue;
+            }
+            r = spawnSync("node", ["scripts/verify.mjs", "--seulement", e.cle], { stdio: "inherit" });
+          } finally {
+            // Quoi qu'il arrive (conflit, verify interrompu), le dossier revient sur le train et l'essai disparaît.
+            git(["switch", "-q", "--discard-changes", retour], { tolerer: true });
+            git(["branch", "-q", "-D", essai], { tolerer: true });
+          }
           if (r.status !== 0) {
             fautifs.set(branche, [...(fautifs.get(branche) ?? []), e]);
             reproduit = true;
@@ -351,8 +363,10 @@ const actions = {
         }
       }
       for (const t of trains().filter((x) => !ETATS_TERMINAUX.has(x.etat))) {
-        // Ancien format (avant la refonte) : clos ; ses tâches restent dans la file.
-        if (t.version !== 2) {
+        // Ancien format (avant la refonte) muet depuis plus d'une heure : clos, ses tâches restent dans la file. Encore
+        // vivant (battement récent) : sa session le mène au bout ; d'ici là, le nouveau train attend (pid inconnu → passager).
+        const muetDepuis = Date.now() - new Date(t.battement ?? t.cree ?? 0).getTime();
+        if (t.version !== 2 && muetDepuis > 60 * 60_000) {
           ecrireJson(fichierTrain(t.id), { ...t, etat: "annule", raison: "format d'avant la refonte du circuit" });
           bilan.push(`train ${t.id} : ancien format, annulé`);
         }
