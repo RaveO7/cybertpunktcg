@@ -6,6 +6,7 @@
 //   npm run sim -- apprendre [--gens 30] [--echelle 1]  apprentissage de l'IA rapide par population
 //   npm run sim -- etude [--out <dossier>]            étude complète du deck du joueur (IA rapide)
 //   npm run sim -- guide --deck "<nom>" --mode rapide|normal|long [--out <dossier>] [--echelle x]
+//       [--retirer "1 Pyramid Song; 3 Towerfall"] : cartes à sortir du deck, remplacées par les meilleures permises
 //       [--collection <e-mail ou id>] [--contre "<deck visé>"] : guide complet d'un deck (production en lecture
 //       seule, sinon archétype méta) pour le tableau de bord ; --collection : optimisation et side limités aux
 //       cartes que ce joueur possède ; --contre : un seul adversaire (deck d'un joueur ou archétype méta)
@@ -38,6 +39,7 @@ import { SANS_PLAFOND, type Plafond } from "./etude/commun";
 import { genomeFrom, toOptions } from "./genome-ia";
 import { lireApprentissage, runGuide } from "./guide";
 import { chargerCollection, chargerDeck } from "./guide/charger-deck";
+import { lireRetraits, type Retraits } from "./guide/completer";
 import { priorsOf } from "./information";
 import { playGame } from "./match";
 import { lireMode, tableModes } from "./modes";
@@ -66,6 +68,7 @@ const { positionals, values } = parseArgs({
     trios: { type: "string" },
     collection: { type: "string" },
     contre: { type: "string" },
+    retirer: { type: "string" },
     etape: { type: "string" },
     simulations: { type: "string" },
     parties: { type: "string" },
@@ -115,7 +118,7 @@ async function main() {
     collection = col;
   }
   const plafond = collection?.plafond ?? SANS_PLAFOND;
-  let guideDeck: { deck: DeckList; source: string; adversaires: MetaDeck[]; suffixe: string } | null = null;
+  let guideDeck: { deck: DeckList; source: string; adversaires: MetaDeck[]; suffixe: string; retraits: Retraits } | null = null;
   if (command === "guide") {
     if (!values.deck) return echec('--deck "<nom du deck>" manquant');
     const found = await chargerDeck(values.deck, metas);
@@ -132,7 +135,14 @@ async function main() {
       source += ` ; étudié contre un seul adversaire : ${cible.source}`;
       suffixe = `-contre-${slugDe(cible.deck.name)}`;
     }
-    guideDeck = { deck: found.deck, source, adversaires, suffixe };
+    let retraits: Retraits = {};
+    if (values.retirer) {
+      const lus = lireRetraits(values.retirer, found.deck, defs);
+      if (lus.status === "error") return echec(`--retirer : ${lus.message}`);
+      retraits = lus.retraits;
+      source += ` ; retirés à la demande : ${values.retirer}`;
+    }
+    guideDeck = { deck: found.deck, source, adversaires, suffixe, retraits };
   }
   if (command === "meilleur-deck" && possibleTrios(defs, plafond).length === 0)
     return echec("Aucun trio de Legends possédé ne permet un deck de 40 cartes avec les exemplaires de la collection");
@@ -232,7 +242,7 @@ async function main() {
       return;
     }
     if (guideDeck && mode) {
-      const { deck, source, adversaires, suffixe } = guideDeck;
+      const { deck, source, adversaires, suffixe, retraits } = guideDeck;
       const out = values.out ?? path.join(tmpdir(), "guides-deck", slugDe(deck.name) + suffixe);
       await runGuide(pool, ctx, deck, adversaires, ias, {
         out,
@@ -241,6 +251,7 @@ async function main() {
         source,
         apprentissage: lireApprentissage(WEIGHTS_FILE),
         plafond,
+        retraits,
         methode: { mode: mode.mode, iaVolume: ias.labels.volume, iaPubliee: ias.labels.publiee },
       });
       return;
