@@ -9,7 +9,8 @@ import { OpenSealedSheet, type OpeningDraft } from "@/components/sealed-opening/
 import { SealedOpeningIntro, introImage } from "@/components/sealed-opening/SealedOpeningIntro";
 import { useSealedOpenings } from "@/components/sealed-opening/use-sealed-openings";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
-import type { CollectionItemDTO, SealedOpeningDTO } from "@/lib/types";
+import { productContentPrintings } from "@/lib/sealed-opening/product-contents";
+import type { CatalogDTO, CollectionItemDTO, SealedOpeningDTO } from "@/lib/types";
 
 type Sheet =
   | { kind: "intro"; line: CollectionItemDTO; imageSrc: string }
@@ -18,6 +19,13 @@ type Sheet =
 
 const actionClass =
   "inline-flex h-9 items-center border px-3 text-xs transition focus-visible:outline-none focus-visible:ring-1 disabled:opacity-50";
+
+/** Cartes que peut contenir le produit (vide : inconnues). */
+function contentsOf(catalog: CatalogDTO, printingId: string) {
+  const product = catalog.printings.find((printing) => printing.id === printingId);
+  const card = product && catalog.cards.find((entry) => entry.id === product.cardId);
+  return product && card ? productContentPrintings(card.canonicalName, product.language, catalog.printings) : [];
+}
 
 /** Fiche d'un produit scellé ouvrable : ouvrir un exemplaire d'une ligne, corriger ou annuler ses ouvertures. */
 export function SealedOpeningsPanel({
@@ -171,6 +179,7 @@ export function SealedOpeningsPanel({
           }
           minDate={sheet.kind === "edit" ? sheet.opening.purchasedAt : sheet.line.purchasedAt}
           catalog={catalog}
+          productPrintings={contentsOf(catalog, printingId)}
           onSubmit={(draft) => submit(sheet, draft)}
           onClose={() => setSheet(null)}
         />

@@ -46,5 +46,7 @@
   "chartOpenings": "{n, plural, one {# ouverture} other {# ouvertures}}",
   "introHint": "Touchez pour ouvrir",
   "introTapLabel": "Ouvrir {name} : encore {left, plural, one {# touche} other {# touches}}",
-  "introSkip": "Passer"
+  "introSkip": "Passer",
+  "filterLabel": "Cartes du produit ({count})",
+  "gridHint": "Touchez une carte pour noter un exemplaire ; − / + pour corriger."
 }

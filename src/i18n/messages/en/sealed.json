@@ -46,5 +46,7 @@
   "chartOpenings": "{n, plural, one {# opening} other {# openings}}",
   "introHint": "Tap to open",
   "introTapLabel": "Open {name}: {left, plural, one {# more tap} other {# more taps}}",
-  "introSkip": "Skip"
+  "introSkip": "Skip",
+  "filterLabel": "Cards in this product ({count})",
+  "gridHint": "Tap a card to record one copy; − / + to adjust."
 }

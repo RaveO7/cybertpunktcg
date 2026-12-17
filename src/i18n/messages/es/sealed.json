@@ -46,5 +46,7 @@
   "chartOpenings": "{n, plural, one {# apertura} other {# aperturas}}",
   "introHint": "Toca para abrir",
   "introTapLabel": "Abrir {name}: {left, plural, one {# toque más} other {# toques más}}",
-  "introSkip": "Saltar"
+  "introSkip": "Saltar",
+  "filterLabel": "Cartas del producto ({count})",
+  "gridHint": "Toca una carta para anotar una copia; − / + para corregir."
 }

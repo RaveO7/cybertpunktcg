@@ -46,5 +46,7 @@
   "chartOpenings": "{n, plural, one {# apertura} other {# aperture}}",
   "introHint": "Tocca per aprire",
   "introTapLabel": "Apri {name}: ancora {left, plural, one {# tocco} other {# tocchi}}",
-  "introSkip": "Salta"
+  "introSkip": "Salta",
+  "filterLabel": "Carte del prodotto ({count})",
+  "gridHint": "Tocca una carta per annotare una copia; − / + per correggere."
 }
