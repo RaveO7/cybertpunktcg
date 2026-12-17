@@ -95,6 +95,7 @@
   "reasonLegendName": "Eine Legend namens {name} ist bereits im Deck.",
   "ownedOnly": "Nur im Besitz",
   "ramOnly": "RAM-kompatibel",
+  "ramFilter": "Nach RAM filtern",
   "noResults": "Keine passenden Karten.",
   "resultCount": "{n, plural, one {# Karte} other {# Karten}}",
   "loading": "Decks werden geladen…",

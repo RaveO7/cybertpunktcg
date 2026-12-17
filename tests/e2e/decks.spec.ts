@@ -38,6 +38,28 @@ test("une modification de deck n'est pas perdue si l'on quitte la page aussitôt
     .toBe(1);
 });
 
+test("le filtre RAM de l'éditeur ne montre que les cartes de la RAM choisie", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/decks");
+  await settle(page);
+  await page.getByRole("button", { name: "Nouveau deck" }).click();
+  await page.waitForURL(/deck=/);
+  await settle(page);
+  const count = page.getByText(/^\d+ cartes?$/);
+  const total = Number.parseInt((await count.textContent()) ?? "", 10);
+
+  const filter = page.getByRole("group", { name: "Filtrer par RAM" });
+  await filter.getByRole("button", { name: "2 RAM", exact: true }).click();
+  await expect(filter.getByRole("button", { name: "2 RAM", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => Number.parseInt((await count.textContent()) ?? "", 10)).toBeLessThan(total);
+  // Chaque carte affichée porte la RAM choisie.
+  const facts = page.getByRole("list").first().getByText(/^\d+ RAM$/);
+  await expect(facts.first()).toBeVisible();
+  for (const text of await facts.allTextContents()) expect(text).toBe("2 RAM");
+  await expectNoHorizontalScroll(page);
+  await snap(page, "deck-filtre-ram");
+});
+
 /** Trois Legends ayant au moins un tirage actif (un exemplaire de chacune par deck). */
 async function legendCards() {
   const cards = await prisma.card.findMany({

@@ -95,6 +95,7 @@
   "reasonLegendName": "Ya hay una Legend llamada {name} en el mazo.",
   "ownedOnly": "Solo poseídas",
   "ramOnly": "Compatibles con la RAM",
+  "ramFilter": "Filtrar por RAM",
   "noResults": "Ninguna carta coincide.",
   "resultCount": "{n, plural, one {# carta} other {# cartas}}",
   "loading": "Cargando mazos…",
