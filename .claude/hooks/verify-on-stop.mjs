@@ -1,5 +1,5 @@
 // Hook Stop : quand Claude veut terminer après avoir modifié des fichiers du projet, lance `node scripts/verify.mjs`
-// (typecheck, lint, Vitest liés et e2e ciblés, voir ce script). Échec → sortie renvoyée à Claude pour qu'il corrige
+// (niveau rapide : typecheck, lint, Vitest liés, sans e2e ; voir ce script et docs/livraison.md). Échec → sortie renvoyée à Claude pour qu'il corrige
 // et retente, sans attendre que je le demande. Code inchangé depuis la dernière vérification réussie : instantané.
 // Garde-fou : au-delà de 3 échecs d'affilée dans la session, Claude peut s'arrêter (et doit me dire ce qui échoue).
 import { spawnSync } from "node:child_process";
@@ -19,11 +19,6 @@ if (!sessionEdited(input.transcript_path, path.resolve(root).toLowerCase())) pro
 const counter = path.join(tmpdir(), `claude-verify-${String(input.session_id ?? "x").replace(/\W/g, "")}`);
 const result = spawnSync("node", ["scripts/verify.mjs"], { cwd: root, encoding: "utf8", timeout: 1_500_000 });
 const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
-// Une vérification tourne déjà dans ce dossier (lancée à la main ou par le push) : ne pas la doubler.
-if (result.status === 3) {
-  console.log(JSON.stringify({ systemMessage: output }));
-  process.exit(0);
-}
 if (result.status === 0) {
   rmSync(counter, { force: true });
   // Ligne visible par l'utilisateur, sans relancer Claude.

@@ -1,6 +1,6 @@
-import { existsSync, statSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 import { requireLocalDatabase } from "./tests/e2e/setup/local-db";
+import { envServeur, portE2e, urlAvecAttente } from "./tests/e2e/setup/serveur.mjs";
 
 // Avant tout démarrage du serveur : jamais de test contre une autre base que le SQLite local.
 const databaseUrl = requireLocalDatabase();
@@ -9,16 +9,26 @@ const databaseUrl = requireLocalDatabase();
 // Posée ici pour que les tests (workers) sachent aussi qu'elle est affichée.
 process.env.NEXT_PUBLIC_WISHLIST_ENABLED ??= "1";
 
-// Port propre à chaque copie de travail : dans un worktree git (.git est un fichier), un port dérivé du dossier,
-// pour ne jamais réutiliser le serveur de test d'une autre copie (reuseExistingServer) et tester le mauvais code.
-const PORT = Number(process.env.E2E_PORT) || (existsSync(".git") && statSync(".git").isFile() ? worktreePort(process.cwd()) : 3100);
-
-function worktreePort(dir: string) {
-  let hash = 0;
-  for (const char of dir.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return 3101 + (hash % 800);
-}
+const PORT = portE2e();
 const baseURL = `http://localhost:${PORT}`;
+
+// Mode train (scripts/verify.mjs --train) : build de production déjà compilé par verify, plusieurs navigateurs
+// en parallèle, une relance par test (un test qui ne passe qu'à la relance est noté instable). Sinon (captures,
+// essais à la main) : `next dev`, un navigateur, aucune relance.
+const TRAIN = process.env.E2E_MODE === "train";
+const WORKERS = Number(process.env.E2E_WORKERS) || 4;
+// Fixtures des tests (workers) : même attente du verrou SQLite que le serveur.
+if (TRAIN) process.env.DATABASE_URL = urlAvecAttente(databaseUrl);
+
+const APPAREILS = [
+  ["iphone", devices["iPhone 15"]],
+  ["pixel", devices["Pixel 7"]],
+  ["desktop-chrome", devices["Desktop Chrome"]],
+  ["desktop-safari", devices["Desktop Safari"]],
+] as const;
+// Tests qui touchent un état partagé (catalogue, réglages globaux) : étiquette @serie, exécutés en mode train
+// après tous les autres, un seul à la fois (projets « -serie » enchaînés l'un après l'autre).
+const SERIE = /@serie/;
 
 /**
  * Tests e2e sur téléphones émulés (iPhone en WebKit, Pixel en Chromium) et sur ordinateurs émulés
@@ -30,13 +40,13 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   globalSetup: "./tests/e2e/setup/global-setup.ts",
   globalTeardown: "./tests/e2e/setup/global-teardown.ts",
-  // Une seule base SQLite et un serveur qui compile à la demande : exécution en série, sans relance.
-  workers: 1,
+  workers: TRAIN ? WORKERS : 1,
   fullyParallel: false,
-  retries: 0,
+  retries: TRAIN ? 1 : 0,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"]],
+  // Mode train : rapport JSON lu par verify (échecs, tests instables) ; chemin fixé par PLAYWRIGHT_JSON_OUTPUT_FILE.
+  reporter: TRAIN ? [["list"], ["json"], ["./tests/e2e/setup/progression.mjs"]] : [["list"], ["./tests/e2e/setup/progression.mjs"]],
   use: {
     baseURL,
     // Téléphone en thème clair, application en thème sombre : le cas des barres du navigateur.
@@ -47,28 +57,23 @@ export default defineConfig({
     trace: "retain-on-failure",
     navigationTimeout: 60_000,
   },
-  projects: [
-    { name: "iphone", use: { ...devices["iPhone 15"] } },
-    { name: "pixel", use: { ...devices["Pixel 7"] } },
-    { name: "desktop-chrome", use: { ...devices["Desktop Chrome"] } },
-    { name: "desktop-safari", use: { ...devices["Desktop Safari"] } },
-  ],
+  projects: TRAIN
+    ? [
+        ...APPAREILS.map(([name, device]) => ({ name, use: { ...device }, grepInvert: SERIE })),
+        ...APPAREILS.map(([name, device], index) => ({
+          name: `${name}-serie`,
+          use: { ...device },
+          grep: SERIE,
+          workers: 1,
+          dependencies: index === 0 ? APPAREILS.map(([parallele]) => parallele) : [`${APPAREILS[index - 1][0]}-serie`],
+        })),
+      ]
+    : APPAREILS.map(([name, device]) => ({ name, use: { ...device } })),
   webServer: {
-    command: `npx next dev --port ${PORT}`,
+    command: TRAIN ? `npx next start --port ${PORT}` : `npx next dev --port ${PORT}`,
     url: `${baseURL}/fr`,
-    reuseExistingServer: true,
+    reuseExistingServer: !TRAIN,
     timeout: 180_000,
-    env: {
-      DATABASE_URL: databaseUrl,
-      NEXT_DIST_DIR: ".next-e2e",
-      // Compteurs du limiteur rangés par IP (x-forwarded-for propre au run), jamais sous « local ».
-      TRUST_PROXY: "1",
-      APP_URL: baseURL,
-      // Navigateurs émulés : aucune page vue du suivi d'audience écrite dans la base locale.
-      AUDIENCE_TRACKING: "off",
-      // Clé publique VAPID de test (sans clé privée : rien n'est envoyé) pour afficher l'option des notifications.
-      NEXT_PUBLIC_WISHLIST_ENABLED: process.env.NEXT_PUBLIC_WISHLIST_ENABLED,
-      NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BPheSkC2TmA5sZbC_36IlVcYng93DYf4XST-8X2a_tS4WtSNR46Sx0IcKBZDiaxF2y_SiDX8rSwNDv1wVReJ5NA",
-    },
+    env: envServeur({ databaseUrl, baseURL, train: TRAIN }),
   },
 });

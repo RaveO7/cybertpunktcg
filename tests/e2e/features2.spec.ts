@@ -294,7 +294,8 @@ test("boutique validée par un admin puis visible publiquement", async ({ page, 
   }
 });
 
-test("tournoi public, inscription publique, co-organisateur et QR personnel", async ({ page, account, browser, baseURL }) => {
+// @serie : long parcours à plusieurs navigateurs, au bord du délai quand la machine est chargée (Safari).
+test("tournoi public, inscription publique, co-organisateur et QR personnel", { tag: "@serie" }, async ({ page, account, browser, baseURL }) => {
   page.on("dialog", (d) => void d.accept());
   const other = await extraAccount("joueur");
   const tokens: Record<string, string> = {};

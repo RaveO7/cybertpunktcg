@@ -28,6 +28,8 @@ function watch(page: Page) {
     if (/Failed to load resource: the server responded with a status of (401|403|404)/.test(text)) return;
     // WebKit ne connaît pas `interactive-widget` (meta viewport), ignoré sans conséquence.
     if (/interactive-widget/.test(text)) return;
+    // Build de production servi hors de Vercel (mode train) : les scripts de statistiques /_vercel/* n'existent pas.
+    if (/\/_vercel\/(insights|speed-insights)\//.test(text)) return;
     problems.push(`console: ${text.slice(0, 300)}`);
   });
   page.on("response", (res) => {
