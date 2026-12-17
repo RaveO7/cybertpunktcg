@@ -9,8 +9,8 @@ export type FiltreParties = "toutes" | "partie1" | "parties23";
 /** Parties gagnées par match Bo3, en moyenne : sert à convertir un volume de parties en matchs. */
 export const PARTIES_PAR_MATCH = 2.5;
 
-/** Nombre de matchs qui joue à peu près `parties` parties (au moins 4). */
-export const matchsPour = (parties: number) => Math.max(4, Math.round(parties / PARTIES_PAR_MATCH));
+/** Nombre pair de matchs (paires miroirs complètes) qui joue à peu près `parties` parties (au moins 4). */
+export const matchsPour = (parties: number) => 2 * Math.max(2, Math.round(parties / PARTIES_PAR_MATCH / 2));
 
 /** 1 victoire, 0,5 nul, 0 défaite. */
 export const points = (winner: PlayerId | -1, seat: PlayerId = 0) => (winner === seat ? 1 : winner === -1 ? 0.5 : 0);

@@ -10,15 +10,19 @@ Un match SHALL se terminer dès qu'un joueur a gagné deux parties, ou après tr
 
 Une partie nulle ne compte pour personne. Un match sans vainqueur au bout de trois parties est nul et compte pour moitié.
 
-Le joueur qui commence la partie 1 est tiré au sort. Ensuite, le perdant de la partie précédente commence ; après une partie nulle, celui qui n'a pas commencé la précédente commence.
+Les matchs d'un deck contre un adversaire se jouent par paires miroirs : même tirage, premier joueur de la partie 1 inversé, pour que chaque deck commence la moitié des parties 1. Ensuite, le perdant de la partie précédente choisit : il commence si le premier joueur gagne plus d'une partie sur deux (mesure entre les decks méta, `npm run sim -- premier-joueur`, écrite dans `premier-joueur.json`), sinon il laisse commencer le vainqueur. Après une partie nulle, celui qui n'a pas commencé la précédente commence.
 
 #### Scenario: Deux victoires d'affilée
 - **WHEN** le même joueur gagne les parties 1 et 2
 - **THEN** le match s'arrête après deux parties et ce joueur le gagne
 
-#### Scenario: Perdant au départ
-- **WHEN** le joueur B perd la partie 1
-- **THEN** B commence la partie 2
+#### Scenario: Le perdant choisit la meilleure place
+- **WHEN** le joueur B perd la partie 1 et que la mesure en place donne moins de 50 % au premier joueur
+- **THEN** le vainqueur commence la partie 2, B joue en second
+
+#### Scenario: Paires miroirs
+- **WHEN** un deck joue 2n matchs contre un adversaire
+- **THEN** il commence la partie 1 de n matchs, et chaque paire de matchs partage le même tirage
 
 #### Scenario: Match nul
 - **WHEN** les trois parties donnent une victoire chacun et une partie nulle

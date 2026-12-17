@@ -9,6 +9,7 @@ import { legalCandidates, type Plafond } from "../etude/commun";
 import type { GreedyOptions } from "../ia";
 import { trioKey, type SidePlan } from "../match-bo3";
 import type { MatchResult, Pool } from "../pool";
+import { miroir } from "../premier-joueur";
 import { colonnesBo3, matchsPour, tauxMatchs, tauxParties } from "../resultats";
 import type { MatchTask } from "../worker";
 import { r1, type Defs } from "./analyses";
@@ -28,7 +29,10 @@ function withChanges(deck: DeckList, base: Counts, ins: string[], outs: string[]
 
 /** Mêmes graines pour toutes les variantes contre un adversaire : les écarts mesurent la carte, pas le tirage. */
 const tasks = (deck: DeckList, opp: DeckList, matchs: number, seed0: number, spec: AgentSpec, plans?: MatchTask["plans"]): MatchTask[] =>
-  Array.from({ length: matchs }, (_, i) => ({ decks: [deck, opp], seed: seed0 + i * 7919, agents: [spec, spec], first: (i % 2) as 0 | 1, plans }));
+  Array.from({ length: matchs }, (_, i) => {
+    const { k, first } = miroir(i);
+    return { decks: [deck, opp], seed: seed0 + k * 7919, agents: [spec, spec], first, plans };
+  });
 
 /** Joue les lots par paquets et ne garde que le taux de parties gagnées (les relevés complets saturent la mémoire). */
 async function runScored(pool: Pool, groups: { key: string; tasks: MatchTask[] }[]) {

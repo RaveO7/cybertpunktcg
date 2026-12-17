@@ -5,6 +5,7 @@ import type { MetaDeck } from "../decks";
 import { mulberry32, shuffle, type DeckList } from "../engine";
 import type { GreedyOptions } from "../ia";
 import type { Pool } from "../pool";
+import { miroir } from "../premier-joueur";
 import type { Task } from "../worker";
 import { handType, r1, win, type Defs } from "./analyses";
 
@@ -80,10 +81,11 @@ export async function mulliganByOpp(pool: Pool, defs: Defs, deck: DeckList, meta
       const cards = deck.cards.slice();
       shuffle(cards, rng);
       const hand = cards.slice(0, 6);
-      for (let k = 0; k < perHand; k++) {
+      for (let i = 0; i < perHand; i++) {
+        const { k, first } = miroir(i);
         const seed = 9_000_000 + mi * 100_000 + h * 10 + k;
         for (const mull of [false, true])
-          tasks.push({ decks: [deck, m], seed, agents: [rapide(w), rapide(w)], forceHand: hand, forceMulligan: mull, first: (k % 2) as 0 | 1, tag: String(meta.length) });
+          tasks.push({ decks: [deck, m], seed, agents: [rapide(w), rapide(w)], forceHand: hand, forceMulligan: mull, first, tag: String(meta.length) });
         meta.push({ opp: m.archetype, type: handType(defs, hand) });
       }
     }

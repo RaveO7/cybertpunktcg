@@ -11,7 +11,7 @@ Seule question permise : le **mode**, s'il n'est pas dans les options. Sinon, to
 
 - **Mode** (outil de questions, recommandation en premier) : **normal** (recommandé, ≈ 4 h) ; **rapide** (≈ 10 min, chiffres indicatifs) ; **long** (≈ 10 h, recherche poussée, IA forte avec 4 fois plus de simulations). `npm run sim -- meilleur-deck` sans `--mode` affiche la table à jour.
 - **Deux IA** : l'IA rapide (`simulateur/src/poids-appris.json`) joue le criblage, l'évolution et le calcul du side ; l'IA publiée joue la validation des finalistes et les matchups publiés. L'IA publiée est l'IA forte (`simulateur/src/ia-forte.json`) en modes normal et long, l'IA rapide en mode rapide ou sans IA forte adoptée. Entraîner l'une ou l'autre : skill `entrainer-ia`, seulement si je le demande.
-- **Format** : matchs Bo3. Partie 1 sans connaître le deck adverse, parties 2 et 3 avec sa liste connue et le side appliqué selon le trio adverse ; le perdant commence la suivante.
+- **Format** : matchs Bo3. Partie 1 sans connaître le deck adverse, parties 2 et 3 avec sa liste connue et le side appliqué selon le trio adverse ; le perdant choisit qui commence la suivante (la place mesurée la meilleure, `premier-joueur.json`). Matchs par paires miroirs : chaque deck commence la moitié des parties 1, sur le même tirage.
 - Méta : archétypes de la production, mis à jour chaque jour par le site.
 
 ## 2. Recherche (machine calme)

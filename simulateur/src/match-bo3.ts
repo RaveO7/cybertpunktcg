@@ -1,11 +1,12 @@
 // Match au meilleur des trois parties, comme en tournoi : liste adverse inconnue en partie 1, connue (liste de
 // la partie 1, avant side) ensuite ; le deck qui a un plan de side l'applique en parties 2 et 3 selon le trio
-// de Legends adverse, révélé par la partie 1. Le perdant d'une partie commence la suivante.
+// de Legends adverse, révélé par la partie 1. Le perdant d'une partie choisit qui commence la suivante.
 import type { AgentSpec, SimContext } from "./agents";
 import { mulberry32, type DeckList } from "./engine";
 import { INCONNUE, type Knowledge } from "./information";
 import { playGame, type GameRecord } from "./match";
 import type { Enregistreur } from "./mcts/agent";
+import { perdantCommence } from "./premier-joueur";
 import type { PlayerId } from "./types";
 
 export type SideSwap = { entrees: string[]; sorties: string[] };
@@ -31,12 +32,14 @@ export function applySide(deck: DeckList, swap: SideSwap | undefined): DeckList 
 }
 
 /**
- * Premier joueur de la partie suivante : le perdant ; après une partie nulle, l'autre joueur que le précédent
- * premier. Hypothèse (règle officielle non codée dans le dépôt) : à changer ici seulement.
+ * Premier joueur de la partie suivante. Le perdant choisit : il commence si commencer gagne le plus souvent
+ * (`perdantCommence`, mesuré), sinon il laisse commencer le vainqueur. Après une partie nulle, l'autre joueur
+ * que le précédent premier.
  */
-export function nextFirst(prevFirst: PlayerId, prevWinner: PlayerId | -1): PlayerId {
+export function nextFirst(prevFirst: PlayerId, prevWinner: PlayerId | -1, commencer: boolean): PlayerId {
   if (prevWinner === -1) return prevFirst === 0 ? 1 : 0;
-  return prevWinner === 0 ? 1 : 0;
+  const perdant: PlayerId = prevWinner === 0 ? 1 : 0;
+  return commencer ? perdant : prevWinner;
 }
 
 /** Vainqueur du match : 2 victoires ; sinon nul (une partie nulle ne compte pour personne). */
@@ -72,6 +75,6 @@ export function playMatch(ctx: SimContext, decks: [DeckList, DeckList], seed: nu
     games.push(rec);
     const winner = matchWinner(games);
     if (winner !== null) return { winner, games };
-    first = nextFirst(rec.first, rec.winner);
+    first = nextFirst(rec.first, rec.winner, perdantCommence());
   }
 }

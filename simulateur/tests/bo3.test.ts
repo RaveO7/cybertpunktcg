@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rapide, type SimContext } from "../src/agents";
 import { applySide, gameSetup, matchWinner, nextFirst, playMatch, trioKey, type SidePlan } from "../src/match-bo3";
+import { lireMesure, miroir, perdantCommence } from "../src/premier-joueur";
 import { colonnesBo3, matchsPour, tauxMatchs, tauxParties } from "../src/resultats";
 import { toSidePlan } from "../src/guide/side";
 import type { CardDef } from "../src/types";
@@ -31,10 +32,28 @@ describe("match Bo3", () => {
     expect(tauxMatchs([{ winner: -1, games: [] }])).toBe(0.5);
   });
 
-  it("fait commencer le perdant, et l'autre joueur après une partie nulle", () => {
-    expect(nextFirst(0, 1)).toBe(0);
-    expect(nextFirst(0, 0)).toBe(1);
-    expect(nextFirst(1, -1)).toBe(0);
+  it("laisse le perdant choisir qui commence, et fait commencer l'autre joueur après une partie nulle", () => {
+    expect(nextFirst(0, 1, true)).toBe(0);
+    expect(nextFirst(0, 0, true)).toBe(1);
+    expect(nextFirst(0, 1, false)).toBe(1);
+    expect(nextFirst(1, 0, false)).toBe(0);
+    expect(nextFirst(1, -1, true)).toBe(0);
+    expect(nextFirst(1, -1, false)).toBe(0);
+  });
+
+  it("joue les matchs par paires miroirs : même graine, premier joueur inversé", () => {
+    expect([0, 1, 2, 3].map(miroir)).toEqual([
+      { k: 0, first: 0 },
+      { k: 0, first: 1 },
+      { k: 1, first: 0 },
+      { k: 1, first: 1 },
+    ]);
+    expect(matchsPour(10) % 2).toBe(0);
+    expect(matchsPour(1)).toBe(4);
+  });
+
+  it("lit la place choisie par le perdant dans la mesure en place", () => {
+    expect(perdantCommence()).toBe(lireMesure().tauxPremier > 0.5);
   });
 
   it("joue la partie 1 sans connaître la liste adverse, puis avec la liste de base de la partie 1", () => {
@@ -76,7 +95,7 @@ describe("match Bo3", () => {
     expect(a.games.length).toBeGreaterThanOrEqual(2);
     expect(a.games.length).toBeLessThanOrEqual(3);
     expect(a.games[0].first).toBe(0);
-    for (let k = 1; k < a.games.length; k++) expect(a.games[k].first).toBe(nextFirst(a.games[k - 1].first, a.games[k - 1].winner));
+    for (let k = 1; k < a.games.length; k++) expect(a.games[k].first).toBe(nextFirst(a.games[k - 1].first, a.games[k - 1].winner, perdantCommence()));
   });
 
   it("donne taux de matchs, partie 1 et parties 2-3", () => {

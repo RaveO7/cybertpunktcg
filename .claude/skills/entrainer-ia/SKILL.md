@@ -12,6 +12,7 @@ Seule question permise : le **mode** de l'étape 2, s'il n'est pas dans les opti
 - IA rapide : `simulateur/src/poids-appris.json` (entraînée par `npm run sim -- apprendre`, autre sujet).
 - IA forte en place : `simulateur/src/ia-forte.json` (réglages Monte-Carlo, réseau éventuel `reseau/modele.json`, taux d'adoption). Absente : pas d'IA forte, tout est joué par l'IA rapide.
 - Une IA n'est adoptée que si elle bat l'IA en place à plus de 55 %. Sinon elle est écrite en candidate (`ia-forte-candidate.json`, `reseau/modele-candidat.json`, ignorés par Git) et rien ne change.
+- Place choisie par le perdant d'une partie de Bo3 : `simulateur/src/premier-joueur.json` (part des parties gagnées par le premier joueur entre les decks méta, IA rapide). Après une nouvelle IA rapide adoptée (`apprendre`), la remesurer : `npm run sim -- premier-joueur` (≈ 2 min), et livrer le fichier avec l'IA.
 - Comparer deux IA sans rien adopter : `npm run sim -- duel --a <ia> --b <ia> --parties 200`, avec `rapide`, `forte`, `candidate` ou `mcts:<simulations>[:<T>]`.
 
 Tout se lance **depuis le dossier `simulateur/` du dossier principal du projet**, en arrière-plan (le venv PyTorch y vit dans `.venv/`, et l'état de l'auto-jeu dans `data/ia-entrainement/`). Le simulateur est séparé du site : ses données viennent de la base de production en lecture seule (`simulateur/.env`).

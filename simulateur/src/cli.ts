@@ -18,6 +18,9 @@
 //       [--echelle x] [--out <dossier>]
 //       étape 2 : réseaux politique/valeur par auto-jeu (PyTorch, reprise automatique depuis data/ia-entrainement),
 //       adoptés (reseau/modele.json) si l'IA forte avec réseau bat l'IA en place à plus de 55 %
+//   npm run sim -- premier-joueur [--parties 60]
+//       part des parties gagnées par le premier joueur entre les decks méta (IA rapide, --parties par paire de
+//       decks), écrite dans premier-joueur.json : décide si le perdant d'une partie de Bo3 commence la suivante
 // Sans --mode, guide, meilleur-deck et entrainer --etape reseau affichent les modes et leur durée estimée, puis s'arrêtent.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,6 +40,7 @@ import { priorsOf } from "./information";
 import { playGame } from "./match";
 import { lireMode, tableModes } from "./modes";
 import { Pool } from "./pool";
+import { ecrireMesure, mesurerPremier, perdantCommence } from "./premier-joueur";
 import { pythonEntrainement } from "./reseau/autojeu";
 import { searchBestDeck } from "./recherche";
 import { ecrireResultats } from "./recherche/sortie";
@@ -155,6 +159,16 @@ async function main() {
       const started = Date.now();
       const taux = await duel(pool, [USER_DECK, ...metas], a.spec, b.spec, parties, Number(values.seed) * 1_000_003);
       console.log(`${values.a} contre ${values.b} : ${(taux * 100).toFixed(1)} % sur ${parties} parties (${Math.round((Date.now() - started) / 1000)} s)`);
+      return;
+    }
+    if (command === "premier-joueur") {
+      const parPaire = Number(values.parties ?? 60);
+      const m = await mesurerPremier(pool, metas, ias.rapide, parPaire);
+      ecrireMesure(m);
+      console.log(
+        `Premier joueur : ${(m.tauxPremier * 100).toFixed(1)} % sur ${m.parties} parties (${metas.length} decks méta) → ` +
+          `le perdant d'une partie ${perdantCommence() ? "commence" : "laisse commencer"} la suivante`,
+      );
       return;
     }
     if (command === "entrainer" && values.etape === "mcts") {

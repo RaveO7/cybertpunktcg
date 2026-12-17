@@ -2,6 +2,7 @@
 import type { DeckList } from "../engine";
 import { rapide, type AgentSpec } from "../agents";
 import type { GreedyOptions } from "../ia";
+import { miroir } from "../premier-joueur";
 import { allowedCards } from "../recherche/regles";
 import { matchsPour, points } from "../resultats";
 import type { CardDef, GameState, PlayerId } from "../types";
@@ -24,11 +25,14 @@ export function seedBase(label: string) {
   return (h >>> 0) % 1e8;
 }
 
-/** Matchs Bo3 du deck contre un adversaire, environ `parties` parties, premier joueur alterné. */
+/** Matchs Bo3 du deck contre un adversaire, environ `parties` parties, en paires miroirs. */
 export function vsTasks(deck: DeckList, rival: DeckList, parties: number, w: GreedyOptions | AgentSpec, label: string, extra: Partial<MatchTask> = {}): MatchTask[] {
   const base = seedBase(label + rival.name);
   const spec = "niveau" in w ? w : rapide(w);
-  return Array.from({ length: matchsPour(parties) }, (_, i) => ({ decks: [deck, rival], seed: base + i, agents: [spec, spec], first: (i % 2) as PlayerId, tag: rival.name, ...extra }));
+  return Array.from({ length: matchsPour(parties) }, (_, i) => {
+    const { k, first } = miroir(i);
+    return { decks: [deck, rival], seed: base + k, agents: [spec, spec], first, tag: rival.name, ...extra };
+  });
 }
 
 /** Copie minimale de partie pour réutiliser handFeatures (qui lit les définitions de cartes). */
