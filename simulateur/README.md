@@ -1,5 +1,16 @@
 # Simulateur Cyberpunk TCG — mode d'emploi
 
+| Slash | Exemple | Ce que ça fait |
+|---|---|---|
+| `/guide-deck` | `/guide-deck Opti Adam Smasher / Padre / V normal` | Guide complet d'un deck contre le méta : matchups, classement du méta, meilleure version, mains de départ, plan de jeu et side de 7 cartes. |
+| `/guide-deck` + collection | `/guide-deck Opti Adam Smasher / Padre / V avec ma collection` | Le même guide, mais les améliorations et le side n'utilisent que les cartes que tu possèdes. |
+| `/guide-deck` + contre | `/guide-deck Opti Adam Smasher / Padre / V contre Dexter / Jackie Mama / Padre` | Duel ciblé : tout le guide (matchup, plan de jeu, side) est calculé contre ce seul deck. |
+| `/meilleur-deck` | `/meilleur-deck normal` | Cherche le meilleur deck possible en partant de zéro, parmi tous les trios de Legends. |
+| `/meilleur-deck` + collection | `/meilleur-deck normal avec ma collection` | Cherche le meilleur deck que tu peux construire avec tes propres cartes. |
+| `/entrainer-ia` | `/entrainer-ia mcts` | Rend l'IA plus forte (étape `mcts`, puis `reseau`) ; elle n'est adoptée que si elle bat l'actuelle. |
+
+Modes : `rapide` (minutes, indicatif), `normal` (heures, fiable), `long` (le plus précis). Sans mode, Claude te le demande.
+
 Le simulateur fait jouer des parties entre deux IA pour mesurer la force des decks. Il est séparé du site : il lit la base de production **en lecture seule** et ne modifie rien.
 
 Le plus simple est de demander à Claude en langage courant : il lance la bonne **skill**, qui choisit la commande, la lance et publie le résultat en tableau de bord. Les commandes restent utilisables à la main (voir la fin).
