@@ -122,6 +122,8 @@
   "meta": {
     "title": "Mazos meta",
     "subtitle": "Listas de los tops semanales, torneos y temporadas clasificatorias de cyberpunk-tcg-sim.online, y el meta clasificatorio de Les Joueurs du Dimanche (partidas en simulador), actualizadas cada día. No se muestran los nombres de los jugadores.",
+    "metaTitle": "Mazos meta de Cyberpunk TCG: listas de torneo",
+    "metaDescription": "Mazos ganadores de Cyberpunk TCG: listas completas de tops semanales, torneos y temporadas, actualizadas a diario, por Leyenda y color.",
     "sortLabel": "Ordenar",
     "sortRecent": "Recientes",
     "sortPlayed": "Más tops",

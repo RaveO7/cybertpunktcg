@@ -107,6 +107,22 @@ afterAll(async () => {
 });
 
 describe("sitemap", () => {
+  it("decks méta : dans chaque langue, datés par le classement le plus récent", async () => {
+    const entries = await sitemap.buildSitemap();
+    const meta = entries.find((entry) => entry.url === `${SITE}/en/decks/meta`);
+    assert.ok(meta, "decks méta absents du sitemap");
+    assert.deepEqual(meta.alternates?.languages, {
+      fr: `${SITE}/fr/decks/meta`,
+      en: `${SITE}/en/decks/meta`,
+      de: `${SITE}/de/decks/meta`,
+      es: `${SITE}/es/decks/meta`,
+      it: `${SITE}/it/decks/meta`,
+      "x-default": `${SITE}/en/decks/meta`,
+    });
+    const { _max } = await prisma.metaDeck.aggregate({ _max: { lastPlacedAt: true } });
+    assert.equal(meta.lastModified?.valueOf(), _max.lastPlacedAt?.valueOf());
+  });
+
   it("liste les boutiques non refusées et les tournois publics non annulés, dans chaque langue", async () => {
     const pending = await shop(`seo-pending-${stamp}`, "pending");
     const rejected = await shop(`seo-rejected-${stamp}`, "rejected");

@@ -122,6 +122,8 @@
   "meta": {
     "title": "Meta decks",
     "subtitle": "Lists from the weekly tops, tournaments and ranked seasons of cyberpunk-tcg-sim.online, plus the ranked meta from Les Joueurs du Dimanche (simulator games), updated daily. Player names are not shown.",
+    "metaTitle": "Cyberpunk TCG meta decks: tournament decklists",
+    "metaDescription": "Winning Cyberpunk TCG decks: full lists from weekly tops, tournaments and ranked seasons, updated daily and filterable by Legend and color.",
     "sortLabel": "Sort",
     "sortRecent": "Recent",
     "sortPlayed": "Most top finishes",

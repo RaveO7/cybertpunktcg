@@ -122,6 +122,8 @@
   "meta": {
     "title": "Decks méta",
     "subtitle": "Les listes des tops hebdo, des tournois et des saisons classées de cyberpunk-tcg-sim.online, et la méta classée des Joueurs du Dimanche (parties sur simulateur), mises à jour chaque jour. Les noms des joueurs ne sont pas affichés.",
+    "metaTitle": "Decks méta Cyberpunk TCG : listes des tournois",
+    "metaDescription": "Les decks qui gagnent à Cyberpunk TCG : listes complètes des tops hebdo, tournois et saisons classées, mises à jour chaque jour, par Légende et couleur.",
     "sortLabel": "Trier",
     "sortRecent": "Récents",
     "sortPlayed": "Le plus de tops",
