@@ -65,6 +65,17 @@ export function SettingsScreen() {
       ) : null}
 
       <section className="mt-8 border-t border-line pt-6">
+        <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("shops.manageTitle")}</h2>
+        <p className="mt-2 text-sm text-muted">{t("shops.manageSubtitle")}</p>
+        <Link
+          href="/compte/boutique"
+          className="mt-4 flex h-12 w-full items-center justify-center border border-line text-sm text-foreground hover:border-cyan hover:text-cyan"
+        >
+          {t("shops.manageTitle")}
+        </Link>
+      </section>
+
+      <section className="mt-8 border-t border-line pt-6">
         <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("settings.language")}</h2>
         <p className="mt-2 text-sm text-muted">{t("settings.languageHint")}</p>
         <label className="mt-4 block text-sm">
