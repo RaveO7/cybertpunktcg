@@ -48,5 +48,13 @@
   "introTapLabel": "Ouvrir {name} : encore {left, plural, one {# touche} other {# touches}}",
   "introSkip": "Passer",
   "filterLabel": "Cartes du produit ({count})",
-  "gridHint": "Touchez une carte pour noter un exemplaire ; − / + pour corriger."
+  "gridHint": "Touchez une carte pour noter un exemplaire ; − / + pour corriger.",
+  "finishOpening": "Valider l’ouverture",
+  "pageHint": "Notez les cartes obtenues, puis validez l’ouverture.",
+  "backToProduct": "Retour à la fiche",
+  "backToCards": "Retour aux cartes",
+  "lineGone": "Cet exemplaire n’est plus dans votre collection.",
+  "opened": "Ouverture enregistrée.",
+  "openingModeHelp": "Clic : +1 exemplaire. Badge − / + de la carte : corriger. Clic droit : retirer la carte. Ctrl+glisser inverse les cartes survolées. Ctrl+A : tout sélectionner. Alt+clic sur une carte, puis clic ou Alt+clic sur une autre : sélectionne tous les numéros entre les deux. L’état choisi ci-dessous s’applique à toutes les cartes notées.",
+  "openingModeHelpTouch": "Touchez une carte pour noter un exemplaire ; le badge − / + corrige le nombre. « Tout sélectionner » prend toutes les cartes affichées. L’état choisi ci-dessous s’applique à toutes les cartes notées."
 }

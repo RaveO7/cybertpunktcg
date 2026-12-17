@@ -48,5 +48,13 @@
   "introTapLabel": "Abrir {name}: {left, plural, one {# toque más} other {# toques más}}",
   "introSkip": "Saltar",
   "filterLabel": "Cartas del producto ({count})",
-  "gridHint": "Toca una carta para anotar una copia; − / + para corregir."
+  "gridHint": "Toca una carta para anotar una copia; − / + para corregir.",
+  "finishOpening": "Terminar la apertura",
+  "pageHint": "Anota las cartas obtenidas y termina la apertura.",
+  "backToProduct": "Volver al producto",
+  "backToCards": "Volver a las cartas",
+  "lineGone": "Esta copia ya no está en tu colección.",
+  "opened": "Apertura guardada.",
+  "openingModeHelp": "Clic: +1 copia. Insignia − / + de la carta: corregir. Clic derecho: quitar la carta. Ctrl+arrastrar invierte las cartas cubiertas. Ctrl+A: seleccionar todo. Alt+clic en una carta y luego clic o Alt+clic en otra: selecciona todos los números entre ambas. El estado elegido abajo se aplica a todas las cartas anotadas.",
+  "openingModeHelpTouch": "Toca una carta para anotar una copia; la insignia − / + corrige el número. «Seleccionar todo» toma todas las cartas mostradas. El estado elegido abajo se aplica a todas las cartas anotadas."
 }

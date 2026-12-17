@@ -48,5 +48,13 @@
   "introTapLabel": "{name} öffnen: noch {left, plural, one {# Mal} other {# Mal}} tippen",
   "introSkip": "Überspringen",
   "filterLabel": "Karten dieses Produkts ({count})",
-  "gridHint": "Tippe auf eine Karte, um ein Exemplar zu erfassen; − / + zum Korrigieren."
+  "gridHint": "Tippe auf eine Karte, um ein Exemplar zu erfassen; − / + zum Korrigieren.",
+  "finishOpening": "Öffnung abschließen",
+  "pageHint": "Erfasse die gezogenen Karten und schließe dann die Öffnung ab.",
+  "backToProduct": "Zurück zum Produkt",
+  "backToCards": "Zurück zu den Karten",
+  "lineGone": "Dieses Exemplar ist nicht mehr in deiner Sammlung.",
+  "opened": "Öffnung gespeichert.",
+  "openingModeHelp": "Klick: +1 Exemplar. − / +-Badge der Karte: korrigieren. Rechtsklick: Karte entfernen. Strg+Ziehen kehrt die überstrichenen Karten um. Strg+A: alles auswählen. Alt+Klick auf eine Karte, dann Klick oder Alt+Klick auf eine andere: wählt alle Nummern dazwischen. Der unten gewählte Zustand gilt für alle erfassten Karten.",
+  "openingModeHelpTouch": "Karte antippen, um ein Exemplar zu erfassen; das − / +-Badge korrigiert die Anzahl. „Alle auswählen“ nimmt alle angezeigten Karten. Der unten gewählte Zustand gilt für alle erfassten Karten."
 }

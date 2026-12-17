@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { productContentPrintings } from "@/lib/sealed-opening/product-contents";
-import type { PrintingDTO } from "@/lib/types";
+import { openingCatalog, productContentPrintings } from "@/lib/sealed-opening/product-contents";
+import type { CardDTO, PrintingDTO, SetDTO } from "@/lib/types";
 
 function printing(id: string, setCode: string, collectorNumber: string): PrintingDTO {
   return {
@@ -48,6 +48,24 @@ describe("productContentPrintings", () => {
 
   it("deck de démo : sa liste vérifiée", () => {
     expect(ids(productContentPrintings("The Heist - Demo Deck", "en", catalog))).toEqual(["heist"]);
+  });
+
+  it("catalogue de la page d'ouverture : les cartes du produit, sinon toutes les cartes hors scellés", () => {
+    const sealed = { ...printing("box", "sealed-booster-boxes", "1"), cardId: "box-card" };
+    const unknown = { ...printing("burn", "sealed-boosters", "2"), cardId: "burn-card" };
+    const card = (id: string, canonicalName: string) => ({ id, canonicalName }) as CardDTO;
+    const set = (code: string) => ({ code }) as SetDTO;
+    const full = {
+      sets: ["welcometonightcityretail", "boxtoppersretail", "mercdemodeck", "sealed-booster-boxes"].map(set),
+      conditions: [],
+      cards: [card("box-card", "Welcome to Night City - Retail Booster Box"), card("burn-card", "Edgerunners: Burn Bright Booster")],
+      printings: [...catalog, sealed, unknown],
+      hasPrices: false,
+    };
+    const box = openingCatalog(full, "box");
+    expect(ids(box.printings)).toEqual(["r2", "r10", "topper"]);
+    expect(box.sets.map((entry) => entry.code)).toEqual(["welcometonightcityretail", "boxtoppersretail"]);
+    expect(ids(openingCatalog(full, "burn").printings)).toEqual(["topper", "r10", "r2", "fr2", "beta", "heist"]);
   });
 
   it("produit inconnu ou sans cartes au catalogue : rien", () => {

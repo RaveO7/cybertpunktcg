@@ -15,7 +15,7 @@ import { LeaveAddModeDialog } from "@/components/cards-explorer/LeaveAddModeDial
 import { isWideLayout, resolveOpenedPrinting } from "@/components/cards-explorer/list-helpers";
 import { ResultSummary } from "@/components/cards-explorer/ResultSummary";
 import { SelectionBar } from "@/components/cards-explorer/SelectionBar";
-import { SortControl } from "@/components/cards-explorer/SortControl";
+import { ExplorerToolbar } from "@/components/cards-explorer/ExplorerToolbar";
 import { useAddMode } from "@/components/cards-explorer/use-add-mode";
 import { useExplorerData } from "@/components/cards-explorer/use-explorer-data";
 import { useExplorerFilters } from "@/components/cards-explorer/use-explorer-filters";
@@ -25,6 +25,9 @@ import { printingsPriceTotal, selectionPriceTotal } from "@/lib/cards/pricing";
 import { siblingPrintings } from "@/lib/cards/printings";
 import { ALL_SETS_ID, isSealedSetCode } from "@/lib/reference-data";
 import type { CatalogDTO, CollectionItemDTO } from "@/lib/types";
+
+/** Cartes notées à l'ouverture d'un produit : exemplaires par impression, dans l'état choisi. */
+export type OpeningSelection = { conditionCode: string; cards: Record<string, number> };
 import { usePreferences } from "@/components/PreferencesProvider";
 
 // Fenêtres chargées à leur première ouverture, pas avec la grille (premier chargement plus léger), puis
@@ -40,11 +43,17 @@ export function CardsExplorer({
   catalog: catalogProp,
   items: itemsProp,
   syncBrowseSelection = true,
+  opening,
 }: {
   readOnly?: boolean;
   catalog?: CatalogDTO | null;
   items?: CollectionItemDTO[];
   syncBrowseSelection?: boolean;
+  /**
+   * Ouverture d'un produit scellé : mode ajout permanent, toucher une carte en note un exemplaire, et la
+   * sélection (même vide : le contenu est facultatif) est remise à `onFinish` au lieu d'aller en collection.
+   */
+  opening?: { onFinish: (selection: OpeningSelection) => void };
 } = {}) {
   const {
     ready: collectionReady,
@@ -62,6 +71,7 @@ export function CardsExplorer({
   const ready = catalogProp != null ? true : collectionReady;
   const error = catalogProp != null ? null : collectionError;
   const t = useTranslations();
+  const isOpening = opening != null;
   const { prefs } = usePreferences();
   usePreloadAfterLoad(loadWindows);
   const { filters, activeFilters, listFilters, filterDefaults, update, filterOnly, openPrinting, closePrinting } =
@@ -119,6 +129,7 @@ export function CardsExplorer({
     update,
     openPrinting,
     saveBatch,
+    opening: isOpening,
   });
 
   // Prix de la liste filtrée : toujours en mode normal, et pour les cartes manquantes même en mode ajout.
@@ -205,7 +216,7 @@ export function CardsExplorer({
         onUnqueue={(printingId) => gridHandlersRef.current.onUnqueue(printingId)}
         isFavorite={(printingId) => favoriteIds.has(printingId)}
         favoritesReady={wishlist.ready}
-        onToggleFavorite={readOnly ? undefined : (printingId) => gridHandlersRef.current.onToggleFavorite(printingId)}
+        onToggleFavorite={readOnly || isOpening ? undefined : (printingId) => gridHandlersRef.current.onToggleFavorite(printingId)}
         focusIndex={keyboard.focusIndex}
         focusRequest={keyboard.focusRequest}
         selecting={keyboard.selecting}
@@ -226,6 +237,7 @@ export function CardsExplorer({
       favoriteIds,
       wishlist.ready,
       readOnly,
+      isOpening,
       keyboard.focusIndex,
       keyboard.focusRequest,
       keyboard.selecting,
@@ -279,41 +291,15 @@ export function CardsExplorer({
         {filterPanel}
       </FiltersDrawer>
       <div>
-        <div className="mb-4 flex flex-wrap gap-2 sm:flex-nowrap sm:gap-3">
-          <button
-            type="button"
-            aria-label={t("cards.filters")}
-            aria-expanded={filtersDrawer}
-            className={`grid h-10 w-10 shrink-0 place-items-center border border-line text-cyan sm:border-0 ${
-              filtersVisibility === "closed" ? "" : "lg:hidden"
-            }`}
-            onClick={openFilters}
-          >
-            <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75">
-              <path d="M3 5h14M3 10h14M3 15h14" strokeLinecap="square" />
-            </svg>
-          </button>
-          <input
-            value={activeFilters.q}
-            onChange={(event) => update({ q: event.target.value, page: 1 })}
-            placeholder={t("cards.searchPlaceholder")}
-            aria-label={t("common.search")}
-            type="search"
-            enterKeyHint="search"
-            className="h-10 min-w-0 flex-1 basis-[calc(100%-3rem)] border border-line-field bg-panel px-3 text-sm outline-none focus:border-cyan sm:basis-40"
-          />
-          <SortControl sort={activeFilters.sort} onChange={(sort) => update({ sort, page: 1 })} />
-          {!readOnly ? (
-            <button
-              type="button"
-              aria-pressed={addMode}
-              className={`h-10 shrink-0 px-3 text-sm ${addMode ? "bg-yellow font-semibold text-black" : "border border-yellow text-yellow"}`}
-              onClick={addMode ? requestExitAddMode : enterAddMode}
-            >
-              {t("cards.addMode")}
-            </button>
-          ) : null}
-        </div>
+        <ExplorerToolbar
+          query={activeFilters.q}
+          sort={activeFilters.sort}
+          filtersDrawerOpen={filtersDrawer}
+          filtersCollapsed={filtersVisibility === "closed"}
+          addMode={readOnly || opening ? null : { active: addMode, onToggle: addMode ? requestExitAddMode : enterAddMode }}
+          onOpenFilters={openFilters}
+          onChange={update}
+        />
         <p className="sr-only" aria-live="polite">
           {keyboard.selecting ? t("cards.selectedCount", { n: draftCards }) : ""}
         </p>
@@ -328,6 +314,7 @@ export function CardsExplorer({
             onConditionChange={setAddCondition}
             onSelectAll={selectAllFiltered}
             onClearSelection={clearSelection}
+            opening={isOpening}
           />
         ) : null}
         <div data-card-zone="" className={effectiveAddMode ? "select-none" : undefined}>
@@ -397,8 +384,14 @@ export function CardsExplorer({
           addError={addError}
           rangeAnchor={rangeAnchor}
           adding={adding}
+          canCommit={opening ? !adding : draftCards > 0 && !adding}
+          commitLabel={opening ? t("sealed.finishOpening") : adding ? t("cards.adding") : t("cards.addSelection")}
           onClear={clearSelection}
-          onCommit={commitDraft}
+          onCommit={
+            opening
+              ? () => opening.onFinish({ conditionCode: addCondition, cards: draft })
+              : commitDraft
+          }
         />
       ) : null}
     </div>
