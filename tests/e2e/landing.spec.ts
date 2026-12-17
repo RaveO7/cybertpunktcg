@@ -55,7 +55,8 @@ test.describe("sans JavaScript", () => {
 });
 
 test.describe("avec JavaScript", () => {
-  test("survol après la donne, fiche ouverte puis refermée, carrousel et onglets actifs", async ({ page, isMobile }) => {
+  // @serie : survol et animations minutés, faussés quand d'autres navigateurs chargent la machine.
+  test("survol après la donne, fiche ouverte puis refermée, carrousel et onglets actifs", { tag: "@serie" }, async ({ page, isMobile }) => {
     // Pas de code propre à un autre écran : la bibliothèque de QR code des tournois n'est pas chargée.
     const scripts: Promise<string>[] = [];
     page.on("response", (response) => {

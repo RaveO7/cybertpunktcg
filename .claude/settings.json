@@ -13,7 +13,27 @@
       "Bash(npm run import:cards*)",
       "Bash(npm run db:push*)",
       "Bash(npm run db:seed*)",
-      "Bash(node scripts/prisma.mjs *)"
+      "Bash(node scripts/prisma.mjs *)",
+      "Bash(npx vitest *)",
+      "Bash(npx playwright test*)",
+      "Bash(npx tsc*)",
+      "Bash(npx eslint *)",
+      "Bash(npm run verify*)",
+      "Bash(npm run check*)",
+      "Bash(npm run typecheck*)",
+      "Bash(npm run lint*)",
+      "Bash(npm run test*)",
+      "Bash(node scripts/verify.mjs*)",
+      "Bash(node scripts/train.mjs *)",
+      "Bash(node scripts/livraison-niveau.mjs *)",
+      "Bash(node scripts/wait-deploy.mjs*)",
+      "Bash(node scripts/smoke-preview.mjs *)",
+      "PowerShell(npx vitest *)",
+      "PowerShell(npx playwright test*)",
+      "PowerShell(npm run verify*)",
+      "PowerShell(npm run check*)",
+      "PowerShell(npm run test*)",
+      "PowerShell(node scripts/verify.mjs*)"
     ],
     "deny": [
       "Read(./.env.local)"
@@ -39,8 +59,8 @@
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/verify-before-push.mjs\"",
-            "timeout": 2800
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/garde-livraison.mjs\"",
+            "timeout": 15
           }
         ]
       }
