@@ -92,7 +92,7 @@ function hubSitemapEntries(cardsByLocale: CardsByLocale, catalogUpdatedAt: Date 
 export async function buildSitemap(now = new Date()): Promise<MetadataRoute.Sitemap> {
   const since = new Date(now.getTime() - SITEMAP_TOURNAMENT_DAYS * DAY_MS);
   const byLocale = await publicCardsByLocale();
-  const [cards, shops, tournaments] = await Promise.all([
+  const [cards, shops, tournaments, meta] = await Promise.all([
     cardSitemapEntries(byLocale),
     prisma.shop.findMany({ where: { status: { not: "rejected" } }, select: { slug: true, updatedAt: true }, orderBy: { slug: "asc" } }),
     prisma.tournament.findMany({
@@ -100,6 +100,8 @@ export async function buildSitemap(now = new Date()): Promise<MetadataRoute.Site
       select: { id: true, updatedAt: true },
       orderBy: { startsAt: "asc" },
     }),
+    // Decks méta : datés par le classement le plus récent (import quotidien).
+    prisma.metaDeck.aggregate({ _max: { lastPlacedAt: true } }),
   ]);
 
   const cardDates = cards.flatMap((entry) => (entry.lastModified instanceof Date ? [entry.lastModified] : []));
@@ -108,6 +110,7 @@ export async function buildSitemap(now = new Date()): Promise<MetadataRoute.Site
     ...staticSitemapEntries(catalogUpdatedAt),
     ...cards,
     ...hubSitemapEntries(byLocale, catalogUpdatedAt),
+    ...localized("metaDecks", {}, meta._max.lastPlacedAt ?? undefined),
     ...shops.flatMap((shop) => localized("shop", { slug: shop.slug }, shop.updatedAt)),
     ...tournaments.flatMap((t) => localized("tournament", { id: t.id }, t.updatedAt)),
   ];
