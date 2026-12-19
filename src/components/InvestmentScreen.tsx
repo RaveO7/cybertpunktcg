@@ -26,7 +26,7 @@ import {
 import { SetChip, SummaryStat, profitClass } from "@/components/investment/ui";
 import { investmentViewParams, parseInvestmentView } from "@/components/investment/url-state";
 import { useInvestmentHistory, usePeriodReference } from "@/components/investment/use-investment-history";
-import { displayRows, useLineSelection } from "@/components/investment/use-line-selection";
+import { displayRows, selectedFirst, useLineSelection } from "@/components/investment/use-line-selection";
 import { OpeningsJournal } from "@/components/sealed-opening/OpeningsJournal";
 import { formatSignedPercent } from "@/components/TrendBadge";
 import { OverlaySkeleton, ScreenError, ScreenSkeleton, SkeletonBlock, SkeletonRows } from "@/components/site/ScreenSkeleton";
@@ -233,11 +233,14 @@ export function InvestmentScreen() {
     () => sortedBySet.filter((row) => isSealedSetCode(row.setCode)),
     [sortedBySet],
   );
-  // Une ligne par carte ; liste réduite à la sélection : seuls les achats sélectionnés restent.
+  // Une ligne par carte ; les cartes sélectionnées en tête, la liste reste entière.
   const visiblePositions = useMemo(
     () =>
-      sortPositionRows(groupInvestmentPositions(selection.collapsed ? selectedLines : filtered), effectiveLineSort, locale),
-    [effectiveLineSort, filtered, locale, selectedLines, selection.collapsed],
+      selectedFirst(
+        sortPositionRows(groupInvestmentPositions(filtered), effectiveLineSort, locale),
+        selection.selectedItemIds,
+      ),
+    [effectiveLineSort, filtered, locale, selection.selectedItemIds],
   );
   const rows = useMemo(() => displayRows(visiblePositions, expanded), [expanded, visiblePositions]);
   const setOptions = useMemo(() => {
