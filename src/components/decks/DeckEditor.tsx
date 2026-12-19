@@ -22,6 +22,7 @@ import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { BackLink, DeleteDeckDialog, PencilIcon, buttonClass, primaryClass } from "@/components/decks/ui";
 import { SideboardList } from "@/components/decks/deck-editor/SideboardList";
 import { useDeckEntries } from "@/components/decks/use-deck-entries";
+import { useEscapeToExit } from "@/lib/client/use-escape-to-exit";
 import { deckShortfall, ownedCopiesByCard, previewWithOwned, sideboardShortfall } from "@/lib/deck-rules";
 import { EMPTY_DECK_FILTER, toggleValue, type DeckFilter, type DeckGroupBy } from "@/lib/deck-view";
 import type { CardDTO, CatalogDTO, DeckDTO } from "@/lib/types";
@@ -65,6 +66,8 @@ export function DeckEditor({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const saver = useDeckSaver(deck.id, onSaved);
+  // Enregistrement automatique : Échap quitte la modification sans rien à confirmer.
+  useEscapeToExit(editing, () => setEditing(false));
   const browserRef = useRef<HTMLElement>(null);
 
   const deckEntries = useDeckEntries(deck, index.cardsById, saver.queue);

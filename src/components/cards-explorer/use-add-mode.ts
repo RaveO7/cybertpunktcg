@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMarqueeSelection } from "@/components/cards-explorer/use-marquee-selection";
 import { useKeyboardSelection } from "@/components/cards-explorer/use-keyboard-selection";
 import { collectorRangeIds } from "@/lib/cards/sort";
+import { useEscapeToExit } from "@/lib/client/use-escape-to-exit";
 import type { Filters, PrintingDTO } from "@/lib/types";
 
 type AddModeOptions = {
@@ -88,6 +89,9 @@ export function useAddMode({ readOnly, filtered, defaultCondition, update, openP
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [effectiveAddMode, filtered]);
+
+  // Ouverture d'un produit : pas de sortie du mode ajout, on la termine par son bouton.
+  useEscapeToExit(effectiveAddMode && !opening && !leaveConfirm, requestExitAddMode);
 
   function queueCard(id: string) {
     setDraft((current) => ({ ...current, [id]: Math.min(999, (current[id] ?? 0) + 1) }));
@@ -199,6 +203,12 @@ export function useAddMode({ readOnly, filtered, defaultCondition, update, openP
     exitAddMode();
   }
 
+  /** « Enregistrer » de la confirmation de sortie : enregistre la sélection, puis quitte le mode. */
+  function saveAndExit() {
+    setLeaveConfirm(false);
+    void commitDraft();
+  }
+
   async function commitDraft() {
     const lines = Object.entries(draft).map(([printingId, quantity]) => ({ printingId, quantity }));
     if (lines.length === 0) return;
@@ -246,5 +256,6 @@ export function useAddMode({ readOnly, filtered, defaultCondition, update, openP
     exitAddMode,
     requestExitAddMode,
     commitDraft,
+    saveAndExit,
   };
 }
