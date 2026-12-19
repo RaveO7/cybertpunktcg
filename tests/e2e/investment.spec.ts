@@ -91,6 +91,34 @@ test("vue dans l'URL, tri par défaut et sélection", async ({ page, account, is
   await expectNoHorizontalScroll(page);
 });
 
+test("infobulle d'en-tête de colonne entière, sans défilement du tableau", async ({ page, account, isMobile }) => {
+  test.skip(isMobile, "Pas d'en-têtes de colonnes sur téléphone.");
+  const printingIds = await pricedPrintings();
+  test.skip(printingIds.length < 1, "Pas d'historique de prix local.");
+  const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
+  await prisma.collectionItem.create({
+    data: { userId: account.id, printingId: printingIds[0], conditionId: condition.id, quantity: 1 },
+  });
+
+  await ready(page, "/fr/investissement");
+  const detail = page.locator("section").filter({ has: page.getByRole("heading", { name: "Détail des cartes" }) });
+  const header = detail.getByRole("columnheader", { name: /P&L achat/ });
+  await header.hover();
+  const tooltip = header.getByRole("tooltip");
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveCSS("opacity", "1");
+  // Le conteneur défilant du tableau ne doit ni rogner l'infobulle ni gagner une barre verticale.
+  const box = await tooltip.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box && viewport).toBeTruthy();
+  if (!box || !viewport) return;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  const scroller = detail.locator("table").locator("xpath=..");
+  expect(await scroller.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  await snap(page, "investissement-infobulle-colonne");
+});
+
 test("plusieurs exemplaires : prix unitaire sous la valeur, sur téléphone comme sur ordinateur", async ({ page, account }) => {
   const printingIds = await pricedPrintings();
   test.skip(printingIds.length < 2, "Pas assez d'historique de prix local.");
