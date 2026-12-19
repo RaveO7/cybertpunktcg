@@ -3,7 +3,7 @@ import { analyse, own, perTurn, profile, reperes } from "../src/guide/analyses";
 import { SANS_PLAFOND } from "../src/etude/commun";
 import { ownedAllowed } from "../src/recherche/regles";
 import { choisirDeck, deckDepuisLignes, rechercheDepuisLien } from "../src/guide/charger-deck";
-import { exemplairesManquants } from "../src/guide/completer";
+import { exemplairesManquants, lireRetraits } from "../src/guide/completer";
 import { interetParCarte } from "../src/guide/mains";
 import type { Result } from "../src/pool";
 import type { CardDef, GameEvent } from "../src/types";
@@ -127,5 +127,17 @@ describe("deck à compléter avec la collection", () => {
     const possede: Record<string, number> = { a: 2, b: 1 };
     expect(exemplairesManquants(d, (c) => possede[c] ?? 0)).toEqual({ b: 2, c: 1 });
     expect(exemplairesManquants(d, SANS_PLAFOND)).toEqual({});
+  });
+
+  it("lit les cartes à retirer par leur nom, sans casse ni ponctuation", () => {
+    const defs = new Map([
+      ["cb-ps", { name: "Pyramid Song" }],
+      ["cb-tf", { name: "Towerfall" }],
+      ["cb-noc", { name: "Nocturne OP55 N1" }],
+    ]) as unknown as Parameters<typeof lireRetraits>[2];
+    const d = { name: "d", legends: [], cards: ["cb-ps", "cb-ps", "cb-tf", "cb-tf", "cb-tf", "cb-noc"] };
+    expect(lireRetraits("1 Pyramid Song; 3 towerfall; nocturne op55n1", d, defs)).toEqual({ status: "ok", retraits: { "cb-ps": 1, "cb-tf": 3, "cb-noc": 1 } });
+    expect(lireRetraits("3 Pyramid Song", d, defs).status).toBe("error");
+    expect(lireRetraits("1 Riot Shield", d, defs).status).toBe("error");
   });
 });

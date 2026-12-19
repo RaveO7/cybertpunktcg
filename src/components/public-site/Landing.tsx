@@ -11,6 +11,7 @@ import { HeroCardFan } from "@/components/public-site/HeroCardFan";
 import { LandingActions } from "@/components/public-site/LandingActions";
 import { LandingCatalogLinks } from "@/components/public-site/LandingCatalogLinks";
 import { LandingFinder } from "@/components/public-site/LandingFinder";
+import { LandingLatestReport } from "@/components/public-site/LandingLatestReport";
 import { RevealDirector } from "@/components/public-site/RevealDirector";
 import { initialShopDirectory } from "@/components/public-site/shop-pages";
 import { initialTournamentDirectory } from "@/components/public-site/tournament-pages";
@@ -248,7 +249,9 @@ export async function Landing({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <LandingCatalogLinks locale={locale} cards={cards} index="03 // " />
+      <LandingLatestReport locale={locale} index="03 // " />
+
+      <LandingCatalogLinks locale={locale} cards={cards} index="04 // " />
 
       {/* Bandeau final jaune plein, la couleur d'interface du jeu vidéo ; il se déploie de gauche à droite. */}
       <section {...reveal(0, "wipe")} className="cp-on-yellow bg-yellow text-black">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import type { MessageKey, Translator } from "@/i18n/translator";
 import { initialSortDir, type SortDir, type SortState } from "@/components/investment/sorting";
 
@@ -27,9 +27,22 @@ export function SortableTh<K extends string>({
   const hint = t.has(hintKey) ? t(hintKey) : undefined;
   const hintId = useId();
   const alignRight = RIGHT_HINT_COLUMNS.has(columnKey);
+  const [hintPosition, setHintPosition] = useState<CSSProperties>();
+
+  // Le tableau défile horizontalement (overflow), qui rognerait une infobulle en absolute :
+  // elle est en fixed, placée sous l’en-tête au survol ou au focus.
+  const placeHint = (th: HTMLElement) => {
+    const rect = th.getBoundingClientRect();
+    const top = rect.bottom + 6;
+    setHintPosition(
+      alignRight ? { top, right: document.documentElement.clientWidth - rect.right } : { top, left: rect.left },
+    );
+  };
 
   return (
     <th
+      onPointerEnter={hint ? (event) => placeHint(event.currentTarget) : undefined}
+      onFocus={hint ? (event) => placeHint(event.currentTarget) : undefined}
       className={`group relative border-b-2 px-1 py-0 font-medium ${
         active ? "border-cyan bg-cyan/10 text-cyan" : "border-transparent"
       }`}
@@ -51,9 +64,8 @@ export function SortableTh<K extends string>({
         <span
           id={hintId}
           role="tooltip"
-          className={`pointer-events-none absolute top-full z-20 mt-1.5 hidden w-64 border border-cyan/50 bg-black/95 px-3 py-2 text-xs leading-relaxed font-normal normal-case tracking-normal text-foreground opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[opacity,display] transition-discrete delay-150 duration-150 group-hover:block group-hover:opacity-100 group-hover:starting:opacity-0 group-has-[:focus-visible]:block group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:starting:opacity-0 ${
-            alignRight ? "right-0" : "left-0"
-          }`}
+          className={`pointer-events-none fixed z-50 hidden w-64 border border-cyan/50 bg-black/95 px-3 py-2 text-xs leading-relaxed font-normal normal-case tracking-normal text-foreground opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[opacity,display] transition-discrete delay-150 duration-150 group-hover:block group-hover:opacity-100 group-hover:starting:opacity-0 group-has-[:focus-visible]:block group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:starting:opacity-0`}
+          style={hintPosition}
         >
           {hint}
         </span>

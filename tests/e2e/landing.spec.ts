@@ -52,6 +52,16 @@ test.describe("sans JavaScript", () => {
     }
     expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
   });
+
+  test("encart du dernier rapport méta et lien du pied de page vers les rapports", async ({ page, isMobile }) => {
+    await page.goto("/fr");
+    const encart = page.locator("section").filter({ has: page.getByRole("heading", { name: "Dernier rapport du méta" }) });
+    // Le rapport le plus récent, et l'index de tous les rapports.
+    await expect(encart.locator('a[href^="/fr/decks/meta/rapports/"]')).toHaveCount(1);
+    await expect(encart.locator('a[href="/fr/decks/meta/rapports"]')).toBeVisible();
+    // Pied de page masqué sur téléphone (barre d'onglets).
+    if (!isMobile) await expect(page.locator("footer").getByRole("link", { name: "Rapports du méta" })).toBeVisible();
+  });
 });
 
 test.describe("avec JavaScript", () => {

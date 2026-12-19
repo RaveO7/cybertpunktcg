@@ -222,12 +222,13 @@ type PurchaseProps = {
 
 function PositionRow({ position, t, selected, anchor, open, onToggle, onSelect, onOpenCard }: PositionProps) {
   const fmt = useNumberFormat();
-  // Clic sur la ligne : sélection ; clic sur le nom : fiche carte.
+  // Clic sur la ligne : sélection ; clic sur la vignette ou le nom : fiche carte.
   return (
     <tr className={`cursor-pointer select-none border-t border-line ${rowClass(selected, anchor)}`} onClick={onSelect}>
       <td className="p-0">
         <div className="flex w-44 items-center gap-3 px-3 py-2 sm:w-auto sm:min-w-56">
-          <SelectThumb position={position} t={t} selected={selected} className="h-12 w-9" />
+          <SelectButton position={position} t={t} selected={selected} />
+          <CardThumb position={position} t={t} selected={selected} onOpenCard={onOpenCard} className="h-12 w-9" />
           <span>
             <span className="block font-mono text-xs text-muted">#{position.collectorNumber}</span>
             <CardNameButton position={position} t={t} active={selected === true} onOpenCard={onOpenCard} className="block" />
@@ -294,7 +295,8 @@ function PositionItem({ position, t, selected, anchor, open, onToggle, onSelect,
       className={`flex cursor-pointer select-none gap-3 border-t border-line px-3 py-3 first:border-t-0 ${rowClass(selected, anchor)}`}
       onClick={onSelect}
     >
-      <SelectThumb position={position} t={t} selected={selected} className="h-16 w-12 shrink-0" check />
+      <SelectButton position={position} t={t} selected={selected} />
+      <CardThumb position={position} t={t} selected={selected} onOpenCard={onOpenCard} className="h-16 w-12 shrink-0" check />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -466,28 +468,34 @@ function isOpen(position: InvestmentPosition, expanded: ReadonlySet<string>) {
 }
 
 /**
- * Vignette : bouton de sélection au clavier (le clic remonte jusqu'à la ligne, qui sélectionne).
- * Liste tactile (`check`) : une case dans le coin montre qu'un toucher coche la ligne.
+ * Vignette : ouvre la fiche de la carte en popup, comme le nom, sans sélectionner la ligne.
+ * Liste tactile (`check`) : la case dans le coin montre si la ligne est cochée (toucher le reste de la ligne).
  */
-function SelectThumb({
+function CardThumb({
   position,
   t,
   selected,
+  onOpenCard,
   className,
   check = false,
 }: {
   position: InvestmentPosition;
   t: Translator;
   selected: Selection;
+  onOpenCard: () => void;
   className: string;
   check?: boolean;
 }) {
   return (
     <button
       type="button"
-      aria-pressed={selected}
-      aria-label={t("investment.selectLine", { name: position.title })}
-      className={`relative ${className} ${selected === true ? "outline outline-1 outline-cyan" : ""}`}
+      aria-label={t("investment.openCard", { name: position.title })}
+      title={t("investment.openCard", { name: position.title })}
+      className={`relative ${className} hover:outline hover:outline-1 hover:outline-cyan ${selected === true ? "outline outline-1 outline-cyan" : ""}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpenCard();
+      }}
     >
       {position.imagePath ? (
         <CardImage src={position.imagePath} alt="" className="h-full w-full bg-black object-contain" loading="lazy" />
@@ -499,6 +507,15 @@ function SelectThumb({
           <CheckBox checked={selected} />
         </span>
       ) : null}
+    </button>
+  );
+}
+
+/** Sélection de la carte au clavier, invisible à l'écran (le clic remonte jusqu'à la ligne, qui sélectionne). */
+function SelectButton({ position, t, selected }: { position: InvestmentPosition; t: Translator; selected: Selection }) {
+  return (
+    <button type="button" aria-pressed={selected} className="sr-only">
+      {t("investment.selectLine", { name: position.title })}
     </button>
   );
 }

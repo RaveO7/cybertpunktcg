@@ -91,6 +91,34 @@ test("vue dans l'URL, tri par défaut et sélection", async ({ page, account, is
   await expectNoHorizontalScroll(page);
 });
 
+test("infobulle d'en-tête de colonne entière, sans défilement du tableau", async ({ page, account, isMobile }) => {
+  test.skip(isMobile, "Pas d'en-têtes de colonnes sur téléphone.");
+  const printingIds = await pricedPrintings();
+  test.skip(printingIds.length < 1, "Pas d'historique de prix local.");
+  const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
+  await prisma.collectionItem.create({
+    data: { userId: account.id, printingId: printingIds[0], conditionId: condition.id, quantity: 1 },
+  });
+
+  await ready(page, "/fr/investissement");
+  const detail = page.locator("section").filter({ has: page.getByRole("heading", { name: "Détail des cartes" }) });
+  const header = detail.getByRole("columnheader", { name: /P&L achat/ });
+  await header.hover();
+  const tooltip = header.getByRole("tooltip");
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveCSS("opacity", "1");
+  // Le conteneur défilant du tableau ne doit ni rogner l'infobulle ni gagner une barre verticale.
+  const box = await tooltip.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box && viewport).toBeTruthy();
+  if (!box || !viewport) return;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  const scroller = detail.locator("table").locator("xpath=..");
+  expect(await scroller.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  await snap(page, "investissement-infobulle-colonne");
+});
+
 test("plusieurs exemplaires : prix unitaire sous la valeur, sur téléphone comme sur ordinateur", async ({ page, account }) => {
   const printingIds = await pricedPrintings();
   test.skip(printingIds.length < 2, "Pas assez d'historique de prix local.");
@@ -113,4 +141,24 @@ test("plusieurs exemplaires : prix unitaire sous la valeur, sur téléphone comm
   await unitPrice.scrollIntoViewIfNeeded();
   await snap(page, "investissement-prix-unitaire");
   await expectNoHorizontalScroll(page);
+});
+
+test("clic sur l'image d'une carte : sa fiche s'ouvre, la ligne n'est pas sélectionnée", async ({ page, account }) => {
+  const [printingId] = await pricedPrintings();
+  test.skip(!printingId, "Pas d'historique de prix local.");
+  const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
+  await prisma.collectionItem.create({ data: { userId: account.id, printingId, conditionId: condition.id, quantity: 2 } });
+
+  await ready(page, "/fr/investissement");
+  const detail = page.locator("section").filter({ has: page.getByRole("heading", { name: "Détail des cartes" }) });
+  const thumb = detail.locator("img").first();
+  await thumb.scrollIntoViewIfNeeded();
+  await thumb.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  // La fiche classique : la quantité s'y modifie.
+  await expect(dialog.getByRole("button", { name: "Augmenter la quantité" }).first()).toBeVisible();
+  await snap(page, "investissement-fiche-image");
+  await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(detail.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(0);
 });
