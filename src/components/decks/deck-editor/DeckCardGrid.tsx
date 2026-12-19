@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
-import { CardImage } from "@/components/CardImage";
+import { CardStack } from "@/components/decks/CardStack";
 import { useCardTilt } from "@/lib/client/use-card-tilt";
 import { DECK_RULES, cardLabel, type DeckAnalysis, type DeckLine, type ShortfallLine } from "@/lib/deck-rules";
 import { colorDotClass } from "@/components/card-color";
@@ -135,34 +135,17 @@ function DeckTile({
         aria-label={t("decks.viewCard", { name: label })}
         className="group block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-cyan"
       >
-        <span className="card-tilt relative block">
-          {printing?.imagePath ? (
-            <CardImage
-              src={printing.imagePath}
-              alt=""
-              loading="lazy"
-              className={`aspect-[63/88] w-full rounded-lg bg-black object-contain ring-1 transition group-hover:ring-2 group-hover:ring-cyan ${
-                missing ? "ring-danger/70" : "ring-line"
-              }`}
-            />
-          ) : (
-            <span className="grid aspect-[63/88] w-full place-items-center rounded-lg bg-black text-xs text-muted">N/A</span>
-          )}
-          <span className="absolute top-0 right-0 rounded-tr-lg rounded-bl-md bg-cyan px-1.5 font-mono text-xs leading-4 font-semibold text-black tabular-nums">
-            ×{line.quantity}
-          </span>
-          <span
-            className={`absolute bottom-2 left-2 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
-              missing ? "bg-danger text-black" : "bg-black/85 text-gain"
-            }`}
-          >
-            {missing ? t("decks.missingCount", { n: missing }) : `✓ ${owned}/${line.quantity}`}
-          </span>
-        </span>
+        <CardStack
+          imagePath={printing?.imagePath}
+          name={label}
+          quantity={line.quantity}
+          missing={missing}
+          sizes="(min-width: 1280px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"
+        />
         <span className="mt-1.5 block truncate text-[12px] text-foreground/85 group-hover:text-cyan" title={label}>
           {label}
         </span>
-        <span className="block text-[11px] text-muted">{t("decks.ownedTitle", { owned, total: line.quantity })}</span>
+        {missing > 0 ? <span className="block text-[11px] font-semibold text-yellow">{t("decks.missingCount", { n: missing })}</span> : null}
       </button>
     </li>
   );
