@@ -213,6 +213,8 @@ test.describe("visiteur", () => {
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       await expect(legendCards.nth(1)).toBeFocused();
+      // Cet Échap n'a fermé que la fiche : on reste en mode Play.
+      await expect(page.getByRole("button", { name: "Quitter le mode Play" })).toBeVisible();
 
       // Paire réglée sur anglais ↔ allemand.
       await page.getByRole("button", { name: "Langues" }).click();
@@ -238,7 +240,10 @@ test.describe("visiteur", () => {
     expect(scrolled).toBeGreaterThan(0);
     // dispatchEvent : click() ramènerait d'abord le bouton à l'écran, donc la page en haut.
     await page.getByRole("button", { name: "Play", exact: true }).dispatchEvent("click");
-    await page.getByRole("button", { name: "Quitter le mode Play" }).click();
+    // Échap quitte le mode Play comme son bouton.
+    await expect(page.getByRole("button", { name: "Quitter le mode Play" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Quitter le mode Play" })).toBeHidden();
     await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBe(scrolled);
   });
 });

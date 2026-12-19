@@ -6,7 +6,7 @@ Mode Play d'un deck : passer en revue ses cartes une à une, en grand avec leur 
 ## Requirements
 
 ### Requirement: Accès au mode Play
-Chaque vue d'un deck MUST proposer un bouton « Play » qui remplace le contenu de la page par la table de jeu du deck : mes decks (éditeur), page d'un deck méta, page d'un starter deck, page d'un deck partagé par lien. Le bouton MUST fonctionner pour un visiteur non connecté. Un deck sans carte connue du catalogue MUST désactiver le bouton. « Quitter le mode Play » MUST rendre la page du deck dans l'état où elle était.
+Chaque vue d'un deck MUST proposer un bouton « Play » qui remplace le contenu de la page par la table de jeu du deck : mes decks (éditeur), page d'un deck méta, page d'un starter deck, page d'un deck partagé par lien. Le bouton MUST fonctionner pour un visiteur non connecté. Un deck sans carte connue du catalogue MUST désactiver le bouton. « Quitter le mode Play » MUST rendre la page du deck dans l'état où elle était ; la touche Échap MUST faire de même quand aucune fiche de carte n'est ouverte.
 
 #### Scenario: Visiteur sur un deck méta
 - **WHEN** un visiteur non connecté ouvre un deck méta et appuie sur « Play »
@@ -15,6 +15,10 @@ Chaque vue d'un deck MUST proposer un bouton « Play » qui remplace le contenu 
 #### Scenario: Retour à l'éditeur
 - **WHEN** j'ai ouvert la table de jeu depuis mon deck après avoir tapé une recherche, puis j'appuie sur « Quitter le mode Play »
 - **THEN** l'éditeur réapparaît avec la même recherche et le même deck
+
+#### Scenario: Quitter avec Échap
+- **WHEN** la table de jeu est affichée sans fiche ouverte et j'appuie sur Échap
+- **THEN** la page du deck réapparaît, comme avec « Quitter le mode Play »
 
 #### Scenario: Deck vide
 - **WHEN** mon deck ne contient aucune carte
