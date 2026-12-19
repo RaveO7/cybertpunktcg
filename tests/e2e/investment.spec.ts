@@ -76,13 +76,18 @@ test("vue dans l'URL, tri par défaut et sélection", async ({ page, account, is
       page.getByRole("definition").filter({ hasText: "Exemplaires avec un prix Cardmarket / exemplaires possédés." }),
     ).toBeVisible();
   } else {
-    // Ordinateur : la colonne triée par défaut est signalée ; un clic réduit le détail, la croix le réaffiche.
+    // Ordinateur : la colonne triée par défaut est signalée ; un clic ajoute la ligne à la sélection et la remonte
+    // en tête, la liste reste entière ; la croix efface la sélection.
     await expect(detail.getByRole("columnheader", { name: /Marché/ })).toHaveAttribute("aria-sort", "descending");
     const rows = detail.locator("tbody > tr");
     await expect(rows).toHaveCount(2);
-    await rows.first().locator("td").nth(2).click();
+    const lastTitle = await rows.last().locator("td").first().getByRole("button").nth(2).innerText();
+    await rows.last().locator("td").nth(2).click();
     await expect(selectionChip).toBeVisible();
-    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText(lastTitle);
+    await rows.last().locator("td").nth(2).click();
+    await expect(selectionChip).toContainText("2");
     await snap(page, "investissement-selection");
     await selectionChip.click();
     await expect(selectionChip).toHaveCount(0);
