@@ -7,9 +7,8 @@ import {
   NO_SELECTION,
   clickRow,
   displayRows,
-  isCollapsed,
   rowRangeIds,
-  touchRow,
+  selectedFirst,
   type LineSelection,
 } from "../../src/components/investment/use-line-selection";
 import { amountSign, priceMovement } from "../../src/lib/cards/pricing";
@@ -164,10 +163,9 @@ describe("sélection des lignes du détail", () => {
   // P1 et P3 ont deux achats, P2 un seul ; P1 et P2 sont dépliées (P2 n'a rien à déplier).
   const positions = [position("P1", {}, ["a1", "a2"]), position("P2", {}, ["b1"]), position("P3", {}, ["c1", "c2"])];
   const rows = displayRows(positions, new Set(["P1", "P2"]));
-  const click = (rowKey: string, itemIds: string[], keys: { ctrl?: boolean; alt?: boolean } = {}) => ({
+  const click = (rowKey: string, itemIds: string[], keys: { alt?: boolean } = {}) => ({
     rowKey,
     itemIds,
-    ctrl: keys.ctrl ?? false,
     alt: keys.alt ?? false,
   });
   const selected = (itemIds: string[], partial: Partial<LineSelection> = {}): LineSelection => ({
@@ -192,46 +190,27 @@ describe("sélection des lignes du détail", () => {
     assert.deepEqual(rowRangeIds(rows, "disparue", "P2", ["b1"]), ["b1"], "borne qui n'est plus affichée");
   });
 
-  it("clic : cette ligne seule, re-clic : plus rien", () => {
-    const first = clickRow(NO_SELECTION, click("P1", ["a1", "a2"]), rows, false);
+  it("clic : ajoute la ligne à la sélection, re-clic : l'en retire", () => {
+    const first = clickRow(NO_SELECTION, click("P1", ["a1", "a2"]), rows);
     assert.deepEqual(first, selected(["a1", "a2"]));
-    assert.deepEqual(clickRow(first, click("P2", ["b1"]), rows, true), selected(["b1"]));
-    assert.deepEqual(clickRow(first, click("P1", ["a2", "a1"]), rows, true), NO_SELECTION);
-  });
-
-  it("Ctrl+clic : ajoute ou retire la ligne ; la liste reste entière tant que Ctrl est tenu", () => {
-    const added = clickRow(selected(["a1", "a2"]), click("P2", ["b1"], { ctrl: true }), rows, false);
-    assert.deepEqual(added, selected(["a1", "a2", "b1"], { open: true }));
-    assert.deepEqual(clickRow(added, click("P1", ["a1", "a2"], { ctrl: true }), rows, false), selected(["b1"], { open: true }));
-    // Liste déjà réduite à la sélection : elle le reste.
-    assert.deepEqual(clickRow(selected(["a1", "a2"]), click("P1", ["a1", "a2"], { ctrl: true }), rows, true), selected([]));
+    const both = clickRow(first, click("P2", ["b1"]), rows);
+    assert.deepEqual(both, selected(["a1", "a2", "b1"]));
+    assert.deepEqual(clickRow(both, click("P1", ["a2", "a1"]), rows), selected(["b1"]));
+    // Carte en partie sélectionnée : le clic la sélectionne entière.
+    assert.deepEqual(clickRow(selected(["a1"]), click("P1", ["a1", "a2"]), rows), selected(["a1", "a2"]));
   });
 
   it("Alt+clic puis clic : toutes les lignes entre les deux", () => {
-    const anchored = clickRow(NO_SELECTION, click("a1", ["a1"], { alt: true }), rows, false);
-    assert.deepEqual(anchored, selected(["a1"], { anchor: "a1", open: true }));
-    // Alt relâché avant le second clic : la liste se réduit tout de suite.
-    assert.deepEqual(clickRow(anchored, click("P3", ["c1", "c2"]), rows, false), selected(["a1", "a2", "b1", "c1", "c2"]));
-    // Alt encore tenu : elle se réduira au relâchement.
-    assert.deepEqual(
-      clickRow(anchored, click("P2", ["b1"], { alt: true }), rows, false),
-      selected(["a1", "a2", "b1"], { open: true }),
-    );
+    const anchored = clickRow(NO_SELECTION, click("a1", ["a1"], { alt: true }), rows);
+    assert.deepEqual(anchored, selected(["a1"], { anchor: "a1" }));
+    assert.deepEqual(clickRow(anchored, click("P3", ["c1", "c2"]), rows), selected(["a1", "a2", "b1", "c1", "c2"]));
+    assert.deepEqual(clickRow(anchored, click("P2", ["b1"], { alt: true }), rows), selected(["a1", "a2", "b1"]));
   });
 
-  it("toucher (téléphone) : coche ou décoche, la liste reste entière", () => {
-    const checked = touchRow(selected([], { anchor: "a1" }), ["a1", "a2"], false);
-    assert.deepEqual(checked, selected(["a1", "a2"], { showAll: true }));
-    assert.deepEqual(touchRow(checked, ["a1", "a2"], false), selected([], { showAll: true }));
-    // Liste déjà réduite par une sélection faite au clic : elle le reste.
-    assert.deepEqual(touchRow(selected(["a1", "a2"]), ["b1"], true), selected(["a1", "a2", "b1"]));
-  });
-
-  it("liste réduite : une sélection terminée, faite au clic", () => {
-    assert.equal(isCollapsed(selected(["a1"]), 1), true);
-    assert.equal(isCollapsed(selected(["a1"], { open: true }), 1), false, "Ctrl ou Alt encore tenu");
-    assert.equal(isCollapsed(selected(["a1"], { showAll: true }), 1), false, "choix au toucher");
-    assert.equal(isCollapsed(selected(["a1"]), 0), false, "exemplaire écarté par les filtres");
+  it("cartes sélectionnées en tête, chaque groupe dans l'ordre du tri", () => {
+    assert.deepEqual(ids(selectedFirst(positions, new Set(["c2", "b1"]))), ["P2", "P3", "P1"]);
+    assert.deepEqual(ids(selectedFirst(positions, new Set(["a2"]))), ["P1", "P2", "P3"]);
+    assert.equal(selectedFirst(positions, new Set()), positions);
   });
 });
 

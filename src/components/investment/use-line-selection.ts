@@ -1,29 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useCallback, useMemo, useState, type MouseEvent } from "react";
 import type { InvestmentLine, InvestmentPosition } from "@/lib/investment/portfolio";
 
-/** Sélection d'exemplaires dans le détail : résumé et courbe ne portent plus que sur eux. */
+/**
+ * Sélection d'exemplaires dans le détail : résumé et courbe ne portent plus que sur eux.
+ * La liste reste entière ; les cartes sélectionnées y remontent en tête (`selectedFirst`).
+ */
 export type LineSelection = {
   itemIds: string[];
   /** Alt+clic : début d'une plage de lignes (clé de ligne), terminée par le clic suivant. */
   anchor: string | null;
-  /**
-   * Sélection en cours (Ctrl ou Alt maintenu, plage entamée) : toutes les lignes restent affichées.
-   * Une fois terminée, le détail ne montre plus que les lignes sélectionnées.
-   */
-  open: boolean;
-  /** Choix au toucher (cases du téléphone) : le détail garde toutes les lignes malgré la sélection. */
-  showAll: boolean;
 };
 
-export const NO_SELECTION: LineSelection = { itemIds: [], anchor: null, open: false, showAll: false };
+export const NO_SELECTION: LineSelection = { itemIds: [], anchor: null };
 
 /** Ligne affichée du détail : une carte (tous ses achats) ou un achat d'une carte dépliée. */
 export type DisplayRow = { key: string; itemIds: string[] };
 
-/** Clic sur une ligne du tableau, avec les touches tenues. */
-export type ClickInput = { rowKey: string; itemIds: string[]; ctrl: boolean; alt: boolean };
+/** Clic sur une ligne du tableau, avec la touche Alt. */
+export type ClickInput = { rowKey: string; itemIds: string[]; alt: boolean };
 
 /** Lignes affichées dans l'ordre (cartes, puis achats des cartes dépliées) : sert aux plages Alt+clic. */
 export function displayRows(positions: InvestmentPosition[], expanded: ReadonlySet<string>): DisplayRow[] {
@@ -42,9 +38,11 @@ export function rowRangeIds(rows: DisplayRow[], anchorKey: string, endKey: strin
   return rows.slice(Math.min(start, end), Math.max(start, end) + 1).flatMap((row) => row.itemIds);
 }
 
-/** Détail réduit aux lignes sélectionnées : sélection terminée, faite au clic (pas au toucher). */
-export function isCollapsed(selection: LineSelection, selectedCount: number) {
-  return selectedCount > 0 && !selection.open && !selection.showAll;
+/** Cartes dont au moins un achat est sélectionné en tête, chaque groupe dans l'ordre du tri. */
+export function selectedFirst(positions: InvestmentPosition[], selectedItemIds: ReadonlySet<string>) {
+  if (selectedItemIds.size === 0) return positions;
+  const isSelected = (position: InvestmentPosition) => position.lines.some((line) => selectedItemIds.has(line.itemId));
+  return [...positions.filter(isSelected), ...positions.filter((position) => !isSelected(position))];
 }
 
 function addIds(current: string[], ids: string[]) {
@@ -57,52 +55,15 @@ function toggleIds(current: string[], ids: string[]) {
 }
 
 /**
- * Clic dans le tableau (ordinateur), comme pour les cartes : clic = cette ligne seule (re-clic : désélection),
- * Ctrl+clic = ajouter / retirer, Alt+clic puis clic ou Alt+clic sur une autre ligne = toutes les lignes entre
- * les deux. Liste déjà réduite à la sélection (`collapsed`) : elle le reste (Ctrl+clic y retire une ligne).
+ * Clic dans le tableau (ordinateur) : ajoute la ligne à la sélection ou l'en retire (Ctrl+clic de même) ;
+ * Alt+clic puis clic ou Alt+clic sur une autre ligne = toutes les lignes entre les deux.
  */
-export function clickRow(selection: LineSelection, click: ClickInput, rows: DisplayRow[], collapsed: boolean): LineSelection {
-  if (click.ctrl) {
-    return {
-      ...selection,
-      itemIds: toggleIds(selection.itemIds, click.itemIds),
-      anchor: null,
-      open: collapsed ? selection.open : true,
-    };
-  }
+export function clickRow(selection: LineSelection, click: ClickInput, rows: DisplayRow[]): LineSelection {
   if (selection.anchor && selection.anchor !== click.rowKey) {
-    return {
-      ...selection,
-      itemIds: addIds(selection.itemIds, rowRangeIds(rows, selection.anchor, click.rowKey, click.itemIds)),
-      anchor: null,
-      // Alt encore maintenu : la liste se réduit au relâchement.
-      open: click.alt ? selection.open : false,
-    };
+    return { itemIds: addIds(selection.itemIds, rowRangeIds(rows, selection.anchor, click.rowKey, click.itemIds)), anchor: null };
   }
-  if (click.alt) {
-    return {
-      ...selection,
-      itemIds: addIds(selection.itemIds, click.itemIds),
-      anchor: click.rowKey,
-      open: collapsed ? selection.open : true,
-    };
-  }
-  const same =
-    selection.itemIds.length === click.itemIds.length && click.itemIds.every((id) => selection.itemIds.includes(id));
-  return { ...NO_SELECTION, itemIds: same ? [] : click.itemIds };
-}
-
-/**
- * Toucher dans la liste (téléphone) : coche ou décoche la ligne, la liste reste entière.
- * Liste déjà réduite (sélection faite sur ordinateur) : elle le reste.
- */
-export function touchRow(selection: LineSelection, itemIds: string[], collapsed: boolean): LineSelection {
-  return {
-    ...selection,
-    itemIds: toggleIds(selection.itemIds, itemIds),
-    anchor: null,
-    showAll: collapsed ? selection.showAll : true,
-  };
+  if (click.alt) return { itemIds: addIds(selection.itemIds, click.itemIds), anchor: click.rowKey };
+  return { itemIds: toggleIds(selection.itemIds, click.itemIds), anchor: null };
 }
 
 /**
@@ -116,31 +77,13 @@ export function useLineSelection(filtered: InvestmentLine[]) {
     return filtered.filter((line) => wanted.has(line.itemId));
   }, [filtered, selection.itemIds]);
   const selectedItemIds = useMemo(() => new Set(selectedLines.map((line) => line.itemId)), [selectedLines]);
-  const collapsed = isCollapsed(selection, selectedLines.length);
   // Stables : utilisables dans les effets de l'écran.
-  const select = useCallback((itemIds: string[]) => setSelection({ ...NO_SELECTION, itemIds }), []);
+  const select = useCallback((itemIds: string[]) => setSelection({ itemIds, anchor: null }), []);
   const clear = useCallback(() => setSelection(NO_SELECTION), []);
-
-  // Ctrl / Alt relâché (ou fenêtre quittée) sans plage entamée : la sélection est terminée.
-  useEffect(() => {
-    if (!selection.open || selection.anchor) return;
-    function finish(event: Event) {
-      if (event instanceof KeyboardEvent && !["Control", "Meta", "Alt"].includes(event.key)) return;
-      setSelection((current) => (current.open ? { ...current, open: false } : current));
-    }
-    window.addEventListener("keyup", finish);
-    window.addEventListener("blur", finish);
-    return () => {
-      window.removeEventListener("keyup", finish);
-      window.removeEventListener("blur", finish);
-    };
-  }, [selection.anchor, selection.open]);
 
   return {
     selectedLines,
     selectedItemIds,
-    /** Le détail ne montre plus que les lignes sélectionnées. */
-    collapsed,
     /** Ligne choisie par Alt+clic, en attente de la fin de plage. */
     rangeAnchor: selection.anchor,
     /** Remplace la sélection (carte passée par l'URL). */
@@ -148,12 +91,11 @@ export function useLineSelection(filtered: InvestmentLine[]) {
     clear,
     /** Clic dans le tableau ; `rows` : lignes affichées, pour les plages Alt+clic. */
     onRowClick(event: MouseEvent, rowKey: string, itemIds: string[], rows: DisplayRow[]) {
-      const ctrl = event.ctrlKey || event.metaKey || event.getModifierState("Control");
       const alt = event.altKey || event.getModifierState("Alt");
-      if (ctrl || alt || (selection.anchor && selection.anchor !== rowKey)) event.preventDefault();
-      setSelection((current) => clickRow(current, { rowKey, itemIds, ctrl, alt }, rows, collapsed));
+      if (alt || event.ctrlKey || event.metaKey || (selection.anchor && selection.anchor !== rowKey)) event.preventDefault();
+      setSelection((current) => clickRow(current, { rowKey, itemIds, alt }, rows));
     },
-    /** Toucher dans la liste du téléphone. */
-    onRowToggle: (itemIds: string[]) => setSelection((current) => touchRow(current, itemIds, collapsed)),
+    /** Toucher dans la liste du téléphone : coche ou décoche la ligne. */
+    onRowToggle: (itemIds: string[]) => setSelection((current) => ({ itemIds: toggleIds(current.itemIds, itemIds), anchor: null })),
   };
 }
