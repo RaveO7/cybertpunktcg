@@ -2,6 +2,7 @@ import { z } from "zod";
 import { apiMessage as m } from "../app-error";
 import { normalizeDisplayName, normalizeEmail, normalizeLoginPassword, normalizePassword } from "../auth";
 import { normalized } from "./common";
+import { CURRENCIES } from "../parse";
 
 export const loginSchema = z.object({
   email: normalized(normalizeEmail, m("auth.invalidCredentials")),
@@ -28,3 +29,6 @@ export const registerSchema = z.object({
 
 /** Suppression du compte : confirmation explicite exigée dans le corps, jamais sur un simple appel. */
 export const deleteAccountSchema = z.object({ confirm: z.literal(true) });
+
+/** Monnaie d'affichage du compte : null revient au choix selon le pays. */
+export const accountCurrencySchema = z.object({ currency: z.enum(CURRENCIES).nullable() });

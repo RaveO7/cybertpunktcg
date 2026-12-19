@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 
 /** Barre d'actions du mode ajout, au-dessus de la barre d'onglets : sélection en cours, annuler, ajouter. */
 export function SelectionBar({
@@ -27,7 +27,7 @@ export function SelectionBar({
   onClear: () => void;
   onCommit: () => Promise<void> | void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   return (
 

@@ -240,20 +240,22 @@ describe("preferences", () => {
   });
 
   it("garde les valeurs valides et remplace chaque valeur invalide indépendamment", () => {
-    const valid = { theme: "light", currency: "USD", condition: "LP", sort: "rarity", collection: "missing", filtersPanel: "closed", playLanguages: ["es", "it"] };
+    const valid = { theme: "light", displayCurrency: "USD", condition: "LP", sort: "rarity", collection: "missing", filtersPanel: "closed", playLanguages: ["es", "it"] };
     assert.deepEqual(normalizePreferences(valid), valid);
-    const mixed = normalizePreferences({ ...valid, currency: "JPY", condition: "lp", sort: "price", extra: 1 });
-    assert.deepEqual(mixed, { ...valid, currency: "EUR", condition: "NM", sort: "number-asc" });
+    const mixed = normalizePreferences({ ...valid, displayCurrency: "JPY", condition: "lp", sort: "price", extra: 1 });
+    assert.deepEqual(mixed, { ...valid, displayCurrency: "auto", condition: "NM", sort: "number-asc" });
     assert.equal("extra" in mixed, false);
   });
 
   it("résiste aux clés héritées et aux types inattendus", () => {
-    const prefs = normalizePreferences({ theme: "constructor", currency: "toString", condition: "__proto__", sort: ["rarity"], collection: 1, filtersPanel: null });
+    const prefs = normalizePreferences({ theme: "constructor", displayCurrency: "toString", condition: "__proto__", sort: ["rarity"], collection: 1, filtersPanel: null });
     assert.deepEqual(prefs, DEFAULT_PREFERENCES);
   });
 
   it("accepte toutes les devises et tous les états de référence", () => {
-    for (const currency of CURRENCIES) assert.equal(normalizePreferences({ currency }).currency, currency);
+    for (const currency of CURRENCIES) assert.equal(normalizePreferences({ displayCurrency: currency }).displayCurrency, currency);
+    // Ancienne devise d'achat par défaut : ignorée, la monnaie repart en automatique.
+    assert.equal(normalizePreferences({ currency: "USD" }).displayCurrency, "auto");
     for (const { code } of CONDITIONS) assert.equal(normalizePreferences({ condition: code }).condition, code);
   });
 
@@ -379,6 +381,9 @@ function printing(id: string, setCode: string, language = "en"): PrintingDTO {
     cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
   };
 }
 

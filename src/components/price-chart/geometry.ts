@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@/lib/parse";
 import { AXIS_FONT_SIZE, formatAxisMoney } from "./format";
 import type { ChartPoint } from "./types";
 
@@ -66,10 +67,11 @@ type GeometryInput = {
   height: number;
   compact: boolean;
   hasInvested: boolean;
+  currency: CurrencyCode;
 };
 
 /** Coordonnées, tracés et graduations de la courbe ; null tant que la largeur n'est pas mesurée. */
-export function computeGeometry({ points, width, height, compact, hasInvested }: GeometryInput) {
+export function computeGeometry({ points, width, height, compact, hasInvested, currency }: GeometryInput) {
   if (points.length === 0 || width <= 0) return null;
   const values = points.map((point) => point.value);
   if (hasInvested) for (const point of points) if (point.invested != null) values.push(point.invested);
@@ -78,7 +80,8 @@ export function computeGeometry({ points, width, height, compact, hasInvested }:
   const span = Math.max(maxValue - minValue, maxValue * 0.04, 0.05);
   const ticks = niceTicks(Math.max(0, minValue - span * 0.12), maxValue + span * 0.12, compact ? 3 : 5);
   // Marge gauche dimensionnée sur le libellé d'axe le plus long (police mono ≈ 0.7em par caractère, avec marge).
-  const longestTick = Math.max(...ticks.map((tick) => formatAxisMoney(tick).length));
+  const tickLabels = ticks.map((tick) => formatAxisMoney(tick, currency));
+  const longestTick = Math.max(...tickLabels.map((label) => label.length));
   const labelWidth = Math.ceil(longestTick * AXIS_FONT_SIZE[compact ? "compact" : "full"] * 0.7);
   const padding = compact
     ? { top: 10, right: 10, bottom: 22, left: Math.max(44, labelWidth + 16) }
@@ -124,6 +127,7 @@ export function computeGeometry({ points, width, height, compact, hasInvested }:
     investedLine,
     area,
     ticks,
+    tickLabels,
     yAt,
     xLabels,
     ...periodDelta(points),

@@ -29,7 +29,7 @@ let clientSnapshot: UserPreferences = DEFAULT_PREFERENCES;
 function preferencesEqual(a: UserPreferences, b: UserPreferences) {
   return (
     a.theme === b.theme &&
-    a.currency === b.currency &&
+    a.displayCurrency === b.displayCurrency &&
     a.condition === b.condition &&
     a.sort === b.sort &&
     a.collection === b.collection &&

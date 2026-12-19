@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { useCollection } from "@/components/CollectionProvider";
 import { profitClass } from "@/components/investment/ui";
 import { useSealedOpenings } from "@/components/sealed-opening/use-sealed-openings";
@@ -15,7 +15,7 @@ type JournalRow = { opening: SealedOpeningDTO; title: string; dateLabel: string;
 /** Journal des ouvertures (page Investissement) : coût, valeur actuelle des cartes obtenues et écart. */
 export function OpeningsJournal() {
   const t = useTranslations("sealed");
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const locale = intlLocale(useLocale());
   const { catalog } = useCollection();
   const { openings, error, retry } = useSealedOpenings();
@@ -43,10 +43,14 @@ export function OpeningsJournal() {
       title: printing && card ? printingTitle(card, printing) : opening.printingId,
       dateLabel: dateFormat.format(new Date(`${opening.openedAt}T00:00:00.000Z`)),
       copies: opening.cards.reduce((sum, entry) => sum + entry.quantity, 0),
-      balance: openingBalance({ ...opening, currency: opening.costCurrency }, (printingId) => printingsById.get(printingId)?.marketPrice),
+      balance: openingBalance({ ...opening, currency: opening.costCurrency }, (printingId) => printingsById.get(printingId)?.marketPrice, {
+        currency: fmt.currency,
+        rates: catalog.exchangeRates ?? [],
+        day: opening.openedAt,
+      }),
     };
   });
-  const money = (amount: number | null, currency?: string | null) => (amount == null ? "—" : fmt.money(amount, currency || "EUR"));
+  const money = (amount: number | null, currency?: string | null) => (amount == null ? "—" : fmt.money(amount, currency ?? undefined));
   const gap = (balance: OpeningBalance) =>
     balance.gap == null ? "—" : `${balance.gap > 0 ? "+" : balance.gap < 0 ? "−" : ""}${fmt.money(Math.abs(balance.gap))}`;
   const unpriced = (balance: OpeningBalance) =>

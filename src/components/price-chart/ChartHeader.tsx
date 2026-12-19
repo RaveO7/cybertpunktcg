@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { amountSign } from "@/lib/cards/pricing";
 import { formatPct } from "./format";
 
@@ -27,7 +27,7 @@ export function ChartHeader({
   showPeriodLength,
   localeTag,
 }: ChartHeaderProps) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const trend = amountSign(delta) > 0 ? "up" : amountSign(delta) < 0 ? "down" : "flat";
   const deltaClass =

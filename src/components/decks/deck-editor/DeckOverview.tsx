@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { CardImage } from "@/components/CardImage";
 import { colorDotClass } from "@/components/card-color";
 import { ValidityBadge, issueText, panelClass } from "@/components/decks/ui";
@@ -32,7 +32,7 @@ export function DeckOverview({
   selectedColors?: string[];
   onToggleColor?: (color: string) => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const sizeOk = analysis.mainCount >= DECK_RULES.minCards && analysis.mainCount <= DECK_RULES.maxCards;
   const colors = COLOR_ORDER.filter((color) => analysis.ramLimits[color] != null);

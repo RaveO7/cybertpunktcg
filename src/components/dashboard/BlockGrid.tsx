@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { TrendBadge } from "@/components/TrendBadge";
 import { sortScopes, type Block, type Extension, type Scope, type SortKey } from "@/components/dashboard/model";
 import { Bar, EmptyPanel, Section } from "@/components/dashboard/ui";
@@ -90,7 +90,7 @@ function GridCard({
   hasPrices: boolean;
   onSelect: () => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const { progress, value } = item;
   return (
     <button

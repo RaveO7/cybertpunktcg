@@ -2,13 +2,13 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { Link, type Href } from "@/i18n/navigation";
 import { formatSignedMoney } from "@/components/TrendBadge";
 import { amountSign } from "@/lib/cards/pricing";
 
 export function ProfitText({ value }: { value: number | null }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   if (value == null) return <span className="text-muted">—</span>;
   const sign = amountSign(value);
   const tone = sign > 0 ? "text-gain" : sign < 0 ? "text-danger" : "text-muted";

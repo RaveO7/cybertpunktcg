@@ -10,6 +10,7 @@ import type {
 } from "@/lib/types";
 import { rank } from "@/lib/cards/sort";
 import { priceMovement } from "@/lib/cards/pricing";
+import { purchaseUnitIn, type InvestmentMoney } from "@/lib/investment/portfolio";
 
 export function aggregateCollection(items: CollectionItemDTO[]) {
   const map = new Map<string, Ownership>();
@@ -121,7 +122,11 @@ export function marketValue(printings: PrintingDTO[], agg: Map<string, Ownership
   };
 }
 
-export function spentAmount(items: CollectionItemDTO[]) {
+/**
+ * Total dépensé par devise. Avec `money`, chaque achat est ramené à la monnaie d'affichage au taux du
+ * jour de l'achat ; un achat sans taux pour le convertir reste dans sa devise.
+ */
+export function spentAmount(items: CollectionItemDTO[], money?: InvestmentMoney) {
   const totals = new Map<string, number>();
   let pricedLines = 0;
   for (const item of items) {
@@ -129,8 +134,9 @@ export function spentAmount(items: CollectionItemDTO[]) {
     const amount = Number(item.purchasePrice);
     if (!Number.isFinite(amount)) continue;
     pricedLines += 1;
-    const currency = item.purchaseCurrency || "EUR";
-    totals.set(currency, (totals.get(currency) ?? 0) + amount * item.quantity);
+    const converted = money ? purchaseUnitIn(item, money) : null;
+    const currency = converted != null && money ? money.currency : item.purchaseCurrency || "EUR";
+    totals.set(currency, (totals.get(currency) ?? 0) + (converted ?? amount) * item.quantity);
   }
   return { totals: [...totals.entries()], pricedLines };
 }

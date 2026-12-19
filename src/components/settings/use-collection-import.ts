@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/i18n/number-format";
 import { useCollection } from "@/components/CollectionProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
+import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import {
   CollectionCsvError,
   parseCollectionCsv,
@@ -18,6 +19,7 @@ export function useCollectionImport() {
   const t = useTranslations();
   const { catalog, importLines } = useCollection();
   const { prefs } = usePreferences();
+  const { currency: displayCurrency } = useDisplayCurrency();
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [importMode, setImportMode] = useState<"add" | "set">("add");
   const [importBusy, setImportBusy] = useState(false);
@@ -32,7 +34,7 @@ export function useCollectionImport() {
     try {
       const preview = parseCollectionCsv(await file.text(), catalog, {
         defaultCondition: prefs.condition,
-        defaultCurrency: prefs.currency,
+        defaultCurrency: displayCurrency,
       });
       if (preview.lines.length === 0) setImportNote(t("settings.importNothing"));
       setImportPreview(preview);
