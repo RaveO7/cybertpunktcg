@@ -152,6 +152,12 @@ async function seedHistoryCache() {
   });
 }
 
+/** Id du produit Cardmarket gardé sur chaque impression suivie. */
+async function productIds(ids: string[] = P) {
+  const rows = await prisma.printing.findMany({ where: { id: { in: ids } }, select: { id: true, cardmarketProductId: true } });
+  return ids.map((id) => rows.find((row) => row.id === id)?.cardmarketProductId ?? null);
+}
+
 const guideCreatedAt = async () =>
   (await prisma.priceSource.findUniqueOrThrow({ where: { code: "cardmarket" } })).guideCreatedAt?.toISOString() ?? null;
 
@@ -222,6 +228,7 @@ describe.sequential("import des prix Cardmarket en base (copie)", () => {
     assert.deepEqual(report.unknownExpansions, [`Unknown Expansion ${stamp}`]);
     assert.equal(report.unknownExpansion, 1);
     assert.equal(await guideCreatedAt(), report.guideCreatedAt);
+    assert.deepEqual(await productIds(), [BASE_ID + 1, BASE_ID + 2, BASE_ID + 3, null]);
   });
 
   it("même guide relancé : ignoré, rien ne change", async () => {
@@ -292,6 +299,13 @@ describe.sequential("import des prix Cardmarket en base (copie)", () => {
     await imported(trend([1.5, 2.5, undefined, 4]));
     assert.deepEqual((await priceState())[3], [4, null]);
     assert.deepEqual(await history(P[3]), { [dayKey(0)]: 4 });
+  });
+
+  it("id Cardmarket : écrit à la cotation, effacé quand le prix disparaît (P[2]), corrigé s'il a changé", async () => {
+    assert.deepEqual(await productIds(), [BASE_ID + 1, BASE_ID + 2, null, BASE_ID + 4]);
+    await prisma.printing.update({ where: { id: P[0] }, data: { cardmarketProductId: 1 } });
+    await imported(trend([1.5, 2.5, undefined, 4]));
+    assert.deepEqual(await productIds(), [BASE_ID + 1, BASE_ID + 2, null, BASE_ID + 4]);
   });
 
   it("aucun prix associable : erreur, prix et date du guide intacts", async () => {
