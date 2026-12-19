@@ -18,7 +18,7 @@ import { miroir } from "../premier-joueur";
 import { colonnesBo3, matchsPour, parties, tauxMatchs } from "../resultats";
 import { perOpponent } from "./adversaires";
 import { analyse, own, perTurn, playsByTurn, profile, r1, reperes, wr, type Defs } from "./analyses";
-import { completerDeck, exemplairesManquants } from "./completer";
+import { completerDeck, exemplairesManquants, type Retraits } from "./completer";
 import { construireDonnees, slug, type Apprentissage, type Variante } from "./donnees";
 import { mulliganByOpp, openingStudy } from "./mains";
 import { sideDeck, validerSide } from "./side";
@@ -32,6 +32,8 @@ export type GuideOptions = {
   source: string;
   apprentissage: Apprentissage;
   plafond: Plafond;
+  /** Exemplaires que le joueur veut sortir du deck (--retirer), remplacés comme les cartes manquantes. */
+  retraits: Retraits;
   /** Mode et IA de chaque étape, pour la Méthode. */
   methode: { mode: string; iaVolume: string; iaPubliee: string };
 };
@@ -115,8 +117,8 @@ export async function runGuide(pool: Pool, ctx: SimContext, liste: DeckList, met
   mkdirSync(path.join(o.out, "donnees"), { recursive: true });
 
   // Avec une collection : les exemplaires qui manquent au joueur sont d'abord remplacés par ses meilleures cartes.
-  if (Object.keys(exemplairesManquants(liste, o.plafond)).length > 0) log("Étape 0/5 : remplacement des cartes manquantes par les meilleures cartes de la collection");
-  const { deck: origine, remplacements } = await completerDeck(pool, defs, liste, metas, w, o.plafond, n(200), log);
+  if (Object.keys(exemplairesManquants(liste, o.plafond)).length + Object.keys(o.retraits).length > 0) log("Étape 0/5 : remplacement des cartes manquantes ou retirées par les meilleures cartes permises");
+  const { deck: origine, remplacements } = await completerDeck(pool, defs, liste, metas, w, o.plafond, o.retraits, n(200), log);
 
   log(`Étape 1/5 : étude de la liste (${o.source})`);
   const study = await runStudy(pool, ctx, origine, metas, w, o.out, o.scale, o.plafond);
@@ -199,7 +201,7 @@ export async function runGuide(pool: Pool, ctx: SimContext, liste: DeckList, met
         victoires_origine: profils.A.victoires,
         victoires_recommandee: profils.R.victoires,
         changements: recommandee.changements,
-        remplacements_collection: remplacements.map((r) => `${r.manquante} → ${r.remplacant}`),
+        remplacements: remplacements.map((r) => `${r.sortie} (${r.raison}) → ${r.remplacant}`),
         reperes: { units_cles: rep.unitsCles.map((c) => defs.get(c)?.name), go_solo: rep.goSolo.map((c) => defs.get(c)?.name) },
         images_manquantes: manquantes,
         jeux_de_donnees: Object.keys(donnees),
