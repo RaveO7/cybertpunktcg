@@ -17,15 +17,11 @@ import {
   type LineSortKey,
   type SortState,
 } from "@/components/investment/sorting";
-import { LineQuantity } from "@/components/investment/LineQuantity";
 import { MarketChange, ProfitValue, moneyOrDash, profitClass } from "@/components/investment/ui";
 import type { InvestmentLine, InvestmentPosition } from "@/lib/investment/portfolio";
 
 /** Clic sur une ligne : sa clé (carte ou achat) et les achats qu'elle couvre. */
 type RowClick = (event: MouseEvent, rowKey: string, itemIds: string[]) => void;
-
-/** Nouvelle quantité d'un achat. */
-type QuantityChange = (itemId: string, quantity: number) => Promise<void>;
 
 /** Sélection d'une carte : tous ses achats, aucun, ou une partie. */
 type Selection = boolean | "mixed";
@@ -53,7 +49,6 @@ export function LineTable({
   onRowClick,
   onRowToggle,
   openCard,
-  onQuantityChange,
   setChip,
 }: {
   filtered: InvestmentLine[];
@@ -72,8 +67,6 @@ export function LineTable({
   /** Liste (téléphone) : toucher une ligne la coche ou la décoche, sans réduire la liste. */
   onRowToggle: (itemIds: string[]) => void;
   openCard: (printingId: string) => void;
-  /** Nouvelle quantité d'un achat (0 le retire de la collection). */
-  onQuantityChange: QuantityChange;
   setChip: ReactNode;
 }) {
   const fmt = useNumberFormat();
@@ -94,7 +87,6 @@ export function LineTable({
       onToggle: () => onToggleExpanded(position.printingId),
       onSelect: (event: MouseEvent) => (touch ? onRowToggle(itemIds) : onRowClick(event, position.printingId, itemIds)),
       onOpenCard: () => openCard(position.printingId),
-      onQuantityChange,
     };
   };
   const purchaseProps = (position: InvestmentPosition, line: InvestmentLine, touch: boolean) => ({
@@ -104,7 +96,6 @@ export function LineTable({
     active: selectedItemIds.has(line.itemId),
     anchor: rangeAnchor === line.itemId,
     onSelect: (event: MouseEvent) => (touch ? onRowToggle([line.itemId]) : onRowClick(event, line.itemId, [line.itemId])),
-    onQuantityChange,
   });
   return (
 
@@ -217,7 +208,6 @@ type PositionProps = {
   onToggle: () => void;
   onSelect: (event: MouseEvent) => void;
   onOpenCard: () => void;
-  onQuantityChange: QuantityChange;
 };
 
 type PurchaseProps = {
@@ -228,10 +218,9 @@ type PurchaseProps = {
   active: boolean;
   anchor: boolean;
   onSelect: (event: MouseEvent) => void;
-  onQuantityChange: QuantityChange;
 };
 
-function PositionRow({ position, t, selected, anchor, open, onToggle, onSelect, onOpenCard, onQuantityChange }: PositionProps) {
+function PositionRow({ position, t, selected, anchor, open, onToggle, onSelect, onOpenCard }: PositionProps) {
   const fmt = useNumberFormat();
   // Clic sur la ligne : sélection ; clic sur la vignette ou le nom : fiche carte.
   return (
@@ -256,9 +245,7 @@ function PositionRow({ position, t, selected, anchor, open, onToggle, onSelect, 
         </div>
       </td>
       <td className="px-3 py-2 text-muted">{position.setName}</td>
-      <td className="px-3 py-2 font-mono">
-        <PositionQuantity position={position} t={t} onQuantityChange={onQuantityChange} />
-      </td>
+      <td className="px-3 py-2 font-mono">×{position.quantity}</td>
       <td className="px-3 py-2 font-mono">
         <PurchaseValue position={position} t={t} />
       </td>
@@ -277,7 +264,7 @@ function PositionRow({ position, t, selected, anchor, open, onToggle, onSelect, 
 }
 
 /** Un achat d'une carte dépliée, aligné sous le nom de la carte. */
-function PurchaseRow({ line, title, t, active, anchor, onSelect, onQuantityChange }: PurchaseProps) {
+function PurchaseRow({ line, title, t, active, anchor, onSelect }: PurchaseProps) {
   const fmt = useNumberFormat();
   return (
     <tr className={`cursor-pointer select-none border-t border-line/40 ${rowClass(active, anchor)}`} onClick={onSelect}>
@@ -288,9 +275,7 @@ function PurchaseRow({ line, title, t, active, anchor, onSelect, onQuantityChang
         </div>
       </td>
       <td />
-      <td className="px-3 py-1.5">
-        <PurchaseQuantity line={line} title={title} t={t} onQuantityChange={onQuantityChange} />
-      </td>
+      <td className="px-3 py-1.5 font-mono">×{line.quantity}</td>
       <td className="px-3 py-1.5 font-mono">{moneyOrDash(fmt, line.purchaseTotal, line.purchaseCurrency)}</td>
       <td className="px-3 py-1.5 font-mono">{moneyOrDash(fmt, line.marketTotal)}</td>
       <td className="px-3 py-1.5">
@@ -303,7 +288,7 @@ function PurchaseRow({ line, title, t, active, anchor, onSelect, onQuantityChang
   );
 }
 
-function PositionItem({ position, t, selected, anchor, open, onToggle, onSelect, onOpenCard, onQuantityChange }: PositionProps) {
+function PositionItem({ position, t, selected, anchor, open, onToggle, onSelect, onOpenCard }: PositionProps) {
   const fmt = useNumberFormat();
   return (
     <li
@@ -339,9 +324,7 @@ function PositionItem({ position, t, selected, anchor, open, onToggle, onSelect,
         <dl className="mt-2 grid grid-cols-3 gap-x-3 text-xs">
           <div className="min-w-0">
             <dt className="text-muted">{t("investment.qty")}</dt>
-            <dd className="font-mono">
-              <PositionQuantity position={position} t={t} onQuantityChange={onQuantityChange} />
-            </dd>
+            <dd className="font-mono">×{position.quantity}</dd>
           </div>
           <div className="min-w-0">
             <dt className="truncate text-muted">{t("investment.purchase")}</dt>
@@ -362,7 +345,7 @@ function PositionItem({ position, t, selected, anchor, open, onToggle, onSelect,
 }
 
 /** Un achat d'une carte dépliée (téléphone), aligné sous le nom de la carte. */
-function PurchaseItem({ line, title, t, active, anchor, onSelect, onQuantityChange }: PurchaseProps) {
+function PurchaseItem({ line, title, t, active, anchor, onSelect }: PurchaseProps) {
   const fmt = useNumberFormat();
   return (
     <li
@@ -376,11 +359,9 @@ function PurchaseItem({ line, title, t, active, anchor, onSelect, onQuantityChan
       <div className="min-w-0 flex-1">
         <PurchaseLabel line={line} title={title} t={t} active={active} />
         <p className="truncate text-muted">
-          {line.conditionCode} · <span className="font-mono">{moneyOrDash(fmt, line.purchaseTotal, line.purchaseCurrency)}</span>
+          {line.conditionCode} · ×{line.quantity} ·{" "}
+          <span className="font-mono">{moneyOrDash(fmt, line.purchaseTotal, line.purchaseCurrency)}</span>
         </p>
-        <div className="mt-1">
-          <PurchaseQuantity line={line} title={title} t={t} onQuantityChange={onQuantityChange} />
-        </div>
       </div>
       <div className="shrink-0 text-right">
         <p className="font-mono">{moneyOrDash(fmt, line.marketTotal)}</p>
@@ -389,43 +370,6 @@ function PurchaseItem({ line, title, t, active, anchor, onSelect, onQuantityChan
         </p>
       </div>
     </li>
-  );
-}
-
-/**
- * Quantité d'une carte : modifiable quand elle n'a qu'un achat ; plusieurs achats : le total,
- * chaque achat se modifie dans sa sous-ligne (dépliée).
- */
-function PositionQuantity({
-  position,
-  t,
-  onQuantityChange,
-}: {
-  position: InvestmentPosition;
-  t: Translator;
-  onQuantityChange: QuantityChange;
-}) {
-  if (position.lines.length !== 1) return <>×{position.quantity}</>;
-  return <PurchaseQuantity line={position.lines[0]} title={position.title} t={t} onQuantityChange={onQuantityChange} />;
-}
-
-function PurchaseQuantity({
-  line,
-  title,
-  t,
-  onQuantityChange,
-}: {
-  line: InvestmentLine;
-  title: string;
-  t: Translator;
-  onQuantityChange: QuantityChange;
-}) {
-  return (
-    <LineQuantity
-      quantity={line.quantity}
-      label={t("investment.quantityOf", { name: title })}
-      onChange={(next) => onQuantityChange(line.itemId, next)}
-    />
   );
 }
 

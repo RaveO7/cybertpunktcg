@@ -66,7 +66,6 @@
   "clearSet": "Rimuovi il filtro: {set}",
   "selectLine": "Seleziona {name}",
   "openCard": "Apri {name}",
-  "quantityOf": "Quantità di {name}",
   "selectedLines": "{count} {n, plural, one {riga selezionata} other {righe selezionate}}",
   "selectHint": "Clic su una riga: aggiungila alla selezione o toglila; le righe selezionate salgono in cima alla lista. Alt+clic su una riga, poi clic su un’altra: seleziona tutte le righe intermedie. Clic sull’immagine o sul nome: apri la scheda. La × dell’etichetta cancella la selezione.",
   "purchaseCount": "{n, plural, one {# acquisto} other {# acquisti}}",
