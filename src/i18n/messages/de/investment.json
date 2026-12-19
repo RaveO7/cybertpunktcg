@@ -66,7 +66,6 @@
   "clearSet": "Filter entfernen: {set}",
   "selectLine": "{name} auswählen",
   "openCard": "{name} öffnen",
-  "quantityOf": "Anzahl von {name}",
   "selectedLines": "{count} {n, plural, one {Zeile ausgewählt} other {Zeilen ausgewählt}}",
   "selectHint": "Klick auf eine Zeile: zur Auswahl hinzufügen oder daraus entfernen; ausgewählte Zeilen rücken an den Anfang der Liste. Alt+Klick auf eine Zeile, dann Klick auf eine andere: alle Zeilen dazwischen auswählen. Klick auf das Bild oder den Namen: Karte öffnen. Das × am Etikett hebt die Auswahl auf.",
   "purchaseCount": "{n, plural, one {# Kauf} other {# Käufe}}",

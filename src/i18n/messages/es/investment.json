@@ -66,7 +66,6 @@
   "clearSet": "Quitar el filtro: {set}",
   "selectLine": "Seleccionar {name}",
   "openCard": "Abrir {name}",
-  "quantityOf": "Cantidad de {name}",
   "selectedLines": "{count} {n, plural, one {línea seleccionada} other {líneas seleccionadas}}",
   "selectHint": "Clic en una línea: añadirla a la selección o quitarla; las líneas seleccionadas suben al principio de la lista. Alt+clic en una línea y luego clic en otra: seleccionar todas las líneas intermedias. Clic en la imagen o el nombre: abrir la ficha. La × de la etiqueta borra la selección.",
   "purchaseCount": "{n, plural, one {# compra} other {# compras}}",
