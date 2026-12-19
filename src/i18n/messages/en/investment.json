@@ -66,6 +66,7 @@
   "clearSet": "Remove filter: {set}",
   "selectLine": "Select {name}",
   "openCard": "Open {name}",
+  "quantityOf": "Quantity of {name}",
   "selectedLines": "{count} {n, plural, one {line selected} other {lines selected}}",
   "selectHint": "Click a line: add it to the selection or remove it; selected lines move to the top of the list. Alt+click a line, then click another: select every line in between. Click the image or the name: open the card. The × on the tag clears the selection.",
   "purchaseCount": "{n, plural, one {# purchase} other {# purchases}}",

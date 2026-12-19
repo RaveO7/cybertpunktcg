@@ -47,7 +47,7 @@ export function CardStack({
         </span>
       ))}
       {quantity > 1 ? (
-        <span className="absolute top-0 right-0 rounded-tr-lg rounded-bl-md border border-yellow/60 bg-black/85 px-1.5 font-mono text-xs leading-4 font-bold text-yellow tabular-nums">
+        <span className="absolute top-0 right-0 rounded-tr-lg rounded-bl-md border border-yellow/60 bg-black/85 px-1 font-mono text-[10px] leading-3 sm:px-1.5 sm:text-xs sm:leading-4 font-bold text-yellow tabular-nums">
           ×{quantity}
         </span>
       ) : null}
