@@ -1,5 +1,5 @@
 import { ACCENT, AXIS_TEXT, BACKGROUND, GRID, INVESTED, LINE, OPENING, PURCHASE } from "./colors";
-import { AXIS_FONT_SIZE, formatAxisMoney, formatDay } from "./format";
+import { AXIS_FONT_SIZE, formatDay } from "./format";
 import type { ChartGeometry } from "./geometry";
 import type { ChartPoint } from "./types";
 
@@ -83,7 +83,7 @@ export function ChartSvg({
               fontSize={AXIS_FONT_SIZE[compact ? "compact" : "full"]}
               className="font-mono"
             >
-              {formatAxisMoney(tick)}
+              {geometry.tickLabels[index]}
             </text>
           </g>
         );

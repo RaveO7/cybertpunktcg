@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { Link } from "@/i18n/navigation";
 import { intlLocale } from "@/i18n/config";
 import { CardImage } from "@/components/CardImage";
@@ -137,7 +137,7 @@ function DeckSummaryCard({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const [confirming, setConfirming] = useState(false);
   const slots = Array.from({ length: DECK_RULES.legends }, (_, position) => analysis.legends[position]);

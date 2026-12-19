@@ -69,7 +69,7 @@ afterAll(async () => {
 describe("catalogue", () => {
   it("loadCatalog : forme et cohérence", async () => {
     const catalog = await loadCatalog();
-    assert.deepEqual(Object.keys(catalog).sort(), ["cards", "conditions", "hasPrices", "printings", "sets"]);
+    assert.deepEqual(Object.keys(catalog).sort(), ["cards", "conditions", "exchangeRates", "hasPrices", "printings", "sets"]);
     assert.ok(catalog.printings.length > 0, "au moins une impression active");
     assert.ok(catalog.conditions.length >= 2);
     const conditionOrder = catalog.conditions.map((condition) => condition.sortOrder);
@@ -81,8 +81,10 @@ describe("catalogue", () => {
       assert.ok(setCodes.has(printing.setCode), `impression ${printing.id} sans extension`);
       assert.ok(printing.marketPrice === null || Number.isFinite(Number(printing.marketPrice)));
     }
-    const trendPrices = await prisma.price.count({ where: { kind: "trend", source: { code: "cardmarket" } } });
-    assert.equal(catalog.hasPrices, trendPrices > 0, "hasPrices reflète la présence de prix Cardmarket");
+    const marketPrices = await prisma.price.count({
+      where: { OR: [{ kind: "trend", source: { code: "cardmarket" } }, { kind: "market", source: { code: "tcgplayer" } }] },
+    });
+    assert.equal(catalog.hasPrices, marketPrices > 0, "hasPrices reflète la présence de prix Cardmarket ou TCGplayer");
     const raw = JSON.stringify(catalog);
     assert.ok(!/@example\.com|passwordHash|tokenHash/.test(raw), "le catalogue public ne contient aucune donnée de compte");
   });
@@ -139,7 +141,7 @@ describe.sequential("session et déconnexion", () => {
     const response = await sessionRoute(request("/api/auth/session", account.token));
     assert.equal(response.status, 200);
     const body = authResponseSchema.parse(await json(response));
-    assert.deepEqual(body.user, { id: account.id, email: account.email, displayName: "Routes session", isAdmin: false });
+    assert.deepEqual(body.user, { id: account.id, email: account.email, displayName: "Routes session", isAdmin: false, currency: null });
     const line = sessionCookieLine(response);
     assert.ok(line);
     assert.match(line, new RegExp(`Max-Age=${SESSION_MAX_AGE_SECONDS}`));

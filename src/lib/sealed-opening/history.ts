@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { shiftUtcDay, utcDayKey, type OwnedQuantity } from "../price-history";
 import type { PortfolioOpening, PortfolioPurchase } from "../investment-history";
+import { costIn, type PortfolioMoney } from "../investment/history-prices";
 
 function unitAmount(value: { toString(): string } | null) {
   const amount = value == null ? null : Number(value.toString());
@@ -11,7 +12,12 @@ function unitAmount(value: { toString(): string } | null) {
 }
 
 /** Ouvertures du compte dont le produit entre dans le périmètre (`printing` : filtre extension / langue). */
-export async function loadOpeningHoldings(userId: string, printing: Prisma.PrintingWhereInput | undefined) {
+export async function loadOpeningHoldings(
+  userId: string,
+  printing: Prisma.PrintingWhereInput | undefined,
+  /** Monnaie de la courbe : coût converti au taux du jour d'achat (sinon de l'ouverture). */
+  money: PortfolioMoney,
+) {
   const rows = await prisma.sealedOpening.findMany({
     where: { userId, ...(printing ? { printing } : {}) },
     select: {
@@ -36,7 +42,7 @@ export async function loadOpeningHoldings(userId: string, printing: Prisma.Print
       quantity: 1,
       fromDay: row.purchasedAt ? utcDayKey(row.purchasedAt) : null,
       untilDay: utcDayKey(shiftUtcDay(row.openedAt, -1)),
-      cost: currency === "EUR" ? unitCost : null,
+      cost: costIn(unitCost, currency, utcDayKey(row.purchasedAt ?? row.openedAt), money),
     });
     if (row.purchasedAt) {
       purchases.push({ day: utcDayKey(row.purchasedAt), printingId: row.printingId, quantity: 1, unitPrice: unitCost, currency });

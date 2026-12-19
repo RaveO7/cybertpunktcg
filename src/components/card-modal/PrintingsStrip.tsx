@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { CardImage } from "@/components/CardImage";
 import { toAmount } from "@/components/card-modal/shared";
 import { baseCollectorNumber } from "@/lib/cards/printings";
@@ -21,7 +21,7 @@ export function PrintingsStrip({
   titleId: string;
   onOpen: (id: string) => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const locale = useLocale();
 

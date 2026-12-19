@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { useModal } from "@/components/use-modal";
 
 /**
@@ -23,7 +23,7 @@ export function FiltersDrawer({
   children: ReactNode;
 }) {
   const t = useTranslations();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const drawerRef = useRef<HTMLDivElement>(null);
   useModal(drawerRef, { open, onClose });
   return (

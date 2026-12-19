@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { amountSign } from "@/lib/cards/pricing";
 import { MAX_TOOLTIP_PURCHASES } from "./colors";
 import { formatDay } from "./format";
@@ -16,7 +16,7 @@ type ChartTooltipProps = {
 
 /** Bulle au survol d'un point : valeur, investi, plus-value, achats et ouvertures du jour. */
 export function ChartTooltip({ active, coord, paddingTop, width, compact, localeTag }: ChartTooltipProps) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const markers = active.markers ?? [];
   const activePurchases = markers.filter((marker) => marker.kind === "purchase");

@@ -25,9 +25,15 @@ describe("catalogue importé", () => {
     const prices = await prisma.price.findMany({ include: { source: true } });
     const trendPrinting = new Set(prices.filter((price) => price.kind === "trend").map((price) => price.printingId));
     for (const price of prices) {
-      assert.equal(price.source.code, "cardmarket");
       assert.ok(Number(price.amount) > 0);
       const printing = catalog.printings.find((item) => item.id === price.printingId);
+      if (price.source.code === "tcgplayer") {
+        assert.equal(price.kind, "market");
+        assert.equal(price.currency, "USD");
+        assert.equal(Number(printing?.tcgplayerPrice), Number(price.amount));
+        continue;
+      }
+      assert.equal(price.source.code, "cardmarket");
       if (price.kind === "trend") {
         assert.equal(Number(printing?.marketPrice), Number(price.amount));
         continue;
@@ -37,7 +43,11 @@ describe("catalogue importé", () => {
       assert.ok(trendPrinting.has(price.printingId));
       assert.equal(Number(printing?.priceGuide?.[price.kind as GuideDetailKind]), Number(price.amount));
     }
-    assert.equal(catalog.hasPrices, trendPrinting.size > 0);
+    assert.equal(catalog.hasPrices, prices.some((price) => price.kind === "trend" || price.kind === "market"));
+    // Taux BCE : un par jour coté, triés, chacun avec les deux devises.
+    const days = (catalog.exchangeRates ?? []).map((rate) => rate.day);
+    assert.deepEqual(days, [...days].sort());
+    for (const rate of catalog.exchangeRates ?? []) assert.ok(rate.usd > 0 && rate.gbp > 0);
     assert.ok(catalog.cards.length >= 140);
     assert.ok(catalog.printings.length >= 600);
   });

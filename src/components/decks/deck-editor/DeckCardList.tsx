@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { colorDotClass } from "@/components/card-color";
 import { Stepper, panelClass, primaryClass } from "@/components/decks/ui";
 import {
@@ -32,7 +32,7 @@ export function DeckCardList({
   onBrowse: () => void;
   onPreview: (cardId: string, list: string[]) => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   if (analysis.main.length === 0) {
     return (

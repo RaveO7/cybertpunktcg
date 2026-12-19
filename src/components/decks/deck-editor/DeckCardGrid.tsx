@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { CardStack } from "@/components/decks/CardStack";
 import { useCardTilt } from "@/lib/client/use-card-tilt";
 import { DECK_RULES, cardLabel, type DeckAnalysis, type DeckLine, type ShortfallLine } from "@/lib/deck-rules";
@@ -34,7 +34,7 @@ export function DeckCardGrid({
   onPreview: (cardId: string, list: string[]) => void;
 }) {
   const t = useTranslations();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const all = [...analysis.legends, ...analysis.main, ...analysis.sideboard];
   const keep = (lines: DeckLine[]) => lines.filter((line) => matchesDeckFilter(line.card, filter));
   const count = (lines: DeckLine[]) => lines.reduce((sum, line) => sum + line.quantity, 0);

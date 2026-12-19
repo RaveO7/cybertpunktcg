@@ -19,6 +19,9 @@ function printing(id: string, setCode: string, collectorNumber: string): Printin
     officialFinish: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
   };
 }
 

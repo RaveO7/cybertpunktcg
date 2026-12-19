@@ -8,7 +8,7 @@ import { AppearanceStats } from "@/components/decks/meta/AppearanceStats";
 import { CopyDeckButton } from "@/components/decks/meta/CopyDeckButton";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { ownedShare } from "@/lib/deck-rules";
 import type { MetaDeckDTO } from "@/lib/meta-decks/read";
 
@@ -33,7 +33,7 @@ export function MetaDeckCard({
 }) {
   const t = useTranslations("decks");
   const locale = useLocale();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const title = product ?? deck.legends.map((legend) => legend.name).join(" / ");
   const share = completion ? ownedShare(completion) : null;
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

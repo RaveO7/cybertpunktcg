@@ -1,3 +1,4 @@
+import type { ExchangeRateDTO } from "./pricing/convert";
 import type { SORT_KEYS } from "./reference-data";
 
 export type { AuthUser, CollectionItemDTO, DeckDTO, SealedOpeningDTO, WishlistItemDTO } from "./api-responses";
@@ -37,8 +38,24 @@ export type PrintingDTO = {
   artist: string | null;
   printedRulesText: string | null;
   officialFinish: string | null;
+  /** Prix tendance Cardmarket, en €. */
   marketPrice: string | null;
   previousMarketPrice: string | null;
+  /** Prix de marché TCGplayer, en $. */
+  tcgplayerPrice: string | null;
+  previousTcgplayerPrice: string | null;
+  /** Produit TCGplayer (lien direct vers sa fiche). */
+  tcgplayerProductId: number | null;
+  /**
+   * Posés côté client par `toDisplayCatalog`, qui exprime alors `marketPrice`, `previousMarketPrice` et
+   * `priceGuide` dans la monnaie d'affichage : prix venu d'une autre source convertie, et prix Cardmarket
+   * d'origine en € (liste de souhaits, dont les alertes restent en €).
+   */
+  priceConverted?: boolean;
+  /** Source du prix affiché (`marketPrice`), null sans prix. */
+  priceSource?: "cardmarket" | "tcgplayer" | null;
+  cardmarketPrice?: string | null;
+  previousCardmarketPrice?: string | null;
   /** Autres prix du guide Cardmarket (absent si aucun n'est connu). */
   priceGuide?: PriceGuideDTO;
 };
@@ -75,6 +92,8 @@ export type CatalogDTO = {
   cards: CardDTO[];
   printings: PrintingDTO[];
   hasPrices: boolean;
+  /** Taux BCE depuis 2026 ; absent d'un catalogue enregistré hors ligne par une version précédente. */
+  exchangeRates?: ExchangeRateDTO[];
 };
 
 export type CollectionFilter = "all" | "owned" | "missing" | "duplicates";

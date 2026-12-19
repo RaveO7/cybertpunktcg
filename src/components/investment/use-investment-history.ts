@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ChartPoint } from "@/components/price-chart/types";
 import { fetchCached, readCached } from "@/components/data-cache";
 import { CHART_RANGE_DAYS, type ChartRange } from "@/components/investment/chart-range";
+import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import type { Parsed } from "@/lib/client/api";
 import type { CatalogDTO, CollectionItemDTO } from "@/lib/types";
 
@@ -42,6 +43,7 @@ export function useInvestmentHistory({
   /** Exemplaires de la courbe (ids triés, séparés par des virgules) ; null : extension et langue seules. */
   itemsKey: string | null;
 }) {
+  const { currency } = useDisplayCurrency();
   const [points, setPoints] = useState<ChartPoint[]>([]);
   const [purchases, setPurchases] = useState<HistoryPurchase[]>([]);
   const [openings, setOpenings] = useState<HistoryOpening[]>([]);
@@ -56,12 +58,12 @@ export function useInvestmentHistory({
     let cancelled = false;
     async function loadHistory() {
       const itemIds = itemsKey == null ? null : itemsKey.split(",").filter(Boolean);
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ currency });
       if (set && set !== "all") params.set("set", set);
       if (language) params.set("language", language);
       // Liste d'exemplaires : envoyée en POST, trop longue pour l'URL.
       const url = itemIds ? "/api/investment/history" : `/api/investment/history?${params}`;
-      const requestBody = itemIds ? { items: itemIds } : undefined;
+      const requestBody = itemIds ? { items: itemIds, currency } : undefined;
       const show = (body: HistoryBody) => {
         setPoints(
           body.points.map((point) => ({
@@ -102,7 +104,7 @@ export function useInvestmentHistory({
     return () => {
       cancelled = true;
     };
-  }, [attempt, catalog, items, itemsKey, language, ready, set]);
+  }, [attempt, catalog, currency, items, itemsKey, language, ready, set]);
 
   return {
     points,
@@ -119,6 +121,7 @@ export function useInvestmentHistory({
 
 /** Prix de référence de la durée, indépendants de la courbe : son premier jour est compté côté serveur. */
 export function usePeriodReference({ ready, catalog, items, range }: CollectionState & { range: ChartRange }) {
+  const { currency } = useDisplayCurrency();
   const [reference, setReference] = useState<PeriodReference | null>(null);
   // Durée dont les prix de référence n'ont pas pu être chargés.
   const [error, setError] = useState<ChartRange | null>(null);
@@ -130,7 +133,7 @@ export function usePeriodReference({ ready, catalog, items, range }: CollectionS
     let cancelled = false;
     async function loadReference() {
       const days = CHART_RANGE_DAYS[range];
-      const url = `/api/investment/history?${new URLSearchParams({ referenceDays: days == null ? "" : String(days) })}`;
+      const url = `/api/investment/history?${new URLSearchParams({ referenceDays: days == null ? "" : String(days), currency })}`;
       const show = (body: ReferenceBody) => {
         setReference({ range, day: body.day, prices: body.prices });
         setError(null);
@@ -148,7 +151,7 @@ export function usePeriodReference({ ready, catalog, items, range }: CollectionS
     return () => {
       cancelled = true;
     };
-  }, [attempt, catalog, items, range, ready]);
+  }, [attempt, catalog, currency, items, range, ready]);
 
   return {
     /**

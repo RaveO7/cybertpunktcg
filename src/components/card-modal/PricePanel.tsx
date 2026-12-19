@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 import { Link, useRouter, type Href } from "@/i18n/navigation";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { useCollection } from "@/components/CollectionProvider";
 import { PriceChart } from "@/components/PriceChart";
 import type { ChartPoint } from "@/components/price-chart/types";
 import { formatSignedMoney, formatSignedPercent } from "@/components/TrendBadge";
+import { purchaseUnitIn } from "@/lib/investment/portfolio";
 import { fieldLabelClass, toAmount } from "@/components/card-modal/shared";
 import { api } from "@/lib/client/api";
 import { amountSign, priceMovement } from "@/lib/cards/pricing";
@@ -89,7 +90,7 @@ export function PricePanel({
   titleId: string;
   linkToInvestment?: boolean;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -99,7 +100,8 @@ export function PricePanel({
   const historyStale = history.id !== printing.id;
   const loadedOnceRef = useRef(false);
   // L'historique est réservé aux comptes (401 sinon) : un visiteur voit le prix sans la courbe.
-  const signedIn = useCollection().session === "signed-in";
+  const { session, catalog } = useCollection();
+  const signedIn = session === "signed-in";
   // Type du dernier appui sur le graphique : seul un clic de souris y ouvre l'investissement (le doigt sert à lire la courbe).
   const chartPointerRef = useRef<string | null>(null);
   const [costHintOpen, setCostHintOpen] = useState(false);
@@ -112,12 +114,13 @@ export function PricePanel({
   // Exemplaires possédés : l'investissement s'ouvre avec leurs lignes sélectionnées.
   const investmentHref: Href = total > 0 ? { pathname: "/investissement", query: { printing: printing.id } } : "/investissement";
 
-  // Gain/loss on the copies with a purchase price (EUR only), valued at the market price.
+  // Plus-value des exemplaires qui ont un prix d'achat, converti dans la monnaie d'affichage au taux du jour d'achat.
+  const exchangeRates = catalog?.exchangeRates ?? [];
   let purchaseCost = 0;
   let pricedCopies = 0;
   for (const item of items) {
-    const unit = toAmount(item.purchasePrice);
-    if (unit == null || (item.purchaseCurrency ?? "EUR") !== "EUR") continue;
+    const unit = purchaseUnitIn(item, { currency: fmt.currency, rates: exchangeRates });
+    if (unit == null) continue;
     purchaseCost += unit * item.quantity;
     pricedCopies += item.quantity;
   }
@@ -135,7 +138,8 @@ export function PricePanel({
     let cancelled = false;
     async function loadHistory() {
       try {
-        const body = await api(`/api/investment/history?printingId=${encodeURIComponent(printing.id)}`, {
+        const query = new URLSearchParams({ printingId: printing.id, currency: fmt.currency });
+        const body = await api(`/api/investment/history?${query}`, {
           schema: "printingHistorySchema",
           cache: "no-store",
         });
@@ -152,7 +156,7 @@ export function PricePanel({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [printing.id, signedIn]);
+  }, [printing.id, signedIn, fmt.currency]);
 
   const chart = useMemo(
     () => (
@@ -173,7 +177,7 @@ export function PricePanel({
   const priceBlock = (
     <div className="min-w-0">
       <h3 id={`${titleId}-market`} className="hud-label text-cyan">
-        {t("modal.marketPrice")}
+        {t(printing.priceSource === "tcgplayer" ? "modal.tcgplayerPrice" : "modal.marketPrice")}
         {linkToInvestment ? (
           <span aria-hidden="true" className="ml-1.5 inline-block transition-transform group-hover/price:translate-x-0.5">
             →
@@ -183,7 +187,12 @@ export function PricePanel({
       <p className="mt-1 font-mono text-[26px] font-semibold leading-none tabular-nums" aria-live="polite">
         {market != null ? fmt.money(market) : "—"}
       </p>
-      {/* Le guide Cardmarket n'a qu'un prix par produit : un tirage non anglais affiche le prix toutes langues. */}
+      {market != null && printing.priceConverted ? (
+        <p className="mt-1 text-xs text-muted">
+          {t("common.convertedPrice", { source: printing.priceSource === "tcgplayer" ? "TCGplayer" : "Cardmarket" })}
+        </p>
+      ) : null}
+      {/* Les guides n'ont qu'un prix par produit : un tirage non anglais affiche le prix toutes langues. */}
       {market != null && printing.language !== "en" ? (
         <p className="mt-1 text-xs text-muted">{t("modal.allLanguagesPrice")}</p>
       ) : null}

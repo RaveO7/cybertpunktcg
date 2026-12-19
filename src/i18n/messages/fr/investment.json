@@ -1,8 +1,8 @@
 {
   "eyebrow": "Portefeuille",
-  "pageIntro": "Suivez la valeur de votre collection au prix Cardmarket : valeur totale, évolution dans le temps et détail carte par carte.",
+  "pageIntro": "Suivez la valeur de votre collection au prix du marché : valeur totale, évolution dans le temps et détail carte par carte.",
   "marketValue": "Valeur marché",
-  "invested": "Investi (EUR)",
+  "invested": "Investi ({currency})",
   "pnl": "Plus / moins-value",
   "trackedCopies": "Exemplaires suivis",
   "noPrices": "Les prix Cardmarket ne sont pas encore disponibles : les valeurs apparaîtront après la prochaine mise à jour des prix.",

@@ -55,6 +55,9 @@ function printing(id: string, cardId: string, marketPrice: string | null): Print
     officialFinish: null,
     marketPrice,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
   };
 }
 

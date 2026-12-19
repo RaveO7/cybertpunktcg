@@ -83,12 +83,12 @@ export function sortSetRows(rows: SetInvestment[], sort: SortState<SetSortKey>, 
           directedNullableNumber(movingAmount(left.marketDeltaAmount), movingAmount(right.marketDeltaAmount), sort.dir);
         break;
       case "invested":
-        result = directedNumber(left.investedEur, right.investedEur, sort.dir);
+        result = directedNumber(left.investedTotal, right.investedTotal, sort.dir);
         break;
       case "purchasePnL":
         result =
           directedNullableNumber(setProfitPct(left), setProfitPct(right), sort.dir) ||
-          directedNullableNumber(left.profitEur, right.profitEur, sort.dir);
+          directedNullableNumber(left.profitTotal, right.profitTotal, sort.dir);
         break;
     }
     if (result === 0) result = left.sortOrder - right.sortOrder || collator.compare(left.setName, right.setName);
@@ -179,8 +179,8 @@ export function setMarketDeltaPct(row: Pick<SetInvestment, "marketDeltaAmount" |
 }
 
 /** P&L d'une extension en % de son prix d'achat. */
-export function setProfitPct(row: Pick<SetInvestment, "profitEur" | "profitBasis">) {
-  return lineProfitPct({ profit: row.profitEur, profitBasis: row.profitBasis });
+export function setProfitPct(row: Pick<SetInvestment, "profitTotal" | "profitBasis">) {
+  return lineProfitPct({ profit: row.profitTotal, profitBasis: row.profitBasis });
 }
 
 /** Variation nulle (« — ») : rangée avec les lignes sans variation, toujours en fin de liste. */

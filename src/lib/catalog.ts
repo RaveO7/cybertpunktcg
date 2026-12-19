@@ -4,6 +4,8 @@ import { prisma } from "./prisma";
 import { CARD_BACK_IMAGE } from "./card-image";
 import { GUIDE_DETAIL_KINDS, type GuideDetailKind } from "./cardmarket/parse";
 import { lineDate } from "./collection-line";
+import { TCGPLAYER_KIND, TCGPLAYER_SOURCE } from "./price-import/tcgplayer";
+import { loadExchangeRates } from "./pricing/rates";
 import type { CardDTO, CatalogDTO, CollectionItemDTO, ConditionDTO, PrintingDTO, PriceGuideDTO, SetDTO } from "./types";
 
 export const CATALOG_CACHE_TAG = "catalog";
@@ -13,7 +15,7 @@ function decimalToString(value: { toString(): string } | null) {
 }
 
 export async function loadCatalog(): Promise<CatalogDTO> {
-  const [sets, conditions, cards, printings, prices, guidePrices] = await Promise.all([
+  const [sets, conditions, cards, printings, prices, guidePrices, tcgplayerPrices, rates] = await Promise.all([
     prisma.set.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.condition.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.card.findMany({
@@ -32,7 +34,13 @@ export async function loadCatalog(): Promise<CatalogDTO> {
       where: { kind: { in: [...GUIDE_DETAIL_KINDS] }, source: { code: "cardmarket" } },
       select: { printingId: true, kind: true, amount: true },
     }),
+    prisma.price.findMany({
+      where: { kind: TCGPLAYER_KIND, source: { code: TCGPLAYER_SOURCE } },
+      select: { printingId: true, amount: true, previousAmount: true },
+    }),
+    loadExchangeRates(),
   ]);
+  const tcgplayerByPrinting = new Map(tcgplayerPrices.map((price) => [price.printingId, price]));
   const marketPriceByPrinting = new Map(prices.map((price) => [price.printingId, decimalToString(price.amount)]));
   const previousMarketPriceByPrinting = new Map(
     prices.map((price) => [price.printingId, decimalToString(price.previousAmount)]),
@@ -80,6 +88,9 @@ export async function loadCatalog(): Promise<CatalogDTO> {
     officialFinish: printing.officialFinish,
     marketPrice: marketPriceByPrinting.get(printing.id) ?? null,
     previousMarketPrice: previousMarketPriceByPrinting.get(printing.id) ?? null,
+    tcgplayerPrice: decimalToString(tcgplayerByPrinting.get(printing.id)?.amount ?? null),
+    previousTcgplayerPrice: decimalToString(tcgplayerByPrinting.get(printing.id)?.previousAmount ?? null),
+    tcgplayerProductId: printing.tcgplayerProductId,
     ...(priceGuideByPrinting.has(printing.id) ? { priceGuide: priceGuideByPrinting.get(printing.id) } : {}),
   }));
 
@@ -106,7 +117,8 @@ export async function loadCatalog(): Promise<CatalogDTO> {
     conditions: conditionDTOs,
     cards: cardDTOs,
     printings: printingDTOs,
-    hasPrices: prices.length > 0,
+    hasPrices: prices.length > 0 || tcgplayerPrices.length > 0,
+    exchangeRates: rates,
   };
 }
 

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { panelClass } from "@/components/decks/ui";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import type { DeckAnalysis } from "@/lib/deck-rules";
 
 const TYPES = [
@@ -22,7 +22,7 @@ function tagHue(rank: number) {
  */
 export function DeckComposition({ analysis }: { analysis: Pick<DeckAnalysis, "mainCount" | "typeCounts" | "tagCounts"> }) {
   const t = useTranslations();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const share = (count: number) => fmt.percent((count / analysis.mainCount) * 100);
   const tags = Object.entries(analysis.tagCounts).sort(([a, x], [b, y]) => y - x || a.localeCompare(b, "en"));
   const maxTag = Math.max(1, ...tags.map(([, count]) => count));

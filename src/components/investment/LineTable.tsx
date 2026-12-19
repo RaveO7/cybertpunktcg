@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import type { Translator } from "@/i18n/translator";
 import { CardImage } from "@/components/CardImage";
 import { useIsDesktop } from "@/components/use-is-desktop";
@@ -69,7 +69,7 @@ export function LineTable({
   openCard: (printingId: string) => void;
   setChip: ReactNode;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const isDesktop = useIsDesktop();
   const [limit, setLimit] = useState(ROWS_PER_PAGE);
@@ -172,7 +172,7 @@ export function LineTable({
  * ou au clic (clavier, lecteur d'écran).
  */
 function MoreRows({ remaining, onMore, t }: { remaining: number; onMore: () => void; t: Translator }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const ref = useRef<HTMLButtonElement>(null);
   // Observé de nouveau après chaque ajout : tant que le bas reste proche, la suite continue d'arriver.
   useEffect(() => {
@@ -221,7 +221,7 @@ type PurchaseProps = {
 };
 
 function PositionRow({ position, t, selected, anchor, open, onToggle, onSelect, onOpenCard }: PositionProps) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   // Clic sur la ligne : sélection ; clic sur la vignette ou le nom : fiche carte.
   return (
     <tr className={`cursor-pointer select-none border-t border-line ${rowClass(selected, anchor)}`} onClick={onSelect}>
@@ -265,7 +265,7 @@ function PositionRow({ position, t, selected, anchor, open, onToggle, onSelect, 
 
 /** Un achat d'une carte dépliée, aligné sous le nom de la carte. */
 function PurchaseRow({ line, title, t, active, anchor, onSelect }: PurchaseProps) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   return (
     <tr className={`cursor-pointer select-none border-t border-line/40 ${rowClass(active, anchor)}`} onClick={onSelect}>
       <td className="p-0">
@@ -289,7 +289,7 @@ function PurchaseRow({ line, title, t, active, anchor, onSelect }: PurchaseProps
 }
 
 function PositionItem({ position, t, selected, anchor, open, onToggle, onSelect, onOpenCard }: PositionProps) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   return (
     <li
       className={`flex cursor-pointer select-none gap-3 border-t border-line px-3 py-3 first:border-t-0 ${rowClass(selected, anchor)}`}
@@ -346,7 +346,7 @@ function PositionItem({ position, t, selected, anchor, open, onToggle, onSelect,
 
 /** Un achat d'une carte dépliée (téléphone), aligné sous le nom de la carte. */
 function PurchaseItem({ line, title, t, active, anchor, onSelect }: PurchaseProps) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   return (
     <li
       className={`flex cursor-pointer select-none gap-3 border-t border-line/40 px-3 py-2 text-xs ${rowClass(active, anchor)}`}
@@ -395,7 +395,7 @@ function PurchasesToggle({ count, t, open, onToggle }: { count: number; t: Trans
 
 /** Achat d'une carte : total, puis la date (un seul achat) ou le prix de revient unitaire (plusieurs). */
 function PurchaseValue({ position, t }: { position: InvestmentPosition; t: Translator }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const locale = useLocale();
   const single = position.lines.length === 1 ? position.lines[0] : null;
   return (
@@ -414,7 +414,7 @@ function PurchaseValue({ position, t }: { position: InvestmentPosition; t: Trans
 
 /** Prix unitaire sous la valeur de la carte, quand elle compte plusieurs exemplaires. */
 function MarketUnit({ position, t }: { position: InvestmentPosition; t: Translator }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   if (position.marketUnit == null || position.quantity < 2) return null;
   return (
     <span className="block font-sans text-xs text-muted">

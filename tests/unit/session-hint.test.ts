@@ -34,7 +34,7 @@ const throwing: HintStorage = {
   },
 };
 
-const USER = { id: "u1", displayName: "Ada", email: "ada@example.com", isAdmin: false };
+const USER = { id: "u1", displayName: "Ada", email: "ada@example.com", isAdmin: false, currency: null };
 
 describe("session mémorisée", () => {
   it("fait l'aller-retour écriture puis lecture", () => {
@@ -47,6 +47,12 @@ describe("session mémorisée", () => {
     const { storage, data } = memoryStorage();
     writeSessionUser(storage, { ...USER, token: "secret" } as typeof USER);
     assert.deepEqual(JSON.parse(data.get(SESSION_USER_KEY) ?? ""), USER);
+  });
+
+  it("garde le dernier choix de monnaie du compte pour le hors-ligne", () => {
+    const { storage } = memoryStorage();
+    writeSessionUser(storage, { ...USER, currency: "GBP" });
+    assert.equal(readSessionUser(storage)?.currency, "GBP");
   });
 
   it("renvoie null sans valeur", () => {

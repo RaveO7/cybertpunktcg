@@ -4,6 +4,7 @@ import type { NextResponse } from "next/server";
 import { reportError } from "@/lib/monitoring";
 import { prisma } from "@/lib/prisma";
 import { dummyPasswordHash, hashPassword, verifyPassword } from "@/lib/password";
+import { isCurrency, type CurrencyCode } from "@/lib/parse";
 import type { AuthUser } from "@/lib/types";
 
 import { SESSION_COOKIE } from "@/lib/session-cookie";
@@ -20,14 +21,22 @@ type AccountUser = {
   displayName: string;
   passwordHash: string | null;
   role: string;
+  currency: string | null;
 };
 
-export function toPublicUser(user: { id: string; email: string | null; displayName: string; role: string }): AuthUser {
+export function toPublicUser(user: {
+  id: string;
+  email: string | null;
+  displayName: string;
+  role: string;
+  currency: string | null;
+}): AuthUser {
   return {
     id: user.id,
     email: user.email ?? "",
     displayName: user.displayName,
     isAdmin: user.role === "admin",
+    currency: isCurrency(user.currency) ? user.currency : null,
   };
 }
 
@@ -194,6 +203,16 @@ export async function revokeSession(request: Request) {
  */
 export async function deleteAccount(userId: string) {
   await prisma.user.deleteMany({ where: { id: userId } });
+}
+
+/** Monnaie d'affichage choisie sur le compte (null = selon le pays). */
+export async function setAccountCurrency(userId: string, currency: CurrencyCode | null): Promise<AuthUser> {
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { currency },
+    select: { id: true, email: true, displayName: true, role: true, currency: true },
+  });
+  return toPublicUser(user);
 }
 
 export async function registerAccount(input: {

@@ -51,8 +51,15 @@ const mutations: Mutation[] = [
     group: "history",
     name: "tous les filtres partagent le même cache",
     file: HISTORY,
-    from: 'const scope = `${input.setCode ?? "*"}|${input.language ?? "*"}`;',
-    to: 'const scope = "*|*";',
+    from: 'const scope = `${input.setCode ?? "*"}|${input.language ?? "*"}${input.currency === "EUR" ? "" : `|${input.currency}`}`;',
+    to: 'const scope = `*|*${input.currency === "EUR" ? "" : `|${input.currency}`}`;',
+  },
+  {
+    group: "history",
+    name: "toutes les monnaies partagent le même cache",
+    file: HISTORY,
+    from: 'const scope = `${input.setCode ?? "*"}|${input.language ?? "*"}${input.currency === "EUR" ? "" : `|${input.currency}`}`;',
+    to: 'const scope = `${input.setCode ?? "*"}|${input.language ?? "*"}`;',
   },
   {
     group: "history",
@@ -78,7 +85,7 @@ const mutations: Mutation[] = [
   {
     group: "history",
     name: "le dernier jour figé est relu (gte au lieu de gt)",
-    file: HISTORY,
+    file: "src/lib/investment/history-prices.ts",
     from: "day: { gt: utcDay(afterDay) }",
     to: "day: { gte: utcDay(afterDay) }",
   },
@@ -211,7 +218,7 @@ const mutations: Mutation[] = [
 ];
 
 const tests: Record<Group, string> = {
-  history: "npx vitest run tests/unit/logic.test.ts tests/db/history-cache.test.ts",
+  history: "npx vitest run tests/unit/logic.test.ts tests/db/history-cache.test.ts tests/db/history-currency.test.ts",
   catalog: "npx tsx scripts/verify-catalog-cache.ts --build",
 };
 

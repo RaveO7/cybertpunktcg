@@ -1,6 +1,7 @@
 import { CONDITIONS, parseSortKey } from "@/lib/reference-data";
 import type { CollectionFilter, SortKey } from "@/lib/types";
-import { CURRENCIES, type CurrencyCode } from "@/lib/parse";
+import { isCurrency } from "@/lib/parse";
+import type { CurrencyChoice } from "@/lib/pricing/currency";
 import { isLocale } from "@/i18n/config";
 import type { PlayLanguages } from "@/lib/deck-play";
 
@@ -11,7 +12,9 @@ export type ThemeMode = "dark" | "light";
 
 export type UserPreferences = {
   theme: ThemeMode;
-  currency: CurrencyCode;
+  /** Monnaie d'affichage choisie dans ce navigateur (« auto » = selon le pays). Remplace l'ancien `currency`
+   * (simple devise d'achat par défaut), volontairement ignoré : il valait « EUR » sans choix réel. */
+  displayCurrency: CurrencyChoice;
   condition: string;
   sort: SortKey;
   collection: CollectionFilter;
@@ -22,7 +25,7 @@ export type UserPreferences = {
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: "dark",
-  currency: "EUR",
+  displayCurrency: "auto",
   condition: "NM",
   sort: "number-asc",
   collection: "all",
@@ -41,10 +44,6 @@ function parsePlayLanguages(value: unknown): PlayLanguages | null {
   const [first, second]: unknown[] = value;
   if (typeof first !== "string" || typeof second !== "string" || !isLocale(first) || !isLocale(second) || first === second) return null;
   return [first, second];
-}
-
-function isCurrency(value: unknown): value is CurrencyCode {
-  return typeof value === "string" && (CURRENCIES as readonly string[]).includes(value);
 }
 
 /** Couleur des barres du navigateur et du système (`theme-color`), égale à `--background` de chaque thème. */
@@ -81,7 +80,7 @@ export function normalizePreferences(raw: unknown): UserPreferences {
       typeof value.theme === "string" && THEME_MODES.has(value.theme as ThemeMode)
         ? (value.theme as ThemeMode)
         : DEFAULT_PREFERENCES.theme,
-    currency: isCurrency(value.currency) ? value.currency : DEFAULT_PREFERENCES.currency,
+    displayCurrency: isCurrency(value.displayCurrency) ? value.displayCurrency : DEFAULT_PREFERENCES.displayCurrency,
     condition:
       typeof value.condition === "string" && CONDITION_CODES.has(value.condition)
         ? value.condition

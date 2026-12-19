@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePreferences } from "@/components/PreferencesProvider";
+import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import { conditionDot, fieldClass, iconBtnClass, toAmount, todayInputValue } from "@/components/card-modal/shared";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { conditionOptionLabel } from "@/lib/condition-label";
 import { CURRENCIES } from "@/lib/parse";
 import type { CollectionItemDTO, ConditionDTO } from "@/lib/types";
@@ -22,12 +23,13 @@ export type AddCopyInput = {
 export function useAddCopyForm(printingId: string, onSave: ((input: AddCopyInput) => Promise<void>) | undefined) {
   const t = useTranslations();
   const { prefs } = usePreferences();
+  const { currency: displayCurrency } = useDisplayCurrency();
 
   const [conditionCode, setConditionCode] = useState(prefs.condition);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
   const [price, setPrice] = useState("");
-  const [currency, setCurrency] = useState<string>(prefs.currency);
+  const [currency, setCurrency] = useState<string>(displayCurrency);
   // Date d'achat pré-remplie à aujourd'hui : le cas le plus courant, sans clic.
   const [date, setDate] = useState(todayInputValue);
   const [message, setMessage] = useState<string | null>(null);
@@ -35,12 +37,12 @@ export function useAddCopyForm(printingId: string, onSave: ((input: AddCopyInput
   const [showMoreFields, setShowMoreFields] = useState(false);
 
   // Autre carte ou préférences modifiées : le formulaire d'ajout repart des préférences.
-  const formDefaultsKey = `${prefs.condition}|${prefs.currency}|${printingId}`;
+  const formDefaultsKey = `${prefs.condition}|${displayCurrency}|${printingId}`;
   const [syncedFormDefaults, setSyncedFormDefaults] = useState(formDefaultsKey);
   if (formDefaultsKey !== syncedFormDefaults) {
     setSyncedFormDefaults(formDefaultsKey);
     setConditionCode(prefs.condition);
-    setCurrency(prefs.currency);
+    setCurrency(displayCurrency);
   }
 
   async function add() {
@@ -94,7 +96,7 @@ export type AddCopyFormState = ReturnType<typeof useAddCopyForm>;
 /** « = 12,00 € au total » quand plusieurs exemplaires ont un prix unitaire. */
 function PriceTotal({ form, className }: { form: AddCopyFormState; className: string }) {
   const t = useTranslations();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const unit = toAmount(form.price.trim().replace(",", "."));
   if (unit == null || form.quantity < 2) return null;
   return (
