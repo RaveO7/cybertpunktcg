@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
 import { RulesText } from "@/components/RulesText";
 import { usePreferences } from "@/components/PreferencesProvider";
+import { isModalOpen } from "@/components/use-modal";
 import { PlayCardDialog } from "@/components/decks/play/PlayCardDialog";
 import { PlayLanguagePanel } from "@/components/decks/play/PlayLanguagePanel";
 import { useFaceNote } from "@/components/decks/play/use-face-note";
@@ -51,6 +52,11 @@ export function DeckPlayTable({
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     const target = event.target;
     if (target instanceof Element && target.closest("select, input, textarea")) return;
+    // Échap quitte le mode Play ; fiche de carte ouverte, useModal l'a déjà consommé pour la fermer seule.
+    if (event.key === "Escape") {
+      if (!event.defaultPrevented && !isModalOpen()) onQuit();
+      return;
+    }
     if (event.key.toLowerCase() === "l" && !event.ctrlKey && !event.metaKey && !event.altKey) toggle();
   });
   useEffect(() => {
