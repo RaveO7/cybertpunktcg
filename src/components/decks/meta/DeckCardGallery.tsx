@@ -168,7 +168,7 @@ export function DeckCardGallery({ groups, starterSet }: { groups: DeckCardGroup[
                         </span>
                       ))}
                       {line.quantity > 1 ? (
-                        <span className="absolute top-0 right-0 rounded-tr-lg rounded-bl-md border border-yellow/60 bg-black/85 px-1.5 font-mono text-xs leading-4 font-bold text-yellow tabular-nums">
+                        <span className="absolute -top-2 -right-2 z-[1] rounded-md shadow-[0_2px_6px_rgba(0,0,0,0.6)] border border-yellow/60 bg-black/85 px-1.5 font-mono text-xs leading-4 font-bold text-yellow tabular-nums">
                           ×{line.quantity}
                         </span>
                       ) : null}
