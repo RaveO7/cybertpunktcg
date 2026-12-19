@@ -18,6 +18,10 @@ export function Footer() {
           <Link href="/cartes" className="py-1 hover:text-foreground">
             {t("footer.cards")}
           </Link>
+          {/* Rapports du méta : contenu renouvelé chaque semaine, lié depuis toutes les pages. */}
+          <Link href="/decks/meta/rapports" className="py-1 hover:text-foreground">
+            {t("footer.metaReports")}
+          </Link>
           {LEGAL_LINKS.map((link) => (
             <Link key={link.href} href={link.href} className="py-1 hover:text-foreground">
               {t(`footer.${link.key}`)}
