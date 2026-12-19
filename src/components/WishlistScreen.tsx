@@ -14,7 +14,7 @@ import { ScreenError, ScreenSkeleton, SkeletonBlock, SkeletonRows } from "@/comp
 import { intlLocale } from "@/i18n/config";
 import { priceMovement, wishlistTargetReached } from "@/lib/cards/pricing";
 import { printingTitle } from "@/lib/cards/printings";
-import { marketplaceLinks } from "@/lib/marketplace-links";
+import { externalLinkRel, marketplaceLinks } from "@/lib/marketplace-links";
 import type { CardDTO, PrintingDTO, WishlistItemDTO } from "@/lib/types";
 
 type Row = {
@@ -283,7 +283,7 @@ function WishRow({ row, fresh, since }: { row: Row; fresh: boolean; since: strin
             key={link.id}
             href={link.href}
             target="_blank"
-            rel={link.sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer"}
+            rel={externalLinkRel(link.sponsored)}
             className="inline-flex h-8 items-center border border-line px-2.5 text-xs text-muted transition hover:border-cyan hover:text-cyan focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan"
           >
             {link.label}

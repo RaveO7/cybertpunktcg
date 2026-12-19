@@ -16,6 +16,7 @@ function printing(overrides: Partial<PublicPrinting> = {}): PublicPrinting {
     image: null,
     thumb: null,
     marketPrice: null,
+    cardmarketProductId: null,
     ...overrides,
   };
 }

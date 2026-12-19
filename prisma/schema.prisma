@@ -394,6 +394,8 @@ model Printing {
   printedRulesText  String?
   officialRulesText String?
   officialFinish    String?
+  /// Produit Cardmarket relié par l'import des prix (liens d'achat CardNexus), null si non coté.
+  cardmarketProductId Int?
   /// Produit TCGplayer correspondant (import TCGCSV), pour le lien direct vers sa fiche.
   tcgplayerProductId Int?
   isActive          Boolean          @default(true)

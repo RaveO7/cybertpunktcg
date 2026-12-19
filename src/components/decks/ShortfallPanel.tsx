@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { useWishlist } from "@/components/WishlistProvider";
+import { BuyMissingButton } from "@/components/decks/BuyMissingButton";
 import { CompleteDeckButton } from "@/components/decks/CompleteDeckButton";
 import { Stat, buttonClass, copyText } from "@/components/decks/ui";
 import { cardLabel, type Shortfall, type ShortfallLine } from "@/lib/deck-rules";
@@ -83,6 +84,8 @@ export function ShortfallPanel({
       ) : null}
       {missing.length > 0 || sideMissing.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
+          {/* key : le message « liste copiée » disparaît quand les manquantes changent. */}
+          <BuyMissingButton key={text} lines={[...missing, ...sideMissing]} printingsByCard={printingsByCard} />
           <button type="button" className={`${buttonClass} h-8 px-2 text-xs`} onClick={() => void copyText(text).then(setCopied)}>
             {t("decks.copyList")}
           </button>

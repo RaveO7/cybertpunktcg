@@ -46,6 +46,7 @@ function printing(partial: Partial<PrintingDTO> & Pick<PrintingDTO, "id">): Prin
     artist: null,
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
     tcgplayerPrice: null,

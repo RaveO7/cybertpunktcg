@@ -26,6 +26,7 @@ export type PublicPrinting = {
   image: string | null;
   thumb: string | null;
   marketPrice: string | null;
+  cardmarketProductId: number | null;
 };
 
 export type PublicCard = {
@@ -150,6 +151,7 @@ function toPublicCard(card: CardDTO, printings: PrintingDTO[], locale: Locale, t
       image: printing.imagePath,
       thumb: thumbnailPath(printing.imagePath) ?? printing.imagePath,
       marketPrice: printing.marketPrice,
+      cardmarketProductId: printing.cardmarketProductId,
     })),
   };
 }

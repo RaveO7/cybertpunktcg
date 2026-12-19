@@ -86,6 +86,7 @@ export async function loadCatalog(): Promise<CatalogDTO> {
     artist: printing.artist,
     printedRulesText: printing.printedRulesText,
     officialFinish: printing.officialFinish,
+    cardmarketProductId: printing.cardmarketProductId,
     marketPrice: marketPriceByPrinting.get(printing.id) ?? null,
     previousMarketPrice: previousMarketPriceByPrinting.get(printing.id) ?? null,
     tcgplayerPrice: decimalToString(tcgplayerByPrinting.get(printing.id)?.amount ?? null),

@@ -38,6 +38,8 @@ export type PrintingDTO = {
   artist: string | null;
   printedRulesText: string | null;
   officialFinish: string | null;
+  /** Produit Cardmarket relié par l'import des prix (liens d'achat), null si jamais coté. */
+  cardmarketProductId: number | null;
   /** Prix tendance Cardmarket, en €. */
   marketPrice: string | null;
   previousMarketPrice: string | null;

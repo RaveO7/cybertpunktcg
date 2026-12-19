@@ -8,7 +8,8 @@ import { Fragment, type ReactNode } from "react";
 import { CardImage } from "@/components/CardImage";
 import { CardAbout } from "@/components/public-site/CardAbout";
 import { CardFaq } from "@/components/public-site/CardFaq";
-import { hubPath } from "@/components/public-site/CardHubLinks";
+import { HubLink, hubLinkClass, hubPath } from "@/components/public-site/CardHubLinks";
+import { CardPrintingsTable } from "@/components/public-site/CardPrintingsTable";
 import { CardPriceHistory } from "@/components/public-site/CardPriceHistory";
 import { tileCard } from "@/components/public-site/CardTypeSections";
 import { CatalogCardTile } from "@/components/public-site/CatalogCardTile";
@@ -16,6 +17,7 @@ import { actionClass } from "@/components/public-site/catalog-pages";
 import { TrackCardLink } from "@/components/public-site/TrackCardLink";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { JsonLd } from "@/components/site/JsonLd";
+import { cardnexusHref, externalLinkRel } from "@/lib/marketplace-links";
 import { priceTrend } from "@/lib/price-history";
 import { cardIndexableLocales, latestPriceDate, loadPublicCards, loadPublicPriceHistory } from "@/lib/seo/catalog-data";
 import { cardCharacters, sameCharacterCards } from "@/lib/seo/card-characters";
@@ -38,7 +40,6 @@ const CARD_IMAGE_SIZES = "(min-width: 352px) 320px, calc(100vw - 32px)";
 const RELATED_CARDS = 6;
 const RELATED_AFFILIATIONS = 2;
 
-const linkClass = "text-cyan underline-offset-2 hover:underline";
 
 /** Texte de règles : les mots-clés entre accolades ({Call}, {Go Solo}) en gras. */
 function RulesText({ text }: { text: string }) {
@@ -147,17 +148,6 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-/** Lien vers une page carrefour si elle existe, sinon le texte seul. */
-function HubLink({ hub, locale, children }: { hub: CardHub | undefined; locale: Locale; children: ReactNode }) {
-  return hub ? (
-    <Link href={hubPath(hub.kind, hub.slug, locale)} className={linkClass}>
-      {children}
-    </Link>
-  ) : (
-    <>{children}</>
-  );
-}
-
 /** Grille de cartes voisines (même couleur, même affiliation) et lien vers leur page carrefour. */
 function RelatedCards({ title, cards, locale, imageAlt, more }: { title: string; cards: PublicCard[]; locale: Locale; imageAlt: (name: string) => string; more: ReactNode }) {
   if (cards.length === 0) return null;
@@ -191,6 +181,9 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
   const imageAlt = (name: string) => t("imageAlt", { name });
   const trend = priceTrend(history);
   const tracked = card.printings.find((printing) => printing.id === card.pricePrintingId) ?? null;
+  // Achat : l'impression dont le prix est affiché, sinon l'impression principale.
+  const bought = tracked ?? card.printings.find((printing) => printing.id === card.mainPrintingId);
+  const buy = cardnexusHref({ englishName: card.englishName, cardmarketProductId: bought?.cardmarketProductId ?? null }, locale);
 
   const hubs = allCardHubs(cards);
   const hubBySlug = (list: CardHub[]) => new Map(list.map((hub) => [hub.slug, hub]));
@@ -206,7 +199,7 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
     characterHubs.length > 0 ? (
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {characterHubs.map((hub) => (
-          <Link key={hub.slug} href={hubPath(hub.kind, hub.slug, locale)} className={linkClass}>
+          <Link key={hub.slug} href={hubPath(hub.kind, hub.slug, locale)} className={hubLinkClass}>
             {t("allCharacterCards", { name: hub.label })} →
           </Link>
         ))}
@@ -309,6 +302,15 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
             ) : null}
             <div className="flex flex-wrap gap-3">
               <TrackCardLink printingId={card.mainPrintingId} label={t("addToCollection")} className={actionClass} />
+              <a
+                href={buy.href}
+                target="_blank"
+                rel={externalLinkRel(buy.sponsored)}
+                aria-label={t("buyOnCardnexus", { name: card.name })}
+                className={actionClass}
+              >
+                {t("buy")}
+              </a>
               <Link href={localizedPath("cards", locale)} className="inline-flex h-11 items-center border border-line px-4 text-sm text-muted hover:border-cyan hover:text-foreground">
                 {t("backToList")}
               </Link>
@@ -322,47 +324,7 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
 
         {trend ? <CardPriceHistory locale={locale} name={card.name} trend={trend} printing={tracked} /> : null}
 
-        <section className="flex flex-col gap-2">
-          <h2 className="font-display text-lg uppercase tracking-wide text-yellow">{t("printings")}</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead className="text-xs text-muted">
-                <tr className="border-b border-line">
-                  <th className="py-2 pr-3 font-normal">{t("set")}</th>
-                  <th className="py-2 pr-3 font-normal">{t("number")}</th>
-                  <th className="py-2 pr-3 font-normal">{t("rarity")}</th>
-                  <th className="py-2 pr-3 font-normal">{t("language")}</th>
-                  <th className="py-2 pr-3 font-normal">{t("artist")}</th>
-                  <th className="py-2 text-right font-normal">{t("price")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {card.printings.map((printing) => (
-                  <tr key={printing.id} className="border-b border-line/60">
-                    <td className="py-2 pr-3">
-                      <HubLink hub={setHubs.get(hubSlug(printing.setName))} locale={locale}>
-                        {printing.setName}
-                      </HubLink>
-                    </td>
-                    <td className="py-2 pr-3 font-mono">{printing.collectorNumber}</td>
-                    <td className="py-2 pr-3">{printing.rarity ?? "—"}</td>
-                    <td className="py-2 pr-3 uppercase">{printing.language}</td>
-                    <td className="py-2 pr-3">
-                      {printing.artist ? (
-                        <HubLink hub={artistHubs.get(hubSlug(printing.artist))} locale={locale}>
-                          {printing.artist}
-                        </HubLink>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="py-2 text-right font-mono">{printing.marketPrice ? formatPrice(printing.marketPrice) : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <CardPrintingsTable locale={locale} card={card} setHubs={setHubs} artistHubs={artistHubs} />
 
         <nav className="flex flex-wrap justify-between gap-3 text-sm" aria-label={`${t("previous")} / ${t("next")}`}>
           {previous ? (
@@ -397,7 +359,7 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
             locale={locale}
             imageAlt={imageAlt}
             more={
-              <Link href={hubPath(hub.kind, hub.slug, locale)} className={`text-sm ${linkClass}`}>
+              <Link href={hubPath(hub.kind, hub.slug, locale)} className={`text-sm ${hubLinkClass}`}>
                 {t("seeAll", { count: hub.cards.length })} →
               </Link>
             }
@@ -412,7 +374,7 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
             imageAlt={imageAlt}
             more={
               colorHub ? (
-                <Link href={hubPath(colorHub.kind, colorHub.slug, locale)} className={`text-sm ${linkClass}`}>
+                <Link href={hubPath(colorHub.kind, colorHub.slug, locale)} className={`text-sm ${hubLinkClass}`}>
                   {t("seeAll", { count: colorHub.cards.length })} →
                 </Link>
               ) : null

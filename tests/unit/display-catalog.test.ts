@@ -20,6 +20,7 @@ function printing(overrides: Partial<PrintingDTO>): PrintingDTO {
     artist: null,
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
     tcgplayerPrice: null,

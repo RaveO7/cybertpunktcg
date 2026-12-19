@@ -20,6 +20,7 @@ import { reportError } from "../monitoring";
 import type { PushReport } from "../push";
 import { evaluateWishlistAlerts } from "../wishlist";
 import { readText, resolveFiles } from "./files";
+import { syncCardmarketProductIds } from "./cardmarket-ids";
 import { sealedPriceAssignments, upsertSealedProducts } from "./sealed";
 import type { Ctx, ImportPricesOptions, ImportPricesResult } from "./types";
 
@@ -174,6 +175,7 @@ export async function importPrices(prisma: PrismaClient, options: ImportPricesOp
     prisma.price.deleteMany({ where: { sourceId: source.id, kind: { in: [...GUIDE_DETAIL_KINDS] } } }),
     ...detailChunks,
   ]);
+  await syncCardmarketProductIds(prisma, assignments);
 
   const pricedPrintingIds = new Set(assignments.map((assignment) => assignment.printingId));
   const orphanedPrintingIds = existing

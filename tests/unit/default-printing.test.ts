@@ -18,6 +18,7 @@ function printing(id: string, setCode: string, language = "en"): PrintingDTO {
     artist: null,
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
     tcgplayerPrice: null,

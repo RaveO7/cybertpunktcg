@@ -17,6 +17,7 @@ function printing(id: string, setCode: string, collectorNumber: string): Printin
     artist: null,
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
     tcgplayerPrice: null,
