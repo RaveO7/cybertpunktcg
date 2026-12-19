@@ -122,6 +122,7 @@ export function CardsExplorer({
     exitAddMode,
     requestExitAddMode,
     commitDraft,
+    saveAndExit,
   } = useAddMode({
     readOnly,
     filtered,
@@ -368,7 +369,12 @@ export function CardsExplorer({
         />
       ) : null}
       {leaveConfirm && !readOnly ? (
-        <LeaveAddModeDialog cardCount={draftCards} onStay={() => setLeaveConfirm(false)} onLeave={exitAddMode} />
+        <LeaveAddModeDialog
+          cardCount={draftCards}
+          onStay={() => setLeaveConfirm(false)}
+          onSave={saveAndExit}
+          onLeave={exitAddMode}
+        />
       ) : null}
       {marquee ? (
         <div

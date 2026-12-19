@@ -23,6 +23,7 @@
   "leaveTitle": "Selezione non salvata",
   "leaveBody": "{count} {noun} {n, plural, one {non è stata aggiunta} other {non sono state aggiunte}} alla collezione. Uscire dalla modalità aggiunta cancella questa selezione.",
   "stay": "Resta",
+  "saveAndLeave": "Salva ed esci",
   "leave": "Esci senza salvare",
   "noneSelected": "Nessuna carta selezionata",
   "selectionSummary": "{copies} {copyNoun} · {cards} {cardNoun}",

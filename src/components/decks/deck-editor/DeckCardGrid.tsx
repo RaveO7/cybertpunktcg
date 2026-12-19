@@ -148,7 +148,7 @@ function DeckTile({
           ) : (
             <span className="grid aspect-[63/88] w-full place-items-center rounded-lg bg-black text-xs text-muted">N/A</span>
           )}
-          <span className="absolute top-2 right-2 bg-cyan px-1.5 py-0.5 font-mono text-xs font-semibold text-black tabular-nums">
+          <span className="absolute top-0 right-0 rounded-tr-lg rounded-bl-md bg-cyan px-1.5 font-mono text-xs leading-4 font-semibold text-black tabular-nums">
             ×{line.quantity}
           </span>
           <span
