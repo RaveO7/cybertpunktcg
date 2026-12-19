@@ -1,4 +1,4 @@
-// Liens de recherche vers les sites de revente (pas d'API : l'utilisateur atterrit sur la recherche du site).
+// Liens vers les sites de revente : recherche par nom, ou produit et panier CardNexus quand l'id Cardmarket est connu.
 // eBay et CardNexus portent nos identifiants d'affiliation quand ils sont configurés.
 import type { CardDTO, PrintingDTO } from "./types";
 import { printingTitle } from "./cards/printings";
@@ -23,6 +23,11 @@ const ENV_AFFILIATES: AffiliateConfig = {
   cardnexusPartnerId: process.env.NEXT_PUBLIC_CARDNEXUS_PARTNER_ID,
 };
 
+/** Page du Cart Wizard : repli du panier tant que l'identifiant partenaire manque (aucun lien ne le pré-remplit). */
+export const CARDNEXUS_CART_WIZARD_URL = "https://cardnexus.com/cart-wizard";
+/** Lignes au plus dans un lien panier CardNexus (au-delà, CardNexus les ignore). */
+const CARDNEXUS_CART_MAX_LINES = 400;
+
 const CARDMARKET_LOCALES = new Set(["fr", "en", "de", "es", "it"]);
 // CardNexus n'est traduit qu'en français et en anglais.
 const CARDNEXUS_LOCALES = new Set(["fr", "en"]);
@@ -35,6 +40,69 @@ const EBAY_SITES: Record<string, { host: string; rotation: string }> = {
   it: { host: "www.ebay.it", rotation: "724-53478-19255-0" },
 };
 const EBAY_DEFAULT = { host: "www.ebay.com", rotation: "711-53200-19255-0" };
+
+/** `rel` d'un lien sortant vers un site marchand : un lien d'affiliation est déclaré sponsorisé. */
+export function externalLinkRel(sponsored: boolean) {
+  return sponsored ? "sponsored noopener noreferrer" : "noopener noreferrer";
+}
+
+function partnerIdOf(affiliates: AffiliateConfig) {
+  return affiliates.cardnexusPartnerId?.trim() || undefined;
+}
+
+export type CardnexusTarget = {
+  /** Nom anglais : celui que CardNexus indexe. */
+  englishName: string;
+  cardmarketProductId: number | null;
+};
+
+/** Lien d'achat CardNexus d'une impression : produit Cardmarket, sinon recherche par nom (affiliés si possible). */
+export function cardnexusHref(
+  target: CardnexusTarget,
+  locale: string,
+  affiliates: AffiliateConfig = ENV_AFFILIATES,
+): { href: string; sponsored: boolean } {
+  const partnerId = partnerIdOf(affiliates);
+  if (!partnerId) {
+    const cardnexusLocale = CARDNEXUS_LOCALES.has(locale) ? locale : "en";
+    const params = new URLSearchParams({ game: "cyberpunk", q: target.englishName });
+    return { href: `https://cardnexus.com/${cardnexusLocale}/search?${params}`, sponsored: false };
+  }
+  const base = `https://af.cardnexus.link/${encodeURIComponent(partnerId)}`;
+  return {
+    href:
+      target.cardmarketProductId != null
+        ? `${base}/cm/${target.cardmarketProductId}`
+        : `${base}/${encodeURIComponent(target.englishName)}`,
+    sponsored: true,
+  };
+}
+
+/**
+ * Lien qui ouvre le Cart Wizard CardNexus avec la liste déjà sélectionnée (toutes langues, toutes finitions).
+ * null sans identifiant partenaire ou sans aucun id Cardmarket : l'appelant passe au repli.
+ */
+export function cardnexusCart(
+  items: { cardmarketProductId: number | null; quantity: number }[],
+  affiliates: AffiliateConfig = ENV_AFFILIATES,
+): { href: string; excludedCopies: number } | null {
+  const partnerId = partnerIdOf(affiliates);
+  if (!partnerId) return null;
+  const quantities = new Map<number, number>();
+  let excludedCopies = 0;
+  for (const item of items) {
+    if (item.cardmarketProductId == null) excludedCopies += item.quantity;
+    else quantities.set(item.cardmarketProductId, (quantities.get(item.cardmarketProductId) ?? 0) + item.quantity);
+  }
+  const lines = [...quantities];
+  if (lines.length === 0) return null;
+  for (const [, quantity] of lines.slice(CARDNEXUS_CART_MAX_LINES)) excludedCopies += quantity;
+  const path = lines
+    .slice(0, CARDNEXUS_CART_MAX_LINES)
+    .map(([id, quantity]) => `${id}.${quantity}`)
+    .join("~");
+  return { href: `https://af.cardnexus.link/${encodeURIComponent(partnerId)}/products/cm/${path}`, excludedCopies };
+}
 
 /** Ajoute le nom du jeu pour les sites généralistes, sauf s'il figure déjà (produits scellés). */
 function withGame(name: string) {
@@ -67,7 +135,6 @@ export function marketplaceLinks(
   const cardmarketLocale = CARDMARKET_LOCALES.has(locale) ? locale : "en";
   const encoded = encodeURIComponent(query);
   const ebayCampaignId = affiliates.ebayCampaignId?.trim() || undefined;
-  const cardnexusPartnerId = affiliates.cardnexusPartnerId?.trim() || undefined;
 
   const links: MarketplaceLink[] = [
     {
@@ -84,15 +151,10 @@ export function marketplaceLinks(
       sponsored: Boolean(ebayCampaignId),
     },
   ];
-  // Sans identifiant partenaire, recherche directe dans la section Cyberpunk de CardNexus.
-  const cardnexusLocale = CARDNEXUS_LOCALES.has(locale) ? locale : "en";
   links.push({
     id: "cardnexus",
     label: "CardNexus",
-    href: cardnexusPartnerId
-      ? `https://af.cardnexus.link/${encodeURIComponent(cardnexusPartnerId)}/${encodeURIComponent(englishName)}`
-      : `https://cardnexus.com/${cardnexusLocale}/search?${new URLSearchParams({ game: "cyberpunk", q: englishName })}`,
-    sponsored: Boolean(cardnexusPartnerId),
+    ...cardnexusHref({ englishName, cardmarketProductId: printing.cardmarketProductId }, locale, affiliates),
   });
   links.push(
     { id: "leboncoin", label: "Leboncoin", href: `https://www.leboncoin.fr/recherche?text=${encoded}`, sponsored: false },

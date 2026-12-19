@@ -55,6 +55,10 @@
   "sameColor": "{color, select, Red {More red cards} Blue {More blue cards} Green {More green cards} Yellow {More yellow cards} other {More {color} cards}}",
   "addToCollection": "Add to my collection",
   "backToList": "All cards",
+  "buy": "Buy",
+  "buyOnCardnexus": "Buy {name} on CardNexus",
+  "buyColumn": "Buy",
+  "buyPrintingOnCardnexus": "Buy {set} #{number} ({language}) on CardNexus",
   "imageAlt": "{name} card",
   "factCost": "cost {value}",
   "factPower": "power {value}"
