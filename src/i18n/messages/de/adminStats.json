@@ -30,6 +30,21 @@
       "desktop": "Computer"
     }
   },
+  "outboundClicks": {
+    "title": "CardNexus-Klicks",
+    "hint": "Klicks auf CardNexus-Kauflinks, anonym wie die Besucherstatistik und 90 Tage gespeichert. Die Besucherfilter gelten hier nicht.",
+    "none": "Keine Klicks in diesem Zeitraum.",
+    "clicks": "Klicks",
+    "visitors": "Besucher",
+    "placements": "Platzierungen",
+    "cards": "Meistgeklickte Karten",
+    "placement": {
+      "card": "Kartenseite",
+      "printing": "Druckzeile",
+      "deck": "Deck (fehlende Karten)",
+      "wishlist": "Wunschliste"
+    }
+  },
   "vercel": {
     "title": "Vercel Analytics",
     "unconfigured": "Nicht eingerichtet: kein Vercel-Token auf diesem Server.",
