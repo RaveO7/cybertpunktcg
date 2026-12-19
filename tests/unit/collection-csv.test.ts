@@ -46,6 +46,7 @@ function printing(
     artist: null,
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
   };
