@@ -414,6 +414,7 @@ export function InvestmentScreen() {
         onRowClick={(event, rowKey, itemIds) => selection.onRowClick(event, rowKey, itemIds, rows)}
         onRowToggle={selection.onRowToggle}
         openCard={setModalPrintingId}
+        onQuantityChange={(itemId, quantity) => patchLine(itemId, { quantity })}
         setChip={
           <>
             {renderSetChip()}
