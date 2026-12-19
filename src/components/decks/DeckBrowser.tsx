@@ -213,7 +213,7 @@ function PickerTile({
           <span className="grid aspect-[63/88] w-full place-items-center rounded-lg bg-black text-xs text-muted">N/A</span>
         )}
         {quantity ? (
-          <span className="absolute top-0 right-0 rounded-tr-lg rounded-bl-md bg-cyan px-1.5 font-mono text-xs leading-4 font-semibold text-black">×{quantity}</span>
+          <span className="absolute top-0 right-0 rounded-tr-lg rounded-bl-md bg-cyan px-1 font-mono text-[10px] leading-3 sm:px-1.5 sm:text-xs sm:leading-4 font-semibold text-black">×{quantity}</span>
         ) : null}
         {owned > 0 ? (
           <span className="absolute top-2 left-2 bg-black/85 px-1.5 py-0.5 font-mono text-[12px] text-gain">✓ {owned}</span>
