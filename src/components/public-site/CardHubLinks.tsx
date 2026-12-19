@@ -1,6 +1,7 @@
 // Liens vers les pages carrefour d'un type (liste des cartes, pages carrefour voisines).
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { CardLabels } from "@/lib/seo/card-labels";
 import { HUB_ROUTES, type CardHub, type HubKind } from "@/lib/seo/card-hubs";
 import type { Locale } from "@/i18n/config";
@@ -13,6 +14,19 @@ export function hubLabel(hub: Pick<CardHub, "kind" | "label">, labels: CardLabel
 
 export function hubPath(kind: HubKind, slug: string, locale: Locale): string {
   return localizedPath(HUB_ROUTES[kind], locale, { slug });
+}
+
+export const hubLinkClass = "text-cyan underline-offset-2 hover:underline";
+
+/** Lien vers la page carrefour quand elle existe, texte simple sinon. */
+export function HubLink({ hub, locale, children }: { hub: CardHub | undefined; locale: Locale; children: ReactNode }) {
+  return hub ? (
+    <Link href={hubPath(hub.kind, hub.slug, locale)} className={hubLinkClass}>
+      {children}
+    </Link>
+  ) : (
+    <>{children}</>
+  );
 }
 
 export function CardHubLinks({

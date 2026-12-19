@@ -42,6 +42,7 @@ function printing(id: string, cardId: string, overrides: Partial<PrintingDTO> = 
     artist: "Artist",
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
     ...overrides,

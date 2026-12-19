@@ -53,6 +53,7 @@ function printing(id: string, cardId: string, marketPrice: string | null): Print
     artist: null,
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice,
     previousMarketPrice: null,
   };

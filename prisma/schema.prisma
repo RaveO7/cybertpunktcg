@@ -392,6 +392,8 @@ model Printing {
   printedRulesText  String?
   officialRulesText String?
   officialFinish    String?
+  /// Produit Cardmarket relié par l'import des prix (liens d'achat CardNexus), null si non coté.
+  cardmarketProductId Int?
   isActive          Boolean          @default(true)
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt

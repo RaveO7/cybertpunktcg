@@ -40,6 +40,7 @@ function printing(partial: Partial<PrintingDTO> & { id: string; cardId: string }
     artist: null,
     printedRulesText: null,
     officialFinish: null,
+    cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
     ...partial,

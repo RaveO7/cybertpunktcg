@@ -154,6 +154,30 @@ test("les cartes manquantes s'ajoutent à la liste de souhaits en une fois", asy
   expect([after.targetPrice?.toString(), after.notes]).toEqual(["1.5", "garder"]);
 });
 
+test("acheter les manquantes sans identifiant CardNexus : liste copiée et Cart Wizard ouvert", async ({ page, account, context }) => {
+  const cards = await legendCards();
+  const deck = await prisma.deck.create({
+    data: { userId: account.id, name: "Deck achat", cards: { create: cards.map((card) => ({ cardId: card.id, quantity: 1 })) } },
+  });
+  const names = await prisma.card.findMany({ where: { id: { in: cards.map((card) => card.id) } }, select: { canonicalName: true } });
+  // Pas de sortie vers CardNexus pendant le test ; presse-papiers simulé (WebKit n'en donne pas l'accès).
+  await context.route("https://cardnexus.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Cart Wizard</title>" }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => void ((window as unknown as { copied: string }).copied = text) },
+    });
+  });
+  await page.goto(`/fr/decks?deck=${deck.id}`);
+  await settle(page);
+  const popup = context.waitForEvent("page");
+  await page.getByRole("button", { name: "Acheter les cartes manquantes" }).click();
+  expect((await popup).url()).toBe("https://cardnexus.com/cart-wizard");
+  await expect(page.getByRole("status").filter({ hasText: "Liste copiée" })).toBeVisible();
+  const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied);
+  expect(copied.split("\n").sort()).toEqual(names.map((card) => `1 ${card.canonicalName}`).sort());
+  await snap(page, "deck-acheter-manquantes");
+});
+
 test("la fiche d'une carte du deck montre le tirage de sa vignette (celui possédé)", async ({ page, account }) => {
   const legends = await prisma.card.findMany({
     where: { cardType: "Legend" },
