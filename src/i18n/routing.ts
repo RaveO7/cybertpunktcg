@@ -97,6 +97,7 @@ export const pathnames = {
   "/admin": "/admin",
   "/admin/boutiques": "/admin/boutiques",
   "/admin/statistiques": "/admin/statistiques",
+  "/admin/statistiques/clics": "/admin/statistiques/clics",
   "/boutiques": "/boutiques",
   "/classeur/[token]": "/classeur/[token]",
   "/classeur/[token]/cartes": "/classeur/[token]/cartes",

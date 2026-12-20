@@ -83,5 +83,40 @@
     "neverSucceeded": "Mai riuscita",
     "failures": "{n, plural, one {# errore consecutivo} other {# errori consecutivi}}",
     "speedInsights": "Prestazioni reali (Speed Insights)"
+  },
+  "usage": {
+    "title": "Utilizzo",
+    "hint": "Eventi anonimi e senza cookie, conservati 90 giorni.",
+    "clickMap": "Mappa dei clic",
+    "searches": "Ricerche più frequenti",
+    "emptySearches": "Ricerche senza risultati",
+    "cardsViewed": "Schede carta più consultate",
+    "filters": "Filtri più usati",
+    "collectionAdds": "Carte più aggiunte alla collezione",
+    "wishlistAdds": "Carte più aggiunte ai desideri",
+    "collectionImports": "Importazioni di collezione",
+    "deckImports": "Importazioni di mazzo"
+  },
+  "journey": {
+    "title": "Percorso",
+    "hint": "Account creati nel periodo, amministratori esclusi. Ritorno: ultima apertura dell'app.",
+    "signups": "Iscritti",
+    "withCard": "Con una carta in collezione",
+    "withDeck": "Con un mazzo",
+    "returned": "Tornati dopo {days} giorni: {share} ({returned} su {eligible} account abbastanza vecchi)"
+  },
+  "clicks": {
+    "title": "Mappa dei clic",
+    "subtitle": "Ultimi {n} giorni. Clic anonimi, senza testo né visitatore.",
+    "back": "Statistiche",
+    "page": "Pagina",
+    "device": "Dispositivo",
+    "total": "Clic",
+    "rage": "Clic ripetuti",
+    "dead": "Clic senza effetto",
+    "legend": "Clic: calore. Rosso: clic ripetuti (frustrazione). Cerchio: clic su un elemento non cliccabile.",
+    "masked": "Pagina con indirizzo segreto (token): nessuna anteprima, solo numeri.",
+    "frameTitle": "Anteprima della pagina {path}",
+    "noPage": "Nessun clic nel periodo."
   }
 }

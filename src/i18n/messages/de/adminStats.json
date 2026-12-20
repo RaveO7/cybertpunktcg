@@ -83,5 +83,40 @@
     "neverSucceeded": "Noch nie erfolgreich",
     "failures": "{n, plural, one {# Fehlschlag in Folge} other {# Fehlschläge in Folge}}",
     "speedInsights": "Reale Leistung (Speed Insights)"
+  },
+  "usage": {
+    "title": "Nutzung",
+    "hint": "Anonyme Ereignisse ohne Cookie, 90 Tage gespeichert.",
+    "clickMap": "Klickkarte",
+    "searches": "Häufigste Suchen",
+    "emptySearches": "Suchen ohne Ergebnis",
+    "cardsViewed": "Meistbesuchte Kartenseiten",
+    "filters": "Meistgenutzte Filter",
+    "collectionAdds": "Am häufigsten zur Sammlung hinzugefügte Karten",
+    "wishlistAdds": "Am häufigsten zur Wunschliste hinzugefügte Karten",
+    "collectionImports": "Sammlungsimporte",
+    "deckImports": "Deckimporte"
+  },
+  "journey": {
+    "title": "Verlauf",
+    "hint": "Im Zeitraum erstellte Konten, ohne Administratoren. Rückkehr: letzte Öffnung der App.",
+    "signups": "Registrierungen",
+    "withCard": "Mit einer Karte in der Sammlung",
+    "withDeck": "Mit einem Deck",
+    "returned": "Nach {days} Tagen zurückgekehrt: {share} ({returned} von {eligible} ausreichend alten Konten)"
+  },
+  "clicks": {
+    "title": "Klickkarte",
+    "subtitle": "Letzte {n} Tage. Anonyme Klicks, ohne Text und ohne Besucher.",
+    "back": "Statistiken",
+    "page": "Seite",
+    "device": "Gerät",
+    "total": "Klicks",
+    "rage": "Wiederholte Klicks",
+    "dead": "Klicks ohne Wirkung",
+    "legend": "Klicks: Wärme. Rot: wiederholte Klicks (Frust). Kreis: Klick auf ein nicht klickbares Element.",
+    "masked": "Seite mit geheimer Adresse (Token): keine Vorschau, nur Zahlen.",
+    "frameTitle": "Vorschau der Seite {path}",
+    "noPage": "Keine Klicks im Zeitraum."
   }
 }

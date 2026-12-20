@@ -118,7 +118,8 @@
             "list": [
               "Un cookie di sessione, strettamente necessario, ti mantiene connesso (circa un anno, rinnovato a ogni visita).",
               "L’archiviazione del browser conserva le tue preferenze (lingua, tema) e una copia offline del catalogo.",
-              "La misurazione del pubblico (Vercel Web Analytics e Speed Insights) funziona senza cookie e produce statistiche aggregate e anonime. {site} conta anche da sé le pagine visualizzate, senza cookie: pagina, lingua, sito di provenienza, tipo di dispositivo e paese, con un’impronta del giorno (indirizzo IP e browser mescolati con un valore casuale cancellato il giorno dopo) che non permette né di identificarti né di seguirti da un giorno all’altro."
+              "La misurazione del pubblico (Vercel Web Analytics e Speed Insights) funziona senza cookie e produce statistiche aggregate e anonime. {site} conta anche da sé le pagine visualizzate, senza cookie: pagina, lingua, sito di provenienza, tipo di dispositivo e paese, con un’impronta del giorno (indirizzo IP e browser mescolati con un valore casuale cancellato il giorno dopo) che non permette né di identificarti né di seguirti da un giorno all’altro.",
+              "{site} misura anche, senza cookie e senza poter collegare questi dati a te né tra loro: le ricerche nel catalogo (termine e numero di risultati), i filtri usati, le carte aggiunte a una collezione o ai desideri e le importazioni (senza il tuo account), oltre alla posizione dei clic su ogni pagina (senza testo né dati inseriti, per individuare ciò che ostacola). La tua navigazione non viene mai registrata."
             ]
           },
           "Non viene utilizzato alcun cookie pubblicitario o di tracciamento: per questo non viene richiesto alcun consenso."
@@ -126,11 +127,11 @@
       },
       {
         "title": "Destinatari e hosting",
-        "blocks": ["I dati sono ospitati da {hostName} (Stati Uniti), che agisce come responsabile del trattamento nell’ambito delle clausole contrattuali tipo della Commissione europea. Google o Apple ricevono la tua richiesta di accesso se scegli questi metodi."]
+        "blocks": ["I dati sono ospitati da {hostName} (Stati Uniti), che agisce come responsabile del trattamento nell’ambito delle clausole contrattuali tipo della Commissione europea. Google o Apple ricevono la tua richiesta di accesso se scegli questi metodi. Gli errori tecnici del tuo browser (messaggio, pagina, versione del sito) vengono inviati a Sentry (Functional Software, hosting in Germania) per essere corretti; Sentry non installa alcun cookie."]
       },
       {
         "title": "Durata di conservazione",
-        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza. Le pagine visualizzate della misurazione del pubblico vengono eliminate dopo 90 giorni."]
+        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza. Le pagine visualizzate, gli eventi e i clic della misurazione del pubblico vengono eliminati dopo 90 giorni; Sentry conserva gli errori per 30 giorni."]
       },
       {
         "title": "Eliminare il tuo account",

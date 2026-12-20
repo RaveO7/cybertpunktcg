@@ -395,6 +395,31 @@ export const adminStatisticsSchema = z.object({
       z.object({ name: z.string(), lastRunAt: z.string(), lastSuccessAt: z.nullable(z.string()), consecutiveFailures: z.number() }),
     ),
   }),
+  usage: z.object({
+    searches: rankedSchema,
+    emptySearches: rankedSchema,
+    filters: rankedSchema,
+    cardsViewed: rankedSchema,
+    collectionAdds: rankedSchema,
+    wishlistAdds: rankedSchema,
+    collectionImports: trendSchema,
+    deckImports: trendSchema,
+  }),
+  journey: z.object({
+    signups: z.number(),
+    withCard: z.number(),
+    withDeck: z.number(),
+    returned: z.array(z.object({ days: z.number(), eligible: z.number(), returned: z.number() })),
+  }),
+});
+// Carte des clics (GET /api/admin/click-map) : type écrit côté serveur (src/lib/admin-stats/click-map).
+export const clickMapSchema = z.object({
+  pages: rankedSchema,
+  path: z.nullable(z.string()),
+  total: z.number(),
+  rage: z.number(),
+  dead: z.number(),
+  points: z.array(z.object({ x: z.number(), y: z.number(), rage: z.boolean(), dead: z.boolean() })),
 });
 export const shopDirectorySchema = z.object({
   total: z.number(),

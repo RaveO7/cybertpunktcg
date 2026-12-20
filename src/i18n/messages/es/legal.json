@@ -118,7 +118,8 @@
             "list": [
               "Una cookie de sesión, estrictamente necesaria, mantiene tu sesión iniciada (alrededor de un año, renovada en cada visita).",
               "El almacenamiento del navegador conserva tus preferencias (idioma, tema) y una copia sin conexión del catálogo.",
-              "La medición de audiencia (Vercel Web Analytics y Speed Insights) funciona sin cookies y genera estadísticas agregadas y anónimas. {site} también cuenta por sí mismo las páginas vistas, sin cookies: página, idioma, sitio de origen, tipo de dispositivo y país, con una huella del día (dirección IP y navegador mezclados con un valor aleatorio que se borra al día siguiente) que no permite identificarte ni seguirte de un día a otro."
+              "La medición de audiencia (Vercel Web Analytics y Speed Insights) funciona sin cookies y genera estadísticas agregadas y anónimas. {site} también cuenta por sí mismo las páginas vistas, sin cookies: página, idioma, sitio de origen, tipo de dispositivo y país, con una huella del día (dirección IP y navegador mezclados con un valor aleatorio que se borra al día siguiente) que no permite identificarte ni seguirte de un día a otro.",
+              "{site} también mide, sin cookies y sin poder vincular estos datos contigo ni entre sí: las búsquedas del catálogo (término y número de resultados), los filtros usados, las cartas añadidas a una colección o lista de deseos y las importaciones (sin tu cuenta), así como la posición de los clics en cada página (sin texto ni datos introducidos, para detectar lo que molesta). Tu navegación nunca se graba."
             ]
           },
           "No se usa ninguna cookie publicitaria ni de seguimiento: por eso no se solicita ningún consentimiento."
@@ -126,11 +127,11 @@
       },
       {
         "title": "Destinatarios y alojamiento",
-        "blocks": ["Los datos están alojados por {hostName} (Estados Unidos), que actúa como encargado del tratamiento en el marco de las cláusulas contractuales tipo de la Comisión Europea. Google o Apple reciben tu solicitud de inicio de sesión si eliges esos métodos."]
+        "blocks": ["Los datos están alojados por {hostName} (Estados Unidos), que actúa como encargado del tratamiento en el marco de las cláusulas contractuales tipo de la Comisión Europea. Google o Apple reciben tu solicitud de inicio de sesión si eliges esos métodos. Los errores técnicos de tu navegador (mensaje, página, versión del sitio) se envían a Sentry (Functional Software, alojamiento en Alemania) para corregirlos; Sentry no instala ninguna cookie."]
       },
       {
         "title": "Plazo de conservación",
-        "blocks": ["Los datos de la cuenta se conservan mientras la cuenta exista. Los contadores antiabuso vinculados a la dirección IP se eliminan automáticamente al caducar. Las páginas vistas de la medición de audiencia se eliminan a los 90 días."]
+        "blocks": ["Los datos de la cuenta se conservan mientras la cuenta exista. Los contadores antiabuso vinculados a la dirección IP se eliminan automáticamente al caducar. Las páginas vistas, eventos y clics de la medición de audiencia se eliminan a los 90 días; Sentry conserva los errores 30 días."]
       },
       {
         "title": "Eliminar tu cuenta",

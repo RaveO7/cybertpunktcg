@@ -83,5 +83,40 @@
     "neverSucceeded": "Never succeeded",
     "failures": "{n, plural, one {# consecutive failure} other {# consecutive failures}}",
     "speedInsights": "Real-world performance (Speed Insights)"
+  },
+  "usage": {
+    "title": "Usage",
+    "hint": "Anonymous, cookie-free events, kept for 90 days.",
+    "clickMap": "Click map",
+    "searches": "Top searches",
+    "emptySearches": "Searches with no results",
+    "cardsViewed": "Most viewed card pages",
+    "filters": "Most used filters",
+    "collectionAdds": "Cards most added to collections",
+    "wishlistAdds": "Cards most added to wishlists",
+    "collectionImports": "Collection imports",
+    "deckImports": "Deck imports"
+  },
+  "journey": {
+    "title": "Journey",
+    "hint": "Accounts created during the period, admins excluded. Return: last time the app was opened.",
+    "signups": "Sign-ups",
+    "withCard": "With a card in their collection",
+    "withDeck": "With a deck",
+    "returned": "Came back after {days} days: {share} ({returned} of {eligible} accounts old enough)"
+  },
+  "clicks": {
+    "title": "Click map",
+    "subtitle": "Last {n} days. Anonymous clicks, no text, no visitor.",
+    "back": "Statistics",
+    "page": "Page",
+    "device": "Device",
+    "total": "Clicks",
+    "rage": "Repeated clicks",
+    "dead": "Clicks with no effect",
+    "legend": "Clicks: heat. Red: repeated clicks (frustration). Ring: click on a non-clickable element.",
+    "masked": "Page with a secret address (token): no preview, numbers only.",
+    "frameTitle": "Preview of page {path}",
+    "noPage": "No clicks in this period."
   }
 }

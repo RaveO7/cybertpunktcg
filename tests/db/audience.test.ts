@@ -62,19 +62,30 @@ describe("recordPageView", () => {
 });
 
 describe("purgeAudience", () => {
-  it("supprime les pages vues de plus de 90 jours et les sels des jours passés", async () => {
+  it("supprime les pages vues, événements et clics de plus de 90 jours et les sels des jours passés", async () => {
     const now = new Date("2026-06-02T12:00:00Z");
     const day = 24 * 60 * 60 * 1000;
+    const old = new Date(now.getTime() - 91 * day);
+    const recent = new Date(now.getTime() - 89 * day);
     await prisma.pageView.deleteMany();
+    await prisma.usageEvent.deleteMany();
+    await prisma.clickSample.deleteMany();
     const { ip: _ip, userAgent: _userAgent, ...stored } = view;
     await prisma.pageView.createMany({
       data: [
-        { ...stored, day: "old", visitorHash: "a", createdAt: new Date(now.getTime() - 91 * day) },
-        { ...stored, day: "recent", visitorHash: "b", createdAt: new Date(now.getTime() - 89 * day) },
+        { ...stored, day: "old", visitorHash: "a", createdAt: old },
+        { ...stored, day: "recent", visitorHash: "b", createdAt: recent },
       ],
     });
-    assert.deepEqual(await pageViews.purgeAudience(now), { views: 1, salts: 1 });
+    const event = { name: "search", value: "johnny", device: "mobile", signedIn: false };
+    await prisma.usageEvent.createMany({ data: [{ ...event, day: "old", createdAt: old }, { ...event, day: "recent", createdAt: recent }] });
+    const click = { path: "/cartes", device: "mobile", viewport: 390, x: 500, y: 200, target: "button", rage: false, dead: false };
+    await prisma.clickSample.createMany({ data: [{ ...click, day: "old", createdAt: old }, { ...click, day: "recent", createdAt: recent }] });
+
+    assert.deepEqual(await pageViews.purgeAudience(now), { views: 1, events: 1, clicks: 1, salts: 1 });
     assert.deepEqual(await prisma.pageView.findMany({ select: { day: true } }), [{ day: "recent" }]);
+    assert.deepEqual(await prisma.usageEvent.findMany({ select: { day: true } }), [{ day: "recent" }]);
+    assert.deepEqual(await prisma.clickSample.findMany({ select: { day: true } }), [{ day: "recent" }]);
     assert.deepEqual(await prisma.statsSalt.findMany({ select: { day: true } }), [{ day: "2026-06-02" }]);
   });
 });

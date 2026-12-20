@@ -11,6 +11,7 @@ import { ApiError, api, type Parsed } from "@/lib/client/api";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 import { AudienceBlock, VercelBlock } from "./AudienceBlocks";
 import { AccountsBlock, ActivityBlock, HealthBlock, TournamentsBlock } from "./SiteBlocks";
+import { JourneyBlock, UsageBlock } from "./UsageBlocks";
 
 type Statistics = Parsed<"adminStatisticsSchema">;
 type Load =
@@ -92,7 +93,11 @@ export function AdminStatistics({ initialDays, initialFilters }: { initialDays: 
           <div className="min-w-0 lg:col-span-2">
             <AudienceBlock audience={data.audience} filters={view.filters} onFilter={toggleFilter} onClear={() => show({ ...view, filters: {} })} />
           </div>
+          <div className="min-w-0 lg:col-span-2">
+            <UsageBlock usage={data.usage} />
+          </div>
           <AccountsBlock accounts={data.accounts} />
+          <JourneyBlock journey={data.journey} />
           <VercelBlock vercel={data.vercel} />
           <ActivityBlock activity={data.activity} />
           <TournamentsBlock tournaments={data.tournaments} />

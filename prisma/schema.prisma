@@ -132,6 +132,54 @@ model PageView {
   @@index([day])
 }
 
+/// Événement d'usage anonyme (cf. specs/site/usage-events) : recherche, filtre, ajout de carte, import. Ni IP, ni
+/// compte, ni empreinte. Lu par /admin/statistiques ; purgé après 90 jours par le cron quotidien.
+model UsageEvent {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  /// Jour UTC (AAAA-MM-JJ).
+  day       String
+  /// search | filter | collection-add | wishlist-add | import
+  name      String
+  /// Terme normalisé, « clé:valeur » de filtre, identifiant d'impression ou type d'import (100 caractères au plus).
+  value     String
+  /// Nombre de résultats d'une recherche, de lignes d'un import.
+  count     Int?
+  locale    String?
+  /// mobile | tablet | desktop
+  device    String
+  signedIn  Boolean
+
+  @@index([createdAt])
+  @@index([name, createdAt])
+}
+
+/// Clic anonyme de la carte des clics (cf. specs/site/click-map) : position seulement, sans texte, sans visiteur,
+/// sans lien entre pages. Lu par /admin/statistiques/clics ; purgé après 90 jours par le cron quotidien.
+model ClickSample {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  day       String
+  /// Route interne, comme PageView.path.
+  path      String
+  device    String
+  /// Largeur de la fenêtre en pixels.
+  viewport  Int
+  /// Position horizontale en millièmes de la largeur du document.
+  x         Int
+  /// Position verticale en pixels depuis le haut du document.
+  y         Int
+  /// link | button | field | other
+  target    String
+  /// Troisième clic (ou plus) en moins d'une seconde au même endroit.
+  rage      Boolean
+  /// Clic sur un élément qui n'est pas interactif.
+  dead      Boolean
+
+  @@index([createdAt])
+  @@index([path, createdAt])
+}
+
 /// Sel aléatoire du jour pour l'empreinte des visiteurs : effacé le lendemain par le cron quotidien, pour qu'une
 /// empreinte ne puisse plus être recalculée ni reliée à celle d'un autre jour.
 model StatsSalt {

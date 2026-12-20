@@ -118,7 +118,8 @@
             "list": [
               "A strictly necessary session cookie keeps you signed in (about one year, renewed on each visit).",
               "Browser storage keeps your preferences (language, theme) and an offline copy of the catalog.",
-              "Audience measurement (Vercel Web Analytics and Speed Insights) works without cookies and produces aggregated, anonymous statistics. {site} also counts page views itself, without cookies: page, language, referring site, device type and country, with a daily fingerprint (IP address and browser scrambled with a random value erased the next day) that can neither identify you nor follow you from one day to the next."
+              "Audience measurement (Vercel Web Analytics and Speed Insights) works without cookies and produces aggregated, anonymous statistics. {site} also counts page views itself, without cookies: page, language, referring site, device type and country, with a daily fingerprint (IP address and browser scrambled with a random value erased the next day) that can neither identify you nor follow you from one day to the next.",
+              "{site} also measures, without cookies and without any way to link this data to you or to each other: catalog searches (term and number of results), filters used, cards added to a collection or wishlist and imports (without your account), and the position of clicks on each page (no text or input, to spot what gets in the way). Your browsing is never recorded."
             ]
           },
           "No advertising or tracking cookies are used, so no consent is requested."
@@ -126,11 +127,11 @@
       },
       {
         "title": "Recipients and hosting",
-        "blocks": ["The data is hosted by {hostName} (United States), acting as a processor under the European Commission’s standard contractual clauses. Google or Apple receive your sign-in request if you choose those methods."]
+        "blocks": ["The data is hosted by {hostName} (United States), acting as a processor under the European Commission’s standard contractual clauses. Google or Apple receive your sign-in request if you choose those methods. Technical errors in your browser (message, page, site version) are sent to Sentry (Functional Software, hosted in Germany) so they can be fixed; Sentry sets no cookies."]
       },
       {
         "title": "Retention period",
-        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire. Audience measurement page views are deleted after 90 days."]
+        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire. Audience measurement page views, events and clicks are deleted after 90 days; Sentry keeps errors for 30 days."]
       },
       {
         "title": "Delete your account",

@@ -51,11 +51,17 @@ export async function recordPageView({ ip, userAgent, ...view }: PageViewInput, 
   await prisma.pageView.create({ data: { ...view, day, createdAt: now, visitorHash: visitorHash(salt, ip, userAgent) } });
 }
 
-/** Supprime les pages vues de plus de 90 jours et les sels des jours passés (appelé par le cron quotidien). */
+/**
+ * Supprime les pages vues, événements d'usage et clics de plus de 90 jours, et les sels des jours passés
+ * (appelé par le cron quotidien).
+ */
 export async function purgeAudience(now = new Date()) {
-  const [views, salts] = await prisma.$transaction([
-    prisma.pageView.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000) } } }),
+  const old = { createdAt: { lt: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000) } };
+  const [views, events, clicks, salts] = await prisma.$transaction([
+    prisma.pageView.deleteMany({ where: old }),
+    prisma.usageEvent.deleteMany({ where: old }),
+    prisma.clickSample.deleteMany({ where: old }),
     prisma.statsSalt.deleteMany({ where: { day: { lt: utcDay(now) } } }),
   ]);
-  return { views: views.count, salts: salts.count };
+  return { views: views.count, events: events.count, clicks: clicks.count, salts: salts.count };
 }
