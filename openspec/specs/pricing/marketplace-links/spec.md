@@ -12,6 +12,10 @@ Quand la monnaie d'affichage est le $, les liens d'achat MUST proposer TCGplayer
 - **WHEN** un utilisateur dont la monnaie est le $ ouvre les liens d'achat d'une carte
 - **THEN** il voit TCGplayer et ne voit pas CardNexus
 
+#### Scenario: Cartes manquantes d'un deck en dollars
+- **WHEN** un utilisateur dont la monnaie est le $ clique « Acheter les cartes manquantes » sur un deck
+- **THEN** le panier TCGplayer (Mass Entry, jeu Cyberpunk TCG) s'ouvre avec la liste des cartes manquantes et leurs quantités, au lieu du Cart Wizard CardNexus
+
 #### Scenario: Utilisateur en euros
 - **WHEN** un utilisateur dont la monnaie est l'€ ouvre les liens d'achat d'une carte
 - **THEN** il voit CardNexus et ne voit pas TCGplayer
