@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { CARDNEXUS_CART_WIZARD_URL, cardnexusCart, cardnexusHref, marketplaceLinks } from "../../src/lib/marketplace-links";
+import { CARDNEXUS_CART_WIZARD_URL, cardnexusCart, cardnexusHref, marketplaceLinks, tcgplayerMassEntry } from "../../src/lib/marketplace-links";
 import type { CardDTO, PrintingDTO } from "../../src/lib/types";
 
 const card = { canonicalName: "Johnny Silverhand", name: "Johnny Silverhand" } as CardDTO;
@@ -161,5 +161,26 @@ describe("cardnexusCart", () => {
 
   it("page Cart Wizard du repli", () => {
     assert.equal(CARDNEXUS_CART_WIZARD_URL, "https://cardnexus.com/cart-wizard");
+  });
+});
+
+describe("tcgplayerMassEntry", () => {
+  const text = "2 Adam Smasher — Ender of Legends\n1 (Don't Fear) The Reaper";
+
+  it("liste du jeu Cyberpunk, une entrée par ligne, tiret de TCGplayer", () => {
+    const link = tcgplayerMassEntry(text, {});
+    const url = new URL(link.href);
+    assert.equal(url.origin + url.pathname, "https://www.tcgplayer.com/massentry");
+    assert.equal(url.searchParams.get("productline"), "Cyberpunk TCG");
+    assert.equal(url.searchParams.get("c"), "2 Adam Smasher - Ender of Legends||1 (Don't Fear) The Reaper");
+    assert.equal(link.sponsored, false);
+  });
+
+  it("affiliation : la page Mass Entry passe en paramètre u, lien sponsorisé", () => {
+    const link = tcgplayerMassEntry(text, { tcgplayerAffiliateUrl: "https://partner.tcgplayer.com/c/1/2/3" });
+    const target = new URL(new URL(link.href).searchParams.get("u")!);
+    assert.equal(target.pathname, "/massentry");
+    assert.equal(target.searchParams.get("c"), "2 Adam Smasher - Ender of Legends||1 (Don't Fear) The Reaper");
+    assert.equal(link.sponsored, true);
   });
 });

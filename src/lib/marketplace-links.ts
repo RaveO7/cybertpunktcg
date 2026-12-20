@@ -135,17 +135,31 @@ function withParam(base: string, name: string, value: string) {
   return url.toString();
 }
 
-function tcgplayerLink(englishName: string, productId: number | null, affiliateUrl: string | undefined): MarketplaceLink {
+/** Page TCGplayer, passée par le lien de suivi d'affiliation quand il est configuré. */
+function tcgplayerHref(target: string, affiliates: AffiliateConfig): { href: string; sponsored: boolean } {
+  const affiliateUrl = affiliates.tcgplayerAffiliateUrl?.trim() || undefined;
+  return { href: affiliateUrl ? withParam(affiliateUrl, "u", target) : target, sponsored: Boolean(affiliateUrl) };
+}
+
+function tcgplayerLink(englishName: string, productId: number | null, affiliates: AffiliateConfig): MarketplaceLink {
   const target =
     productId != null
       ? `https://www.tcgplayer.com/product/${productId}`
       : `https://www.tcgplayer.com/search/cyberpunk-tcg/product?${new URLSearchParams({ q: englishName })}`;
-  return {
-    id: "tcgplayer",
-    label: "TCGplayer",
-    href: affiliateUrl ? withParam(affiliateUrl, "u", target) : target,
-    sponsored: Boolean(affiliateUrl),
-  };
+  return { id: "tcgplayer", label: "TCGplayer", ...tcgplayerHref(target, affiliates) };
+}
+
+/**
+ * Panier TCGplayer pré-rempli (Mass Entry) depuis une liste « quantité nom anglais » par ligne. TCGplayer sépare
+ * nom et sous-titre par « - » là où nos noms canoniques ont « — » : sans cette conversion la carte n'est pas trouvée.
+ */
+export function tcgplayerMassEntry(text: string, affiliates: AffiliateConfig = ENV_AFFILIATES) {
+  const entries = text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.replace(/\s+[—–]\s+/g, " - "));
+  const params = new URLSearchParams({ productline: "Cyberpunk TCG", c: entries.join("||") });
+  return tcgplayerHref(`https://www.tcgplayer.com/massentry?${params}`, affiliates);
 }
 
 export function marketplaceLinks(
@@ -178,7 +192,7 @@ export function marketplaceLinks(
     },
   ];
   if (currency === "USD") {
-    links.push(tcgplayerLink(englishName, printing.tcgplayerProductId, affiliates.tcgplayerAffiliateUrl?.trim() || undefined));
+    links.push(tcgplayerLink(englishName, printing.tcgplayerProductId, affiliates));
     links.push(...resaleLinks(encoded, locale));
     return links;
   }
