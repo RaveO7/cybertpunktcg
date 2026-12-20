@@ -1,6 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCollection } from "@/components/CollectionProvider";
+import { useResolvedCurrency } from "@/components/pricing/use-resolved-currency";
+import { utcDayKey } from "@/lib/price-history";
+import { toDisplayCatalog } from "@/lib/pricing/display-catalog";
 import { requestCatalog } from "@/lib/boot-requests";
 import { ApiError, api } from "@/lib/client/api";
 import type { CatalogDTO, CollectionItemDTO } from "@/lib/types";
@@ -60,7 +64,14 @@ export function SharedBinderProvider({ token, children }: { token: string; child
     };
   }, [token]);
 
+  // Prix du classeur dans la monnaie d'affichage du visiteur.
+  const { currency } = useResolvedCurrency(useCollection().user);
+  const shown = useMemo(
+    () => (data ? { ...data, catalog: toDisplayCatalog(data.catalog, currency, utcDayKey()) } : null),
+    [data, currency],
+  );
+
   return (
-    <SharedBinderContext.Provider value={{ ready, error, data }}>{children}</SharedBinderContext.Provider>
+    <SharedBinderContext.Provider value={{ ready, error, data: shown }}>{children}</SharedBinderContext.Provider>
   );
 }

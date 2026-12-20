@@ -49,6 +49,9 @@ function printing(partial: Partial<PrintingDTO> & Pick<PrintingDTO, "id">): Prin
     cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
     ...partial,
   };
 }
@@ -651,11 +654,12 @@ describe("investissement (cas limites)", () => {
       ],
       printings,
       cards,
+      { currency: "EUR", rates: [] },
     );
     assert.deepEqual(lines.map((l) => l.itemId), ["usd", "noprice"]);
     const [usd, noprice] = lines;
     assert.equal(usd.marketTotal, 6);
-    assert.equal(usd.profit, null, "achat en USD : pas de P&L en euros");
+    assert.equal(usd.profit, null, "achat en USD sans taux de change : pas de P&L en euros");
     assert.equal(usd.marketDelta, "flat");
     assert.equal(noprice.purchaseCurrency, "EUR");
     assert.equal(noprice.marketUnit, null);
@@ -665,35 +669,61 @@ describe("investissement (cas limites)", () => {
       [item({ id: "eur", printingId: "p2", quantity: 2, purchasePrice: "2" })],
       printings,
       cards,
+      { currency: "EUR", rates: [] },
     );
     assert.equal(eur.profit, 2);
     assert.equal(eur.profitBasis, 4, "base du P&L : prix d'achat total");
     assert.equal(usd.profitBasis, null);
   });
 
-  it("summarizeInvestment : liste vide et achats non EUR", () => {
+  it("buildInvestmentLines convertit les achats au taux du jour de l'achat, sinon de l'ajout", () => {
+    const cards = new Map([["c", card({ id: "c", name: "Carte" })]]);
+    const printings = [printing({ id: "p", cardId: "c", marketPrice: "12" })];
+    const rates = [
+      { day: "2026-03-02", usd: 1.1, gbp: 0.8 },
+      { day: "2026-06-01", usd: 1.2, gbp: 0.9 },
+    ];
+    const [dated, undated, pounds] = buildInvestmentLines(
+      [
+        item({ id: "a", printingId: "p", quantity: 1, purchasePrice: "11", purchaseCurrency: "USD", purchasedAt: "2026-03-07" }),
+        item({ id: "b", printingId: "p", quantity: 1, purchasePrice: "12", purchaseCurrency: "USD", purchasedAt: null, addedAt: "2026-06-15T10:00:00.000Z" }),
+        item({ id: "c", printingId: "p", quantity: 1, purchasePrice: "8", purchaseCurrency: "GBP", purchasedAt: "2026-03-02" }),
+      ],
+      printings,
+      cards,
+      { currency: "EUR", rates },
+    );
+    assert.ok(Math.abs((dated.purchaseUnit ?? 0) - 10) < 1e-9, "11 $ au taux du samedi (vendredi coté : 1,10)");
+    assert.equal(dated.purchaseCurrency, "EUR");
+    assert.ok(Math.abs((dated.profit ?? 0) - 2) < 1e-9);
+    assert.ok(Math.abs((undated.purchaseUnit ?? 0) - 10) < 1e-9, "sans date d'achat : taux du jour d'ajout");
+    assert.ok(Math.abs((pounds.purchaseUnit ?? 0) - 10) < 1e-9);
+  });
+
+  it("summarizeInvestment : liste vide et achat impossible à convertir", () => {
     assert.deepEqual(summarizeInvestment([]), {
       marketTotal: 0,
       previousMarketTotal: null,
       marketDelta: "none",
       marketDeltaAmount: null,
-      investedEur: 0,
-      profitEur: null,
+      investedTotal: 0,
+      profitTotal: null,
       profitBasis: null,
       copies: 0,
       pricedCopies: 0,
       trackedProfitCopies: 0,
     });
     const summary = summarizeInvestment([
-      line({ itemId: "a", quantity: 2, purchaseTotal: 10, purchaseCurrency: "USD" }),
+      // Achat dans une devise sans taux de change : prix d'achat inconnu (null), hors de l'investi.
+      line({ itemId: "a", quantity: 2, purchaseTotal: null, purchaseCurrency: null }),
       line({ itemId: "b", quantity: 1, marketTotal: 4, marketUnit: 4, previousMarketUnit: 5, purchaseTotal: 3, purchaseCurrency: "EUR", profit: 1, profitBasis: 3 }),
       // Prix d'achat sans prix marché : compté dans l'investi, pas dans la base du P&L.
       line({ itemId: "c", quantity: 1, purchaseTotal: 7, purchaseCurrency: "EUR" }),
     ]);
     assert.equal(summary.copies, 4);
     assert.equal(summary.pricedCopies, 1);
-    assert.equal(summary.investedEur, 10);
-    assert.equal(summary.profitEur, 1);
+    assert.equal(summary.investedTotal, 10);
+    assert.equal(summary.profitTotal, 1);
     assert.equal(summary.profitBasis, 3, "base du % : achat des exemplaires comptés dans le P&L");
     assert.equal(summary.trackedProfitCopies, 1);
     assert.equal(summary.marketDelta, "down");
@@ -710,10 +740,10 @@ describe("investissement (cas limites)", () => {
     );
     assert.deepEqual(result.map((r) => r.setCode), ["b", "inconnu"]);
     assert.equal(result[0].investedLines, 1);
-    assert.equal(result[0].profitEur, -1);
+    assert.equal(result[0].profitTotal, -1);
     assert.equal(result[0].marketDelta, "none");
     assert.equal(result[1].sortOrder, 9999);
-    assert.equal(result[1].profitEur, null);
+    assert.equal(result[1].profitTotal, null);
     assert.deepEqual(investmentBySet([], [set({ code: "a" })]), []);
   });
 

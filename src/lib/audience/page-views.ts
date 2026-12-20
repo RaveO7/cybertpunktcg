@@ -20,8 +20,8 @@ export type PageViewInput = {
 // Sel du jour gardé par l'instance : une lecture en base par jour et par instance, pas par page vue.
 let cachedSalt: { day: string; value: string } | null = null;
 
-/** Sel aléatoire du jour, partagé entre instances : la première qui le tire l'écrit, les autres le relisent. */
-async function dailySalt(day: string) {
+/** Sel aléatoire du jour (pages vues et clics sortants), partagé entre instances : la première qui le tire l'écrit, les autres le relisent. */
+export async function dailySalt(day: string) {
   if (cachedSalt?.day === day) return cachedSalt.value;
   const upsert = () =>
     prisma.statsSalt.upsert({
@@ -52,16 +52,17 @@ export async function recordPageView({ ip, userAgent, ...view }: PageViewInput, 
 }
 
 /**
- * Supprime les pages vues, événements d'usage et clics de plus de 13 mois, et les sels des jours passés
- * (appelé par le cron quotidien).
+ * Supprime les pages vues, clics sortants, événements d'usage et clics de plus de 13 mois, et les sels des jours
+ * passés (appelé par le cron quotidien).
  */
 export async function purgeAudience(now = new Date()) {
-  const old = { createdAt: { lt: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000) } };
-  const [views, events, clicks, salts] = await prisma.$transaction([
-    prisma.pageView.deleteMany({ where: old }),
-    prisma.usageEvent.deleteMany({ where: old }),
-    prisma.clickSample.deleteMany({ where: old }),
+  const expired = { createdAt: { lt: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000) } };
+  const [views, outbound, events, clicks, salts] = await prisma.$transaction([
+    prisma.pageView.deleteMany({ where: expired }),
+    prisma.outboundClick.deleteMany({ where: expired }),
+    prisma.usageEvent.deleteMany({ where: expired }),
+    prisma.clickSample.deleteMany({ where: expired }),
     prisma.statsSalt.deleteMany({ where: { day: { lt: utcDay(now) } } }),
   ]);
-  return { views: views.count, events: events.count, clicks: clicks.count, salts: salts.count };
+  return { views: views.count, outbound: outbound.count, events: events.count, clicks: clicks.count, salts: salts.count };
 }

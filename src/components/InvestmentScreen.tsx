@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 import { Link } from "@/i18n/navigation";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import type { ChartMarker } from "@/components/price-chart/types";
 import { useCollection } from "@/components/CollectionProvider";
 import { usePreloadAfterLoad } from "@/components/use-preload-after-load";
@@ -46,7 +46,7 @@ const loadCardModal = () => import("@/components/investment/InvestmentCardModal"
 const CardModal = dynamic(loadCardModal, { loading: () => <OverlaySkeleton /> });
 
 export function InvestmentScreen() {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   // Textes des tableaux triés dans l'ordre alphabétique de la langue de la page.
   const locale = intlLocale(useLocale());
   const { ready, error, retry, catalog, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
@@ -112,8 +112,8 @@ export function InvestmentScreen() {
 
   const baseLines = useMemo(() => {
     if (!catalog) return [];
-    return buildInvestmentLines(items, catalog.printings, cardsById);
-  }, [cardsById, catalog, items]);
+    return buildInvestmentLines(items, catalog.printings, cardsById, { currency: fmt.currency, rates: catalog.exchangeRates ?? [] });
+  }, [cardsById, catalog, items, fmt.currency]);
 
   // Var. marché suit la durée choisie (le P&L, lui, part toujours du prix d'achat). Tant que les prix de
   // référence de cette durée manquent (chargement, échec) : pas de variation, plutôt que celle d'une autre durée.
@@ -201,7 +201,11 @@ export function InvestmentScreen() {
     const markers: ChartMarker[] = [
       ...history.purchases.map((purchase) => ({ kind: "purchase" as const, ...purchase, title: titleOf(purchase.printingId) })),
       ...history.openings.map((opening) => {
-        const balance = openingBalance(opening, (printingId) => printingsById.get(printingId)?.marketPrice);
+        const balance = openingBalance(opening, (printingId) => printingsById.get(printingId)?.marketPrice, {
+          currency: fmt.currency,
+          rates: catalog?.exchangeRates ?? [],
+          day: opening.day,
+        });
         return {
           kind: "opening" as const,
           day: opening.day,
@@ -213,13 +217,13 @@ export function InvestmentScreen() {
       }),
     ];
     return attachMarkers(ranged, markers, periodStart);
-  }, [cardsById, catalog, chartRange, history.openings, history.points, history.purchases, periodStart]);
+  }, [cardsById, catalog, chartRange, fmt.currency, history.openings, history.points, history.purchases, periodStart]);
 
   const summary = useMemo(
     () => summarizeInvestment(selectedLines.length > 0 ? selectedLines : filtered),
     [filtered, selectedLines],
   );
-  const profitPct = lineProfitPct({ profit: summary.profitEur, profitBasis: summary.profitBasis });
+  const profitPct = lineProfitPct({ profit: summary.profitTotal, profitBasis: summary.profitBasis });
   const bySet = useMemo(
     () => (catalog ? investmentBySet(filteredAnySet, catalog.sets) : []),
     [catalog, filteredAnySet],
@@ -334,21 +338,21 @@ export function InvestmentScreen() {
           }
         />
         <SummaryStat
-          label={t("investment.invested")}
-          value={summary.investedEur > 0 ? fmt.money(summary.investedEur) : "—"}
+          label={t("investment.invested", { currency: fmt.currency })}
+          value={summary.investedTotal > 0 ? fmt.money(summary.investedTotal) : "—"}
         />
         <SummaryStat
           label={t("investment.pnl")}
-          value={summary.profitEur == null ? "—" : fmt.money(summary.profitEur)}
-          tone={summary.profitEur == null ? undefined : summary.profitEur >= 0 ? "gain" : "loss"}
+          value={summary.profitTotal == null ? "—" : fmt.money(summary.profitTotal)}
+          tone={summary.profitTotal == null ? undefined : summary.profitTotal >= 0 ? "gain" : "loss"}
           aside={
             profitPct == null ? null : (
-              <span className={`font-mono ${profitClass(summary.profitEur)}`}>{formatSignedPercent(fmt, profitPct)}</span>
+              <span className={`font-mono ${profitClass(summary.profitTotal)}`}>{formatSignedPercent(fmt, profitPct)}</span>
             )
           }
           // Le P&L ne compte que les exemplaires qui ont un prix d'achat (EUR) et un prix marché.
           detail={
-            summary.profitEur == null
+            summary.profitTotal == null
               ? null
               : t("investment.pnlBasis", {
                   count: fmt.int(summary.trackedProfitCopies),

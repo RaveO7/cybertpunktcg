@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 import { CardImage } from "@/components/CardImage";
 import { toAmount } from "@/components/card-modal/shared";
@@ -274,7 +274,7 @@ export function CardTile({
  */
 function PriceHint({ printing, title, tabIndex }: { printing: PrintingDTO; title: string; tabIndex?: number }) {
   const t = useTranslations();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const id = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -295,8 +295,11 @@ function PriceHint({ printing, title, tabIndex }: { printing: PrintingDTO; title
     const amount = toAmount(value);
     return amount == null ? "—" : fmt.money(amount);
   };
-  const guide = printing.priceGuide;
-  const rows = [
+  // En $ le prix vient de TCGplayer, sans guide détaillé : seules les lignes du guide Cardmarket sont omises.
+  const tcgplayer = printing.priceSource === "tcgplayer";
+  const source = tcgplayer ? "TCGplayer" : "Cardmarket";
+  const guide = tcgplayer ? undefined : printing.priceGuide;
+  const rows = guide == null ? [] : [
     { label: t("cards.priceLow"), value: guide?.low },
     { label: t("cards.priceAvg"), value: guide?.avg },
     { label: t("cards.priceAvg7"), value: guide?.avg7 },
@@ -345,7 +348,7 @@ function PriceHint({ printing, title, tabIndex }: { printing: PrintingDTO; title
         }`}
         onClick={() => setOpen(false)}
       >
-        <p className="hud-label text-cyan">Cardmarket</p>
+        <p className="hud-label text-cyan">{source}</p>
         <dl className="mt-1.5 space-y-1 text-xs">
           {rows.map((row) => (
             <div key={row.label} className="flex items-baseline justify-between gap-2">
@@ -354,10 +357,11 @@ function PriceHint({ printing, title, tabIndex }: { printing: PrintingDTO; title
             </div>
           ))}
           <div className="flex items-baseline justify-between gap-2 border-t border-cyan/20 pt-1.5">
-            <dt className="font-semibold">{t("cards.priceTrend")}</dt>
+            <dt className="font-semibold">{tcgplayer ? t("common.tcgplayerMarket") : t("cards.priceTrend")}</dt>
             <dd className="whitespace-nowrap font-mono font-semibold tabular-nums text-yellow">{money(printing.marketPrice)}</dd>
           </div>
         </dl>
+        {printing.priceConverted ? <p className="mt-1.5 text-[10px] text-muted">{t("common.convertedPrice", { source })}</p> : null}
       </div>
     </>
   );

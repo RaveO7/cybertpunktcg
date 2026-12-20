@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { useRouter } from "@/i18n/navigation";
 import { useCollection } from "@/components/CollectionProvider";
 import { CardPreview } from "@/components/decks/CardPreview";
@@ -44,7 +44,7 @@ export function DeckEditor({
   onSaved: (deck: DeckDTO) => void;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const router = useRouter();
   const { items } = useCollection();

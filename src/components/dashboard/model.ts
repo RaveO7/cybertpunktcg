@@ -1,8 +1,8 @@
 // Données du tableau de bord : blocs, extensions, progression et valeurs, calculées depuis le catalogue.
-
 import type { Href } from "@/i18n/navigation";
 import { aggregateCollection, computeProgress, spentAmount } from "@/lib/cards/collection-stats";
 import { buildInvestmentLines, investmentBySet, type SetInvestment } from "@/lib/investment/portfolio";
+import type { CurrencyCode } from "@/lib/parse";
 import { priceMovement, type PriceMovement } from "@/lib/cards/pricing";
 import { ALL_SETS_ID, BLOCKS, isSealedSetCode, MIN_EXTENSION_CARDS, partitionCatalogSets } from "@/lib/reference-data";
 import { rarityFill } from "@/lib/rarity-color";
@@ -28,10 +28,10 @@ export type ValueSummary = {
   marketTotal: number;
   marketDelta: PriceMovement;
   marketDeltaAmount: number | null;
-  profitEur: number | null;
+  profitTotal: number | null;
 };
 
-type ValueParts = Pick<ValueSummary, "copies" | "pricedCopies" | "marketTotal" | "marketDeltaAmount" | "profitEur">;
+type ValueParts = Pick<ValueSummary, "copies" | "pricedCopies" | "marketTotal" | "marketDeltaAmount" | "profitTotal">;
 
 /** Ce que le détail affiche : un bloc entier ou une de ses extensions. */
 export type Scope = {
@@ -91,7 +91,7 @@ function summarizeRows(rows: (ValueParts | null | undefined)[]): ValueSummary | 
     pricedCopies += row.pricedCopies;
     marketTotal += row.marketTotal;
     if (row.marketDeltaAmount != null) deltaAmount = (deltaAmount ?? 0) + row.marketDeltaAmount;
-    if (row.profitEur != null) profit = (profit ?? 0) + row.profitEur;
+    if (row.profitTotal != null) profit = (profit ?? 0) + row.profitTotal;
   }
   return {
     copies,
@@ -99,7 +99,7 @@ function summarizeRows(rows: (ValueParts | null | undefined)[]): ValueSummary | 
     marketTotal,
     marketDelta: deltaAmount == null ? "none" : priceMovement(marketTotal, marketTotal - deltaAmount),
     marketDeltaAmount: deltaAmount,
-    profitEur: profit,
+    profitTotal: profit,
   };
 }
 
@@ -261,10 +261,18 @@ export function rarityColor(rarity: string) {
 }
 
 /** Vue complète du tableau de bord pour une langue : blocs, catégories scellées et lignes de valeur. */
-export function buildDashboardView(catalog: CatalogDTO, items: CollectionItemDTO[], language: Language, unsortedLabel: string) {
+export function buildDashboardView(
+  catalog: CatalogDTO,
+  items: CollectionItemDTO[],
+  language: Language,
+  unsortedLabel: string,
+  /** Monnaie d'affichage : celle des prix du catalogue converti. */
+  currency: CurrencyCode,
+) {
   const agg = aggregateCollection(items);
   const cardsById = new Map(catalog.cards.map((card) => [card.id, card]));
-  const lines = buildInvestmentLines(items, catalog.printings, cardsById);
+  const money = { currency, rates: catalog.exchangeRates ?? [] };
+  const lines = buildInvestmentLines(items, catalog.printings, cardsById, money);
   const cardRows = investmentBySet(
     lines.filter((line) => !isSealedSetCode(line.setCode)),
     catalog.sets,
@@ -348,7 +356,7 @@ export function buildDashboardView(catalog: CatalogDTO, items: CollectionItemDTO
     sealedValueRows,
     cardValue: summarizeRows(cardRows),
     sealedValue: summarizeRows(sealedRows),
-    spent: spentAmount(items),
+    spent: spentAmount(items, money),
     hasPrices: catalog.hasPrices,
   };
 }

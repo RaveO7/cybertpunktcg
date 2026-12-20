@@ -59,3 +59,16 @@ export const clickMapQuerySchema = z.object({
   device: z.enum(["mobile", "desktop"]),
   path: z.string().startsWith("/").max(300).optional(),
 });
+
+/** Emplacements des liens d'achat CardNexus mesurés (cf. specs/site/outbound-clicks). */
+export const OUTBOUND_PLACEMENTS = ["card", "printing", "deck", "wishlist"] as const;
+export type OutboundPlacement = (typeof OUTBOUND_PLACEMENTS)[number];
+
+/**
+ * Clic sur un lien d'achat CardNexus (POST /api/stats/outbound) : le deck n'a pas de carte (panier de plusieurs
+ * cartes), les autres emplacements portent le slug public de la leur.
+ */
+export const outboundClickSchema = z.union([
+  z.strictObject({ placement: z.literal("deck"), locale: z.enum(LOCALES) }),
+  z.strictObject({ placement: z.enum(["card", "printing", "wishlist"]), card: z.string().min(1).max(200), locale: z.enum(LOCALES) }),
+]);

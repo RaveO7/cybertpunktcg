@@ -30,6 +30,21 @@
       "desktop": "Computer"
     }
   },
+  "outboundClicks": {
+    "title": "Clic su CardNexus",
+    "hint": "Clic sui link di acquisto CardNexus, anonimi come il pubblico e conservati 13 mesi. I filtri del pubblico non si applicano qui.",
+    "none": "Nessun clic nel periodo.",
+    "clicks": "Clic",
+    "visitors": "Visitatori",
+    "placements": "Posizioni",
+    "cards": "Carte più cliccate",
+    "placement": {
+      "card": "Scheda carta",
+      "printing": "Riga di stampa",
+      "deck": "Mazzo (carte mancanti)",
+      "wishlist": "Lista dei desideri"
+    }
+  },
   "vercel": {
     "title": "Vercel Analytics",
     "unconfigured": "Non configurato: nessun token Vercel su questo server.",

@@ -1,4 +1,5 @@
 import type { ImportLine } from "@/lib/collection-csv";
+import type { CurrencyChoice } from "@/lib/pricing/currency";
 import type { AuthUser, CatalogDTO, CollectionItemDTO } from "@/lib/types";
 
 export type ImportSummary = { created: number; updated: number; skipped: number };
@@ -46,6 +47,8 @@ export type CollectionContextValue = {
   register: (input: { email: string; password: string; displayName: string }) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  /** Enregistre sur le compte la monnaie d'affichage (« auto » = selon le pays). */
+  setAccountCurrency: (choice: CurrencyChoice) => Promise<void>;
   saveLine: (input: SaveInput) => Promise<void>;
   saveBatch: (input: {
     conditionCode: string;

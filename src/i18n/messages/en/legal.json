@@ -118,7 +118,7 @@
             "list": [
               "A strictly necessary session cookie keeps you signed in (about one year, renewed on each visit).",
               "Browser storage keeps your preferences (language, theme) and an offline copy of the catalog.",
-              "Audience measurement (Vercel Web Analytics and Speed Insights) works without cookies and produces aggregated, anonymous statistics. {site} also counts page views itself, without cookies: page, language, referring site, device type and country, with a daily fingerprint (IP address and browser scrambled with a random value erased the next day) that can neither identify you nor follow you from one day to the next.",
+              "Audience measurement (Vercel Web Analytics and Speed Insights) works without cookies and produces aggregated, anonymous statistics. {site} also counts page views itself, without cookies: page, language, referring site, device type and country, with a daily fingerprint (IP address and browser scrambled with a random value erased the next day) that can neither identify you nor follow you from one day to the next. In the same way, it counts clicks on CardNexus buy links: link placement, card concerned, language, device type and country, with the same daily fingerprint.",
               "{site} also measures, without cookies and without any way to link this data to you or to each other: catalog searches (term and number of results), filters used, cards added to a collection or wishlist and imports (without your account), and the position of clicks on each page (no text or input, to spot what gets in the way). Your browsing is never recorded."
             ]
           },

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { Link } from "@/i18n/navigation";
 import { useSharedBinder } from "@/components/SharedBinderProvider";
 import { aggregateCollection, computeProgress, marketValue } from "@/lib/cards/collection-stats";
@@ -20,7 +20,7 @@ const SCOPES = [
 ];
 
 export function SharedBinderHome() {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const { ready, error, data } = useSharedBinder();
   const t = useTranslations();
 

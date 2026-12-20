@@ -3,6 +3,7 @@
  * reprises au démarrage pour montrer l'espace du compte sans attendre le serveur. Ce n'est pas une
  * preuve d'authentification : le cookie de session reste seul juge.
  */
+import { isCurrency } from "@/lib/parse";
 import type { AuthUser } from "@/lib/types";
 
 export const SESSION_USER_KEY = "cptcg-session-user";
@@ -30,7 +31,14 @@ export function readSessionUser(storage: HintStorage | null | undefined): AuthUs
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isAuthUser(parsed)) return null;
-    return { id: parsed.id, displayName: parsed.displayName, email: parsed.email, isAdmin: parsed.isAdmin };
+    return {
+      id: parsed.id,
+      displayName: parsed.displayName,
+      email: parsed.email,
+      isAdmin: parsed.isAdmin,
+      // Dernier choix de monnaie connu, pour l'appliquer hors ligne.
+      currency: isCurrency(parsed.currency) ? parsed.currency : null,
+    };
   } catch {
     return null;
   }
@@ -40,7 +48,13 @@ export function writeSessionUser(storage: HintStorage | null | undefined, user: 
   try {
     storage?.setItem(
       SESSION_USER_KEY,
-      JSON.stringify({ id: user.id, displayName: user.displayName, email: user.email, isAdmin: user.isAdmin }),
+      JSON.stringify({
+        id: user.id,
+        displayName: user.displayName,
+        email: user.email,
+        isAdmin: user.isAdmin,
+        currency: user.currency ?? null,
+      }),
     );
   } catch {
     // Stockage indisponible (navigation privée…) : le démarrage attendra la vérification.

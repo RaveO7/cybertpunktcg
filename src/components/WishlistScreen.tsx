@@ -7,12 +7,14 @@ import { Link } from "@/i18n/navigation";
 import { CardImage } from "@/components/CardImage";
 import { useCollection } from "@/components/CollectionProvider";
 import { PushPrompt } from "@/components/PushNotifications";
+import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import { TrendBadge } from "@/components/TrendBadge";
 import { useWishlist } from "@/components/WishlistProvider";
 import { ScreenError, ScreenSkeleton, SkeletonBlock, SkeletonRows } from "@/components/site/ScreenSkeleton";
 import { intlLocale } from "@/i18n/config";
 import { priceMovement, wishlistTargetReached } from "@/lib/cards/pricing";
 import { printingTitle } from "@/lib/cards/printings";
+import { buyTrackingAttributes } from "@/lib/client/outbound-click";
 import { externalLinkRel, marketplaceLinks } from "@/lib/marketplace-links";
 import type { CardDTO, PrintingDTO, WishlistItemDTO } from "@/lib/types";
 
@@ -70,7 +72,8 @@ export function WishlistScreen() {
       const printing = printings.get(item.printingId);
       if (!printing) continue;
       const card = cards.get(printing.cardId);
-      const market = toAmount(printing.marketPrice);
+      // Les alertes restent sur le prix Cardmarket en € (pas la monnaie d'affichage).
+      const market = toAmount(printing.cardmarketPrice);
       const target = toAmount(item.targetPrice);
       result.push({
         item,
@@ -78,7 +81,7 @@ export function WishlistScreen() {
         card,
         title: printingTitle(card, printing),
         market,
-        previous: toAmount(printing.previousMarketPrice),
+        previous: toAmount(printing.previousCardmarketPrice),
         target,
         reached: wishlistTargetReached(target, market),
         owned: owned.get(printing.id) ?? 0,
@@ -167,6 +170,7 @@ function WishRow({ row, fresh, since }: { row: Row; fresh: boolean; since: strin
   const fmt = useNumberFormat();
   const t = useTranslations();
   const locale = useLocale();
+  const { currency } = useDisplayCurrency();
   const { patch, remove } = useWishlist();
   const [target, setTarget] = useState(row.item.targetPrice ?? "");
   const [pending, setPending] = useState(false);
@@ -275,12 +279,13 @@ function WishRow({ row, fresh, since }: { row: Row; fresh: boolean; since: strin
       </div>
       <nav aria-label={t("wishlist.buyOn", { name: row.title })} className="flex flex-wrap items-center gap-1.5 sm:basis-full">
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{t("wishlist.buy")}</span>
-        {marketplaceLinks(row.card, row.printing, locale).map((link) => (
+        {marketplaceLinks(row.card, row.printing, locale, currency).map((link) => (
           <a
             key={link.id}
             href={link.href}
             target="_blank"
             rel={externalLinkRel(link.sponsored)}
+            {...(link.id === "cardnexus" && row.card ? buyTrackingAttributes("wishlist", row.card.slug) : {})}
             className="inline-flex h-8 items-center border border-line px-2.5 text-xs text-muted transition hover:border-cyan hover:text-cyan focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan"
           >
             {link.label}

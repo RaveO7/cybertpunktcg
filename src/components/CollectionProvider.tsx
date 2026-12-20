@@ -12,6 +12,9 @@ import { matchRoute } from "@/i18n/match";
 import { type BootRequests, collectionBody, requestCatalog, requestCollection, takeBootRequests } from "@/lib/boot-requests";
 import { readSavedCollection } from "@/lib/offline";
 import { useCatalogGate } from "@/components/use-catalog-gate";
+import { useResolvedCurrency } from "@/components/pricing/use-resolved-currency";
+import { utcDayKey } from "@/lib/price-history";
+import { toDisplayCatalog } from "@/lib/pricing/display-catalog";
 import { createLineActions } from "@/components/collection/line-actions";
 import type { CollectionContextValue, SessionStatus } from "@/components/collection/types";
 import { useOfflineQueue } from "@/components/collection/use-offline-queue";
@@ -54,6 +57,12 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
   // page réservée aux comptes. Un visiteur des pages publiques n'envoie aucune requête vouée au 401.
   const [verifySession, setVerifySession] = useState(false);
   const { catalogWanted, requireCatalog } = useCatalogGate();
+  // Catalogue exposé aux écrans dans la monnaie d'affichage ; l'état et la copie hors ligne gardent les prix d'origine.
+  const { currency } = useResolvedCurrency(user);
+  const displayCatalog = useMemo(
+    () => (catalog ? toDisplayCatalog(catalog, currency, utcDayKey()) : null),
+    [catalog, currency],
+  );
   const errors = useTranslations("errors.request");
   const requestError = useApiErrorMessage();
   // Lu au moment de l'échec, dans la langue courante, sans relancer le chargement initial.
@@ -318,7 +327,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         loadBoundData().catch(() => undefined);
       },
       user,
-      catalog,
+      catalog: displayCatalog,
       items,
       login: (email, password) =>
         openSession("/api/auth/login", {
@@ -352,6 +361,16 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         endSession();
         setError(null);
       },
+      setAccountCurrency: async (choice) => {
+        const result = await api("/api/auth/account", {
+          method: "PATCH",
+          body: { currency: choice === "auto" ? null : choice },
+          schema: "authResponseSchema",
+        }).catch((error: unknown) => {
+          throw actionError(error, errors("saveFailed"));
+        });
+        rememberSession(result.user);
+      },
       saveLine: (input) => lineActions().saveLine(input),
       saveBatch: (input) => lineActions().saveBatch(input),
       importLines: (input) => lineActions().importLines(input),
@@ -371,7 +390,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     }),
     // Les fonctions ferment sur user ; session, ready, catalog et items sont l'état public.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, ready, error, user, catalog, items, ops, pendingIds, syncing, syncErrors, errors],
+    [session, ready, error, user, displayCatalog, items, ops, pendingIds, syncing, syncErrors, errors],
   );
 
   return <CollectionContext.Provider value={value}>{children}</CollectionContext.Provider>;

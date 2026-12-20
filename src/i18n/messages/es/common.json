@@ -18,5 +18,7 @@
   "cards": "{n, plural, one {carta} other {cartas}}",
   "lines": "{n, plural, one {línea} other {líneas}}",
   "trendUp": "al alza",
+  "convertedPrice": "Convertido desde {source} al cambio del día",
+  "tcgplayerMarket": "Precio de mercado",
   "trendDown": "a la baja"
 }

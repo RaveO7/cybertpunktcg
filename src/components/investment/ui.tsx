@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useNumberFormat, type NumberFormat } from "@/i18n/number-format";
+import type { NumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { TrendBadge, formatSignedMoney, formatSignedPercent } from "@/components/TrendBadge";
 import { lineProfitPct } from "@/components/investment/sorting";
 import { amountSign, type PriceMovement } from "@/lib/cards/pricing";
@@ -77,7 +78,7 @@ export function SetChip({ label, ariaLabel, onClear }: { label: string; ariaLabe
 
 /** Variation du marché : % en principal, montant en dessous (rien si stable). Même rendu par extension et par carte. */
 export function MarketChange({ delta, percent, amount }: { delta: PriceMovement; percent: number | null; amount: number | null }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const moving = delta === "up" || delta === "down";
   return (
     <>
@@ -93,7 +94,7 @@ export function MarketChange({ delta, percent, amount }: { delta: PriceMovement;
  * P&L : % en principal, montant en dessous ; montant seul quand le % n'a pas de base (achat à 0 €).
  */
 export function ProfitValue({ profit, basis }: { profit: number | null; basis: number | null }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   if (profit == null) return "—";
   const pct = lineProfitPct({ profit, profitBasis: basis });
   const amount = formatSignedMoney(fmt, profit);

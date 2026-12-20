@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 
 type PriceTotal = { total: number; unpriced: number };
 
@@ -18,7 +18,7 @@ export function ResultSummary({
   selectionPrice: PriceTotal | null;
 }) {
   const t = useTranslations();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted">
       <p role="status">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { useWishlist } from "@/components/WishlistProvider";
 import { BuyMissingButton } from "@/components/decks/BuyMissingButton";
 import { CompleteDeckButton } from "@/components/decks/CompleteDeckButton";
@@ -28,7 +28,7 @@ export function ShortfallPanel({
   sideboard: Shortfall;
   printingsByCard: Map<string, PrintingDTO[]>;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const wishlist = useWishlist();
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -134,7 +134,7 @@ function MissingList({
   lines: ShortfallLine[];
   sideboard?: boolean;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   return (
     <div className={sideboard ? "border border-cyan/40 bg-cyan/5" : "border border-line bg-panel"}>

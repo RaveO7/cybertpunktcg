@@ -5,6 +5,7 @@ import { AppFrame } from "@/components/AppFrame";
 import { BootScript } from "@/components/site/BootScript";
 import { ClickTracker } from "@/components/site/ClickTracker";
 import { DeferredAnalytics } from "@/components/site/DeferredAnalytics";
+import { OutboundClickTracker } from "@/components/site/OutboundClickTracker";
 import { PageViewTracker } from "@/components/site/PageViewTracker";
 import { BrowseSelectionProvider } from "@/components/BrowseSelection";
 import { CollectionProvider } from "@/components/CollectionProvider";
@@ -63,6 +64,7 @@ export async function SiteShell({ lang, preload, children }: { lang: Locale; pre
           <ServiceWorkerRegister />
           <PageViewTracker />
           <ClickTracker />
+          <OutboundClickTracker />
         </IntlClientProvider>
         <DeferredAnalytics />
         {/* Préchargements propres à la page (route parallèle @preload, hors de RequireUser) : des appels à

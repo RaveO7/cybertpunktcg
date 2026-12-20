@@ -61,6 +61,9 @@ function printing(partial: Partial<PrintingDTO> & Pick<PrintingDTO, "id" | "card
     cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
     ...partial,
   };
 }
@@ -708,6 +711,7 @@ describe("investissement", () => {
       ],
       [investPrinting],
       new Map([[investCard.id, investCard]]),
+      { currency: "EUR", rates: [] },
     );
     assert.equal(investLines.length, 2);
     assert.equal(investLines[0].profit, 4);
@@ -715,8 +719,8 @@ describe("investissement", () => {
     assert.equal(investLines[1].profit, null);
     const investSummary = summarizeInvestment(investLines);
     assert.equal(investSummary.marketTotal, 15);
-    assert.equal(investSummary.investedEur, 6);
-    assert.equal(investSummary.profitEur, 4);
+    assert.equal(investSummary.investedTotal, 6);
+    assert.equal(investSummary.profitTotal, 4);
     assert.equal(investSummary.marketDelta, "up");
     const bySet = investmentBySet(investLines, [
       { code: "welcometonightcityretail", name: "Welcome to Night City — Retail", number: 1, releaseDate: null, logoUrl: null, description: null, cardCount: 1, status: "released", sortOrder: 1 },
@@ -751,6 +755,7 @@ describe("investissement", () => {
       ],
       [mixedPrintingChanged, mixedPrintingFlat],
       new Map([[investCard.id, investCard]]),
+      { currency: "EUR", rates: [] },
     );
     const mixedBySet = investmentBySet(mixedLines, [
       {

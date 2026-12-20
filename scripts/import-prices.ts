@@ -38,6 +38,11 @@ async function main() {
   });
   if (result.status === "skipped") console.log(result.message);
   else console.log(JSON.stringify(result.report, null, 2));
+  // Hors ligne : ni BCE ni TCGCSV.
+  if (!process.argv.includes("--offline")) {
+    const { importSecondarySources } = await import("../src/lib/price-import/secondary-sources");
+    console.log(JSON.stringify(await importSecondarySources(prisma), null, 2));
+  }
 }
 
 main()

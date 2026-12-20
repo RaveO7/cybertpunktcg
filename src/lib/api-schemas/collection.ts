@@ -108,7 +108,12 @@ export const importSchema = z.object({
 
 /** Courbe d'investissement d'un ensemble d'exemplaires (sélection ou filtres du détail), doublons retirés. */
 export const MAX_HISTORY_ITEMS = 20_000;
+/** Monnaie d'une courbe ou d'un historique (paramètre d'URL ou champ du corps), € par défaut. */
+const historyCurrency = z.enum(CURRENCIES).default("EUR");
+export const historyCurrencySchema = z.object({ currency: historyCurrency });
+
 export const portfolioHistorySchema = z.object({
+  currency: historyCurrency,
   items: z
     .array(id)
     .min(1)

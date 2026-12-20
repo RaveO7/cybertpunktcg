@@ -65,9 +65,9 @@ function setRow(partial: Partial<SetInvestment>): SetInvestment {
     previousMarketTotal: null,
     marketDelta: "none",
     marketDeltaAmount: null,
-    investedEur: 0,
+    investedTotal: 0,
     investedLines: 0,
-    profitEur: null,
+    profitTotal: null,
     profitBasis: null,
     profitLines: 0,
     ...partial,
@@ -78,8 +78,8 @@ describe("% par extension (affichés comme dans le détail)", () => {
   it("variation du marché et P&L en % de leur base", () => {
     assert.equal(setMarketDeltaPct(setRow({ marketDeltaAmount: 5, previousMarketTotal: 20 })), 25);
     assert.equal(setMarketDeltaPct(setRow({ marketDeltaAmount: 5, previousMarketTotal: 0 })), null);
-    assert.equal(setProfitPct(setRow({ profitEur: -3, profitBasis: 12 })), -25);
-    assert.equal(setProfitPct(setRow({ profitEur: 3, profitBasis: null })), null);
+    assert.equal(setProfitPct(setRow({ profitTotal: -3, profitBasis: 12 })), -25);
+    assert.equal(setProfitPct(setRow({ profitTotal: 3, profitBasis: null })), null);
   });
 
   it("tri de la variation sur le %, puis sur le montant ; sans variation en fin de liste", () => {

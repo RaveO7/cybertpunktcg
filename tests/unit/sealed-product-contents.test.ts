@@ -20,6 +20,9 @@ function printing(id: string, setCode: string, collectorNumber: string): Printin
     cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
   };
 }
 

@@ -11,7 +11,7 @@ import { DeckPlayArea } from "@/components/decks/play/DeckPlayArea";
 import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
 import { buttonClass, copyText, issueText, panelClass, primaryClass, ValidityBadge } from "@/components/decks/ui";
 import { Link, useRouter } from "@/i18n/navigation";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { api } from "@/lib/client/api";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 import { cardLabel, type DeckEntry, type DeckLine } from "@/lib/deck-rules";
@@ -29,7 +29,7 @@ type Props = {
 /** Page publique d'un deck partagé : lecture seule, rendue côté serveur, sans donnée privée. */
 export function SharedDeckView({ name, ownerName, summary, legendImages }: Props) {
   const t = useTranslations();
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const { analysis, groups } = summary;
   const toEntries = (lines: DeckLine[]): DeckEntry[] => lines.map((line) => ({ cardId: line.card.id, quantity: line.quantity }));
   const entries = toEntries([...analysis.legends, ...analysis.main]);

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { colorDotClass } from "@/components/card-color";
 import { RulesText } from "@/components/RulesText";
 import type { useDeckCatalog } from "@/components/decks/hooks";
@@ -47,7 +47,7 @@ export function CardPreview({
   onQuantity: (cardId: string, quantity: number) => void;
   onClose: () => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const locale = useLocale();
   const closeRef = useRef<HTMLButtonElement>(null);

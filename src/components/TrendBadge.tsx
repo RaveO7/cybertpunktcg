@@ -1,11 +1,12 @@
 import { useTranslations } from "next-intl";
-import { useNumberFormat, type NumberFormat } from "@/i18n/number-format";
+import type { NumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import type { PriceMovement } from "@/lib/cards/pricing";
 
 /** `percent` donné : affiche la variation en % au lieu du montant. */
 export function TrendBadge({ delta, amount, percent }: { delta: PriceMovement; amount?: number | null; percent?: number | null }) {
   const t = useTranslations("common");
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   if (delta === "none" || delta === "flat") {
     return <span className="text-muted">—</span>;
   }
@@ -23,7 +24,7 @@ export function TrendBadge({ delta, amount, percent }: { delta: PriceMovement; a
   );
 }
 
-export function formatSignedMoney(fmt: NumberFormat, amount: number, currency = "EUR") {
+export function formatSignedMoney(fmt: NumberFormat, amount: number, currency?: string) {
   const formatted = fmt.money(Math.abs(amount), currency);
   if (amount > 0) return `+${formatted}`;
   if (amount < 0) return `−${formatted}`;
