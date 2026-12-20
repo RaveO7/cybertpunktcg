@@ -2,7 +2,7 @@
 
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { useBrowseSelection } from "@/components/BrowseSelection";
 import { useCollection } from "@/components/CollectionProvider";
@@ -33,7 +33,7 @@ import { intlLocale } from "@/i18n/config";
 import { ALL_SETS_ID, BETA_SET_CODE, isSealedSetCode } from "@/lib/reference-data";
 
 export function Dashboard() {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const { ready, error, retry, catalog, items } = useCollection();
   const t = useTranslations();
   const locale = useLocale();
@@ -64,8 +64,8 @@ export function Dashboard() {
 
   const view = useMemo(() => {
     if (!catalog) return null;
-    return buildDashboardView(catalog, items, language, t("dashboard.unsortedBlock"));
-  }, [catalog, items, language, t]);
+    return buildDashboardView(catalog, items, language, t("dashboard.unsortedBlock"), fmt.currency);
+  }, [catalog, items, language, t, fmt.currency]);
 
   const isSealed = mode === "sealed";
   const gridItems: (Block | Extension)[] = view ? (isSealed ? view.sealedExtensions : view.blocks) : [];

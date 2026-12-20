@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { intlLocale } from "@/i18n/config";
 import { ChartHeader } from "./price-chart/ChartHeader";
 import { ChartLegend } from "./price-chart/ChartLegend";
@@ -24,7 +24,7 @@ type PriceChartProps = {
 };
 
 export function PriceChart({ points: allPoints, label, emptyHint, height, compact = false }: PriceChartProps) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const locale = useLocale();
   const resolvedLabel = label ?? t("chart.label");
@@ -45,8 +45,8 @@ export function PriceChart({ points: allPoints, label, emptyHint, height, compac
   const hasOpenings = points.some((point) => point.markers?.some((marker) => marker.kind === "opening"));
 
   const geometry = useMemo(
-    () => computeGeometry({ points, width, height: resolvedHeight, compact, hasInvested }),
-    [compact, hasInvested, resolvedHeight, points, width],
+    () => computeGeometry({ points, width, height: resolvedHeight, compact, hasInvested, currency: fmt.currency }),
+    [compact, fmt.currency, hasInvested, resolvedHeight, points, width],
   );
 
   const { handlePointer, handlePointerDown, handlePointerUp, handlePointerCancel } = useChartPointer({

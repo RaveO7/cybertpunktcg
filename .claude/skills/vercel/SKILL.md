@@ -21,7 +21,7 @@ Projet `phoenix-b14b/cybertpunktcg` (compte `lucbories07-4786`, depuis le 2026-1
 - Lister : `vercel env ls` (noms et environnements, valeurs masquées).
 - Ajouter : `vercel env add <NOM> <production|preview|development>` — action visible en prod : **demander avant**. Puis l'ajouter à `.env.example` (sans valeur) et la lire côté serveur seulement (règle `donnees.md`).
 - Une `NEXT_PUBLIC_*` est figée au build : redéployer après l'avoir changée.
-- Utilisées par le code : `APP_URL`, `TRUST_PROXY`, `CRON_SECRET`, `ALERT_WEBHOOK_URL`, `OAUTH_STATE_SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY`, `ANDROID_PACKAGE_NAME/CERT_SHA`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_MAP_TILE_URL/ATTRIBUTION`, `NEXT_PUBLIC_WISHLIST_ENABLED`, `NEXT_PUBLIC_EBAY_CAMPAIGN_ID`, `NEXT_PUBLIC_CARDNEXUS_PARTNER_ID`. Vérifier avec `vercel env ls` celles qui manquent sur Vercel avant d'en dépendre.
+- Utilisées par le code : `APP_URL`, `TRUST_PROXY`, `CRON_SECRET`, `ALERT_WEBHOOK_URL`, `OAUTH_STATE_SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY`, `ANDROID_PACKAGE_NAME/CERT_SHA`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_MAP_TILE_URL/ATTRIBUTION`, `NEXT_PUBLIC_WISHLIST_ENABLED`, `NEXT_PUBLIC_EBAY_CAMPAIGN_ID`, `NEXT_PUBLIC_CARDNEXUS_PARTNER_ID`, `NEXT_PUBLIC_TCGPLAYER_AFFILIATE_URL`. Vérifier avec `vercel env ls` celles qui manquent sur Vercel avant d'en dépendre.
 
 ## Diagnostiquer (lecture seule, à faire sans demander)
 - Derniers déploiements : `vercel ls` (production : `vercel ls --environment production`).

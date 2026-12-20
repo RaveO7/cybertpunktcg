@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { Link } from "@/i18n/navigation";
 import {
   cardsHref,
@@ -38,7 +38,7 @@ export function ScopeDetail({
   setPick: (pick: BlockPick | null) => void;
   pickRow: (extension: Extension) => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   return (
 
@@ -194,7 +194,7 @@ function PickRow({
   openLabel: string;
   onClick: () => void;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const priceTitle = price
     ? [
@@ -239,7 +239,7 @@ function PickRow({
 }
 
 function SealedProducts({ extension, items }: { extension: Scope; items: { printingId: string; quantity: number }[] }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const locale = useLocale();
   return (

@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat, type NumberFormat } from "@/i18n/number-format";
+import type { NumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import type { Translator } from "@/i18n/translator";
 import { MobileColumnHints, MobileSort, SortableTh } from "@/components/investment/SortControls";
 import {
@@ -139,9 +140,9 @@ function setFigures(row: SetInvestment, fmt: NumberFormat) {
     copies: `${fmt.int(row.pricedCopies)} / ${fmt.int(row.copies)}`,
     market: row.pricedCopies > 0 ? fmt.money(row.marketTotal) : "—",
     marketVar: <MarketChange delta={row.marketDelta} percent={setMarketDeltaPct(row)} amount={row.marketDeltaAmount} />,
-    invested: row.investedLines > 0 ? fmt.money(row.investedEur) : "—",
-    profit: <ProfitValue profit={row.profitEur} basis={row.profitBasis} />,
-    profitClass: profitClass(row.profitEur),
+    invested: row.investedLines > 0 ? fmt.money(row.investedTotal) : "—",
+    profit: <ProfitValue profit={row.profitTotal} basis={row.profitBasis} />,
+    profitClass: profitClass(row.profitTotal),
   };
 }
 
@@ -165,7 +166,7 @@ function GroupRow({ label, active, onSelect }: { label: string; active: boolean;
 }
 
 function SetRow({ row, active, onOpen }: { row: SetInvestment; active: boolean; onOpen: () => void }) {
-  const figures = setFigures(row, useNumberFormat());
+  const figures = setFigures(row, useDisplayFormat());
   return (
     <tr className={`border-t border-line ${active ? "bg-cyan/10" : "hover:bg-white/5"}`}>
       <td className="p-0">
@@ -203,7 +204,7 @@ function GroupItem({ label, active, onSelect }: { label: string; active: boolean
 }
 
 function SetItem({ row, t, active, onOpen }: { row: SetInvestment; t: Translator; active: boolean; onOpen: () => void }) {
-  const figures = setFigures(row, useNumberFormat());
+  const figures = setFigures(row, useDisplayFormat());
   return (
     <li className={`border-t border-line first:border-t-0 ${active ? "bg-cyan/10" : ""}`}>
       <button type="button" aria-pressed={active} className="block w-full px-3 py-3 text-left hover:bg-white/5" onClick={onOpen}>

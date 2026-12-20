@@ -16,6 +16,14 @@ import {
 } from "./price-history";
 import { CARDS_GROUP_FILTER, SEALED_GROUP_FILTER, SEALED_SET_PREFIX } from "./reference-data";
 import { loadOpeningHoldings } from "./sealed-opening/history";
+import type { CurrencyCode } from "./parse";
+import {
+  costIn,
+  loadPortfolioMoney,
+  loadPreviousRowsIn,
+  loadSnapshotRowsIn,
+  type PortfolioMoney,
+} from "./investment/history-prices";
 
 function setCodeWhere(setCode: string) {
   if (setCode === CARDS_GROUP_FILTER) return { NOT: { code: { startsWith: SEALED_SET_PREFIX } } };
@@ -53,6 +61,8 @@ export async function loadPortfolioPriceHistory(input: {
   language?: string;
   /** Exemplaires de la collection retenus dans le détail (sélection, recherche, performance). */
   itemIds?: string[];
+  /** Monnaie de la courbe : prix et achats y sont convertis au taux de leur jour. */
+  currency: CurrencyCode;
 }): Promise<PortfolioHistoryResult> {
   const printing: Prisma.PrintingWhereInput | undefined =
     input.setCode || input.language
@@ -61,24 +71,28 @@ export async function loadPortfolioPriceHistory(input: {
           ...(input.language ? { language: input.language } : {}),
         }
       : undefined;
-  const items = await prisma.collectionItem.findMany({
-    where: {
-      userId: input.userId,
-      quantity: { gt: 0 },
-      ...(input.itemIds?.length ? { id: { in: input.itemIds } } : {}),
-      ...(printing ? { printing } : {}),
-    },
-    select: { printingId: true, quantity: true, purchasePrice: true, purchaseCurrency: true, purchasedAt: true },
-    orderBy: { addedAt: "asc" },
-  });
+  const [items, money] = await Promise.all([
+    prisma.collectionItem.findMany({
+      where: {
+        userId: input.userId,
+        quantity: { gt: 0 },
+        ...(input.itemIds?.length ? { id: { in: input.itemIds } } : {}),
+        ...(printing ? { printing } : {}),
+      },
+      select: { printingId: true, quantity: true, purchasePrice: true, purchaseCurrency: true, purchasedAt: true, addedAt: true },
+      orderBy: { addedAt: "asc" },
+    }),
+    loadPortfolioMoney(input.currency),
+  ]);
   const ownedList: OwnedQuantity[] = items.map((item) => {
     const price = item.purchasePrice == null ? null : Number(item.purchasePrice.toString());
-    const eur = price != null && Number.isFinite(price) && (item.purchaseCurrency || "EUR") === "EUR";
+    const fromDay = item.purchasedAt ? utcDayKey(item.purchasedAt) : null;
     return {
       printingId: item.printingId,
       quantity: item.quantity,
-      fromDay: item.purchasedAt ? utcDayKey(item.purchasedAt) : null,
-      cost: eur ? price : null,
+      fromDay,
+      // Achat converti au taux du jour d'achat (ou d'ajout si la date d'achat est inconnue).
+      cost: costIn(price, item.purchaseCurrency, fromDay ?? utcDayKey(item.addedAt), money),
     };
   });
   const purchases: PortfolioPurchase[] = items
@@ -101,27 +115,29 @@ export async function loadPortfolioPriceHistory(input: {
   if (input.itemIds?.length) {
     const printingIds = [...new Set(items.map((item) => item.printingId))];
     if (printingIds.length === 0) return { points: [], days: 0, purchases: [], openings: [] };
-    const rows = await loadSnapshotRows(printingIds, null);
+    const rows = await loadSnapshotRowsIn(printingIds, null, money);
     return {
-      ...(await computeFullHistory(printingIds, ownedList, rows, { valueBeforePurchase: true })),
+      ...(await computeFullHistory(printingIds, ownedList, rows, money, { valueBeforePurchase: true })),
       purchases: sortByDay(purchases),
       openings: [],
     };
   }
 
-  const opened = await loadOpeningHoldings(input.userId, printing);
+  const opened = await loadOpeningHoldings(input.userId, printing, money);
   const owned = [...ownedList, ...opened.owned];
   const extras = { purchases: sortByDay([...purchases, ...opened.purchases]), openings: opened.openings };
   const printingIds = [...new Set(owned.map((row) => row.printingId))];
   if (printingIds.length === 0) return { points: [], days: 0, ...extras };
 
-  const scope = `${input.setCode ?? "*"}|${input.language ?? "*"}`;
+  // Une ligne de cache par monnaie ; celle en € garde la clé d'avant l'ajout des monnaies.
+  const scope = `${input.setCode ?? "*"}|${input.language ?? "*"}${input.currency === "EUR" ? "" : `|${input.currency}`}`;
   try {
-    return { ...(await loadWithCache(input.userId, scope, printingIds, owned)), ...extras };
+    return { ...(await loadWithCache(input.userId, scope, printingIds, owned, money)), ...extras };
   } catch (error) {
     // Le cache n'est qu'une optimisation (ex. table absente en production) : la courbe reste disponible.
     console.warn("[investment-history] cache indisponible, calcul complet :", error);
-    return { ...(await computeFullHistory(printingIds, owned, await loadSnapshotRows(printingIds, null))), ...extras };
+    const rows = await loadSnapshotRowsIn(printingIds, null, money);
+    return { ...(await computeFullHistory(printingIds, owned, rows, money)), ...extras };
   }
 }
 
@@ -146,6 +162,7 @@ async function loadWithCache(
   scope: string,
   printingIds: string[],
   ownedList: OwnedQuantity[],
+  money: PortfolioMoney,
 ): Promise<PortfolioHistory> {
   const fingerprint = collectionFingerprint(ownedList);
   const cache = await prisma.portfolioHistoryCache.findUnique({
@@ -160,7 +177,7 @@ async function loadWithCache(
   const cachedLastDay = usable?.lastDay ?? null;
 
   // Sans cache valide : tout l'historique. Sinon : seulement les jours après le dernier figé.
-  const rows = await loadSnapshotRows(printingIds, cachedLastDay);
+  const rows = await loadSnapshotRowsIn(printingIds, cachedLastDay, money);
 
   const dayKeys = new Set(rows.map((row) => row.day));
   if (cachedPoints.length + dayKeys.size <= 1) {
@@ -168,7 +185,8 @@ async function loadWithCache(
     return computeFullHistory(
       printingIds,
       ownedList,
-      cachedLastDay ? await loadSnapshotRows(printingIds, null) : rows,
+      cachedLastDay ? await loadSnapshotRowsIn(printingIds, null, money) : rows,
+      money,
     );
   }
 
@@ -208,31 +226,19 @@ async function computeFullHistory(
   printingIds: string[],
   ownedList: OwnedQuantity[],
   allRows: SnapshotRow[],
+  money: PortfolioMoney,
   options: PortfolioHistoryOptions = {},
 ) {
   if (new Set(allRows.map((row) => row.day)).size <= 1) {
-    const prices = await prisma.price.findMany({
-      where: {
-        kind: "trend",
-        source: { code: "cardmarket" },
-        printingId: { in: printingIds },
-        previousAmount: { not: null },
-      },
-      select: { printingId: true, previousAmount: true },
-    });
     const priorDay = utcDayKey(shiftUtcDay(utcDay(), -1));
-    for (const price of prices) {
-      const amount = Number(price.previousAmount?.toString());
-      if (!Number.isFinite(amount) || amount <= 0) continue;
-      allRows.push({ printingId: price.printingId, day: priorDay, amount });
-    }
+    allRows.push(...(await loadPreviousRowsIn(printingIds, priorDay, money)));
   }
   const points = buildPortfolioHistory(ownedList, allRows, options);
   return { points, days: points.length };
 }
 
 /** Changer cette valeur invalide tous les caches (ex. si le calcul de la courbe évolue). */
-const CACHE_VERSION = "2";
+const CACHE_VERSION = "3";
 const SETTLE_DELAY_DAYS = 2;
 
 /** Empreinte des exemplaires (quantité, dates de détention et prix d'achat) : toute modification invalide le cache. */
@@ -245,151 +251,25 @@ function collectionFingerprint(owned: OwnedQuantity[]) {
   return hash.digest("hex");
 }
 
-async function loadSnapshotRows(printingIds: string[], afterDay: string | null): Promise<SnapshotRow[]> {
-  const snapshots = await prisma.priceSnapshot.findMany({
-    where: {
-      kind: "trend",
-      source: { code: "cardmarket" },
-      printingId: { in: printingIds },
-      ...(afterDay ? { day: { gt: utcDay(afterDay) } } : {}),
-    },
-    select: { printingId: true, amount: true, day: true },
-    orderBy: { day: "asc" },
-  });
-  return snapshots.map((row) => ({
-    printingId: row.printingId,
-    day: utcDayKey(row.day),
-    amount: Number(row.amount.toString()),
-  }));
-}
-
 /** À appeler quand l'historique passé des prix est modifié (suppression de snapshots…). */
 export async function clearPortfolioHistoryCache() {
   await prisma.portfolioHistoryCache.deleteMany({});
 }
 
+/** Historique Cardmarket (€) d'une impression : fiches publiques. */
 export async function loadPrintingPriceHistory(printingId: string) {
   const snapshots = await prisma.priceSnapshot.findMany({
-    where: {
-      printingId,
-      kind: "trend",
-      source: { code: "cardmarket" },
-    },
+    where: { printingId, kind: "trend", source: { code: "cardmarket" } },
     select: { amount: true, day: true },
     orderBy: { day: "asc" },
   });
   return buildPrintingHistory(
-    snapshots.map((row) => ({
-      printingId,
-      day: utcDayKey(row.day),
-      amount: Number(row.amount.toString()),
-    })),
+    snapshots.map((row) => ({ printingId, day: utcDayKey(row.day), amount: Number(row.amount.toString()) })),
   );
 }
 
-/** Snapshots retenus par la courbe : tendance Cardmarket, prix nuls ignorés. */
-const PRICED_SNAPSHOT: Prisma.PriceSnapshotWhereInput = {
-  kind: "trend",
-  source: { code: "cardmarket" },
-  amount: { gt: 0 },
-};
-
-/**
- * Prix de référence de chaque printing possédé au début d'une période de `days` jours,
- * comptée depuis le dernier jour d'historique (comme la courbe ; aujourd'hui sans historique) :
- * dernier snapshot <= ce jour (ou le plus ancien si `days` est nul = tout l'historique).
- * Sans snapshot assez ancien, on prend le plus ancien connu (ou le prix précédent
- * Cardmarket quand il n'existe qu'un seul jour d'historique, comme la courbe).
- * La base renvoie un jour par carte (agrégats), jamais tout l'historique.
- */
-export async function loadReferencePrices(input: {
-  userId: string;
-  days: number | null;
-}): Promise<{ day: string | null; prices: Record<string, number> }> {
-  const items = await prisma.collectionItem.findMany({
-    where: { userId: input.userId, quantity: { gt: 0 } },
-    select: { printingId: true },
-  });
-  const printingIds = [...new Set(items.map((item) => item.printingId))];
-  const owned: Prisma.PriceSnapshotWhereInput = { ...PRICED_SNAPSHOT, printingId: { in: printingIds } };
-  // Premier et dernier jour coté de chaque carte.
-  const spans =
-    printingIds.length > 0
-      ? await prisma.priceSnapshot.groupBy({ by: ["printingId"], where: owned, _min: { day: true }, _max: { day: true } })
-      : [];
-  const lastDay = spans.reduce<string | null>((max, span) => {
-    const key = span._max.day ? utcDayKey(span._max.day) : null;
-    return key != null && (max == null || key > max) ? key : max;
-  }, null);
-  const day = input.days == null ? null : utcDayKey(shiftUtcDay(lastDay ?? utcDayKey(), -input.days));
-  if (printingIds.length === 0) return { day, prices: {} };
-
-  // Dernier jour coté au plus tard le premier jour de la période.
-  const referenceDay = new Map<string, Date>();
-  if (day != null) {
-    const before = await prisma.priceSnapshot.groupBy({
-      by: ["printingId"],
-      where: { ...owned, day: { lt: shiftUtcDay(day, 1) } },
-      _max: { day: true },
-    });
-    for (const row of before) if (row._max.day) referenceDay.set(row.printingId, row._max.day);
-  }
-  const spanById = new Map(spans.map((span) => [span.printingId, span]));
-  const earliestDay = new Map<string, Date>();
-  const singleDay: string[] = [];
-  for (const printingId of printingIds) {
-    if (referenceDay.has(printingId)) continue;
-    const first = spanById.get(printingId)?._min.day;
-    const last = spanById.get(printingId)?._max.day;
-    if (first) earliestDay.set(printingId, first);
-    if (!first || first.getTime() === last?.getTime()) singleDay.push(printingId);
-  }
-
-  const [amounts, previous] = await Promise.all([
-    snapshotAmounts(new Map([...referenceDay, ...earliestDay])),
-    singleDay.length > 0
-      ? prisma.price.findMany({
-          where: {
-            kind: "trend",
-            source: { code: "cardmarket" },
-            printingId: { in: singleDay },
-            previousAmount: { not: null },
-          },
-          select: { printingId: true, previousAmount: true },
-        })
-      : [],
-  ]);
-  const reference = new Map<string, number>();
-  for (const printingId of referenceDay.keys()) {
-    const amount = amounts.get(printingId);
-    if (amount != null) reference.set(printingId, amount);
-  }
-  for (const price of previous) {
-    const amount = Number(price.previousAmount?.toString());
-    if (Number.isFinite(amount) && amount > 0) reference.set(price.printingId, amount);
-  }
-  for (const printingId of earliestDay.keys()) {
-    const amount = amounts.get(printingId);
-    if (amount != null && !reference.has(printingId)) reference.set(printingId, amount);
-  }
-  return { day, prices: Object.fromEntries(reference) };
-}
-
-/** Prix d'un jour précis par carte, en une requête (les cartes d'un même jour sont regroupées). */
-async function snapshotAmounts(dayByPrinting: ReadonlyMap<string, Date>) {
-  const byDay = new Map<number, string[]>();
-  for (const [printingId, day] of dayByPrinting) {
-    const group = byDay.get(day.getTime());
-    if (group) group.push(printingId);
-    else byDay.set(day.getTime(), [printingId]);
-  }
-  if (byDay.size === 0) return new Map<string, number>();
-  const rows = await prisma.priceSnapshot.findMany({
-    where: {
-      ...PRICED_SNAPSHOT,
-      OR: [...byDay].map(([time, ids]) => ({ day: new Date(time), printingId: { in: ids } })),
-    },
-    select: { printingId: true, amount: true },
-  });
-  return new Map(rows.map((row) => [row.printingId, Number(row.amount.toString())]));
+/** Historique d'une impression dans la monnaie d'affichage (fiche de l'application). */
+export async function loadPrintingPriceHistoryIn(printingId: string, currency: CurrencyCode) {
+  const money = await loadPortfolioMoney(currency);
+  return buildPrintingHistory(await loadSnapshotRowsIn([printingId], null, money));
 }

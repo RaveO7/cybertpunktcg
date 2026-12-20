@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useNumberFormat } from "@/i18n/number-format";
+import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { Link, type Href } from "@/i18n/navigation";
 import { TrendBadge } from "@/components/TrendBadge";
 import { investmentHref, type ValueRow, type ValueSummary } from "@/components/dashboard/model";
@@ -22,7 +22,7 @@ export function ValueBySet({
   valueTotal: number;
   globalValue: ValueSummary | null;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   return (
 
@@ -112,7 +112,7 @@ export function ValueBySet({
                     <TrendBadge delta={row.marketDelta} amount={row.marketDeltaAmount} />
                   </ValueCell>
                   <ValueCell href={href} className="text-right font-mono">
-                    <ProfitText value={row.profitEur} />
+                    <ProfitText value={row.profitTotal} />
                   </ValueCell>
                 </tr>
               );
@@ -133,7 +133,7 @@ export function ValueBySet({
                   <TrendBadge delta={globalValue.marketDelta} amount={globalValue.marketDeltaAmount} />
                 </td>
                 <td className="px-4 py-3 text-right font-mono">
-                  <ProfitText value={globalValue.profitEur} />
+                  <ProfitText value={globalValue.profitTotal} />
                 </td>
               </tr>
             </tfoot>
@@ -158,7 +158,7 @@ function ValueItem({
   href?: Href | null;
   total?: boolean;
 }) {
-  const fmt = useNumberFormat();
+  const fmt = useDisplayFormat();
   const t = useTranslations();
   const content = (
     <>
@@ -185,11 +185,11 @@ function ValueItem({
             <TrendBadge delta={value.marketDelta} amount={value.marketDeltaAmount} />
           </dd>
         </div>
-        {value.profitEur != null ? (
+        {value.profitTotal != null ? (
           <div className="flex items-baseline justify-between gap-3">
-            <dt className="text-muted">{value.profitEur < 0 ? t("dashboard.valueLoss") : t("dashboard.valueGain")}</dt>
+            <dt className="text-muted">{value.profitTotal < 0 ? t("dashboard.valueLoss") : t("dashboard.valueGain")}</dt>
             <dd>
-              <ProfitText value={value.profitEur} />
+              <ProfitText value={value.profitTotal} />
             </dd>
           </div>
         ) : null}

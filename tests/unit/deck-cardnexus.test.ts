@@ -44,6 +44,9 @@ function printing(id: string, cardId: string, marketPrice: string | null, cardma
     cardmarketProductId,
     marketPrice,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
   };
 }
 

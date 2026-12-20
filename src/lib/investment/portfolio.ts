@@ -10,6 +10,9 @@ import type {
 import { printingTitle } from "@/lib/cards/printings";
 import { normalizeText } from "@/lib/cards/search";
 import { PriceMovement, amountSign, priceMovement } from "@/lib/cards/pricing";
+import { lineDate } from "@/lib/collection-line";
+import { isCurrency, type CurrencyCode } from "@/lib/parse";
+import { convert, type ExchangeRateDTO } from "@/lib/pricing/convert";
 
 // Mêmes ordres que localeCompare(…, "fr"[, { numeric: true }]), sans recréer un comparateur à chaque appel.
 const frenchOrder = new Intl.Collator("fr");
@@ -85,9 +88,9 @@ export type SetInvestment = {
   previousMarketTotal: number | null;
   marketDelta: PriceMovement;
   marketDeltaAmount: number | null;
-  investedEur: number;
+  investedTotal: number;
   investedLines: number;
-  profitEur: number | null;
+  profitTotal: number | null;
   /** Base du P&L (prix d'achat des lignes qui en ont un) : sert au % affiché. */
   profitBasis: number | null;
   profitLines: number;
@@ -98,8 +101,8 @@ export type InvestmentSummary = {
   previousMarketTotal: number | null;
   marketDelta: PriceMovement;
   marketDeltaAmount: number | null;
-  investedEur: number;
-  profitEur: number | null;
+  investedTotal: number;
+  profitTotal: number | null;
   /** Prix d'achat des exemplaires comptés dans le P&L (base du % de rendement). */
   profitBasis: number | null;
   copies: number;
@@ -113,10 +116,30 @@ function moneyOrNull(value: string | null | undefined) {
   return Number.isFinite(amount) ? amount : null;
 }
 
+/** Monnaie d'affichage (celle des prix du catalogue converti) et taux pour y ramener les achats. */
+export type InvestmentMoney = { currency: CurrencyCode; rates: readonly ExchangeRateDTO[] };
+
+/**
+ * Prix d'achat unitaire dans la monnaie d'affichage, au taux du jour de l'achat (ou de l'ajout si la
+ * date d'achat est inconnue) ; null sans prix, avec une devise inconnue ou sans taux pour convertir.
+ */
+export function purchaseUnitIn(
+  item: Pick<CollectionItemDTO, "purchasePrice" | "purchaseCurrency" | "purchasedAt" | "addedAt">,
+  money: InvestmentMoney,
+) {
+  const amount = moneyOrNull(item.purchasePrice);
+  if (amount == null) return null;
+  const currency = item.purchaseCurrency || "EUR";
+  if (!isCurrency(currency)) return null;
+  const day = lineDate(item.purchasedAt) ?? lineDate(item.addedAt) ?? "";
+  return convert(amount, currency, money.currency, money.rates, day);
+}
+
 export function buildInvestmentLines(
   items: CollectionItemDTO[],
   printings: PrintingDTO[],
   cards: Map<string, CardDTO>,
+  money: InvestmentMoney,
 ): InvestmentLine[] {
   const printingById = new Map(printings.map((printing) => [printing.id, printing]));
   const lines: InvestmentLine[] = [];
@@ -128,12 +151,12 @@ export function buildInvestmentLines(
     if (!card) continue;
     const marketUnit = moneyOrNull(printing.marketPrice);
     const previousMarketUnit = moneyOrNull(printing.previousMarketPrice);
-    const purchaseUnit = moneyOrNull(item.purchasePrice);
-    const purchaseCurrency = item.purchaseCurrency || (purchaseUnit == null ? null : "EUR");
+    // Prix du catalogue et achats sont tous deux dans la monnaie d'affichage.
+    const purchaseUnit = purchaseUnitIn(item, money);
+    const purchaseCurrency = purchaseUnit == null ? null : money.currency;
     const marketTotal = marketUnit == null ? null : marketUnit * item.quantity;
     const purchaseTotal = purchaseUnit == null ? null : purchaseUnit * item.quantity;
-    const profit =
-      marketTotal == null || purchaseTotal == null || purchaseCurrency !== "EUR" ? null : marketTotal - purchaseTotal;
+    const profit = marketTotal == null || purchaseTotal == null ? null : marketTotal - purchaseTotal;
     lines.push({
       itemId: item.id,
       printingId: printing.id,
@@ -259,8 +282,8 @@ export function summarizeInvestment(lines: InvestmentLine[]): InvestmentSummary 
   let marketTotal = 0;
   let previousMarketTotal = 0;
   let compared = false;
-  let investedEur = 0;
-  let profitEur = 0;
+  let investedTotal = 0;
+  let profitTotal = 0;
   let profitBasis = 0;
   let hasProfit = false;
   let copies = 0;
@@ -278,11 +301,11 @@ export function summarizeInvestment(lines: InvestmentLine[]): InvestmentSummary 
         previousMarketTotal += line.marketTotal;
       }
     }
-    if (line.purchaseTotal != null && line.purchaseCurrency === "EUR") {
-      investedEur += line.purchaseTotal;
+    if (line.purchaseTotal != null) {
+      investedTotal += line.purchaseTotal;
     }
     if (line.profit != null) {
-      profitEur += line.profit;
+      profitTotal += line.profit;
       profitBasis += line.profitBasis ?? 0;
       hasProfit = true;
       trackedProfitCopies += line.quantity;
@@ -294,8 +317,8 @@ export function summarizeInvestment(lines: InvestmentLine[]): InvestmentSummary 
     previousMarketTotal: previous,
     marketDelta: priceMovement(marketTotal, previous),
     marketDeltaAmount: previous == null ? null : marketTotal - previous,
-    investedEur,
-    profitEur: hasProfit ? profitEur : null,
+    investedTotal,
+    profitTotal: hasProfit ? profitTotal : null,
     profitBasis: hasProfit ? profitBasis : null,
     copies,
     pricedCopies,
@@ -319,9 +342,9 @@ export function investmentBySet(lines: InvestmentLine[], sets: SetDTO[]): SetInv
       previousMarketTotal: null,
       marketDelta: "none",
       marketDeltaAmount: null,
-      investedEur: 0,
+      investedTotal: 0,
       investedLines: 0,
-      profitEur: null,
+      profitTotal: null,
       profitBasis: null,
       profitLines: 0,
       compared: false,
@@ -341,9 +364,9 @@ export function investmentBySet(lines: InvestmentLine[], sets: SetDTO[]): SetInv
         previousMarketTotal: null,
         marketDelta: "none",
         marketDeltaAmount: null,
-        investedEur: 0,
+        investedTotal: 0,
         investedLines: 0,
-        profitEur: null,
+        profitTotal: null,
         profitBasis: null,
         profitLines: 0,
         compared: false,
@@ -363,12 +386,12 @@ export function investmentBySet(lines: InvestmentLine[], sets: SetDTO[]): SetInv
         entry.previousAcc += line.marketTotal;
       }
     }
-    if (line.purchaseTotal != null && line.purchaseCurrency === "EUR") {
-      entry.investedEur += line.purchaseTotal;
+    if (line.purchaseTotal != null) {
+      entry.investedTotal += line.purchaseTotal;
       entry.investedLines += 1;
     }
     if (line.profit != null) {
-      entry.profitEur = (entry.profitEur ?? 0) + line.profit;
+      entry.profitTotal = (entry.profitTotal ?? 0) + line.profit;
       entry.profitBasis = (entry.profitBasis ?? 0) + (line.profitBasis ?? 0);
       entry.profitLines += 1;
     }
@@ -387,9 +410,9 @@ export function investmentBySet(lines: InvestmentLine[], sets: SetDTO[]): SetInv
         previousMarketTotal: previous,
         marketDelta: priceMovement(entry.marketTotal, previous),
         marketDeltaAmount: previous == null ? null : entry.marketTotal - previous,
-        investedEur: entry.investedEur,
+        investedTotal: entry.investedTotal,
         investedLines: entry.investedLines,
-        profitEur: entry.profitEur,
+        profitTotal: entry.profitTotal,
         profitBasis: entry.profitBasis,
         profitLines: entry.profitLines,
       };

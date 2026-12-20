@@ -1,8 +1,8 @@
 {
   "eyebrow": "Cartera",
-  "pageIntro": "Sigue el valor de tu colección a precios de Cardmarket: valor total, evolución en el tiempo y detalle carta por carta.",
+  "pageIntro": "Sigue el valor de tu colección a precios de mercado: valor total, evolución en el tiempo y detalle carta por carta.",
   "marketValue": "Valor de mercado",
-  "invested": "Invertido (EUR)",
+  "invested": "Invertido ({currency})",
   "pnl": "Plusvalía / minusvalía",
   "trackedCopies": "Ejemplares seguidos",
   "noPrices": "Los precios de Cardmarket aún no están disponibles: los valores aparecerán tras la próxima actualización de precios.",

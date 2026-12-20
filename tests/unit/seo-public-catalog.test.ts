@@ -45,6 +45,9 @@ function printing(id: string, cardId: string, overrides: Partial<PrintingDTO> = 
     cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
     ...overrides,
   };
 }

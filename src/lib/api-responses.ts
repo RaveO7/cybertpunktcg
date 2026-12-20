@@ -8,6 +8,7 @@
 // Types qui servent aussi aux calculs du serveur (boutiques, tournois, historique) : ils restent écrits à côté
 // de ces calculs, et `tests/unit/api-responses.test.ts` vérifie à la compilation que chaque schéma leur correspond exactement.
 import * as z from "zod/mini";
+import { CURRENCIES } from "./parse";
 
 // --- Collection et compte ---
 
@@ -67,6 +68,8 @@ export const authUserSchema = z.object({
   displayName: z.string(),
   /** Affiche les liens d'administration ; chaque page et route admin revérifie le rôle côté serveur. */
   isAdmin: z.boolean(),
+  /** Monnaie d'affichage choisie sur le compte ; null = selon le pays. Absente d'une session enregistrée avant. */
+  currency: z.optional(z.nullable(z.enum(CURRENCIES))),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 

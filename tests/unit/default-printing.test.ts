@@ -21,6 +21,9 @@ function printing(id: string, setCode: string, language = "en"): PrintingDTO {
     cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
   };
 }
 

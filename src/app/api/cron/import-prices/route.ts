@@ -9,6 +9,7 @@ import { purgeGeocodeCache } from "@/lib/geo/server";
 import { checkPriceGuideFreshness, recordJobFailure, recordJobSuccess } from "@/lib/job-status";
 import { reportError } from "@/lib/monitoring";
 import { importPrices } from "@/lib/price-import/import-prices";
+import { importSecondarySources } from "@/lib/price-import/secondary-sources";
 import { prisma } from "@/lib/prisma";
 import { purgeExpiredRateLimits } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-response";
@@ -29,15 +30,19 @@ export async function GET(request: Request) {
   await purgeOldClientErrors().catch((error) => reportError("purge client-errors", error));
   await purgeAudience().catch((error) => reportError("purge audience", error));
 
+  // Taux BCE et TCGplayer : indépendants de Cardmarket (une panne de l'un ne fige pas les autres) ;
+  // chaque échec est signalé par importSecondarySources, qui ne lève jamais.
+  const secondary = await importSecondarySources(prisma);
   try {
     // Seul /tmp est inscriptible sur Vercel.
     const result = await importPrices(prisma, { cacheDir: path.join(tmpdir(), "cardmarket") });
-    if (result.status === "imported") revalidateTag(CATALOG_CACHE_TAG, "max");
-    console.info(JSON.stringify(result));
+    if (result.status === "imported" || secondary.changed) revalidateTag(CATALOG_CACHE_TAG, "max");
+    console.info(JSON.stringify({ ...result, secondary }));
     await recordJobSuccess(JOB_NAME);
     await checkPriceGuideFreshness();
     return NextResponse.json(result);
   } catch (error) {
+    if (secondary.changed) revalidateTag(CATALOG_CACHE_TAG, "max");
     // Le détail reste dans le journal des tâches ; la réponse HTTP n'expose rien.
     await recordJobFailure(JOB_NAME, error);
     return NextResponse.json({ status: "error", message: "Import failed" }, { status: 500 });

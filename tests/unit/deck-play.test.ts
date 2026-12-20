@@ -43,6 +43,9 @@ function printing(partial: Partial<PrintingDTO> & { id: string; cardId: string }
     cardmarketProductId: null,
     marketPrice: null,
     previousMarketPrice: null,
+    tcgplayerPrice: null,
+    previousTcgplayerPrice: null,
+    tcgplayerProductId: null,
     ...partial,
   };
 }

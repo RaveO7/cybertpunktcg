@@ -370,7 +370,7 @@ export function CardModal({
               <SealedOpeningsPanel printingId={printing.id} productName={title} items={items} titleId={titleId} figure={figureRef} />
             ) : null}
 
-            {WISHLIST_ENABLED && !readOnly && onSave ? <WishlistPanel printingId={printing.id} marketPrice={market} /> : null}
+            {WISHLIST_ENABLED && !readOnly && onSave ? <WishlistPanel printingId={printing.id} marketPrice={toAmount(printing.cardmarketPrice)} /> : null}
 
             <footer className="order-8 flex flex-col gap-1.5 text-[13px] text-muted md:order-none md:flex-row md:flex-wrap md:items-center md:gap-x-7 md:gap-y-2">
               {printing.artist ? (

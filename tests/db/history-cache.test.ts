@@ -24,6 +24,7 @@ const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6
 
 let prisma: Prisma;
 let history: History;
+let references: typeof import("../../src/lib/investment/reference-prices");
 let priceHistory: PriceHistory;
 let register: typeof import("../../src/app/api/auth/register/route").POST;
 let historyRoute: typeof import("../../src/app/api/investment/history/route").GET;
@@ -166,7 +167,7 @@ async function referencePrices(userId: string, days: number | null) {
 
 const cacheRow = (userId: string, scope = "*|*") =>
   prisma.portfolioHistoryCache.findUnique({ where: { userId_scope: { userId, scope } } });
-const load = (userId: string, filter: Filter = {}) => history.loadPortfolioPriceHistory({ userId, ...filter });
+const load = (userId: string, filter: Filter = {}) => history.loadPortfolioPriceHistory({ userId, currency: "EUR", ...filter });
 
 async function expectMatches(userId: string, label: string, filter: Filter = {}) {
   const expected = await reference(userId, filter);
@@ -192,6 +193,7 @@ beforeAll(async () => {
     "le client Prisma doit pointer vers la copie, jamais vers la vraie base",
   );
   history = await import("../../src/lib/investment-history");
+  references = await import("../../src/lib/investment/reference-prices");
   priceHistory = await import("../../src/lib/price-history");
   ({ POST: register } = await import("../../src/app/api/auth/register/route"));
   ({ GET: historyRoute } = await import("../../src/app/api/investment/history/route"));
@@ -477,12 +479,12 @@ describe.sequential("cache de la courbe de portefeuille", () => {
     const U9 = await makeUser("u9-reference", tracked.map((printingId) => ({ printingId, quantity: 1 })));
     for (const days of [null, 0, 1, 2, 3, 4, 5, 7, 9, 30, 365]) {
       assert.deepEqual(
-        await history.loadReferencePrices({ userId: U9, days }),
+        await references.loadReferencePrices({ userId: U9, days, currency: "EUR" }),
         await referencePrices(U9, days),
         `durée ${days} : prix de référence différents de la référence`,
       );
     }
-    const { prices } = await history.loadReferencePrices({ userId: U9, days: 3 });
+    const { prices } = await references.loadReferencePrices({ userId: U9, days: 3, currency: "EUR" });
     assert.equal(prices[P2], 12, "un prix à 0 ne doit pas servir de référence (comme pour la courbe)");
     assert.equal(prices[P5], 3.5, "un seul jour d'historique : prix précédent Cardmarket");
     assert.equal(prices[P4], undefined, "une carte jamais cotée n'a pas de référence");
