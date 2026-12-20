@@ -134,6 +134,28 @@ model PageView {
   @@index([day])
 }
 
+/// Clic sur un lien d'achat CardNexus (POST /api/stats/outbound, cf. specs/site/outbound-clicks) : anonyme comme PageView,
+/// ni IP, ni compte, ni deck, ni adresse de destination. Lu par /admin/statistiques ; purgé après 90 jours par le cron quotidien.
+model OutboundClick {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  /// Jour UTC (AAAA-MM-JJ) : celui du sel qui a servi à l'empreinte.
+  day         String
+  /// card | printing | deck | wishlist
+  placement   String
+  /// Slug public de la carte ; null pour le deck (panier de plusieurs cartes).
+  card        String?
+  locale      String
+  /// mobile | tablet | desktop
+  device      String
+  country     String?
+  /// Empreinte du jour, la même que celle des pages vues du visiteur ce jour-là.
+  visitorHash String
+
+  @@index([createdAt])
+  @@index([day])
+}
+
 /// Sel aléatoire du jour pour l'empreinte des visiteurs : effacé le lendemain par le cron quotidien, pour qu'une
 /// empreinte ne puisse plus être recalculée ni reliée à celle d'un autre jour.
 model StatsSalt {

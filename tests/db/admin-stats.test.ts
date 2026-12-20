@@ -102,6 +102,46 @@ describe("adminStatistics", () => {
     assert.deepEqual(accounts.connections, { current: before.accounts.connections.current + 1, previous: before.accounts.connections.previous });
   });
 
+  it("compte les clics CardNexus par jour, emplacement et carte, sans les filtres d'audience", async () => {
+    const [johnny, other] = await prisma.card.findMany({ take: 2, orderBy: { slug: "asc" }, select: { slug: true, displayName: true } });
+    const click = { locale: "fr", device: "desktop", country: "FR" };
+    await prisma.outboundClick.createMany({
+      data: [
+        { ...click, placement: "card", card: johnny.slug, day: "2099-01-05", visitorHash: "v1", createdAt: new Date("2099-01-05T10:00:00Z") },
+        { ...click, placement: "card", card: johnny.slug, day: "2099-01-05", visitorHash: "v1", createdAt: new Date("2099-01-05T10:05:00Z") },
+        { ...click, placement: "printing", card: johnny.slug, day: "2099-01-08", visitorHash: "v2", createdAt: new Date("2099-01-08T10:00:00Z") },
+        { ...click, placement: "wishlist", card: other.slug, day: "2099-01-08", visitorHash: "v3", createdAt: new Date("2099-01-08T11:00:00Z") },
+        { ...click, placement: "deck", card: null, day: "2099-01-08", visitorHash: "v3", createdAt: new Date("2099-01-08T12:00:00Z") },
+        { ...click, placement: "card", card: "carte-retiree", day: "2099-01-09", visitorHash: "v4", createdAt: new Date("2099-01-09T12:00:00Z") },
+        // Période précédente.
+        { ...click, placement: "deck", card: null, day: "2099-01-01", visitorHash: "v0", createdAt: new Date("2099-01-01T10:00:00Z") },
+      ],
+    });
+    const { outboundClicks } = await stats.adminStatistics(7, now, { country: "BE" });
+    assert.deepEqual(outboundClicks.clicks, { current: 6, previous: 1 });
+    assert.deepEqual(outboundClicks.visitors, { current: 4, previous: 1 });
+    assert.equal(outboundClicks.daily.length, 8);
+    assert.deepEqual(
+      outboundClicks.daily.filter((day) => day.clicks > 0),
+      [
+        { day: "2099-01-05", clicks: 2, visitors: 1 },
+        { day: "2099-01-08", clicks: 3, visitors: 2 },
+        { day: "2099-01-09", clicks: 1, visitors: 1 },
+      ],
+    );
+    assert.equal(outboundClicks.daily.find((day) => day.day === "2099-01-07")?.clicks, 0);
+    assert.deepEqual(outboundClicks.placements[0], { key: "card", count: 3 });
+    assert.deepEqual(outboundClicks.placements.map((row) => row.key).sort(), ["card", "deck", "printing", "wishlist"]);
+    assert.deepEqual(outboundClicks.cards[0], { slug: johnny.slug, name: johnny.displayName, count: 3 });
+    assert.deepEqual(
+      outboundClicks.cards.slice(1).sort((a, b) => a.slug.localeCompare(b.slug)),
+      [
+        { slug: "carte-retiree", name: "carte-retiree", count: 1 },
+        { slug: other.slug, name: other.displayName, count: 1 },
+      ].sort((a, b) => a.slug.localeCompare(b.slug)),
+    );
+  });
+
   it("filtre l'audience sur une valeur exacte, pour tous ses chiffres", async () => {
     const filtered = await stats.adminStatistics(7, now, { path: "/decks" });
     assert.deepEqual(filtered.audience.views, { current: 1, previous: 0 });

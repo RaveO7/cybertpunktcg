@@ -14,6 +14,7 @@ import { ScreenError, ScreenSkeleton, SkeletonBlock, SkeletonRows } from "@/comp
 import { intlLocale } from "@/i18n/config";
 import { priceMovement, wishlistTargetReached } from "@/lib/cards/pricing";
 import { printingTitle } from "@/lib/cards/printings";
+import { buyTrackingAttributes } from "@/lib/client/outbound-click";
 import { externalLinkRel, marketplaceLinks } from "@/lib/marketplace-links";
 import type { CardDTO, PrintingDTO, WishlistItemDTO } from "@/lib/types";
 
@@ -284,6 +285,7 @@ function WishRow({ row, fresh, since }: { row: Row; fresh: boolean; since: strin
             href={link.href}
             target="_blank"
             rel={externalLinkRel(link.sponsored)}
+            {...(link.id === "cardnexus" && row.card ? buyTrackingAttributes("wishlist", row.card.slug) : {})}
             className="inline-flex h-8 items-center border border-line px-2.5 text-xs text-muted transition hover:border-cyan hover:text-cyan focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan"
           >
             {link.label}

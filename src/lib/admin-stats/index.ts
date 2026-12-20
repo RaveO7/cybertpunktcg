@@ -5,21 +5,23 @@ import { activityStats } from "./activity";
 import { audienceStats } from "./audience";
 import type { AudienceFilters } from "./filters";
 import { healthStats } from "./health";
+import { outboundClickStats } from "./outbound-clicks";
 import { periodEnding, type PeriodDays } from "./period";
 import { tournamentStats } from "./tournaments";
 import { vercelStats } from "./vercel";
 
 export async function adminStatistics(days: PeriodDays, now = new Date(), filters: AudienceFilters = {}) {
   const period = periodEnding(days, now);
-  const [audience, vercel, accounts, activity, tournaments, health] = await Promise.all([
+  const [audience, outboundClicks, vercel, accounts, activity, tournaments, health] = await Promise.all([
     audienceStats(period, filters),
+    outboundClickStats(period),
     vercelStats(period),
     accountStats(period),
     activityStats(period),
     tournamentStats(period),
     healthStats(period),
   ]);
-  return { days, audience, vercel, accounts, activity, tournaments, health };
+  return { days, audience, outboundClicks, vercel, accounts, activity, tournaments, health };
 }
 
 export type AdminStatistics = Awaited<ReturnType<typeof adminStatistics>>;
