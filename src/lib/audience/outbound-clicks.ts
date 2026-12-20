@@ -20,3 +20,8 @@ export async function recordOutboundClick({ ip, userAgent, ...click }: OutboundC
   const salt = await dailySalt(day);
   await prisma.outboundClick.create({ data: { ...click, day, createdAt: now, visitorHash: visitorHash(salt, ip, userAgent) } });
 }
+
+/** Carte du catalogue désignée par son slug public (un clic ne doit pas viser une carte inventée). */
+export async function catalogHasCard(slug: string) {
+  return (await prisma.card.count({ where: { slug } })) > 0;
+}

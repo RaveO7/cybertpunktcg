@@ -2,10 +2,9 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api-response";
 import { outboundClickSchema, readJsonBody } from "@/lib/api-schemas";
 import { deviceOf, isBot } from "@/lib/audience/classify";
-import { recordOutboundClick } from "@/lib/audience/outbound-clicks";
+import { catalogHasCard, recordOutboundClick } from "@/lib/audience/outbound-clicks";
 import { readSessionToken, userFromSessionToken } from "@/lib/auth";
 import { reportError } from "@/lib/monitoring";
-import { prisma } from "@/lib/prisma";
 import { clientIp, clientKey, rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +26,7 @@ export async function POST(request: Request) {
   if (token && (await userFromSessionToken(token))?.role === "admin") return new NextResponse(null, { status: 204 });
   // Carte hors du catalogue : refusée (ni remplissage de la table, ni classement pollué).
   const card = "card" in parsed.data ? parsed.data.card : null;
-  if (card && (await prisma.card.count({ where: { slug: card } })) === 0) return apiError(request, "common.invalidRequest", 400);
+  if (card && !(await catalogHasCard(card))) return apiError(request, "common.invalidRequest", 400);
 
   await recordOutboundClick({
     placement: parsed.data.placement,
