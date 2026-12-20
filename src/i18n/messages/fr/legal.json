@@ -131,7 +131,7 @@
       },
       {
         "title": "Durée de conservation",
-        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration. Les pages vues, événements et clics de la mesure d’audience sont supprimés après 90 jours ; Sentry garde les erreurs 30 jours."]
+        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration. Les pages vues, événements et clics de la mesure d’audience sont supprimés après 13 mois ; Sentry garde les erreurs 30 jours."]
       },
       {
         "title": "Supprimer votre compte",

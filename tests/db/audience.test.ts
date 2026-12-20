@@ -1,6 +1,6 @@
 /**
  * Suivi d'audience maison : empreinte du jour (même visiteur, même jour → même empreinte ; lendemain → autre),
- * purge des pages vues de plus de 90 jours et des sels passés. Travaille sur une COPIE de la base SQLite :
+ * purge des pages vues de plus de 13 mois et des sels passés. Travaille sur une COPIE de la base SQLite :
  * la purge supprime toutes les lignes anciennes, pas seulement celles du test.
  */
 import assert from "node:assert/strict";
@@ -62,11 +62,11 @@ describe("recordPageView", () => {
 });
 
 describe("purgeAudience", () => {
-  it("supprime les pages vues, événements et clics de plus de 90 jours et les sels des jours passés", async () => {
+  it("supprime les pages vues, événements et clics de plus de 13 mois et les sels des jours passés", async () => {
     const now = new Date("2026-06-02T12:00:00Z");
     const day = 24 * 60 * 60 * 1000;
-    const old = new Date(now.getTime() - 91 * day);
-    const recent = new Date(now.getTime() - 89 * day);
+    const old = new Date(now.getTime() - 396 * day);
+    const recent = new Date(now.getTime() - 394 * day);
     await prisma.pageView.deleteMany();
     await prisma.usageEvent.deleteMany();
     await prisma.clickSample.deleteMany();

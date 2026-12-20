@@ -63,9 +63,9 @@ Les événements des administrateurs et des robots identifiés MUST NOT être en
 - **WHEN** une même IP envoie plus d'événements que la limite sur la fenêtre
 - **THEN** les événements en trop sont refusés avec le statut 429
 
-### Requirement: Conservation de 90 jours des événements
-Les événements SHALL être supprimés 90 jours après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire ces événements et leur durée de conservation dans les 5 langues.
+### Requirement: Conservation de 13 mois des événements
+Les événements SHALL être supprimés 13 mois après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire ces événements et leur durée de conservation dans les 5 langues.
 
 #### Scenario: Purge
 - **WHEN** la tâche quotidienne s'exécute
-- **THEN** les événements de plus de 90 jours sont supprimés, les autres restent
+- **THEN** les événements de plus de 13 mois sont supprimés, les autres restent

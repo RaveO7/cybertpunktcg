@@ -21,7 +21,7 @@
   },
   "audience": {
     "title": "Reichweite",
-    "hint": "Eigene Messung, anonym und ohne Cookies, 90 Tage aufbewahrt. Ein Besucher zählt einmal pro Tag.",
+    "hint": "Eigene Messung, anonym und ohne Cookies, 13 Monate aufbewahrt. Ein Besucher zählt einmal pro Tag.",
     "views": "Seitenaufrufe",
     "visitors": "Besucher",
     "device": {
@@ -86,7 +86,7 @@
   },
   "usage": {
     "title": "Nutzung",
-    "hint": "Anonyme Ereignisse ohne Cookie, 90 Tage gespeichert.",
+    "hint": "Anonyme Ereignisse ohne Cookie, 13 Monate gespeichert.",
     "clickMap": "Klickkarte",
     "searches": "Häufigste Suchen",
     "emptySearches": "Suchen ohne Ergebnis",

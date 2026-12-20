@@ -21,7 +21,7 @@
   },
   "audience": {
     "title": "Audience",
-    "hint": "In-house tracking, anonymous and cookie-free, kept for 90 days. A visitor counts once per day.",
+    "hint": "In-house tracking, anonymous and cookie-free, kept for 13 months. A visitor counts once per day.",
     "views": "Page views",
     "visitors": "Visitors",
     "device": {
@@ -86,7 +86,7 @@
   },
   "usage": {
     "title": "Usage",
-    "hint": "Anonymous, cookie-free events, kept for 90 days.",
+    "hint": "Anonymous, cookie-free events, kept for 13 months.",
     "clickMap": "Click map",
     "searches": "Top searches",
     "emptySearches": "Searches with no results",

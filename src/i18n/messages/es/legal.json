@@ -131,7 +131,7 @@
       },
       {
         "title": "Plazo de conservación",
-        "blocks": ["Los datos de la cuenta se conservan mientras la cuenta exista. Los contadores antiabuso vinculados a la dirección IP se eliminan automáticamente al caducar. Las páginas vistas, eventos y clics de la medición de audiencia se eliminan a los 90 días; Sentry conserva los errores 30 días."]
+        "blocks": ["Los datos de la cuenta se conservan mientras la cuenta exista. Los contadores antiabuso vinculados a la dirección IP se eliminan automáticamente al caducar. Las páginas vistas, eventos y clics de la medición de audiencia se eliminan a los 13 meses; Sentry conserva los errores 30 días."]
       },
       {
         "title": "Eliminar tu cuenta",

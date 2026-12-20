@@ -131,7 +131,7 @@
       },
       {
         "title": "Durata di conservazione",
-        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza. Le pagine visualizzate, gli eventi e i clic della misurazione del pubblico vengono eliminati dopo 90 giorni; Sentry conserva gli errori per 30 giorni."]
+        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza. Le pagine visualizzate, gli eventi e i clic della misurazione del pubblico vengono eliminati dopo 13 mesi; Sentry conserva gli errori per 30 giorni."]
       },
       {
         "title": "Eliminare il tuo account",

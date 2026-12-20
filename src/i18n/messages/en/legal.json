@@ -131,7 +131,7 @@
       },
       {
         "title": "Retention period",
-        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire. Audience measurement page views, events and clicks are deleted after 90 days; Sentry keeps errors for 30 days."]
+        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire. Audience measurement page views, events and clicks are deleted after 13 months; Sentry keeps errors for 30 days."]
       },
       {
         "title": "Delete your account",

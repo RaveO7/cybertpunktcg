@@ -21,7 +21,7 @@
   },
   "audience": {
     "title": "Pubblico",
-    "hint": "Misurazione interna, anonima e senza cookie, conservata 90 giorni. Un visitatore conta una volta al giorno.",
+    "hint": "Misurazione interna, anonima e senza cookie, conservata 13 mesi. Un visitatore conta una volta al giorno.",
     "views": "Pagine visualizzate",
     "visitors": "Visitatori",
     "device": {
@@ -86,7 +86,7 @@
   },
   "usage": {
     "title": "Utilizzo",
-    "hint": "Eventi anonimi e senza cookie, conservati 90 giorni.",
+    "hint": "Eventi anonimi e senza cookie, conservati 13 mesi.",
     "clickMap": "Mappa dei clic",
     "searches": "Ricerche più frequenti",
     "emptySearches": "Ricerche senza risultati",

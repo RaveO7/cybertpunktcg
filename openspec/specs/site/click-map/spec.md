@@ -41,12 +41,12 @@ Les clics des administrateurs, des robots identifiés et ceux reçus quand la me
 - **WHEN** un lot de 51 clics est envoyé
 - **THEN** il est refusé avec le statut 400
 
-### Requirement: Conservation de 90 jours des clics
-Les clics SHALL être supprimés 90 jours après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire cette mesure dans les 5 langues.
+### Requirement: Conservation de 13 mois des clics
+Les clics SHALL être supprimés 13 mois après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire cette mesure dans les 5 langues.
 
 #### Scenario: Purge
 - **WHEN** la tâche quotidienne s'exécute
-- **THEN** les clics de plus de 90 jours sont supprimés, les autres restent
+- **THEN** les clics de plus de 13 mois sont supprimés, les autres restent
 
 ### Requirement: Affichage dans un cadre de même origine
 Les pages du site SHALL pouvoir être affichées dans un cadre (`iframe`) d'une page du site lui-même, et MUST NOT pouvoir l'être par un autre site.

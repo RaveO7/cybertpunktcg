@@ -131,7 +131,7 @@
       },
       {
         "title": "Speicherdauer",
-        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht. Seitenaufrufe, Ereignisse und Klicks der Reichweitenmessung werden nach 90 Tagen gelöscht; Sentry speichert Fehler 30 Tage."]
+        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht. Seitenaufrufe, Ereignisse und Klicks der Reichweitenmessung werden nach 13 Monaten gelöscht; Sentry speichert Fehler 30 Tage."]
       },
       {
         "title": "Dein Konto löschen",

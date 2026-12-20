@@ -3,8 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { utcDay, type Device } from "./classify";
 
-// Assez pour comparer trois mois, sans laisser la table grossir (cf. specs/site/audience-tracking).
-const RETENTION_DAYS = 90;
+// 13 mois : assez pour comparer un mois à celui de l'année précédente, sous le plafond de 25 mois de la CNIL.
+const RETENTION_DAYS = 395;
 
 export type PageViewInput = {
   path: string;
@@ -52,7 +52,7 @@ export async function recordPageView({ ip, userAgent, ...view }: PageViewInput, 
 }
 
 /**
- * Supprime les pages vues, événements d'usage et clics de plus de 90 jours, et les sels des jours passés
+ * Supprime les pages vues, événements d'usage et clics de plus de 13 mois, et les sels des jours passés
  * (appelé par le cron quotidien).
  */
 export async function purgeAudience(now = new Date()) {

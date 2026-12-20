@@ -21,7 +21,7 @@
   },
   "audience": {
     "title": "Audience",
-    "hint": "Suivi maison, anonyme et sans cookie, gardé 90 jours. Un visiteur compte une fois par jour.",
+    "hint": "Suivi maison, anonyme et sans cookie, gardé 13 mois. Un visiteur compte une fois par jour.",
     "views": "Pages vues",
     "visitors": "Visiteurs",
     "device": {
@@ -86,7 +86,7 @@
   },
   "usage": {
     "title": "Usage",
-    "hint": "Événements anonymes et sans cookie, gardés 90 jours.",
+    "hint": "Événements anonymes et sans cookie, gardés 13 mois.",
     "clickMap": "Carte des clics",
     "searches": "Recherches les plus fréquentes",
     "emptySearches": "Recherches sans résultat",
