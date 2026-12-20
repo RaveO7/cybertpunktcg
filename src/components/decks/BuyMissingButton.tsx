@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { copyText } from "@/components/decks/ui";
+import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import { cardnexusOrder } from "@/lib/deck-cardnexus";
 import type { ShortfallLine } from "@/lib/deck-rules";
-import { CARDNEXUS_CART_WIZARD_URL, cardnexusCart, externalLinkRel } from "@/lib/marketplace-links";
+import { CARDNEXUS_CART_WIZARD_URL, cardnexusCart, externalLinkRel, tcgplayerMassEntry } from "@/lib/marketplace-links";
 import type { PrintingDTO } from "@/lib/types";
 
 // Action principale du récapitulatif : accent cyan (les autres boutons restent neutres).
@@ -15,13 +16,24 @@ const className =
 const noteClass = "order-last basis-full text-xs";
 
 /**
- * « Acheter les cartes manquantes » : avec l'identifiant partenaire, le Cart Wizard CardNexus s'ouvre avec la liste
+ * « Acheter les cartes manquantes » : en dollars, le panier TCGplayer (Mass Entry) s'ouvre avec la liste. Sinon, avec l'identifiant partenaire, le Cart Wizard CardNexus s'ouvre avec la liste
  * sélectionnée. Sans lui, aucun lien ne pré-remplit le panier : la liste est copiée pour être collée dans le Cart Wizard.
  */
 export function BuyMissingButton({ lines, printingsByCard }: { lines: ShortfallLine[]; printingsByCard: Map<string, PrintingDTO[]> }) {
   const t = useTranslations("decks");
   const [copied, setCopied] = useState<boolean | null>(null);
+  const { currency } = useDisplayCurrency();
   const order = cardnexusOrder(lines, printingsByCard);
+
+  if (currency === "USD") {
+    const tcgplayer = tcgplayerMassEntry(order.text);
+    return (
+      <a href={tcgplayer.href} target="_blank" rel={externalLinkRel(tcgplayer.sponsored)} className={className}>
+        {t("buyMissing")}
+      </a>
+    );
+  }
+
   const cart = cardnexusCart(order.items);
 
   if (cart) {

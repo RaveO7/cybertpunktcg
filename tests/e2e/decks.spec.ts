@@ -178,6 +178,25 @@ test("acheter les manquantes sans identifiant CardNexus : liste copiée et Cart 
   await snap(page, "deck-acheter-manquantes");
 });
 
+test("acheter les manquantes en dollars : panier TCGplayer pré-rempli", async ({ page, account }) => {
+  const cards = await legendCards();
+  const deck = await prisma.deck.create({
+    data: { userId: account.id, name: "Deck achat $", cards: { create: cards.map((card) => ({ cardId: card.id, quantity: 1 })) } },
+  });
+  const names = await prisma.card.findMany({ where: { id: { in: cards.map((card) => card.id) } }, select: { canonicalName: true } });
+  // Monnaie choisie dans ce navigateur (préférence locale), sans toucher au compte.
+  await page.addInitScript(() => localStorage.setItem("cptcg-preferences", JSON.stringify({ displayCurrency: "USD" })));
+  await page.goto(`/fr/decks?deck=${deck.id}`);
+  await settle(page);
+  const link = page.getByRole("link", { name: "Acheter les cartes manquantes" });
+  const url = new URL((await link.getAttribute("href"))!);
+  expect(url.origin + url.pathname).toBe("https://www.tcgplayer.com/massentry");
+  expect(url.searchParams.get("productline")).toBe("Cyberpunk TCG");
+  const expected = names.map((card) => `1 ${card.canonicalName.replace(/\s+[—–]\s+/g, " - ")}`).sort();
+  expect(url.searchParams.get("c")!.split("||").sort()).toEqual(expected);
+  await expect(link).toHaveAttribute("target", "_blank");
+});
+
 test("la fiche d'une carte du deck montre le tirage de sa vignette (celui possédé)", async ({ page, account }) => {
   const legends = await prisma.card.findMany({
     where: { cardType: "Legend" },
