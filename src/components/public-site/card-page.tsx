@@ -17,6 +17,7 @@ import { actionClass } from "@/components/public-site/catalog-pages";
 import { TrackCardLink } from "@/components/public-site/TrackCardLink";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { JsonLd } from "@/components/site/JsonLd";
+import { buyTrackingAttributes } from "@/lib/client/outbound-click";
 import { cardnexusHref, externalLinkRel } from "@/lib/marketplace-links";
 import { priceTrend } from "@/lib/price-history";
 import { cardIndexableLocales, latestPriceDate, loadPublicCards, loadPublicPriceHistory } from "@/lib/seo/catalog-data";
@@ -307,6 +308,7 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
                 target="_blank"
                 rel={externalLinkRel(buy.sponsored)}
                 aria-label={t("buyOnCardnexus", { name: card.name })}
+                {...buyTrackingAttributes("card", card.slug)}
                 className={actionClass}
               >
                 {t("buy")}

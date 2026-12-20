@@ -6,6 +6,7 @@ import { copyText } from "@/components/decks/ui";
 import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import { cardnexusOrder } from "@/lib/deck-cardnexus";
 import type { ShortfallLine } from "@/lib/deck-rules";
+import { buyTrackingAttributes } from "@/lib/client/outbound-click";
 import { CARDNEXUS_CART_WIZARD_URL, cardnexusCart, externalLinkRel, tcgplayerMassEntry } from "@/lib/marketplace-links";
 import type { PrintingDTO } from "@/lib/types";
 
@@ -39,7 +40,7 @@ export function BuyMissingButton({ lines, printingsByCard }: { lines: ShortfallL
   if (cart) {
     return (
       <>
-        <a href={cart.href} target="_blank" rel={externalLinkRel(true)} className={className}>
+        <a href={cart.href} target="_blank" rel={externalLinkRel(true)} className={className} {...buyTrackingAttributes("deck")}>
           {t("buyMissing")}
         </a>
         {cart.excludedCopies > 0 ? <span className={`${noteClass} text-muted`}>{t("buyExcluded", { n: cart.excludedCopies })}</span> : null}
@@ -54,7 +55,7 @@ export function BuyMissingButton({ lines, printingsByCard }: { lines: ShortfallL
   }
   return (
     <>
-      <button type="button" className={className} onClick={openCartWizard}>
+      <button type="button" className={className} onClick={openCartWizard} {...buyTrackingAttributes("deck")}>
         {t("buyMissing")}
       </button>
       {copied != null ? (

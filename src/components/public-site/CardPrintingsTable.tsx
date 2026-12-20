@@ -2,6 +2,7 @@
 
 import { getFormatter, getTranslations } from "next-intl/server";
 import { HubLink, hubLinkClass } from "@/components/public-site/CardHubLinks";
+import { buyTrackingAttributes } from "@/lib/client/outbound-click";
 import { cardnexusHref, externalLinkRel } from "@/lib/marketplace-links";
 import { hubSlug, type CardHub } from "@/lib/seo/card-hubs";
 import type { PublicCard } from "@/lib/seo/public-catalog";
@@ -69,6 +70,7 @@ export async function CardPrintingsTable({
                         number: printing.collectorNumber,
                         language: printing.language.toUpperCase(),
                       })}
+                      {...buyTrackingAttributes("printing", card.slug)}
                       className={hubLinkClass}
                     >
                       CardNexus

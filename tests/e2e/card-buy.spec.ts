@@ -1,4 +1,5 @@
-import { expect, test } from "./fixtures";
+import { prisma } from "@/lib/prisma";
+import { expect, settle, test } from "./fixtures";
 
 /**
  * Achat CardNexus depuis la fiche publique (spec catalog/public-cards) : bouton principal et un lien par impression.
@@ -20,4 +21,41 @@ test("fiche carte : « Acheter » et un lien CardNexus par impression, ouverts d
   const perPrinting = rows.getByRole("link", { name: /sur CardNexus$/ });
   await expect(perPrinting).toHaveCount(await rows.count());
   await expect(perPrinting.first()).toHaveAttribute("href", CARDNEXUS);
+});
+
+test("fiche carte : chaque clic d'achat CardNexus est mesuré, bouton principal comme clic du milieu", async ({ page, context }) => {
+  // Pas de sortie vers CardNexus pendant le test.
+  await context.route(/^https:\/\/(cardnexus\.com|af\.cardnexus\.link)\//, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "" }));
+  await page.goto("/fr/cartes/rebecca-having-a-moment");
+  await settle(page);
+  const measured = () => page.waitForRequest((request) => request.url().endsWith("/api/stats/outbound") && request.method() === "POST");
+
+  const fromButton = measured();
+  await page.getByRole("link", { name: /^Acheter .+ sur CardNexus$/ }).first().click();
+  expect((await fromButton).postDataJSON()).toEqual({ placement: "card", card: "rebecca-having-a-moment", locale: "fr" });
+
+  const fromPrinting = measured();
+  await page.locator("table tbody tr").first().getByRole("link", { name: /sur CardNexus$/ }).click({ button: "middle" });
+  expect((await fromPrinting).postDataJSON()).toEqual({ placement: "printing", card: "rebecca-having-a-moment", locale: "fr" });
+});
+
+test.describe("liste de souhaits", () => {
+  test.use({ signedIn: true });
+
+  test("le lien CardNexus d'un souhait est mesuré, les autres sites non", async ({ page, context, account }) => {
+    await context.route(/^https:\/\/(cardnexus\.com|af\.cardnexus\.link)\//, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "" }));
+    const printing = await prisma.printing.findFirstOrThrow({
+      where: { isActive: true, language: "en" },
+      orderBy: { id: "asc" },
+      select: { id: true, card: { select: { slug: true } } },
+    });
+    await prisma.wishlistItem.create({ data: { userId: account.id, printingId: printing.id } });
+    await page.goto("/fr/souhaits");
+    await settle(page);
+    const links = page.getByRole("navigation", { name: /^Acheter / }).first();
+    await expect(links.getByRole("link", { name: "eBay" })).not.toHaveAttribute("data-buy-placement");
+    const measured = page.waitForRequest((request) => request.url().endsWith("/api/stats/outbound"));
+    await links.getByRole("link", { name: "CardNexus" }).click();
+    expect((await measured).postDataJSON()).toEqual({ placement: "wishlist", card: printing.card.slug, locale: "fr" });
+  });
 });
