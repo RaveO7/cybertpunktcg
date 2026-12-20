@@ -170,8 +170,11 @@ test("acheter les manquantes sans identifiant CardNexus : liste copiée et Cart 
   await page.goto(`/fr/decks?deck=${deck.id}`);
   await settle(page);
   const popup = context.waitForEvent("page");
+  const measured = page.waitForRequest((request) => request.url().endsWith("/api/stats/outbound"));
   await page.getByRole("button", { name: "Acheter les cartes manquantes" }).click();
   expect((await popup).url()).toBe("https://cardnexus.com/cart-wizard");
+  // Clic d'achat mesuré, sans carte ni deck (cf. specs/site/outbound-clicks).
+  expect((await measured).postDataJSON()).toEqual({ placement: "deck", locale: "fr" });
   await expect(page.getByRole("status").filter({ hasText: "Liste copiée" })).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied);
   expect(copied.split("\n").sort()).toEqual(names.map((card) => `1 ${card.canonicalName}`).sort());

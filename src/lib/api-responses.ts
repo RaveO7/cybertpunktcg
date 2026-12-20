@@ -360,6 +360,13 @@ export const adminStatisticsSchema = z.object({
     countries: rankedSchema,
     locales: rankedSchema,
   }),
+  outboundClicks: z.object({
+    clicks: trendSchema,
+    visitors: trendSchema,
+    daily: z.array(z.object({ day: z.string(), clicks: z.number(), visitors: z.number() })),
+    placements: rankedSchema,
+    cards: z.array(z.object({ slug: z.string(), name: z.string(), count: z.number() })),
+  }),
   vercel: z.discriminatedUnion("status", [
     z.object({ status: z.literal("unconfigured") }),
     z.object({ status: z.literal("error") }),

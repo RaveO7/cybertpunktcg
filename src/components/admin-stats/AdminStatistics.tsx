@@ -10,6 +10,7 @@ import { PERIOD_DAYS, type PeriodDays } from "@/lib/admin-stats/period";
 import { ApiError, api, type Parsed } from "@/lib/client/api";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 import { AudienceBlock, VercelBlock } from "./AudienceBlocks";
+import { OutboundClicksBlock } from "./OutboundClicksBlock";
 import { AccountsBlock, ActivityBlock, HealthBlock, TournamentsBlock } from "./SiteBlocks";
 
 type Statistics = Parsed<"adminStatisticsSchema">;
@@ -91,6 +92,9 @@ export function AdminStatistics({ initialDays, initialFilters }: { initialDays: 
         <div className={`grid min-w-0 items-start gap-5 transition-opacity lg:grid-cols-2 ${load.status === "loading" ? "opacity-60" : ""}`} aria-busy={load.status === "loading"}>
           <div className="min-w-0 lg:col-span-2">
             <AudienceBlock audience={data.audience} filters={view.filters} onFilter={toggleFilter} onClear={() => show({ ...view, filters: {} })} />
+          </div>
+          <div className="min-w-0 lg:col-span-2">
+            <OutboundClicksBlock outboundClicks={data.outboundClicks} />
           </div>
           <AccountsBlock accounts={data.accounts} />
           <VercelBlock vercel={data.vercel} />

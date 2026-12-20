@@ -3,7 +3,7 @@ import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures
 
 /**
  * Page /admin/statistiques (cf. specs/admin/statistics) : refus pour un compte ordinaire ; pour un
- * administrateur, six blocs, choix de la période gardé dans l'adresse, aucun défilement horizontal.
+ * administrateur, sept blocs, choix de la période gardé dans l'adresse, aucun défilement horizontal.
  * Le compte de test (supprimé par la fixture) ne devient administrateur que le temps du test.
  */
 test("statistiques refusées à un compte ordinaire", async ({ page, account }) => {
@@ -16,7 +16,7 @@ test("statistiques d'un administrateur, période dans l'adresse", async ({ page,
   await prisma.user.update({ where: { id: account.id }, data: { role: "admin" } });
   await page.goto("/fr/admin/statistiques");
   await expect(page.getByRole("heading", { level: 1, name: "Statistiques" })).toBeVisible();
-  for (const title of ["Audience", "Vercel Analytics", "Comptes", "Activité", "Tournois et boutiques", "Santé technique"]) {
+  for (const title of ["Audience", "Clics CardNexus", "Vercel Analytics", "Comptes", "Activité", "Tournois et boutiques", "Santé technique"]) {
     await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
   }
   await expect(page.getByRole("button", { name: "30 jours" })).toHaveAttribute("aria-pressed", "true");
@@ -47,4 +47,34 @@ test("filtre d'audience gardé dans l'adresse et retirable", async ({ page, acco
   await reloaded;
   await expect(chip).toBeHidden();
   await expect(page).not.toHaveURL(/country=/);
+});
+
+test("clics CardNexus : total, emplacements et cartes les plus cliquées", async ({ page, account }) => {
+  await prisma.user.update({ where: { id: account.id }, data: { role: "admin" } });
+  const card = await prisma.card.findFirstOrThrow({ where: { slug: "rebecca-having-a-moment" }, select: { slug: true, displayName: true } });
+  // Clics datés d'aujourd'hui, repérés par leur empreinte propre au test et supprimés à la fin.
+  const marker = `e2e-${account.id}`;
+  const day = new Date().toISOString().slice(0, 10);
+  const click = { day, locale: "fr", device: "mobile", country: "FR", visitorHash: marker };
+  try {
+    await prisma.outboundClick.createMany({
+      data: [
+        { ...click, placement: "card", card: card.slug },
+        { ...click, placement: "card", card: card.slug },
+        { ...click, placement: "printing", card: card.slug },
+        { ...click, placement: "deck", card: null },
+      ],
+    });
+    await page.goto("/fr/admin/statistiques?jours=7");
+    const block = page.getByRole("region", { name: "Clics CardNexus" });
+    await expect(block.getByText("Fiche carte")).toBeVisible();
+    await expect(block.getByText("Deck (cartes manquantes)")).toBeVisible();
+    await expect(block.getByText(card.displayName, { exact: true })).toBeVisible();
+    await settle(page);
+    await expectNoHorizontalScroll(page);
+    await block.scrollIntoViewIfNeeded();
+    await snap(page, "admin-statistics-clics-cardnexus");
+  } finally {
+    await prisma.outboundClick.deleteMany({ where: { visitorHash: marker } });
+  }
 });

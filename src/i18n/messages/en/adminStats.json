@@ -30,6 +30,21 @@
       "desktop": "Computer"
     }
   },
+  "outboundClicks": {
+    "title": "CardNexus clicks",
+    "hint": "Clicks on CardNexus buy links, anonymous like the audience and kept for 90 days. Audience filters do not apply here.",
+    "none": "No clicks in this period.",
+    "clicks": "Clicks",
+    "visitors": "Visitors",
+    "placements": "Placements",
+    "cards": "Most clicked cards",
+    "placement": {
+      "card": "Card page",
+      "printing": "Printing row",
+      "deck": "Deck (missing cards)",
+      "wishlist": "Wishlist"
+    }
+  },
   "vercel": {
     "title": "Vercel Analytics",
     "unconfigured": "Not configured: no Vercel token on this server.",
