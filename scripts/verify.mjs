@@ -21,7 +21,8 @@ import { envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
 import { prendreBanc } from "./banc.mjs";
 import { extrairePlaywright, extraireVitest } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
-import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
+import { schemaChangeIsAdditive } from "./schema-additif.mjs";
+import { CODE, SCHEMA, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
 import {
   aReussi,
   basesTrain,
@@ -135,11 +136,14 @@ function planTrain() {
     const changes = lines(diff.stdout).map((f) => f.replaceAll("\\", "/"));
     if (!base || changes.length < base.changes.length) base = { arbre, changes };
   }
-  const { mode, fichiers, raison } = choisirMode({
+  // Le schéma n'est comparé que s'il a changé depuis la base vérifiée.
+  const schemaAdditif = base?.changes.includes(SCHEMA) ? schemaChangeIsAdditive(git(["show", `${base.arbre}:${SCHEMA}`]), git(["show", `${tree}:${SCHEMA}`])) : false;
+  const { mode, fichiers, raison, vitestDb } = choisirMode({
     changesDepuisMain,
     base,
     completCeJour: completCeJour(registre),
     forcerComplet: args.includes("--complet"),
+    schemaAdditif,
   });
   const code = fichiers.filter((f) => existsSync(f) && CODE.test(f));
   // Base = l'échec : ses tests en échec sont repris d'office (« échecs connus »), en plus de --inclure.
@@ -152,6 +156,8 @@ function planTrain() {
   } else {
     if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
     if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --passWithNoTests ${vitestArgs} ${code.map(quote).join(" ")}`]);
+    // Schéma additif : les Vitest « liés » ne voient pas la base, toute la suite db est lancée à la place du complet.
+    if (vitestDb) etapes.push(["vitest (projet db)", `npx vitest run --project db ${vitestArgs}`]);
     if (testsInclus.length) etapes.push(["vitest (échecs connus)", `npx vitest run ${vitestArgs} ${testsInclus.map(quote).join(" ")}`]);
   }
   const specs = [...new Set([...selectionnerSpecs(fichiers, specsConnues), ...aInclure.filter(estSpec).map(specName)])].sort();

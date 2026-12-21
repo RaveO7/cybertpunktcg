@@ -42,16 +42,27 @@ export function selectionnerSpecs(changes, specsConnues) {
 
 export const touchesConfig = (changes) => changes.some((file) => CONFIG.test(file));
 
+export const SCHEMA = "prisma/schema.prisma";
+
 /**
  * Mode d'une vérification train : « cible » (seulement la différence avec la base vérifiée la plus proche) quand
  * cette base existe, que la différence ne touche pas la configuration et qu'une vérification complète a déjà eu
  * lieu ce jour ; sinon « complet » (tout ce qui a changé depuis main, lint et Vitest complets).
- * @param {{ changesDepuisMain: string[], base: { arbre: string, changes: string[] } | null, completCeJour: boolean, forcerComplet?: boolean }} options
+ * Exception : si la seule configuration modifiée est un ajout pur au schéma Prisma (`schemaAdditif`, voir
+ * scripts/schema-additif.mjs), le mode reste « cible » mais `vitestDb` impose toute la suite Vitest du projet `db`.
+ * @param {{ changesDepuisMain: string[], base: { arbre: string, changes: string[] } | null, completCeJour: boolean, forcerComplet?: boolean, schemaAdditif?: boolean }} options
+ * @returns {{ mode: "complet" | "cible", fichiers: string[], raison: string, vitestDb?: boolean }}
  */
-export function choisirMode({ changesDepuisMain, base, completCeJour, forcerComplet = false }) {
+export function choisirMode({ changesDepuisMain, base, completCeJour, forcerComplet = false, schemaAdditif = false }) {
   if (forcerComplet) return { mode: "complet", fichiers: changesDepuisMain, raison: "demandé" };
   if (!base) return { mode: "complet", fichiers: changesDepuisMain, raison: "aucune base vérifiée" };
   if (!completCeJour) return { mode: "complet", fichiers: changesDepuisMain, raison: "première vérification complète du jour" };
-  if (touchesConfig(base.changes)) return { mode: "complet", fichiers: changesDepuisMain, raison: "configuration modifiée" };
-  return { mode: "cible", fichiers: base.changes, raison: `différence de ${base.changes.length} fichier(s) avec ${base.arbre.slice(0, 8)}` };
+  const configuration = base.changes.filter((file) => CONFIG.test(file));
+  const ciblee = `différence de ${base.changes.length} fichier(s) avec ${base.arbre.slice(0, 8)}`;
+  if (configuration.length === 0) return { mode: "cible", fichiers: base.changes, raison: ciblee };
+  // Seul le schéma a bougé, et en ajout pur : pas de complet, mais la suite db tourne en entier.
+  if (schemaAdditif && configuration.every((file) => file === SCHEMA)) {
+    return { mode: "cible", fichiers: base.changes, raison: `${ciblee}, schéma Prisma additif`, vitestDb: true };
+  }
+  return { mode: "complet", fichiers: changesDepuisMain, raison: "configuration modifiée" };
 }
