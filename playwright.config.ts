@@ -12,7 +12,7 @@ process.env.NEXT_PUBLIC_WISHLIST_ENABLED ??= "1";
 const PORT = portE2e();
 const baseURL = `http://localhost:${PORT}`;
 
-// Mode train (scripts/verify.mjs --train) : build de production déjà compilé par verify, plusieurs navigateurs
+// Mode train (scripts/verify.mjs --e2e) : build de production déjà compilé par verify, plusieurs navigateurs
 // en parallèle, une relance par test (un test qui ne passe qu'à la relance est noté instable). Sinon (captures,
 // essais à la main) : `next dev`, un navigateur, aucune relance.
 const TRAIN = process.env.E2E_MODE === "train";

@@ -1,4 +1,4 @@
-// Banc de vérification : une seule vérification lourde (train, e2e) à la fois sur la machine, tous dossiers et
+// Banc de vérification : une seule vérification lourde (e2e) à la fois sur la machine, tous dossiers et
 // dépôts confondus. Chaque demande dépose un ticket ; le plus ancien ticket dont le processus vit détient le banc,
 // les autres attendent leur tour. Un ticket dont le processus est mort est supprimé au passage.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

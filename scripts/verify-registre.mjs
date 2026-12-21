@@ -1,7 +1,6 @@
 // Mémoire des vérifications, commune à toutes les copies de travail du dépôt (<git-common-dir>/claude-verify) :
-// - registre.json : empreintes (arbres git) qui ont réussi un niveau (« rapide » ou « train ») ;
-// - instables.json : tests passés seulement à la relance pendant une vérification train ;
-// - dernier-echec.json : tests en échec de la dernière vérification train (attribution au wagon fautif).
+// - registre.json : empreintes (arbres git) qui ont réussi un niveau (« rapide » ou « e2e ») ;
+// - instables.json : tests passés seulement à la relance pendant une vérification e2e.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -29,36 +28,36 @@ function ecrireJson(fichier, valeur) {
 
 export const lireRegistre = (dossier) => lireJson(path.join(dossier, "registre.json"), {});
 
-/** Une réussite train vaut aussi pour le niveau rapide. */
+/** Une réussite e2e vaut aussi pour le niveau rapide. */
 export function aReussi(registre, arbre, niveau) {
   const entree = registre[arbre];
   if (!entree) return false;
-  return niveau === "rapide" ? Boolean(entree.rapide || entree.train) : Boolean(entree.train);
+  return niveau === "rapide" ? Boolean(entree.rapide || entree.e2e) : Boolean(entree.e2e);
 }
 
-/** `mode` (train seulement) : « complet » ou « cible » (revérification d'une différence). */
-export function noterReussite(dossier, arbre, niveau, { mode, commit } = {}) {
+/** `mode` (e2e seulement) : « complet » ou « cible » (revérification d'une différence). */
+export function noterReussite(dossier, arbre, niveau, { mode } = {}) {
   const registre = lireRegistre(dossier);
   const maintenant = new Date().toISOString();
-  registre[arbre] = { ...registre[arbre], [niveau]: maintenant, ...(mode ? { mode } : {}), ...(commit ? { commit } : {}) };
-  const date = (e) => e.train ?? e.rapide ?? "";
+  registre[arbre] = { ...registre[arbre], [niveau]: maintenant, ...(mode ? { mode } : {}) };
+  const date = (e) => e.e2e ?? e.rapide ?? "";
   const gardees = Object.entries(registre).sort(([, a], [, b]) => date(b).localeCompare(date(a))).slice(0, MAX_ENTREES);
   ecrireJson(path.join(dossier, "registre.json"), Object.fromEntries(gardees));
 }
 
-/** Arbres vérifiés au niveau train, du plus récent au plus ancien : bases possibles d'une revérification ciblée. */
-export function basesTrain(registre, limite = 50) {
+/** Arbres vérifiés au niveau e2e, du plus récent au plus ancien : bases possibles d'une revérification ciblée. */
+export function basesE2e(registre, limite = 50) {
   return Object.entries(registre)
-    .filter(([, e]) => e.train)
-    .sort(([, a], [, b]) => b.train.localeCompare(a.train))
+    .filter(([, e]) => e.e2e)
+    .sort(([, a], [, b]) => b.e2e.localeCompare(a.e2e))
     .slice(0, limite)
     .map(([arbre]) => arbre);
 }
 
-/** Une vérification train complète a-t-elle eu lieu ce jour (date locale) ? */
+/** Une vérification e2e complète a-t-elle eu lieu ce jour (date locale) ? */
 export function completCeJour(registre, maintenant = new Date()) {
   const jour = maintenant.toLocaleDateString("sv-SE");
-  return Object.values(registre).some((e) => e.mode === "complet" && e.train && new Date(e.train).toLocaleDateString("sv-SE") === jour);
+  return Object.values(registre).some((e) => e.mode === "complet" && e.e2e && new Date(e.e2e).toLocaleDateString("sv-SE") === jour);
 }
 
 // ── Tests instables ──
@@ -85,8 +84,3 @@ export function retirerInstable(dossier, fragment) {
   ecrireJson(path.join(dossier, "instables.json"), gardes);
   return liste.length - gardes.length;
 }
-
-// ── Échecs de la dernière vérification train ──
-
-export const lireDernierEchec = (dossier) => lireJson(path.join(dossier, "dernier-echec.json"), null);
-export const noterDernierEchec = (dossier, echec) => ecrireJson(path.join(dossier, "dernier-echec.json"), echec);

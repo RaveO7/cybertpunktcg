@@ -7,7 +7,7 @@ import { doitAligner } from "../../scripts/schema-local.mjs";
 import { urlAvecAttente } from "../e2e/setup/serveur.mjs";
 import {
   aReussi,
-  basesTrain,
+  basesE2e,
   completCeJour,
   lireInstables,
   lireRegistre,
@@ -24,28 +24,28 @@ beforeEach(() => {
 afterEach(() => rmSync(dossier, { recursive: true, force: true }));
 
 describe("registre des vérifications", () => {
-  it("une réussite train vaut pour le niveau rapide, pas l'inverse", () => {
+  it("une réussite e2e vaut pour le niveau rapide, pas l'inverse", () => {
     noterReussite(dossier, "arbreA", "rapide");
-    noterReussite(dossier, "arbreB", "train", { mode: "complet" });
+    noterReussite(dossier, "arbreB", "e2e", { mode: "complet" });
     const registre = lireRegistre(dossier);
     assert.equal(aReussi(registre, "arbreA", "rapide"), true);
-    assert.equal(aReussi(registre, "arbreA", "train"), false);
+    assert.equal(aReussi(registre, "arbreA", "e2e"), false);
     assert.equal(aReussi(registre, "arbreB", "rapide"), true);
     assert.equal(aReussi(registre, "arbreC", "rapide"), false);
   });
 
-  it("liste les bases train de la plus récente à la plus ancienne", async () => {
-    noterReussite(dossier, "ancien", "train", { mode: "complet" });
+  it("liste les bases e2e de la plus récente à la plus ancienne", async () => {
+    noterReussite(dossier, "ancien", "e2e", { mode: "complet" });
     await new Promise((r) => setTimeout(r, 5));
-    noterReussite(dossier, "recent", "train", { mode: "cible" });
+    noterReussite(dossier, "recent", "e2e", { mode: "cible" });
     noterReussite(dossier, "rapideSeul", "rapide");
-    assert.deepEqual(basesTrain(lireRegistre(dossier)), ["recent", "ancien"]);
+    assert.deepEqual(basesE2e(lireRegistre(dossier)), ["recent", "ancien"]);
   });
 
   it("sait si une vérification complète a eu lieu ce jour", () => {
-    noterReussite(dossier, "cible", "train", { mode: "cible" });
+    noterReussite(dossier, "cible", "e2e", { mode: "cible" });
     assert.equal(completCeJour(lireRegistre(dossier)), false);
-    noterReussite(dossier, "complet", "train", { mode: "complet" });
+    noterReussite(dossier, "complet", "e2e", { mode: "complet" });
     assert.equal(completCeJour(lireRegistre(dossier)), true);
     const demain = new Date(Date.now() + 86_400_000);
     assert.equal(completCeJour(lireRegistre(dossier), demain), false);
