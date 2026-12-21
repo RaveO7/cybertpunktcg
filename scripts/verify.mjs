@@ -193,12 +193,13 @@ const instables = [...lireJsonSur(vitestInstables, []), ...instablesE2e];
 if (instables.length) noterInstables(dossierVerif, instables);
 rmSync(rapportsDir, { recursive: true, force: true });
 
-if (!ok) process.exit(1);
+// exitCode plutôt que process.exit : sur un tube (hook), process.exit coupe la sortie pas encore écrite.
+if (!ok) process.exitCode = 1;
 // Le code a pu changer pendant la vérification : on ne mémorise que l'empreinte vérifiée si elle tient encore.
-if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode } : {});
-console.log(`✓ vérification ${niveau} réussie`);
+else if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode } : {});
+if (ok) console.log(`✓ vérification ${niveau} réussie`);
 const connus = lireInstables(dossierVerif);
-if (e2e && connus.length) {
+if (ok && e2e && connus.length) {
   console.log("⚠ tests instables (passés seulement à la relance) — à corriger :");
   for (const t of connus) console.log(`   ${t.occurrences}× ${t.fichier} › ${t.test}`);
 }
