@@ -6,6 +6,8 @@
 //                                     lint, Vitest et e2e (4 appareils, en parallèle, build de production) ; complet,
 //                                     ou ciblé sur la différence avec le dernier code vérifié (voir choisirMode)
 //   --complet                         train : force la vérification complète
+//   --nuit                            vérification complète de tout le code (tous les e2e), sans différence avec main :
+//                                     lancée chaque nuit par scripts/verification-nuit.mjs
 //   --inclure a.spec.ts,x.test.ts     train : ajoute des tests (échecs connus d'un wagon)
 //   --seulement a.spec.ts,x.test.ts   train : ne lance que ces tests (attribution d'un échec), rien n'est mémorisé
 //   --list                            affiche seulement ce qui serait lancé
@@ -39,7 +41,10 @@ const args = process.argv.slice(2);
 const valeur = (nom) => (args.includes(nom) ? (args[args.indexOf(nom) + 1] ?? "") : undefined);
 const liste = (texte) => (texte ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 const seulement = liste(valeur("--seulement"));
-const train = args.includes("--train") || seulement.length > 0;
+// --nuit : vérification complète d'un code sans différence avec main (scripts/verification-nuit.mjs) : tous les e2e,
+// et inscrite « complet » au registre pour que les trains du jour soient ciblés.
+const nuit = args.includes("--nuit");
+const train = args.includes("--train") || nuit || seulement.length > 0;
 const listOnly = args.includes("--list");
 const inclure = liste(valeur("--inclure"));
 
@@ -72,7 +77,8 @@ function fingerprint() {
 const niveau = train ? "train" : "rapide";
 // Registre consulté avant le banc : un code déjà vérifié répond tout de suite, même pendant le train d'un autre.
 const tree = fingerprint();
-if (!listOnly && !seulement.length && aReussi(lireRegistre(dossierVerif), tree, niveau)) {
+// La nuit, un code déjà vérifié en ciblé ne suffit pas : il faut l'inscription « complet ».
+if (!listOnly && !seulement.length && !nuit && aReussi(lireRegistre(dossierVerif), tree, niveau)) {
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
@@ -139,7 +145,7 @@ function planTrain() {
     changesDepuisMain,
     base,
     completCeJour: completCeJour(registre),
-    forcerComplet: args.includes("--complet"),
+    forcerComplet: args.includes("--complet") || nuit,
   });
   const code = fichiers.filter((f) => existsSync(f) && CODE.test(f));
   // Base = l'échec : ses tests en échec sont repris d'office (« échecs connus »), en plus de --inclure.
@@ -154,7 +160,9 @@ function planTrain() {
     if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --passWithNoTests ${vitestArgs} ${code.map(quote).join(" ")}`]);
     if (testsInclus.length) etapes.push(["vitest (échecs connus)", `npx vitest run ${vitestArgs} ${testsInclus.map(quote).join(" ")}`]);
   }
-  const specs = [...new Set([...selectionnerSpecs(fichiers, specsConnues), ...aInclure.filter(estSpec).map(specName)])].sort();
+  const specs = nuit
+    ? [...new Set(specsConnues)].sort()
+    : [...new Set([...selectionnerSpecs(fichiers, specsConnues), ...aInclure.filter(estSpec).map(specName)])].sort();
   const depuisEchec = connus.length ? `, depuis le dernier échec : ${connus.length} test(s) en échec repris` : "";
   return { mode, etapes, specs, libelle: `Vérification train (${mode} : ${raison}${depuisEchec})` };
 }
