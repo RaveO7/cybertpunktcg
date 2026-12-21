@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   // Version du déploiement, gravée dans le JS : l'app installée la compare à /api/version pour se
   // recharger quand le service worker lui a servi une ancienne version (src/lib/client/app-update.ts).
   env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "dev" },
+  // Source maps du navigateur produites seulement pour Sentry (jeton présent) : envoyées puis retirées du build
+  // par scripts/sentry-sourcemaps.mjs, jamais servies. Ailleurs (local, e2e), build plus léger sans elles.
+  productionBrowserSourceMaps: Boolean(process.env.SENTRY_AUTH_TOKEN),
   experimental: {
     // Build des e2e (scripts/verify.mjs --train) : processus de génération des pages limités, sinon les ~1 400 pages
     // statiques sur tous les cœurs épuisent la mémoire de la machine. Non défini (Vercel) : choix de Next.
@@ -45,7 +48,8 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
+          // Cadre de même origine permis : la carte des clics de l'administration affiche les pages du site.
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           {
@@ -54,7 +58,7 @@ const nextConfig: NextConfig = {
             // Vercel Analytics/Speed Insights et les tuiles Leaflet. Seules les protections sans effet de bord
             // (clickjacking, <base>, plugins, cibles de formulaire ; OAuth Google/Apple par précaution).
             value:
-              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self' https://accounts.google.com https://appleid.apple.com",
+              "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://accounts.google.com https://appleid.apple.com",
           },
           {
             key: "Permissions-Policy",

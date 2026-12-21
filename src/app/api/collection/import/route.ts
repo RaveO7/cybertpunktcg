@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordMemberUsage } from "@/lib/audience/usage-events";
 import { loadCollection, requireUser } from "@/lib/catalog";
 import { importCollectionLines } from "@/lib/collection-mutate";
 import { importSchema, readJsonBody } from "@/lib/api-schemas";
@@ -16,6 +17,7 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
   try {
     const summary = await importCollectionLines(user.id, parsed.data);
+    await recordMemberUsage(request, user, { name: "import", value: "collection", count: parsed.data.lines.length });
     const items = await loadCollection(user.id);
     return NextResponse.json({ ...summary, items });
   } catch (error) {

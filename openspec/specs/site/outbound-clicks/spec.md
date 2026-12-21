@@ -53,9 +53,9 @@ La réception des clics SHALL être ouverte sans session, limitée en débit par
 - **WHEN** une même IP envoie plus de clics que la limite sur la fenêtre
 - **THEN** les clics en trop sont refusés avec le statut 429
 
-### Requirement: Conservation des clics de 90 jours
-Les clics sortants SHALL être supprimés 90 jours après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire ce comptage et sa durée de conservation dans les 5 langues.
+### Requirement: Conservation des clics de 13 mois
+Les clics sortants SHALL être supprimés 13 mois après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire ce comptage et sa durée de conservation dans les 5 langues.
 
 #### Scenario: Purge
 - **WHEN** la tâche quotidienne s'exécute
-- **THEN** les clics de plus de 90 jours sont supprimés, les autres restent
+- **THEN** les clics de plus de 13 mois sont supprimés, les autres restent

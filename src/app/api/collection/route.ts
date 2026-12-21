@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordMemberUsage } from "@/lib/audience/usage-events";
 import { applySessionCookie, clearSessionCookie, refreshSession, toPublicUser } from "@/lib/auth";
 import { loadCollection, requireUser } from "@/lib/catalog";
 import { saveCollectionLine } from "@/lib/collection-mutate";
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
   try {
     const result = await saveCollectionLine(user.id, parsed.data);
+    if (parsed.data.mode === "add" && parsed.data.quantity > 0 && result.item) {
+      await recordMemberUsage(request, user, { name: "collection-add", value: parsed.data.printingId, count: parsed.data.quantity });
+    }
     return NextResponse.json(result);
   } catch (error) {
     return errorResponse(request, "collection-save", error, "common.saveFailed");

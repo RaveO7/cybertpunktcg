@@ -127,27 +127,30 @@ export async function saveCollectionBatch(
   const accepted = lines.filter((line) => valid.has(line.printingId));
   if (accepted.length === 0) fail("collection.noValidCard");
 
+  // Une même carte répétée dans le lot (ajout de plusieurs exemplaires un par un) : une seule écriture.
+  const quantities = new Map<string, number>();
+  for (const line of accepted) quantities.set(line.printingId, (quantities.get(line.printingId) ?? 0) + line.quantity);
+
   return prisma.$transaction(async (tx) => {
+    // Ajout rapide, sans prix, date ni notes : ne rejoint que la ligne sans prix, date ni notes (la plus ancienne).
+    const candidates = await tx.collectionItem.findMany({
+      where: { userId, printingId: { in: [...quantities.keys()] }, conditionId: condition.id, purchasePrice: null, purchasedAt: null, notes: null },
+      orderBy: { addedAt: "asc" },
+      select: { id: true, printingId: true, quantity: true },
+    });
+    const existingOf = new Map<string, (typeof candidates)[number]>();
+    for (const row of candidates) if (!existingOf.has(row.printingId)) existingOf.set(row.printingId, row);
     const saved = [];
-    for (const line of accepted) {
-      // Ajout rapide, sans prix, date ni notes : ne rejoint que la ligne sans prix, date ni notes.
-      const existing = await tx.collectionItem.findFirst({
-        where: { userId, printingId: line.printingId, conditionId: condition.id, purchasePrice: null, purchasedAt: null, notes: null },
-        orderBy: { addedAt: "asc" },
-      });
+    for (const [printingId, quantity] of quantities) {
+      const existing = existingOf.get(printingId);
       const row = existing
         ? await tx.collectionItem.update({
             where: { id: existing.id, userId },
-            data: { quantity: capped(existing.quantity + line.quantity) },
+            data: { quantity: capped(existing.quantity + quantity) },
             include,
           })
         : await tx.collectionItem.create({
-            data: {
-              userId,
-              printingId: line.printingId,
-              conditionId: condition.id,
-              quantity: line.quantity,
-            },
+            data: { userId, printingId, conditionId: condition.id, quantity: capped(quantity) },
             include,
           });
       saved.push(toDTO(row));

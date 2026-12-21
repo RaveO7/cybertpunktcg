@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { buttonClass, copyText, primaryClass } from "@/components/decks/ui";
+import { trackUsage } from "@/lib/client/usage-events";
 import { deckToText, parseDeckText, type DeckEntry, type DeckLine } from "@/lib/deck-rules";
 import type { CardDTO } from "@/lib/types";
 
@@ -46,6 +47,7 @@ export function ImportPanel({
   onClose: () => void;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [text, setText] = useState("");
   const parsed = useMemo(() => (text.trim() ? parseDeckText(text, cards) : null), [text, cards]);
   return (
@@ -76,7 +78,11 @@ export function ImportPanel({
           type="button"
           className={primaryClass}
           disabled={!parsed || parsed.entries.length + parsed.sideboard.length === 0}
-          onClick={() => parsed && onApply({ cards: parsed.entries, sideboard: parsed.sideboard })}
+          onClick={() => {
+            if (!parsed) return;
+            trackUsage("import", "deck", locale, parsed.entries.length + parsed.sideboard.length);
+            onApply({ cards: parsed.entries, sideboard: parsed.sideboard });
+          }}
         >
           {t("decks.importApply", { n: parsed ? [...parsed.entries, ...parsed.sideboard].reduce((sum, entry) => sum + entry.quantity, 0) : 0 })}
         </button>
