@@ -21,7 +21,7 @@
   },
   "audience": {
     "title": "Audience",
-    "hint": "Suivi maison, anonyme et sans cookie, gardé 90 jours. Un visiteur compte une fois par jour.",
+    "hint": "Suivi maison, anonyme et sans cookie, gardé 13 mois. Un visiteur compte une fois par jour.",
     "views": "Pages vues",
     "visitors": "Visiteurs",
     "device": {
@@ -32,7 +32,7 @@
   },
   "outboundClicks": {
     "title": "Clics CardNexus",
-    "hint": "Clics sur les liens d'achat CardNexus, anonymes comme l'audience et gardés 90 jours. Les filtres d'audience ne s'y appliquent pas.",
+    "hint": "Clics sur les liens d'achat CardNexus, anonymes comme l'audience et gardés 13 mois. Les filtres d'audience ne s'y appliquent pas.",
     "none": "Aucun clic sur la période.",
     "clicks": "Clics",
     "visitors": "Visiteurs",
@@ -98,5 +98,40 @@
     "neverSucceeded": "Jamais réussie",
     "failures": "{n, plural, one {# échec consécutif} other {# échecs consécutifs}}",
     "speedInsights": "Performances réelles (Speed Insights)"
+  },
+  "usage": {
+    "title": "Usage",
+    "hint": "Événements anonymes et sans cookie, gardés 13 mois.",
+    "clickMap": "Carte des clics",
+    "searches": "Recherches les plus fréquentes",
+    "emptySearches": "Recherches sans résultat",
+    "cardsViewed": "Fiches de cartes les plus consultées",
+    "filters": "Filtres les plus utilisés",
+    "collectionAdds": "Cartes les plus ajoutées à la collection",
+    "wishlistAdds": "Cartes les plus ajoutées aux souhaits",
+    "collectionImports": "Imports de collection",
+    "deckImports": "Imports de deck"
+  },
+  "journey": {
+    "title": "Parcours",
+    "hint": "Comptes créés pendant la période, administrateurs exclus. Retour : dernière ouverture de l'application.",
+    "signups": "Inscrits",
+    "withCard": "Avec une carte en collection",
+    "withDeck": "Avec un deck",
+    "returned": "Revenus après {days} jours : {share} ({returned} sur {eligible} comptes assez anciens)"
+  },
+  "clicks": {
+    "title": "Carte des clics",
+    "subtitle": "{n} derniers jours. Clics anonymes, sans texte ni visiteur.",
+    "back": "Statistiques",
+    "page": "Page",
+    "device": "Appareil",
+    "total": "Clics",
+    "rage": "Clics répétés",
+    "dead": "Clics sans effet",
+    "legend": "Clics : chaleur. Rouge : clics répétés (agacement). Cercle : clic sur un élément non cliquable.",
+    "masked": "Page à adresse secrète (jeton) : pas d'aperçu possible, seulement les nombres.",
+    "frameTitle": "Aperçu de la page {path}",
+    "noPage": "Aucun clic sur la période."
   }
 }

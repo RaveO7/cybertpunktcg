@@ -23,6 +23,7 @@ Les boutons apparaissent seulement si les variables d'environnement correspondan
 - **Limiteur de débit** (connexion, inscription) : compteurs stockés en base (table `RateLimit`), donc partagés entre toutes les instances Vercel. L'IP vient de `x-real-ip` / `x-forwarded-for`, lus automatiquement sur Vercel ; derrière un autre proxy, définir `TRUST_PROXY=1`. Les compteurs expirés sont purgés par le cron quotidien.
 - **Entrées API** : validées par les schémas Zod de `src/lib/api-schemas/` (un fichier par domaine). Une nouvelle route qui lit un corps JSON passe par `readJsonBody(request, schéma)`.
 - **Alertes** : `ALERT_WEBHOOK_URL` (optionnel) = URL d'un webhook Discord ou Slack. Y sont envoyées les erreurs serveur non rattrapées (`src/instrumentation.ts`), chaque échec du cron de prix (avec le nombre d'échecs consécutifs, table `JobStatus`), son rétablissement, et un avertissement si le guide Cardmarket a plus de 3 jours. Sans cette variable, tout reste dans les logs Vercel.
+- **Sentry** (optionnel, région UE) : `NEXT_PUBLIC_SENTRY_DSN` active l'envoi des erreurs du navigateur (SDK chargé seulement à la première erreur) ; `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` et `SENTRY_URL=https://de.sentry.io` font envoyer les source maps au build (`scripts/sentry-sourcemaps.mjs`), qui les retire ensuite du site. Sans elles, rien n'est envoyé et le build reste sans source maps.
 
 Après avoir modifié le schéma Prisma, arrêtez le serveur de dev puis lancez `npx prisma generate` (le fichier moteur Prisma est parfois verrouillé tant que Node tourne).
 

@@ -219,13 +219,13 @@ describe.sequential("cron import-prices : exécution et statut du job", () => {
     assert.deepEqual(left.map((row) => row.key), [rateLimitKeys[1]]);
   });
 
-  it("purge des pages vues de plus de 90 jours et des sels passés avant l'import", async () => {
+  it("purge des pages vues de plus de 13 mois et des sels passés avant l'import", async () => {
     const day = 86_400_000;
     const view = { path: `/cron/${stamp}`, locale: "fr", device: "desktop", signedIn: false, visitorHash: "x", day: "2000-01-01" };
     await prisma.pageView.createMany({
       data: [
-        { ...view, createdAt: new Date(Date.now() - 91 * day) },
-        { ...view, createdAt: new Date(Date.now() - 89 * day) },
+        { ...view, createdAt: new Date(Date.now() - 396 * day) },
+        { ...view, createdAt: new Date(Date.now() - 394 * day) },
       ],
     });
     await prisma.statsSalt.create({ data: { day: "2000-01-01", value: "old" } });

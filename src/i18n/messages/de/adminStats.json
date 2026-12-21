@@ -21,7 +21,7 @@
   },
   "audience": {
     "title": "Reichweite",
-    "hint": "Eigene Messung, anonym und ohne Cookies, 90 Tage aufbewahrt. Ein Besucher zählt einmal pro Tag.",
+    "hint": "Eigene Messung, anonym und ohne Cookies, 13 Monate aufbewahrt. Ein Besucher zählt einmal pro Tag.",
     "views": "Seitenaufrufe",
     "visitors": "Besucher",
     "device": {
@@ -32,7 +32,7 @@
   },
   "outboundClicks": {
     "title": "CardNexus-Klicks",
-    "hint": "Klicks auf CardNexus-Kauflinks, anonym wie die Besucherstatistik und 90 Tage gespeichert. Die Besucherfilter gelten hier nicht.",
+    "hint": "Klicks auf CardNexus-Kauflinks, anonym wie die Besucherstatistik und 13 Monate gespeichert. Die Besucherfilter gelten hier nicht.",
     "none": "Keine Klicks in diesem Zeitraum.",
     "clicks": "Klicks",
     "visitors": "Besucher",
@@ -98,5 +98,40 @@
     "neverSucceeded": "Noch nie erfolgreich",
     "failures": "{n, plural, one {# Fehlschlag in Folge} other {# Fehlschläge in Folge}}",
     "speedInsights": "Reale Leistung (Speed Insights)"
+  },
+  "usage": {
+    "title": "Nutzung",
+    "hint": "Anonyme Ereignisse ohne Cookie, 13 Monate gespeichert.",
+    "clickMap": "Klickkarte",
+    "searches": "Häufigste Suchen",
+    "emptySearches": "Suchen ohne Ergebnis",
+    "cardsViewed": "Meistbesuchte Kartenseiten",
+    "filters": "Meistgenutzte Filter",
+    "collectionAdds": "Am häufigsten zur Sammlung hinzugefügte Karten",
+    "wishlistAdds": "Am häufigsten zur Wunschliste hinzugefügte Karten",
+    "collectionImports": "Sammlungsimporte",
+    "deckImports": "Deckimporte"
+  },
+  "journey": {
+    "title": "Verlauf",
+    "hint": "Im Zeitraum erstellte Konten, ohne Administratoren. Rückkehr: letzte Öffnung der App.",
+    "signups": "Registrierungen",
+    "withCard": "Mit einer Karte in der Sammlung",
+    "withDeck": "Mit einem Deck",
+    "returned": "Nach {days} Tagen zurückgekehrt: {share} ({returned} von {eligible} ausreichend alten Konten)"
+  },
+  "clicks": {
+    "title": "Klickkarte",
+    "subtitle": "Letzte {n} Tage. Anonyme Klicks, ohne Text und ohne Besucher.",
+    "back": "Statistiken",
+    "page": "Seite",
+    "device": "Gerät",
+    "total": "Klicks",
+    "rage": "Wiederholte Klicks",
+    "dead": "Klicks ohne Wirkung",
+    "legend": "Klicks: Wärme. Rot: wiederholte Klicks (Frust). Kreis: Klick auf ein nicht klickbares Element.",
+    "masked": "Seite mit geheimer Adresse (Token): keine Vorschau, nur Zahlen.",
+    "frameTitle": "Vorschau der Seite {path}",
+    "noPage": "Keine Klicks im Zeitraum."
   }
 }

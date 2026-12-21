@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordMemberUsage } from "@/lib/audience/usage-events";
 import { readJsonBody, wishlistSaveSchema } from "@/lib/api-schemas";
 import { requireUser } from "@/lib/catalog";
 import { loadWishlist, saveWishlistItem } from "@/lib/wishlist";
@@ -18,7 +19,9 @@ export async function POST(request: Request) {
   const parsed = await readJsonBody(request, wishlistSaveSchema);
   if (!parsed.ok) return parsed.response;
   try {
-    return NextResponse.json({ item: await saveWishlistItem(user.id, parsed.data) });
+    const { item, created } = await saveWishlistItem(user.id, parsed.data);
+    if (created) await recordMemberUsage(request, user, { name: "wishlist-add", value: parsed.data.printingId });
+    return NextResponse.json({ item });
   } catch (error) {
     return errorResponse(request, "wishlist-save", error, "common.saveFailed");
   }

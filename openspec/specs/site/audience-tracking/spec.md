@@ -71,9 +71,9 @@ La réception des mesures SHALL être ouverte sans session, limitée en débit p
 - **WHEN** une mesure arrive avec un chemin qui ne commence pas par `/`
 - **THEN** elle est refusée avec le statut 400
 
-### Requirement: Conservation de 90 jours
-Les pages vues SHALL être supprimées 90 jours après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire cette mesure et sa durée de conservation dans les 5 langues.
+### Requirement: Conservation de 13 mois
+Les pages vues SHALL être supprimées 13 mois après leur enregistrement, par la tâche planifiée quotidienne. La politique de confidentialité SHALL décrire cette mesure et sa durée de conservation dans les 5 langues.
 
 #### Scenario: Purge
 - **WHEN** la tâche quotidienne s'exécute
-- **THEN** les pages vues de plus de 90 jours et les sels des jours passés sont supprimés, les autres restent
+- **THEN** les pages vues de plus de 13 mois et les sels des jours passés sont supprimés, les autres restent
