@@ -17,8 +17,9 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
+import { DOSSIER_BUILD_TRAIN, envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
 import { prendreBanc } from "./banc.mjs";
+import { restaurerCache, sauvegarderCache } from "./cache-build.mjs";
 import { extrairePlaywright, extraireVitest } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
 import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
@@ -200,10 +201,18 @@ const report = (results) => {
 const port = portE2e();
 const envE2e = envServeur({ databaseUrl: process.env.DATABASE_URL ?? "", baseURL: `http://localhost:${port}`, train: true });
 // Étapes rapides et build e2e en parallèle (même environnement que le serveur de test), puis les e2e si tout passe.
+// Le cache de build (Turbopack) est commun à tous les worktrees : restauré avant le build, resauvegardé s'il réussit.
+const cacheBuild = {
+  racineCommune: path.join(path.dirname(dossierVerif), "claude-build-cache"),
+  dossierProjet: process.cwd(),
+  distDir: DOSSIER_BUILD_TRAIN,
+};
+if (plan.specs.length) console.log(`• ${restaurerCache(cacheBuild)}`);
 const premiers = await Promise.all([
   ...etapes.map((etape) => run(etape)),
   ...(plan.specs.length ? [run(["build e2e", "npx next build"], envE2e)] : []),
 ]);
+if (plan.specs.length && premiers.find((r) => r.name === "build e2e")?.code === 0) console.log(`• ${sauvegarderCache(cacheBuild)}`);
 let ok = report(premiers);
 // Typecheck, lint et build verts : les e2e tournent même si des tests Vitest échouent, pour connaître tous les
 // tests en échec d'un coup (attribution au wagon fautif sans relance).
