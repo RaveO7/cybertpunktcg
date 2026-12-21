@@ -18,7 +18,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
-import { prendreBanc } from "./banc.mjs";
+import { DOSSIER_BANC_LEGER, PLACES_LEGER, prendreBanc } from "./banc.mjs";
 import { extrairePlaywright, extraireVitest } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
 import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
@@ -76,7 +76,8 @@ if (!listOnly && !seulement.length && aReussi(lireRegistre(dossierVerif), tree, 
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
-// Le banc ne sert qu'au niveau train : une seule vérification lourde à la fois sur la machine.
+// Banc exclusif au niveau train (build e2e et 4 appareils compris) : une seule vérification lourde à la fois sur la
+// machine. Les étapes rapides passent par le banc léger (2 places), pris plus bas avant l'exécution.
 if (train && !listOnly) await prendreBanc({ libelle: `verify ${seulement.length ? "--seulement" : "--train"}` });
 if (!listOnly) alignerSchemaLocal();
 if (train && !listOnly) await passerEnWal();
@@ -167,6 +168,10 @@ if (listOnly) {
 }
 
 // ── Exécution ──
+// Banc léger : 2 vérifications à la fois au plus (train compris, dont le build e2e), sinon les durées doublent.
+if (plan.etapes.length || plan.specs.length) {
+  await prendreBanc({ libelle: `verify ${niveau}`, dossier: DOSSIER_BANC_LEGER, places: PLACES_LEGER });
+}
 const rapportsDir = mkdtempSync(path.join(tmpdir(), "verify-rapports-"));
 const vitestInstables = path.join(rapportsDir, "vitest-instables.json");
 const playwrightJson = path.join(rapportsDir, "playwright.json");

@@ -9,6 +9,7 @@
   - Vérification **train** (conducteur seulement, sur la branche du train) : `node scripts/verify.mjs --train` = e2e sur les 4 appareils en parallèle (build de production) ; ciblée sur la différence avec le dernier code vérifié, complète si la configuration change ou au premier train du jour. Une seule à la fois sur la machine (banc). `--list` montre la sélection.
   - Un code déjà vérifié n'est jamais revérifié (registre commun à tous les worktrees). Ne pas relancer ces vérifications à la main en plus. Reste à faire soi-même : essayer la tâche dans l'app locale et les captures si l'interface change.
   - Garde `.claude/hooks/garde-livraison.mjs` : seul le train pousse et fusionne, et seulement un code vérifié train.
+  - Garde `.claude/hooks/garde-processus.mjs` : jamais d'arrêt de processus par nom (`taskkill /IM`, `Stop-Process -Name`, `pkill node`…), seulement tes propres PID (`taskkill /PID <pid>`) ; banc léger à 2 places pour toute vérification (`docs/livraison.md`).
 - Vérification rapide sans e2e (typecheck + lint + tests unitaires) : `npm run check`
 - Typecheck : `npm run typecheck` · Lint : `npm run lint`
 - Un fichier de test : `npx vitest run tests/unit/x.test.ts` · Suites : `npm run test:unit`, `npm run test:db` (base SQLite, en série)

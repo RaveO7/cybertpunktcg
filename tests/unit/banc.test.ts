@@ -43,6 +43,18 @@ describe("banc de vérification", () => {
     liberer();
   });
 
+  it("sémaphore : 2 places libres puis attente, avec le détenteur dans le message", async () => {
+    // Deux détenteurs vivants (ce processus et son parent), arrivés avant.
+    ticket(1, process.ppid);
+    ticket(2, process.pid);
+    const messages: string[] = [];
+    const attente = prendreBanc({ libelle: "troisième", dossier, places: 2, sondageMs: 20, journal: (m: string) => messages.push(m) });
+    await new Promise((r) => setTimeout(r, 80));
+    assert.match(messages[0] ?? "", /en attente du banc : 1 devant, tenu par pid \d+, pid \d+/);
+    rmSync(path.join(dossier, `${String(1).padStart(15, "0")}-${process.ppid}.json`));
+    (await attente)();
+  });
+
   it("reprend le banc d'un processus mort", async () => {
     ticket(1, 999_999_99);
     const liberer = await prendreBanc({ libelle: "reprise", dossier, sondageMs: 20, journal: () => {} });
