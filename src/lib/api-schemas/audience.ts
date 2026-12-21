@@ -22,7 +22,7 @@ export const pageViewSchema = z.object({
 });
 
 /** Emplacements des liens d'achat CardNexus mesurés (cf. specs/site/outbound-clicks). */
-export const OUTBOUND_PLACEMENTS = ["card", "printing", "deck", "wishlist"] as const;
+export const OUTBOUND_PLACEMENTS = ["card", "printing", "modal", "deck", "wishlist"] as const;
 export type OutboundPlacement = (typeof OUTBOUND_PLACEMENTS)[number];
 
 /**
@@ -31,5 +31,5 @@ export type OutboundPlacement = (typeof OUTBOUND_PLACEMENTS)[number];
  */
 export const outboundClickSchema = z.union([
   z.strictObject({ placement: z.literal("deck"), locale: z.enum(LOCALES) }),
-  z.strictObject({ placement: z.enum(["card", "printing", "wishlist"]), card: z.string().min(1).max(200), locale: z.enum(LOCALES) }),
+  z.strictObject({ placement: z.enum(["card", "printing", "modal", "wishlist"]), card: z.string().min(1).max(200), locale: z.enum(LOCALES) }),
 ]);

@@ -41,6 +41,7 @@
     "placement": {
       "card": "Ficha de carta",
       "printing": "Fila de impresión",
+      "modal": "Ventana de carta (app)",
       "deck": "Mazo (cartas que faltan)",
       "wishlist": "Lista de deseos"
     }

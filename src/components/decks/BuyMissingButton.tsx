@@ -2,17 +2,15 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { BuyActionButton, BuyLink } from "@/components/BuyButton";
 import { copyText } from "@/components/decks/ui";
 import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import { cardnexusOrder } from "@/lib/deck-cardnexus";
 import type { ShortfallLine } from "@/lib/deck-rules";
 import { buyTrackingAttributes } from "@/lib/client/outbound-click";
-import { CARDNEXUS_CART_WIZARD_URL, cardnexusCart, externalLinkRel, tcgplayerMassEntry } from "@/lib/marketplace-links";
+import { CARDNEXUS_CART_WIZARD_URL, cardnexusCart, tcgplayerMassEntry } from "@/lib/marketplace-links";
 import type { PrintingDTO } from "@/lib/types";
 
-// Action principale du récapitulatif : accent cyan (les autres boutons restent neutres).
-const className =
-  "inline-flex h-8 items-center justify-center border border-cyan px-2 text-xs text-cyan transition hover:bg-cyan/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan";
 // Messages sous la rangée de boutons, pas entre deux boutons.
 const noteClass = "order-last basis-full text-xs";
 
@@ -29,9 +27,9 @@ export function BuyMissingButton({ lines, printingsByCard }: { lines: ShortfallL
   if (currency === "USD") {
     const tcgplayer = tcgplayerMassEntry(order.text);
     return (
-      <a href={tcgplayer.href} target="_blank" rel={externalLinkRel(tcgplayer.sponsored)} className={className}>
+      <BuyLink href={tcgplayer.href} sponsored={tcgplayer.sponsored}>
         {t("buyMissing")}
-      </a>
+      </BuyLink>
     );
   }
 
@@ -40,9 +38,9 @@ export function BuyMissingButton({ lines, printingsByCard }: { lines: ShortfallL
   if (cart) {
     return (
       <>
-        <a href={cart.href} target="_blank" rel={externalLinkRel(true)} className={className} {...buyTrackingAttributes("deck")}>
+        <BuyLink href={cart.href} sponsored {...buyTrackingAttributes("deck")}>
           {t("buyMissing")}
-        </a>
+        </BuyLink>
         {cart.excludedCopies > 0 ? <span className={`${noteClass} text-muted`}>{t("buyExcluded", { n: cart.excludedCopies })}</span> : null}
       </>
     );
@@ -55,9 +53,9 @@ export function BuyMissingButton({ lines, printingsByCard }: { lines: ShortfallL
   }
   return (
     <>
-      <button type="button" className={className} onClick={openCartWizard} {...buyTrackingAttributes("deck")}>
+      <BuyActionButton onClick={openCartWizard} {...buyTrackingAttributes("deck")}>
         {t("buyMissing")}
-      </button>
+      </BuyActionButton>
       {copied != null ? (
         <span role="status" className={`${noteClass} ${copied ? "text-gain" : "text-danger"}`}>
           {copied ? t("buyListCopied") : t("buyCopyFailed")}

@@ -41,6 +41,7 @@
     "placement": {
       "card": "Kartenseite",
       "printing": "Druckzeile",
+      "modal": "Kartenfenster (App)",
       "deck": "Deck (fehlende Karten)",
       "wishlist": "Wunschliste"
     }

@@ -41,6 +41,7 @@
     "placement": {
       "card": "Card page",
       "printing": "Printing row",
+      "modal": "Card window (app)",
       "deck": "Deck (missing cards)",
       "wishlist": "Wishlist"
     }

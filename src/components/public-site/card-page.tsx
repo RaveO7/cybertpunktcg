@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Fragment, type ReactNode } from "react";
+import { BuyLink } from "@/components/BuyButton";
 import { CardImage } from "@/components/CardImage";
 import { CardAbout } from "@/components/public-site/CardAbout";
 import { CardFaq } from "@/components/public-site/CardFaq";
@@ -18,7 +19,7 @@ import { TrackCardLink } from "@/components/public-site/TrackCardLink";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { JsonLd } from "@/components/site/JsonLd";
 import { buyTrackingAttributes } from "@/lib/client/outbound-click";
-import { cardnexusHref, externalLinkRel } from "@/lib/marketplace-links";
+import { cardnexusHref } from "@/lib/marketplace-links";
 import { priceTrend } from "@/lib/price-history";
 import { cardIndexableLocales, latestPriceDate, loadPublicCards, loadPublicPriceHistory } from "@/lib/seo/catalog-data";
 import { cardCharacters, sameCharacterCards } from "@/lib/seo/card-characters";
@@ -302,17 +303,16 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
               </section>
             ) : null}
             <div className="flex flex-wrap gap-3">
-              <TrackCardLink printingId={card.mainPrintingId} label={t("addToCollection")} className={actionClass} />
-              <a
+              <BuyLink
                 href={buy.href}
-                target="_blank"
-                rel={externalLinkRel(buy.sponsored)}
+                sponsored={buy.sponsored}
+                size="lg"
                 aria-label={t("buyOnCardnexus", { name: card.name })}
                 {...buyTrackingAttributes("card", card.slug)}
-                className={actionClass}
               >
-                {t("buy")}
-              </a>
+                {t("buyCta")}
+              </BuyLink>
+              <TrackCardLink printingId={card.mainPrintingId} label={t("addToCollection")} className={actionClass} />
               <Link href={localizedPath("cards", locale)} className="inline-flex h-11 items-center border border-line px-4 text-sm text-muted hover:border-cyan hover:text-foreground">
                 {t("backToList")}
               </Link>
