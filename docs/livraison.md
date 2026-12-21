@@ -7,11 +7,12 @@ Une tâche finie va en production par **un seul chemin** : file → train → v�
 | Niveau | Quand | Ce qui tourne | Durée visée |
 |---|---|---|---|
 | **rapide** | fin de tâche (hook de fin de tâche, tout seul) | typecheck, lint des fichiers modifiés depuis `main`, Vitest liés — **aucun e2e** | quelques minutes |
-| **train** | sur la branche assemblée, par le conducteur : `node scripts/verify.mjs --train` | typecheck, lint, Vitest, e2e choisis d'après les fichiers, **4 appareils** (iPhone, Pixel, Chrome, Safari) en parallèle sur un build de production | ≤ 15 min complet, moins en ciblé |
+| **train** | sur la branche assemblée, par le conducteur : `node scripts/verify.mjs --train` | typecheck, lint, Vitest, e2e choisis d'après les fichiers, **2 appareils** (desktop-chrome, pixel) en parallèle sur un build de production | ≤ 15 min complet, moins en ciblé |
 
 - **Banc unique** : une seule vérification train (ou exécution e2e) à la fois sur la machine. Une seconde attend son tour (« en attente du banc : 1 devant … »).
 - **Mémoire** : un code (empreinte = arbre git) qui a réussi un niveau n'est jamais revérifié à ce niveau, quel que soit le dossier (`<git-common-dir>/claude-verify/registre.json`).
 - **Ciblé ou complet** : si le code ne diffère d'un code déjà vérifié train que par des fichiers hors configuration, seule la différence est vérifiée (typecheck complet, lint/Vitest/e2e de ces fichiers, échecs connus). Complet si la différence touche dépendances, build, tests ou schéma, et pour le premier train de chaque jour.
+- **Appareils** : livraisons ordinaires (ciblé **et** complet choisi par le train) = `desktop-chrome` et `pixel`, affichés dans la sortie (« appareils : … »). Les 4 (`iphone`, `pixel`, `desktop-chrome`, `desktop-safari`) : `node scripts/verify.mjs --train --tous-appareils` (vérification complète de nuit, impose le mode complet), ou `--complet` forcé à la main. Le registre note les appareils joués (`appareils`) : un code vérifié sur 2 appareils ne dispense pas d'une vérification `--tous-appareils` ; il reste valable pour la garde de push (qui exige seulement « vérifié train »). Entrée sans liste (ancienne) = 4 appareils. Verify transmet la liste à Playwright (`E2E_APPAREILS`), qui ne déclare alors que ces projets.
 - **Tests instables** : au niveau train, un test en échec est relancé une fois. Passé à la relance → la livraison continue et il est inscrit dans `instables.json` (affiché à chaque livraison, à corriger ; une fois corrigé : `node scripts/verify.mjs --instable-corrige "<nom>"`). Deux échecs → la vérification échoue.
 - **Copie de travail** : la base SQLite locale et le client Prisma suivent le schéma avant chaque vérification (jamais une base distante).
 

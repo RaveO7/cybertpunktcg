@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { requireLocalDatabase } from "./tests/e2e/setup/local-db";
+import { appareilsDepuisEnv } from "./scripts/appareils-e2e.mjs";
 import { envServeur, portE2e, urlAvecAttente } from "./tests/e2e/setup/serveur.mjs";
 
 // Avant tout démarrage du serveur : jamais de test contre une autre base que le SQLite local.
@@ -20,12 +21,16 @@ const WORKERS = Number(process.env.E2E_WORKERS) || 4;
 // Fixtures des tests (workers) : même attente du verrou SQLite que le serveur.
 if (TRAIN) process.env.DATABASE_URL = urlAvecAttente(databaseUrl);
 
-const APPAREILS = [
+const TOUS = [
   ["iphone", devices["iPhone 15"]],
   ["pixel", devices["Pixel 7"]],
   ["desktop-chrome", devices["Desktop Chrome"]],
   ["desktop-safari", devices["Desktop Safari"]],
 ] as const;
+// Mode train : seuls les appareils demandés par verify (E2E_APPAREILS) sont déclarés, sinon un projet « -serie »
+// tirerait les autres par ses dépendances. Hors train, les quatre restent disponibles pour --project.
+const ACTIFS = appareilsDepuisEnv(TRAIN ? process.env.E2E_APPAREILS : undefined);
+const APPAREILS = TOUS.filter(([name]) => ACTIFS.includes(name));
 // Tests qui touchent un état partagé (catalogue, réglages globaux) : étiquette @serie, exécutés en mode train
 // après tous les autres, un seul à la fois (projets « -serie » enchaînés l'un après l'autre).
 const SERIE = /@serie/;

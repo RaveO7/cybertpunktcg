@@ -1,9 +1,11 @@
 // Mémoire des vérifications, commune à toutes les copies de travail du dépôt (<git-common-dir>/claude-verify) :
-// - registre.json : empreintes (arbres git) qui ont réussi un niveau (« rapide » ou « train ») ;
+// - registre.json : empreintes (arbres git) qui ont réussi un niveau (« rapide » ou « train », avec les appareils
+//   des e2e joués ; une entrée sans liste date d'avant la distinction : quatre appareils) ;
 // - instables.json : tests passés seulement à la relance pendant une vérification train ;
 // - dernier-echec.json : tests en échec de la dernière vérification train (attribution au wagon fautif).
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { couvreTousAppareils } from "./appareils-e2e.mjs";
 
 const MAX_ENTREES = 500;
 
@@ -29,18 +31,32 @@ function ecrireJson(fichier, valeur) {
 
 export const lireRegistre = (dossier) => lireJson(path.join(dossier, "registre.json"), {});
 
-/** Une réussite train vaut aussi pour le niveau rapide. */
-export function aReussi(registre, arbre, niveau) {
+/**
+ * Une réussite train vaut aussi pour le niveau rapide. `tousAppareils` : au niveau train, exige que les e2e aient
+ * été joués sur les quatre appareils (une réussite sur deux appareils ne suffit pas à une vérification complète de nuit).
+ */
+export function aReussi(registre, arbre, niveau, { tousAppareils = false } = {}) {
   const entree = registre[arbre];
   if (!entree) return false;
-  return niveau === "rapide" ? Boolean(entree.rapide || entree.train) : Boolean(entree.train);
+  if (niveau === "rapide") return Boolean(entree.rapide || entree.train);
+  return Boolean(entree.train) && (!tousAppareils || couvreTousAppareils(entree.appareils));
 }
 
-/** `mode` (train seulement) : « complet » ou « cible » (revérification d'une différence). */
-export function noterReussite(dossier, arbre, niveau, { mode, commit } = {}) {
+/**
+ * `mode` (train seulement) : « complet » ou « cible » (revérification d'une différence). `appareils` (train
+ * seulement) : appareils des e2e joués ; s'ajoutent à ceux déjà notés pour ce code.
+ */
+export function noterReussite(dossier, arbre, niveau, { mode, commit, appareils } = {}) {
   const registre = lireRegistre(dossier);
   const maintenant = new Date().toISOString();
-  registre[arbre] = { ...registre[arbre], [niveau]: maintenant, ...(mode ? { mode } : {}), ...(commit ? { commit } : {}) };
+  const joues = appareils ? [...new Set([...(registre[arbre]?.appareils ?? []), ...appareils])] : undefined;
+  registre[arbre] = {
+    ...registre[arbre],
+    [niveau]: maintenant,
+    ...(mode ? { mode } : {}),
+    ...(commit ? { commit } : {}),
+    ...(joues ? { appareils: joues } : {}),
+  };
   const date = (e) => e.train ?? e.rapide ?? "";
   const gardees = Object.entries(registre).sort(([, a], [, b]) => date(b).localeCompare(date(a))).slice(0, MAX_ENTREES);
   ecrireJson(path.join(dossier, "registre.json"), Object.fromEntries(gardees));
