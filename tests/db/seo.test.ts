@@ -383,5 +383,6 @@ describe("métadonnées des fiches", () => {
       }
     }
     assert.deepEqual((await hubPages.hubMetadata("fr", "character", "satori")).robots, { index: false, follow: false });
-  });
+    // Parcourt tout le catalogue dans toutes les langues : ~170 s seul, davantage quand d'autres fichiers tournent en parallèle.
+  }, 600_000);
 });

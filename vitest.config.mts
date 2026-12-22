@@ -1,3 +1,4 @@
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -30,9 +31,12 @@ export default defineConfig({
           include: ["tests/db/**/*.test.ts"],
           server,
           // Refuse toute base qui n'est pas un fichier SQLite local (cf. CLAUDE.md).
-          setupFiles: ["tests/setup/local-db-only.ts"],
-          // Une seule base SQLite partagée : les fichiers s'exécutent l'un après l'autre.
-          fileParallelism: false,
+          // Puis copie jetable de la base pour chaque fichier : aucun partage, donc exécution parallèle.
+          setupFiles: ["tests/setup/local-db-only.ts", "tests/setup/db-copy-per-file.ts"],
+          fileParallelism: true,
+          pool: "forks",
+          // Moitié des cœurs (les tests sont lourds en CPU et en E/S), plafonnée pour ne pas affamer la machine.
+          maxWorkers: Math.min(8, Math.max(2, Math.floor(os.availableParallelism() / 2))),
           // Le test des pages personnage (seo) approche déjà 60 s à vide : sous charge il dépasse.
           testTimeout: 180_000,
           hookTimeout: 180_000,
