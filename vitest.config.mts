@@ -37,6 +37,8 @@ export default defineConfig({
           pool: "forks",
           // Moitié des cœurs (les tests sont lourds en CPU et en E/S), plafonnée pour ne pas affamer la machine.
           maxWorkers: Math.min(8, Math.max(2, Math.floor(os.availableParallelism() / 2))),
+          // maxWorkers propre au projet : Vitest exige alors un groupe distinct (lancé après « unit »).
+          sequence: { groupOrder: 1 },
           // Le test des pages personnage (seo) approche déjà 60 s à vide : sous charge il dépasse.
           testTimeout: 180_000,
           hookTimeout: 180_000,
