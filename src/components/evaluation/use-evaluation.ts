@@ -6,6 +6,7 @@ import { selectPrintings } from "@/lib/card-recognition/select-printings";
 import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
+import { dropRetried } from "./drop-retried";
 
 type Recognized = Extract<PhotoResult, { status: "ok" }>;
 type CardWithUrl = PhotoCard & { cropUrl: string };
@@ -126,7 +127,9 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     const copies = await copyPhotos(chosen);
     if (controller.signal.aborted) return;
     const lost = copies.flatMap((copy): RejectedPhoto[] => (copy.status === "ok" ? [] : [{ id: crypto.randomUUID(), ...copy }]));
-    setPhotos((current) => [...current, ...lost]);
+    // Une photo en échec choisie de nouveau remplace son échec, qui sinon resterait compté.
+    const names = chosen.map(({ name }) => name);
+    setPhotos((current) => [...dropRetried(current, names), ...lost]);
     const files = [...waiting, ...copies.flatMap((copy) => (copy.status === "ok" ? [copy.file] : []))];
     if (files.length === 0) {
       setProgress(null);
@@ -229,6 +232,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     clear,
     suggest,
     add,
+    dropPhoto: (id: string) => setPhotos((current) => current.filter((photo) => photo.id !== id)),
     dismiss: (id: string) => setDismissed((current) => new Set(current).add(id)),
     remove: (id: string) => setRemoved((current) => new Set(current).add(id)),
     choose: (id: string, printing: PrintingDTO["id"]) => setCorrected((current) => new Map(current).set(id, printing)),

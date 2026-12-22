@@ -189,6 +189,21 @@ test("photo touchée par le téléphone après le choix : analysée quand même 
     release();
     await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
 
+    // Touchée avant même la première lecture : la lecture directe est refusée, la photo est lue quand même.
+    await page.evaluate(() => {
+      const read = File.prototype.arrayBuffer;
+      Object.assign(window, { read });
+      let first = true;
+      File.prototype.arrayBuffer = function () {
+        if (!first) return read.call(this);
+        first = false;
+        return Promise.reject(new DOMException("Lecture refusée.", "NotReadableError"));
+      };
+    });
+    await page.locator('input[type="file"]').setInputFiles(path);
+    await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("NotReadableError")).toHaveCount(0);
+
     await page.evaluate(() => {
       File.prototype.arrayBuffer = () => Promise.reject(new DOMException("Lecture refusée.", "NotReadableError"));
     });
@@ -196,6 +211,16 @@ test("photo touchée par le téléphone après le choix : analysée quand même 
     await expect(page.getByText("votre appareil n’a pas laissé lire cette photo")).toBeVisible();
     await expect(page.getByText("NotReadableError")).toBeVisible();
     await expect(page.getByRole("button", { name: "Ajouter des photos" })).toBeEnabled();
+    await expect(page.getByText("1 photo non analysée, non comptée")).toBeVisible();
+
+    // Choisie de nouveau, cette fois lisible : son échec disparaît.
+    await page.evaluate(() => {
+      File.prototype.arrayBuffer = (window as unknown as { read: typeof File.prototype.arrayBuffer }).read;
+    });
+    await page.locator('input[type="file"]').setInputFiles(path);
+    await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/non analysée/)).toHaveCount(0);
+    await expect(page.getByText("Prix final")).toBeVisible();
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
