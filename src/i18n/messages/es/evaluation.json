@@ -52,5 +52,9 @@
   "offline": "{n, plural, one {Conexión demasiado débil: no se pudo analizar la foto. Se conserva, inténtalo de nuevo con mejor red.} other {Conexión demasiado débil: no se pudieron analizar las # fotos. Se conservan, inténtalo de nuevo con mejor red.}}",
   "retry": "Reintentar",
   "mostLikely": "La más probable",
-  "confirm": "Es esta carta"
+  "confirm": "Es esta carta",
+  "final": "Precio final",
+  "provisional": "Provisional",
+  "stillCounting": "Análisis en curso: el precio aún cambiará.",
+  "missedPhotos": "{n, plural, one {# foto no analizada, no incluida} other {# fotos no analizadas, no incluidas}}"
 }
