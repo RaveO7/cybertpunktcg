@@ -6,7 +6,7 @@
 // vérification dont toutes les étapes ont réellement réussi.
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { ecrireJson, lireJson } from "./verify-registre.mjs";
+import { ecrireJson, lireJson } from "./json-atomique.mjs";
 
 export const VALIDITE_MS = 24 * 60 * 60 * 1000;
 const MAX_ARBRES = 20;

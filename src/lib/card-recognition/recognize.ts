@@ -24,6 +24,9 @@ export type CardMatch = {
   similarity: number;
 };
 
+/** Image possible pour une carte montrée du doigt ; `score` : part de ses détails retrouvés sur la photo. */
+export type SuggestedImage = { image: string; score: number };
+
 export type DetectedCard = {
   /** Coins dans la photo, en pixels. */
   quad: Quad;
@@ -301,15 +304,16 @@ function findCandidates(image: GrayImage, index: FingerprintIndex, demand: Deman
  * Images possibles pour la carte au centre d'un morceau de photo, la plus ressemblante d'abord. Trop souple pour
  * décider seule : c'est à l'utilisateur de choisir.
  */
-export function suggestImages(image: GrayImage, index: FingerprintIndex): string[] {
+export function suggestImages(image: GrayImage, index: FingerprintIndex): SuggestedImage[] {
   const { candidates, score } = findCandidates(image, index, ONE_CARD);
   const center = { x: image.width / 2, y: image.height / 2 };
   const ranked = candidates
     .filter(({ quad }) => insideQuad(quad, center))
-    .map((candidate) => ({ name: index.images[candidate.image].name, score: score(candidate) }))
+    .map((candidate) => ({ image: index.images[candidate.image].name, score: score(candidate) }))
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score);
-  return [...new Set(ranked.map(({ name }) => name))];
+  // La même image trouvée deux fois au même endroit : la meilleure seulement.
+  return ranked.filter(({ image: name }, i) => ranked.findIndex((other) => other.image === name) === i);
 }
 
 export function recognizeCards(image: GrayImage, index: FingerprintIndex): Recognition {

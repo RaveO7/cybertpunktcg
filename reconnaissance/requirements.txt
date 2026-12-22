@@ -1,0 +1,8 @@
+# Entraînement du réseau des cartes floues (entrainer.py). Depuis la racine du projet :
+#   python -m venv reconnaissance/.venv
+#   reconnaissance/.venv/Scripts/python -m pip install -r reconnaissance/requirements.txt
+# Avec une carte NVIDIA (bien plus rapide), ensuite :
+#   reconnaissance/.venv/Scripts/python -m pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu128
+torch>=2.7
+numpy>=1.26
+opencv-python-headless>=4.10

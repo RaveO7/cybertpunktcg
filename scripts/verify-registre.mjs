@@ -2,29 +2,11 @@
 // - registre.json : empreintes (arbres git) qui ont réussi un niveau (« rapide » ou « e2e », avec les appareils
 //   des e2e joués ; une entrée sans liste date d'avant la distinction : quatre appareils) ;
 // - instables.json : tests passés seulement à la relance pendant une vérification e2e.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { couvreTousAppareils } from "./appareils-e2e.mjs";
+import { ecrireJson, lireJson } from "./json-atomique.mjs";
 
 const MAX_ENTREES = 500;
-
-export function lireJson(fichier, defaut) {
-  if (!existsSync(fichier)) return defaut;
-  try {
-    return JSON.parse(readFileSync(fichier, "utf8"));
-  } catch {
-    // Fichier abîmé (coupure pendant l'écriture) : repartir de zéro ne fait que relancer une vérification.
-    return defaut;
-  }
-}
-
-/** Écriture atomique : un lecteur ne voit jamais un fichier à moitié écrit. */
-export function ecrireJson(fichier, valeur) {
-  mkdirSync(path.dirname(fichier), { recursive: true });
-  const temporaire = `${fichier}.${process.pid}.tmp`;
-  writeFileSync(temporaire, JSON.stringify(valeur, null, 2));
-  renameSync(temporaire, fichier);
-}
 
 // ── Registre des réussites ──
 
