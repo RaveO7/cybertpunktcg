@@ -3,9 +3,11 @@
 //   npm run verify                    rapide (fin de tâche) : typecheck, lint des fichiers modifiés depuis main,
 //                                     Vitest liés ; aucun e2e
 //   npm run verify -- --e2e           e2e (avant le push, par /livrer) : banc machine, puis typecheck, lint, Vitest
-//                                     et e2e (4 appareils, en parallèle, build de production) ; complet, ou ciblé sur
-//                                     la différence avec le dernier code vérifié (voir choisirMode)
-//   --complet                         e2e : force la vérification complète
+//                                     et e2e (desktop-chrome et pixel, en parallèle, build de production) ; complet,
+//                                     ou ciblé sur la différence avec le dernier code vérifié (voir choisirMode)
+//   --complet                         e2e : force la vérification complète, e2e sur les 4 appareils
+//   --tous-appareils                  e2e : e2e sur les 4 appareils (iphone, pixel, desktop-chrome, desktop-safari),
+//                                     vérification complète (vérification de nuit)
 //   --list                            affiche seulement ce qui serait lancé
 //   --instable-corrige "<fragment>"   retire un test corrigé de la liste des instables
 //
@@ -16,6 +18,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os, { tmpdir } from "node:os";
 import path from "node:path";
 import { DOSSIER_BUILD_TRAIN, envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
+import { TOUS_APPAREILS, choisirAppareils } from "./appareils-e2e.mjs";
 import { DOSSIER_BANC_RAPIDE, prendreBanc } from "./banc.mjs";
 import { restaurerCache, sauvegarderCache } from "./cache-build.mjs";
 import { instablesPlaywright } from "./rapports-tests.mjs";
@@ -37,6 +40,12 @@ const args = process.argv.slice(2);
 const valeur = (nom) => (args.includes(nom) ? (args[args.indexOf(nom) + 1] ?? "") : undefined);
 const e2e = args.includes("--e2e");
 const listOnly = args.includes("--list");
+// Appareils des e2e : desktop-chrome et pixel ; les quatre pour une vérification explicitement complète
+// (--tous-appareils, ou --complet forcé à la main). --tous-appareils impose aussi le mode complet : une base
+// vérifiée sur deux appareils ne dispense pas de rejouer le reste sur les quatre.
+const tousAppareils = args.includes("--tous-appareils");
+const forcerComplet = args.includes("--complet") || tousAppareils;
+const appareils = choisirAppareils({ tousAppareils, forcerComplet });
 
 const git = (gitArgs, env) => {
   const result = spawnSync("git", gitArgs, { encoding: "utf8", env: { ...process.env, ...env } });
@@ -67,7 +76,7 @@ function fingerprint() {
 const niveau = e2e ? "e2e" : "rapide";
 // Registre consulté avant le banc : un code déjà vérifié répond tout de suite, même pendant la vérification d'un autre.
 const tree = fingerprint();
-if (!listOnly && aReussi(lireRegistre(dossierVerif), tree, niveau)) {
+if (!listOnly && aReussi(lireRegistre(dossierVerif), tree, niveau, { tousAppareils: appareils.length === TOUS_APPAREILS.length })) {
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
@@ -128,7 +137,7 @@ function planE2e() {
     changesDepuisMain,
     base,
     completCeJour: completCeJour(registre),
-    forcerComplet: args.includes("--complet"),
+    forcerComplet,
     schemaAdditif,
   });
   const code = fichiers.filter((f) => existsSync(f) && CODE.test(f));
@@ -148,7 +157,7 @@ function planE2e() {
 console.log(plan.libelle);
 if (listOnly) {
   for (const [name, command] of plan.etapes) console.log(`• ${name}\n    ${command}`);
-  console.log(plan.specs.length ? `• e2e ${plan.specs.join(", ")} (4 appareils, build de production, en parallèle)` : "• e2e : aucun");
+  console.log(plan.specs.length ? `• e2e ${plan.specs.join(", ")} (build de production, en parallèle)\n    appareils : ${appareils.join(", ")}` : "• e2e : aucun");
   process.exit(0);
 }
 
@@ -200,10 +209,11 @@ const prets = premiers.every((r) => r.code === 0 || r.name.startsWith("vitest"))
 let instablesE2e = [];
 if (prets && plan.specs.length) {
   libererPort(port);
-  const projets = ["iphone", "pixel", "desktop-chrome", "desktop-safari"].flatMap((p) => [p, `${p}-serie`]);
+  const projets = appareils.flatMap((p) => [p, `${p}-serie`]);
   const fichiersSpecs = plan.specs.map((s) => `tests/e2e/${s}.spec.ts`).join(" ");
-  const resultatE2e = await run([`e2e ${plan.specs.join(", ")} (4 appareils)`, `npx playwright test ${fichiersSpecs} ${projets.map((p) => `--project=${p}`).join(" ")}`], {
+  const resultatE2e = await run([`e2e ${plan.specs.join(", ")} (appareils : ${appareils.join(", ")})`, `npx playwright test ${fichiersSpecs} ${projets.map((p) => `--project=${p}`).join(" ")}`], {
     E2E_MODE: "train",
+    E2E_APPAREILS: appareils.join(","),
     PLAYWRIGHT_JSON_OUTPUT_FILE: playwrightJson,
   });
   instablesE2e = instablesPlaywright(lireJsonSur(playwrightJson, { suites: [] }));
@@ -217,7 +227,7 @@ rmSync(rapportsDir, { recursive: true, force: true });
 // exitCode plutôt que process.exit : sur un tube (hook), process.exit coupe la sortie pas encore écrite.
 if (!ok) process.exitCode = 1;
 // Le code a pu changer pendant la vérification : on ne mémorise que l'empreinte vérifiée si elle tient encore.
-else if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode } : {});
+else if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode, appareils } : {});
 if (ok) console.log(`✓ vérification ${niveau} réussie`);
 const connus = lireInstables(dossierVerif);
 if (ok && e2e && connus.length) {
