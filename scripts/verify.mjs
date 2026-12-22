@@ -7,7 +7,9 @@
 //                                     ou ciblé sur la différence avec le dernier code vérifié (voir choisirMode)
 //   --complet                         e2e : force la vérification complète, e2e sur les 4 appareils
 //   --tous-appareils                  e2e : e2e sur les 4 appareils (iphone, pixel, desktop-chrome, desktop-safari),
-//                                     vérification complète (vérification de nuit)
+//                                     vérification complète
+//   --nuit                            vérification complète de tout le code (tous les e2e, 4 appareils), sans
+//                                     différence avec main : lancée chaque nuit par scripts/verification-nuit.mjs
 //   --list                            affiche seulement ce qui serait lancé
 //   --instable-corrige "<fragment>"   retire un test corrigé de la liste des instables
 //
@@ -38,12 +40,15 @@ import {
 
 const args = process.argv.slice(2);
 const valeur = (nom) => (args.includes(nom) ? (args[args.indexOf(nom) + 1] ?? "") : undefined);
-const e2e = args.includes("--e2e");
+// --nuit : vérification complète d'un code sans différence avec main (scripts/verification-nuit.mjs) : tous les e2e
+// sur les 4 appareils, inscrite « complet » au registre.
+const nuit = args.includes("--nuit");
+const e2e = args.includes("--e2e") || nuit;
 const listOnly = args.includes("--list");
 // Appareils des e2e : desktop-chrome et pixel ; les quatre pour une vérification explicitement complète
 // (--tous-appareils, ou --complet forcé à la main). --tous-appareils impose aussi le mode complet : une base
 // vérifiée sur deux appareils ne dispense pas de rejouer le reste sur les quatre.
-const tousAppareils = args.includes("--tous-appareils");
+const tousAppareils = args.includes("--tous-appareils") || nuit;
 const forcerComplet = args.includes("--complet") || tousAppareils;
 const appareils = choisirAppareils({ tousAppareils, forcerComplet });
 
@@ -76,7 +81,8 @@ function fingerprint() {
 const niveau = e2e ? "e2e" : "rapide";
 // Registre consulté avant le banc : un code déjà vérifié répond tout de suite, même pendant la vérification d'un autre.
 const tree = fingerprint();
-if (!listOnly && aReussi(lireRegistre(dossierVerif), tree, niveau, { tousAppareils: appareils.length === TOUS_APPAREILS.length })) {
+// La nuit, un code déjà vérifié en ciblé ne suffit pas : il faut l'inscription « complet ».
+if (!listOnly && !nuit && aReussi(lireRegistre(dossierVerif), tree, niveau, { tousAppareils: appareils.length === TOUS_APPAREILS.length })) {
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
@@ -150,7 +156,7 @@ function planE2e() {
     // Schéma additif : les Vitest « liés » ne voient pas la base, toute la suite db est lancée à la place du complet.
     if (vitestDb) etapes.push(["vitest (projet db)", `npx vitest run --project db ${vitestArgs}`]);
   }
-  const specs = selectionnerSpecs(fichiers, specsConnues).sort();
+  const specs = nuit ? [...new Set(specsConnues)].sort() : selectionnerSpecs(fichiers, specsConnues).sort();
   return { mode, etapes, specs, libelle: `Vérification e2e (${mode} : ${raison})` };
 }
 
