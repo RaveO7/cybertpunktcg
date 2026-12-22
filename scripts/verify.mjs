@@ -12,6 +12,10 @@
 //                                     différence avec main : lancée chaque nuit par scripts/verification-nuit.mjs
 //   --list                            affiche seulement ce qui serait lancé
 //   --instable-corrige "<fragment>"   retire un test corrigé de la liste des instables
+//   --sans-reprise                    ignore (et efface) les étapes déjà réussies sur ce code : tout est relancé
+//
+// Reprise : chaque étape réussie (et chaque couple spec × appareil e2e) est notée au fur et à mesure pour cet arbre ;
+// une vérification interrompue puis relancée sur le même code saute ce qui a réussi (scripts/verify-reprise.mjs).
 //
 // Un code (empreinte = arbre git, fichiers non suivis compris) déjà réussi à un niveau n'est jamais revérifié à ce
 // niveau, quel que soit le dossier : registre commun dans <git-common-dir>/claude-verify (scripts/verify-registre.mjs).
@@ -37,6 +41,18 @@ import {
   noterReussite,
   retirerInstable,
 } from "./verify-registre.mjs";
+import {
+  avecEtape,
+  cellulesARejouer,
+  empreinteE2e,
+  empreinteEtape,
+  etapeReussie,
+  lancementsE2e,
+  lireReprise,
+  messageSaut,
+  modifierReprise,
+  sansArbre,
+} from "./verify-reprise.mjs";
 
 const args = process.argv.slice(2);
 const valeur = (nom) => (args.includes(nom) ? (args[args.indexOf(nom) + 1] ?? "") : undefined);
@@ -82,7 +98,8 @@ const niveau = e2e ? "e2e" : "rapide";
 // Registre consulté avant le banc : un code déjà vérifié répond tout de suite, même pendant la vérification d'un autre.
 const tree = fingerprint();
 // La nuit, un code déjà vérifié en ciblé ne suffit pas : il faut l'inscription « complet ».
-if (!listOnly && !nuit && aReussi(lireRegistre(dossierVerif), tree, niveau, { tousAppareils: appareils.length === TOUS_APPAREILS.length })) {
+const dejaVerifie = () => !nuit && aReussi(lireRegistre(dossierVerif), tree, niveau, { tousAppareils: appareils.length === TOUS_APPAREILS.length });
+if (!listOnly && dejaVerifie()) {
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
@@ -93,6 +110,11 @@ if (!listOnly) {
   // E2e : une seule vérification lourde à la fois sur la machine. Rapide : deux à la fois, banc à part.
   if (e2e) await prendreBanc({ libelle: "verify --e2e" });
   else await prendreBanc({ libelle: "verify", dossier: DOSSIER_BANC_RAPIDE, places: 2 });
+  // Une autre vérification du même code a pu aboutir pendant l'attente du banc : inutile de tout refaire.
+  if (dejaVerifie()) {
+    console.log(`✓ déjà vérifié (${niveau}) pendant l'attente du banc : rien à relancer`);
+    process.exit(0);
+  }
 }
 if (!listOnly) alignerSchemaLocal();
 if (e2e && !listOnly) await passerEnWal();
@@ -161,19 +183,35 @@ function planE2e() {
 }
 
 console.log(plan.libelle);
+
+// ── Reprise : ce qui a déjà réussi sur ce code (lu après l'attente du banc, voir verify-reprise.mjs) ──
+const sansReprise = args.includes("--sans-reprise");
+const lockfile = existsSync("package-lock.json") ? git(["hash-object", "package-lock.json"]) : "";
+const reprise = sansReprise ? {} : lireReprise(dossierVerif);
+const projetsE2e = appareils.flatMap((p) => [p, `${p}-serie`]);
+const empreinteCellules = empreinteE2e({ arbre: tree, lockfile });
+const empreinteDe = ([nom, commande]) => empreinteEtape({ arbre: tree, lockfile, nom, commande });
+const restantsE2e = cellulesARejouer(reprise, tree, plan.specs, projetsE2e, empreinteCellules);
+const cellulesTotal = plan.specs.length * projetsE2e.length;
+
 if (listOnly) {
-  for (const [name, command] of plan.etapes) console.log(`• ${name}\n    ${command}`);
-  console.log(plan.specs.length ? `• e2e ${plan.specs.join(", ")} (build de production, en parallèle)\n    appareils : ${appareils.join(", ")}` : "• e2e : aucun");
+  for (const etape of plan.etapes) {
+    const date = etapeReussie(reprise, tree, etape[0], empreinteDe(etape));
+    console.log(`• ${etape[0]}${date ? ` — ${messageSaut(etape[0], date)}` : ""}\n    ${etape[1]}`);
+  }
+  const reste = restantsE2e.length < cellulesTotal ? ` — ${cellulesTotal - restantsE2e.length} couple(s) spec × appareil déjà réussi(s), ${restantsE2e.length} à rejouer` : "";
+  console.log(plan.specs.length ? `• e2e ${plan.specs.join(", ")} (build de production, en parallèle)${reste}\n    appareils : ${appareils.join(", ")}` : "• e2e : aucun");
   process.exit(0);
 }
 
 // ── Exécution ──
+if (sansReprise) modifierReprise(dossierVerif, (etat) => sansArbre(etat, tree));
 purgerAnciens(dossierVerif, cache);
 restaurer(cache.tsc);
 restaurer(cache.eslint);
 const rapportsDir = mkdtempSync(path.join(tmpdir(), "verify-rapports-"));
 const vitestInstables = path.join(rapportsDir, "vitest-instables.json");
-const playwrightJson = path.join(rapportsDir, "playwright.json");
+const playwrightJson = (index) => path.join(rapportsDir, `playwright-${index}.json`);
 
 function run([name, command], env = {}) {
   const started = Date.now();
@@ -187,6 +225,14 @@ function run([name, command], env = {}) {
     child.stderr.on("data", (chunk) => (output += chunk));
     child.on("close", (code) => resolve({ name, code, output, seconds: ((Date.now() - started) / 1000).toFixed(0) }));
   });
+}
+/** Étape lancée ; sa réussite est notée tout de suite (si le code n'a pas bougé), pas à la fin de la vérification. */
+async function lancerEtape(etape) {
+  const resultat = await run(etape);
+  if (resultat.code === 0 && fingerprint() === tree) {
+    modifierReprise(dossierVerif, (etat) => avecEtape(etat, tree, etape[0], empreinteDe(etape)));
+  }
+  return resultat;
 }
 const report = (results) => {
   for (const { name, code, seconds } of results) console.log(`${code === 0 ? "✓" : "✗"} ${name} (${seconds} s)`);
@@ -205,12 +251,24 @@ const cacheBuild = {
   dossierProjet: process.cwd(),
   distDir: DOSSIER_BUILD_TRAIN,
 };
-if (plan.specs.length) console.log(`• ${restaurerCache(cacheBuild)}`);
+// Étapes et couples e2e déjà réussis sur ce code : sautés, en le disant.
+const etapesALancer = plan.etapes.filter((etape) => {
+  const date = etapeReussie(reprise, tree, etape[0], empreinteDe(etape));
+  if (date) console.log(messageSaut(etape[0], date));
+  return !date;
+});
+const e2eSautes = plan.specs.length > 0 && restantsE2e.length === 0;
+const e2eAFaire = plan.specs.length > 0 && !e2eSautes;
+if (e2eSautes) console.log(`✓ e2e ${plan.specs.join(", ")} déjà réussis (${cellulesTotal} couples spec × appareil), sautés`);
+else if (e2eAFaire && restantsE2e.length < cellulesTotal) {
+  console.log(`↻ e2e : ${cellulesTotal - restantsE2e.length} couple(s) spec × appareil déjà réussi(s), ${restantsE2e.length} à rejouer`);
+}
+if (e2eAFaire) console.log(`• ${restaurerCache(cacheBuild)}`);
 const premiers = await Promise.all([
-  ...plan.etapes.map((etape) => run(etape)),
-  ...(plan.specs.length ? [run(["build e2e", "npx next build"], envE2e)] : []),
+  ...etapesALancer.map((etape) => lancerEtape(etape)),
+  ...(e2eAFaire ? [run(["build e2e", "npx next build"], envE2e)] : []),
 ]);
-if (plan.specs.length && premiers.find((r) => r.name === "build e2e")?.code === 0) console.log(`• ${sauvegarderCache(cacheBuild)}`);
+if (e2eAFaire && premiers.find((r) => r.name === "build e2e")?.code === 0) console.log(`• ${sauvegarderCache(cacheBuild)}`);
 let ok = report(premiers);
 // Caches sauvés seulement après une étape réussie : un échec ne doit pas figer un état douteux.
 if (premiers.some((r) => r.name === "typecheck" && r.code === 0)) sauver(cache.tsc);
@@ -219,18 +277,28 @@ if (premiers.some((r) => r.name === "lint" && r.code === 0)) sauver(cache.eslint
 // tests en échec d'un coup.
 const prets = premiers.every((r) => r.code === 0 || r.name.startsWith("vitest"));
 let instablesE2e = [];
-if (prets && plan.specs.length) {
-  libererPort(port);
-  const projets = appareils.flatMap((p) => [p, `${p}-serie`]);
-  const fichiersSpecs = plan.specs.map((s) => `tests/e2e/${s}.spec.ts`).join(" ");
-  const resultatE2e = await run([`e2e ${plan.specs.join(", ")} (appareils : ${appareils.join(", ")})`, `npx playwright test ${fichiersSpecs} ${projets.map((p) => `--project=${p}`).join(" ")}`], {
-    E2E_MODE: "train",
-    E2E_APPAREILS: appareils.join(","),
-    PLAYWRIGHT_JSON_OUTPUT_FILE: playwrightJson,
-  });
-  instablesE2e = instablesPlaywright(lireJsonSur(playwrightJson, { suites: [] }));
-  ok = report([resultatE2e]) && ok;
-} else if (plan.specs.length) console.log(`– e2e ${plan.specs.join(", ")} : non lancés (corriger d'abord les étapes en échec)`);
+if (prets && e2eAFaire) {
+  // Rien de réussi : un seul lancement. Sinon : seulement les couples restants (voir lancementsE2e).
+  const lancements = lancementsE2e(restantsE2e, plan.specs, projetsE2e);
+  for (const [index, lancement] of lancements.entries()) {
+    libererPort(port);
+    const fichiersSpecs = lancement.specs.map((spec) => `tests/e2e/${spec}.spec.ts`).join(" ");
+    const projetsLancement = lancement.projets.map((projet) => `--project=${projet}`).join(" ");
+    const commande = `npx playwright test ${fichiersSpecs} ${projetsLancement}${lancement.sansDependances ? " --no-deps" : ""}`;
+    const resultatE2e = await run([`e2e ${lancement.specs.join(", ")} (appareils : ${lancement.projets.join(", ")})`, commande], {
+      E2E_MODE: "train",
+      E2E_APPAREILS: appareils.join(","),
+      PLAYWRIGHT_JSON_OUTPUT_FILE: playwrightJson(index),
+      E2E_REPRISE_DOSSIER: dossierVerif,
+      E2E_REPRISE_ARBRE: tree,
+      E2E_REPRISE_EMPREINTE: empreinteCellules,
+      E2E_REPRISE_SPECS: JSON.stringify(lancement.specs),
+      E2E_REPRISE_PROJETS: JSON.stringify(lancement.projets),
+    });
+    instablesE2e = [...instablesE2e, ...instablesPlaywright(lireJsonSur(playwrightJson(index), { suites: [] }))];
+    ok = report([resultatE2e]) && ok;
+  }
+} else if (e2eAFaire) console.log(`– e2e ${plan.specs.join(", ")} : non lancés (corriger d'abord les étapes en échec)`);
 
 const instables = [...lireJsonSur(vitestInstables, []), ...instablesE2e];
 if (instables.length) noterInstables(dossierVerif, instables);
@@ -240,6 +308,8 @@ rmSync(rapportsDir, { recursive: true, force: true });
 if (!ok) process.exitCode = 1;
 // Le code a pu changer pendant la vérification : on ne mémorise que l'empreinte vérifiée si elle tient encore.
 else if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode, appareils } : {});
+// Le registre fait foi désormais (ou le code a bougé : ces résultats ne valent plus rien) : la reprise n'a plus d'objet.
+if (ok) modifierReprise(dossierVerif, (etat) => sansArbre(etat, tree));
 if (ok) console.log(`✓ vérification ${niveau} réussie`);
 const connus = lireInstables(dossierVerif);
 if (ok && e2e && connus.length) {

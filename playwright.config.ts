@@ -51,7 +51,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   // Mode train : rapport JSON lu par verify (échecs, tests instables) ; chemin fixé par PLAYWRIGHT_JSON_OUTPUT_FILE.
-  reporter: TRAIN ? [["list"], ["json"], ["./tests/e2e/setup/progression.mjs"]] : [["list"], ["./tests/e2e/setup/progression.mjs"]],
+  reporter: TRAIN
+    ? [["list"], ["json"], ["./tests/e2e/setup/progression.mjs"], ["./tests/e2e/setup/reprise.mjs"]]
+    : [["list"], ["./tests/e2e/setup/progression.mjs"]],
   use: {
     baseURL,
     // Téléphone en thème clair, application en thème sombre : le cas des barres du navigateur.
