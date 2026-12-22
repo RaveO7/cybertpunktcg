@@ -67,3 +67,36 @@ test("fiche carte : des ajouts rapides du même exemplaire rejoignent une seule 
   });
   expect(seen.at(-1)).toEqual([`${total}@${lines[0].purchasedAt!.toISOString().slice(0, 10)}`]);
 });
+
+test("fiche carte : la variation de prix défile derrière la barre d'ajout du téléphone", async ({ page, account, isMobile }) => {
+  test.skip(!isMobile, "barre d'ajout du téléphone");
+  void account;
+  // Catalogue local en lecture seule : une impression dont le prix a bougé, pour afficher la variation.
+  const prices = await prisma.price.findMany({
+    where: { kind: "trend", source: { code: "cardmarket" }, previousAmount: { not: null }, printing: { isActive: true, language: "en" } },
+    select: { printingId: true, amount: true, previousAmount: true },
+    orderBy: { printingId: "asc" },
+  });
+  const moved = prices.find((price) => Math.abs(Number(price.amount) / Number(price.previousAmount) - 1) > 0.05);
+  test.skip(!moved, "Aucun prix en mouvement dans le catalogue local.");
+  await page.goto(`/fr/cards?printing=${moved!.printingId}`);
+  const dialog = page.getByRole("dialog");
+  const variation = dialog.locator('[aria-describedby$="-delta"]');
+  await expect(variation).toBeVisible();
+  await settle(page);
+
+  // Pourcentage amené au milieu du bouton d'ajout, qui reste collé en bas de l'écran.
+  const add = dialog.getByRole("button", { name: "Ajouter à ma collection" });
+  await variation.evaluate((element, button) => {
+    const middle = (target: Element) => target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2;
+    element.closest(".overflow-y-auto")!.scrollBy(0, middle(element) - middle(button));
+  }, await add.elementHandle());
+  await page.screenshot({ path: test.info().outputPath("barre-ajout.png") });
+  const result = await variation.evaluate((element, button) => {
+    const box = element.getBoundingClientRect();
+    const bar = button.closest("form")!;
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { underBar: box.top >= bar.getBoundingClientRect().top, barOnTop: bar.contains(top) };
+  }, await add.elementHandle());
+  expect(result).toEqual({ underBar: true, barOnTop: true });
+});
