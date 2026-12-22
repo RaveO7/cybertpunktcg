@@ -24,8 +24,10 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
   await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("« notes.jpg » : photo illisible.")).toBeVisible();
 
-  const rows = page.getByRole("listitem").filter({ has: page.getByRole("combobox") });
+  const rows = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Comparer/ }) });
   await expect(rows).toHaveCount(3);
+  // Pas de correction dans la liste : elle se fait sur la photo en grand.
+  await expect(rows.getByRole("combobox")).toHaveCount(0);
   const amount = async (text: string | null) => Number(text?.match(/\d+(?:[.,]\d+)?/)?.[0].replace(",", "."));
   const total = page.locator("section", { has: page.getByRole("heading", { name: "Prix total du lot" }) }).locator("p").first();
   const before = await amount(await total.textContent());

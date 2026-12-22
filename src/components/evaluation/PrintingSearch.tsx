@@ -4,6 +4,7 @@ import { CardImage } from "@/components/CardImage";
 import { printingTitle } from "@/lib/cards/printings";
 import { MIN_SEARCH_LENGTH, searchPrintings } from "@/lib/cards/search";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
+import { printingLabel } from "./printing-label";
 
 /** Résultats affichés : assez pour trouver une carte, légers sur téléphone. */
 const MAX_RESULTS = 30;
@@ -13,16 +14,19 @@ export function PrintingSearch({
   printings,
   cardsById,
   language,
+  initialQuery,
   onPick,
 }: {
   printings: PrintingDTO[];
   cardsById: ReadonlyMap<string, CardDTO>;
   language: string | undefined;
+  /** Nom de la carte à corriger : ses autres versions sont proposées aussitôt. */
+  initialQuery: string;
   onPick: (printingId: string) => void;
 }) {
   const t = useTranslations("evaluation");
   const id = useId();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const results = useMemo(() => {
     const found = searchPrintings(printings, cardsById, query);
     const inLanguage = found.filter((printing) => printing.language === language);
@@ -47,7 +51,7 @@ export function PrintingSearch({
       <ul className="mt-2 flex flex-col">
         {results.map((printing) => {
           const name = printingTitle(cardsById.get(printing.cardId), printing);
-          const detail = `${printing.language.toUpperCase()} · #${printing.collectorNumber} · ${printing.setName}`;
+          const detail = printingLabel(printing);
           return (
             <li key={printing.id} className="border-t border-line/50 first:border-t-0">
               <button

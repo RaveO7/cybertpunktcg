@@ -4,26 +4,21 @@ import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { TrendBadge } from "@/components/TrendBadge";
 import { priceMovement } from "@/lib/cards/pricing";
 import { marketAmount } from "@/lib/cards/sort";
-import type { PrintingDTO } from "@/lib/types";
+import { printingLabel } from "./printing-label";
 import type { EvaluatedCard } from "./use-evaluation";
 
-const printingLabel = (printing: PrintingDTO) => `${printing.language.toUpperCase()} · #${printing.collectorNumber} · ${printing.setName}`;
-
+/** Carte du lot : se retire ici, mais se corrige sur la photo en grand, à côté de ce qu'on compare. */
 export function EvaluationRow({
   card: { number, printing, uncertain, cropUrl },
   title,
-  siblings,
   onOpen,
   onCompare,
-  onChoose,
   onRemove,
 }: {
   card: EvaluatedCard;
   title: string;
-  siblings: PrintingDTO[];
   onOpen: () => void;
   onCompare: () => void;
-  onChoose: (printingId: string) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations("evaluation");
@@ -35,7 +30,8 @@ export function EvaluationRow({
   return (
     <li className="flex gap-2 border-t border-line/60 p-3 first:border-t-0">
       {cropUrl ? (
-        <button type="button" onClick={onCompare} aria-label={t("compare", { name: title })} className="shrink-0">
+        // Raccourci au toucher du bouton « Comparer » : hors du parcours clavier et lecteur d'écran.
+        <button type="button" onClick={onCompare} tabIndex={-1} aria-hidden="true" className="shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element -- morceau de photo local (blob:) */}
           <img src={cropUrl} alt="" className="h-20 w-14 bg-black object-contain" />
         </button>
@@ -62,19 +58,12 @@ export function EvaluationRow({
             ) : null}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <select
-            aria-label={t("version", { name: title })}
-            value={printing.id}
-            onChange={(event) => onChoose(event.target.value)}
-            className="h-10 min-w-0 flex-1 border border-line-field bg-background px-2 text-sm outline-none focus:border-cyan"
-          >
-            {[printing, ...siblings].map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {printingLabel(entry)}
-              </option>
-            ))}
-          </select>
+        <p className="font-mono text-xs text-muted">{printingLabel(printing)}</p>
+        {uncertain ? <p className="text-xs text-yellow">{t("check")}</p> : null}
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" onClick={onCompare} aria-label={t("compare", { name: title })} className="min-h-11 text-sm text-cyan hover:underline">
+            {t("compareShort")}
+          </button>
           <button
             type="button"
             onClick={onRemove}
@@ -84,7 +73,6 @@ export function EvaluationRow({
             <span aria-hidden="true">✕</span>
           </button>
         </div>
-        {uncertain ? <p className="text-xs text-yellow">{t("check")}</p> : null}
       </div>
     </li>
   );

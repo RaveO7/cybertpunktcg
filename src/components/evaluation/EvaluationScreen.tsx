@@ -98,10 +98,8 @@ export function EvaluationScreen() {
                 key={card.id}
                 card={card}
                 title={printingTitle(cardOf.get(card.printing.cardId), card.printing)}
-                siblings={siblingPrintings(catalog.printings, card.printing)}
                 onOpen={() => setOpenId(card.printing.id)}
                 onCompare={() => setViewer({ photoId: card.photoId, cardId: card.id })}
-                onChoose={(printingId) => choose(card.id, printingId)}
                 onRemove={() => remove(card.id)}
               />
             ))}

@@ -8,6 +8,7 @@ import { type Point, type Quad, quadBounds } from "@/lib/card-recognition/geomet
 import { printingTitle } from "@/lib/cards/printings";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 import { PhotoFrames } from "./PhotoFrames";
+import { printingLabel } from "./printing-label";
 import { PrintingSearch } from "./PrintingSearch";
 import type { AnalysedPhoto, EvaluatedCard } from "./use-evaluation";
 
@@ -138,6 +139,7 @@ export function PhotoDialog({
               <p className="text-sm">
                 <span className="font-mono text-cyan">{selected.number}. </span>
                 {titleOf(selected.printing)}
+                <span className="block font-mono text-xs text-muted">{printingLabel(selected.printing)}</span>
               </p>
               <div className="flex justify-center gap-4">
                 {selected.cropUrl ? (
@@ -177,6 +179,7 @@ export function PhotoDialog({
               printings={printings}
               cardsById={cardsById}
               language={mainLanguage(lot)}
+              initialQuery={(panel.kind === "replace" && selected && cardsById.get(selected.printing.cardId)?.name) || ""}
               onPick={(printingId) => {
                 if (panel.kind === "replace") onChoose(panel.id, printingId);
                 setPanel({ kind: "compare", id: panel.kind === "replace" ? panel.id : onAdd(printingId, panel.point) });

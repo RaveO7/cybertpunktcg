@@ -17,7 +17,6 @@
   "list": "Dettaglio delle carte",
   "noPrice": "Nessun prezzo",
   "check": "Versione da verificare",
-  "version": "Versione di {name}",
   "openCard": "Vedi {name} e l’andamento del prezzo",
   "remove": "Rimuovi {name}",
   "clear": "Cancella tutto",
@@ -38,5 +37,6 @@
   "searchPlaceholder": "Nome o numero",
   "noResult": "Nessuna carta trovata.",
   "pick": "Scegli {name}, {detail}",
-  "removeShort": "Rimuovi"
+  "removeShort": "Rimuovi",
+  "compareShort": "Confronta"
 }
