@@ -24,7 +24,7 @@ const CardModal = dynamic(() => import("./EvaluationCardModal").then((module) =>
 export function EvaluationScreen() {
   const t = useTranslations("evaluation");
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
-  const { photos, cards, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose } = useEvaluation(catalog);
+  const { photos, cards, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto } = useEvaluation(catalog);
   const fileInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);
@@ -134,6 +134,7 @@ export function EvaluationScreen() {
           cards={cards.filter((card) => card.photoId === photo.id)}
           missed={missed.filter(({ photoId }) => photoId === photo.id)}
           onOpen={() => setViewer({ photoId: photo.id, cardId: null, missed: null })}
+          onDrop={() => dropPhoto(photo.id)}
         />
       ))}
 

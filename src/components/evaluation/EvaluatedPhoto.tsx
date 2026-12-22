@@ -9,20 +9,33 @@ export function EvaluatedPhoto({
   cards,
   missed,
   onOpen,
+  onDrop,
 }: {
   photo: EvaluatedPhotoState;
   number: number;
   cards: EvaluatedCard[];
   missed: MissedCard[];
   onOpen: () => void;
+  /** Retire une photo en échec : elle ne compte plus comme manquante. */
+  onDrop: () => void;
 }) {
   const t = useTranslations("evaluation");
   if (photo.status !== "ok") {
     return (
-      <p role="alert" className="border border-danger/50 p-3 text-sm text-danger">
-        {t(photo.status, { name: photo.name })}
-        <span className="mt-1 block break-words text-xs text-muted">{photo.reason}</span>
-      </p>
+      <div className="flex items-start gap-2 border border-danger/50 p-3 text-sm text-danger">
+        <p role="alert" className="min-w-0 flex-1 break-words">
+          {t(photo.status, { name: photo.name })}
+          <span className="mt-1 block text-xs text-muted">{photo.reason}</span>
+        </p>
+        <button
+          type="button"
+          onClick={onDrop}
+          aria-label={t("remove", { name: photo.name })}
+          className="grid size-10 shrink-0 place-items-center border border-line text-muted hover:border-danger hover:text-danger"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
     );
   }
   return (
