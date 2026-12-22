@@ -2,7 +2,7 @@ import { photoRows, type RowRange } from "@/lib/card-recognition/crop";
 import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
 import type { DetectedCard } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
-import type { RecognitionReply } from "@/lib/client/recognition-worker";
+import type { RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
 
 /** Carte trouvée, avec son morceau de photo : 57 cartes affichées ne redemandent pas la photo entière à chaque fois. */
 export type PhotoCard = DetectedCard & { crop: Blob };
@@ -16,11 +16,14 @@ export type PhotoResult =
        * téléphone, qui les affiche alors vides ou coupées.
        */
       preview: Blob;
+      previewWidth: number;
       width: number;
       /** Partie analysée, sans les marges d'une capture d'écran. */
       rows: RowRange;
       /** Coins en pixels de la photo d'origine. */
       cards: PhotoCard[];
+      /** Cartes vues mais pas reconnues, à identifier par l'utilisateur. */
+      missed: { quad: Quad; crop: Blob }[];
     }
   | { status: "unreadable" }
   | { status: "failed" };
@@ -67,7 +70,7 @@ function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** Par une balise image, et non createImageBitmap, qui refuse un JPEG tronqué (capture mal enregistrée) pourtant affichable. */
-function openPhoto(file: File): Promise<HTMLImageElement | null> {
+function openPhoto(file: Blob): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const photo = new Image();
@@ -79,6 +82,12 @@ function openPhoto(file: File): Promise<HTMLImageElement | null> {
     photo.onerror = () => finish(null);
     photo.src = url;
   });
+}
+
+function toGray({ width, height, data: pixels }: ImageData): GrayImage {
+  const data = new Float32Array(width * height);
+  for (let i = 0; i < data.length; i++) data[i] = (0.299 * pixels[4 * i] + 0.587 * pixels[4 * i + 1] + 0.114 * pixels[4 * i + 2]) / 255;
+  return { width, height, data };
 }
 
 async function preparePhoto(photo: HTMLImageElement, target: number): Promise<Prepared> {
@@ -95,11 +104,7 @@ async function preparePhoto(photo: HTMLImageElement, target: number): Promise<Pr
   const pixels = readPixels(canvas);
   const preview = await toJpeg(canvas);
   release(canvas);
-  const data = new Float32Array(pixels.width * pixels.height);
-  for (let i = 0; i < data.length; i++) {
-    data[i] = (0.299 * pixels.data[4 * i] + 0.587 * pixels.data[4 * i + 1] + 0.114 * pixels.data[4 * i + 2]) / 255;
-  }
-  return { gray: { width: pixels.width, height: pixels.height, data }, preview, rows: { top, height: kept }, ratio, width };
+  return { gray: toGray(pixels), preview, rows: { top, height: kept }, ratio, width };
 }
 
 /** Hauteur des morceaux de photo : lisibles côte à côte avec la carte du catalogue. */
@@ -118,32 +123,65 @@ async function cropCard(photo: HTMLImageElement, quad: Quad): Promise<Blob> {
   return crop;
 }
 
-function askWorker(worker: Worker, gray: GrayImage, signal: AbortSignal): Promise<DetectedCard[]> {
+function askWorker(worker: Worker, request: RecognitionRequest, signal: AbortSignal): Promise<Exclude<RecognitionReply, { status: "error" }>> {
   return new Promise((resolve, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
     worker.onmessage = ({ data }: MessageEvent<RecognitionReply>) => {
-      if (data.status === "ok") resolve(data.cards);
-      else reject(new Error(data.message));
+      if (data.status === "error") reject(new Error(data.message));
+      else resolve(data);
     };
     worker.onerror = (event) => reject(new Error(event.message));
-    worker.postMessage(gray, [gray.data.buffer]);
+    worker.postMessage(request, [request.image.data.buffer]);
   });
 }
 
 async function analysePhoto(worker: Worker, photo: HTMLImageElement, target: number, signal: AbortSignal): Promise<PhotoResult> {
   const { gray, preview, rows, ratio, width } = await preparePhoto(photo, target);
-  const detected = await askWorker(worker, gray, signal);
+  const previewWidth = gray.width;
+  const reply = await askWorker(worker, { kind: "cards", image: gray }, signal);
+  const { cards: detected, missed } = reply.status === "cards" ? reply : { cards: [], missed: [] };
+  const inPhoto = (quad: Quad) => quad.map(({ x, y }) => ({ x: x / ratio, y: y / ratio + rows.top })) as Quad;
   const cards: PhotoCard[] = [];
   for (const card of detected) {
-    const quad = card.quad.map(({ x, y }) => ({ x: x / ratio, y: y / ratio + rows.top })) as Quad;
+    const quad = inPhoto(card.quad);
     cards.push({ ...card, quad, crop: await cropCard(photo, quad) });
   }
-  return { status: "ok", preview, width, rows, cards };
+  const unknown: { quad: Quad; crop: Blob }[] = [];
+  for (const spot of missed) {
+    const quad = inPhoto(spot);
+    unknown.push({ quad, crop: await cropCard(photo, quad) });
+  }
+  return { status: "ok", preview, previewWidth, width, rows, cards, missed: unknown };
+}
+
+/** Carte montrée du doigt : son morceau de photo et les images qui lui ressemblent, la meilleure d'abord. */
+export type Suggestion = { crop: Blob; images: string[] };
+
+/** Largeur d'une carte dans le morceau analysé : une petite carte floue y gagne assez de détails. */
+const SPOT_CARD_WIDTH = 440;
+/** Marge autour du cadre supposé : le doigt n'est jamais au centre exact. */
+const SPOT_MARGIN = 1.6;
+
+/** Morceau de photo autour du cadre supposé ; hors de la photo, il reste noir. */
+function drawSpot(photo: HTMLImageElement, quad: Quad): HTMLCanvasElement {
+  const { left, top, width, height } = quadBounds(quad);
+  const ratio = SPOT_CARD_WIDTH / width;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * SPOT_MARGIN * ratio);
+  canvas.height = Math.round(height * SPOT_MARGIN * ratio);
+  const context = contextOf(canvas);
+  context.imageSmoothingQuality = "high";
+  const x = left - (width * (SPOT_MARGIN - 1)) / 2;
+  const y = top - (height * (SPOT_MARGIN - 1)) / 2;
+  context.drawImage(photo, -x * ratio, -y * ratio, photo.naturalWidth * ratio, photo.naturalHeight * ratio);
+  return canvas;
 }
 
 export type PhotoRecognizer = {
   /** Reconnaît les photos l'une après l'autre, sans les envoyer : une photo illisible n'arrête pas les suivantes. */
   recognize: (files: File[], signal: AbortSignal, onPhoto: (file: File, result: PhotoResult) => void) => Promise<void>;
+  /** Cherche de plus près la carte d'un endroit de la photo ; `quad` en pixels de l'image donnée. */
+  suggest: (photo: Blob, quad: Quad, signal: AbortSignal) => Promise<Suggestion>;
   close: () => void;
 };
 
@@ -153,9 +191,17 @@ export type PhotoRecognizer = {
  */
 export function createPhotoRecognizer(): PhotoRecognizer {
   let worker: Worker | null = null;
+  const start = () => (worker ??= new Worker(new URL("./recognition-worker.ts", import.meta.url), { type: "module" }));
   const close = () => {
     worker?.terminate();
     worker = null;
+  };
+  // Le worker ne répond qu'à une demande à la fois : une carte touchée pendant une analyse attend la photo en cours.
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = <T,>(task: () => Promise<T>): Promise<T> => {
+    const next = last.then(task, task);
+    last = next;
+    return next;
   };
 
   async function recognizePhoto(file: File, signal: AbortSignal): Promise<PhotoResult> {
@@ -163,8 +209,7 @@ export function createPhotoRecognizer(): PhotoRecognizer {
     if (!photo) return { status: "unreadable" };
     for (const target of [TARGET_PIXELS, RETRY_PIXELS]) {
       try {
-        worker ??= new Worker(new URL("./recognition-worker.ts", import.meta.url), { type: "module" });
-        return await analysePhoto(worker, photo, target, signal);
+        return await analysePhoto(start(), photo, target, signal);
       } catch (error) {
         close();
         if (signal.aborted) break;
@@ -178,11 +223,22 @@ export function createPhotoRecognizer(): PhotoRecognizer {
   return {
     async recognize(files, signal, onPhoto) {
       for (const file of files) {
-        const result = await recognizePhoto(file, signal);
+        const result = await inTurn(() => recognizePhoto(file, signal));
         if (signal.aborted) return;
         onPhoto(file, result);
       }
     },
+    suggest: (source, quad, signal) =>
+      inTurn(async () => {
+        const photo = await openPhoto(source);
+        if (!photo) throw new Error("Copie de la photo illisible.");
+        const canvas = drawSpot(photo, quad);
+        const image = toGray(readPixels(canvas));
+        release(canvas);
+        const crop = await cropCard(photo, quad);
+        const reply = await askWorker(start(), { kind: "suggest", image }, signal);
+        return { crop, images: reply.status === "suggest" ? reply.images : [] };
+      }),
     close,
   };
 }

@@ -4,14 +4,16 @@ import { type CSSProperties, type MouseEvent, useEffect, useId, useRef, useState
 import { useTranslations } from "next-intl";
 import { CardImage } from "@/components/CardImage";
 import { useModal } from "@/components/use-modal";
-import { type Point, type Quad, quadBounds } from "@/lib/card-recognition/geometry";
+import { type Quad, quadAround, quadBounds } from "@/lib/card-recognition/geometry";
 import { printingTitle } from "@/lib/cards/printings";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 import { PhotoFrames } from "./PhotoFrames";
+import { printingLabel } from "./printing-label";
 import { PrintingSearch } from "./PrintingSearch";
-import type { AnalysedPhoto, EvaluatedCard } from "./use-evaluation";
+import { type SpotState, SpotSuggestions } from "./SpotSuggestions";
+import { type AnalysedPhoto, type EvaluatedCard, type MissedCard, type SpotSuggestion, usualCardWidth } from "./use-evaluation";
 
-type Panel = { kind: "none" } | { kind: "compare"; id: string } | { kind: "replace"; id: string } | { kind: "add"; point: Point | null };
+type Panel = { kind: "none" } | { kind: "compare"; id: string } | { kind: "replace"; id: string } | { kind: "add"; spot: { quad: Quad; missedId: string | null; state: SpotState } | null };
 
 const ZOOMS = [1, 2, 3, 4];
 
@@ -27,12 +29,16 @@ export function PhotoDialog({
   photo,
   number,
   cards,
+  missed,
   lot,
   printings,
   cardsById,
   initialCardId,
+  initialMissed,
   onChoose,
   onRemove,
+  onDismiss,
+  onSuggest,
   onAdd,
   onClose,
 }: {
@@ -40,21 +46,27 @@ export function PhotoDialog({
   number: number;
   /** Cartes de cette photo. */
   cards: EvaluatedCard[];
+  missed: MissedCard[];
   /** Cartes de toutes les photos. */
   lot: EvaluatedCard[];
   printings: PrintingDTO[];
   cardsById: ReadonlyMap<string, CardDTO>;
   /** Carte à montrer à l'ouverture. */
   initialCardId: string | null;
+  /** Carte non reconnue à identifier dès l'ouverture. */
+  initialMissed: MissedCard | null;
   onChoose: (id: string, printingId: string) => void;
   onRemove: (id: string) => void;
+  /** Place entourée à tort : ce n'est pas une carte. */
+  onDismiss: (missedId: string) => void;
+  onSuggest: (quad: Quad) => Promise<SpotSuggestion>;
   /** Renvoie l'identifiant de la carte ajoutée. */
-  onAdd: (printingId: string, point: Point | null) => string;
+  onAdd: (printingId: string, quad: Quad | null, cropUrl: string | null) => string;
   onClose: () => void;
 }) {
   const t = useTranslations("evaluation");
   const titleId = useId();
-  const [zoom, setZoom] = useState(initialCardId ? 2 : 1);
+  const [zoom, setZoom] = useState(initialCardId || initialMissed ? 2 : 1);
   const [panel, setPanel] = useState<Panel>(initialCardId ? { kind: "compare", id: initialCardId } : { kind: "none" });
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -63,10 +75,16 @@ export function PhotoDialog({
 
   const selected = panel.kind === "compare" || panel.kind === "replace" ? cards.find(({ id }) => id === panel.id) : undefined;
   const selectedId = selected?.id;
+  const spot = panel.kind === "add" ? panel.spot : null;
+  const language = mainLanguage(lot);
   // La carte choisie reste visible quand le zoom change ou que le panneau du bas réduit la photo.
   useEffect(() => {
     selectedRef.current?.scrollIntoView({ block: "center", inline: "center" });
-  }, [selectedId, zoom]);
+  }, [selectedId, spot, zoom]);
+  useEffect(() => {
+    if (initialMissed) identify(initialMissed.quad, initialMissed.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'ouverture seulement
+  }, []);
 
   const placeOf = (quad: Quad): CSSProperties => {
     const { left, top, width, height } = quadBounds(quad);
@@ -81,14 +99,41 @@ export function PhotoDialog({
   function addAt(event: MouseEvent<HTMLButtonElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     // detail 0 : bouton activé au clavier, sans position.
-    const point =
-      event.detail === 0
-        ? null
-        : {
-            x: ((event.clientX - box.left) / box.width) * photo.width,
-            y: photo.rows.top + ((event.clientY - box.top) / box.height) * photo.rows.height,
-          };
-    setPanel({ kind: "add", point });
+    if (event.detail === 0) {
+      setPanel({ kind: "add", spot: null });
+      return;
+    }
+    const point = {
+      x: ((event.clientX - box.left) / box.width) * photo.width,
+      y: photo.rows.top + ((event.clientY - box.top) / box.height) * photo.rows.height,
+    };
+    identify(quadAround(point, usualCardWidth(photo)), null);
+  }
+
+  /** Propose les cartes qui ressemblent à celle d'un endroit de la photo. */
+  function identify(quad: Quad, missedId: string | null) {
+    setPanel({ kind: "add", spot: { quad, missedId, state: { status: "searching" } } });
+    // Réponse ignorée si l'utilisateur est passé à autre chose entre-temps.
+    const show = (state: SpotState) =>
+      setPanel((current) => (current.kind === "add" && current.spot?.quad === quad ? { kind: "add", spot: { quad, missedId, state } } : current));
+    onSuggest(quad).then(
+      (suggestion) => show({ status: "found", ...suggestion }),
+      (error: unknown) => {
+        // Remontée au suivi des erreurs ; la recherche par nom reste proposée.
+        reportError(error);
+        show({ status: "failed" });
+      },
+    );
+  }
+
+  function pick(printingId: string) {
+    if (panel.kind === "replace") {
+      onChoose(panel.id, printingId);
+      setPanel({ kind: "compare", id: panel.id });
+    } else if (panel.kind === "add") {
+      const cropUrl = panel.spot?.state.status === "found" ? panel.spot.state.cropUrl : null;
+      setPanel({ kind: "compare", id: onAdd(printingId, panel.spot?.quad ?? null, cropUrl) });
+    }
   }
 
   const titleOf = (printing: PrintingDTO) => printingTitle(cardsById.get(printing.cardId), printing);
@@ -113,8 +158,19 @@ export function PhotoDialog({
 
       <div className="scrollbar-hud min-h-0 flex-1 overflow-auto overscroll-contain">
         <div className="relative mx-auto" style={{ width: `${zoom * 100}%`, maxWidth: `${zoom * 64}rem` }}>
-          <PhotoFrames photo={photo} cards={cards} alt={t("photoAlt")} selectedId={selectedId} />
+          <PhotoFrames photo={photo} cards={cards} missed={missed} alt={t("photoAlt")} selectedId={selectedId} spot={spot?.quad} />
           <button type="button" aria-label={t("addHere")} onClick={addAt} className="absolute inset-0 cursor-crosshair" />
+          {missed.map(({ id, quad }, i) => (
+            <button
+              key={id}
+              ref={id === spot?.missedId ? selectedRef : undefined}
+              type="button"
+              aria-label={t("identify", { n: i + 1 })}
+              onClick={() => identify(quad, id)}
+              className="absolute"
+              style={placeOf(quad)}
+            />
+          ))}
           {cards.map((card) =>
             card.quad ? (
               <button
@@ -138,6 +194,7 @@ export function PhotoDialog({
               <p className="text-sm">
                 <span className="font-mono text-cyan">{selected.number}. </span>
                 {titleOf(selected.printing)}
+                <span className="block font-mono text-xs text-muted">{printingLabel(selected.printing)}</span>
               </p>
               <div className="flex justify-center gap-4">
                 {selected.cropUrl ? (
@@ -172,20 +229,33 @@ export function PhotoDialog({
               </div>
             </>
           ) : panel.kind === "replace" || panel.kind === "add" ? (
-            <PrintingSearch
-              key={panel.kind}
-              printings={printings}
-              cardsById={cardsById}
-              language={mainLanguage(lot)}
-              onPick={(printingId) => {
-                if (panel.kind === "replace") onChoose(panel.id, printingId);
-                setPanel({ kind: "compare", id: panel.kind === "replace" ? panel.id : onAdd(printingId, panel.point) });
-              }}
-            />
+            <>
+              {spot ? <SpotSuggestions state={spot.state} language={language} cardsById={cardsById} onPick={pick} /> : null}
+              <PrintingSearch
+                key={spot ? `${spot.quad[0].x}:${spot.quad[0].y}` : panel.kind}
+                printings={printings}
+                cardsById={cardsById}
+                language={language}
+                initialQuery={(panel.kind === "replace" && selected && cardsById.get(selected.printing.cardId)?.name) || ""}
+                onPick={pick}
+              />
+              {spot?.missedId ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (spot.missedId) onDismiss(spot.missedId);
+                    setPanel({ kind: "none" });
+                  }}
+                  className="h-11 border border-line text-sm text-muted hover:border-danger hover:text-danger"
+                >
+                  {t("notACard")}
+                </button>
+              ) : null}
+            </>
           ) : (
             <>
               <p className="text-sm text-muted">{t("hint")}</p>
-              <button type="button" onClick={() => setPanel({ kind: "add", point: null })} className="h-11 border border-line text-sm hover:border-cyan">
+              <button type="button" onClick={() => setPanel({ kind: "add", spot: null })} className="h-11 border border-line text-sm hover:border-cyan">
                 {t("addCard")}
               </button>
             </>

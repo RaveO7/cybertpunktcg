@@ -14,6 +14,7 @@ import {
   type Quad,
   quadCenter,
 } from "./geometry";
+import { findMissedCards } from "./missed-cards";
 import { detectFeatures, type Features, type GrayImage } from "./sift";
 
 export type CardMatch = {
@@ -30,17 +31,28 @@ export type DetectedCard = {
   matches: CardMatch[];
 };
 
+export type Recognition = {
+  cards: DetectedCard[];
+  /** Places où une carte semble présente sans avoir été reconnue. */
+  missed: Quad[];
+};
+
 type Vote = { photo: number; reference: number; cx: number; cy: number; size: number; turn: number };
 type Candidate = { image: number; homography: Homography; quad: Quad; inliers: number };
 
 const PHOTO_POINTS = 12_000;
-const PROBED_CELLS = 4;
-const NEIGHBOURS = 16;
-/** Carré de la distance entre deux empreintes d'un même détail, en octets signés. */
-const MAX_DISTANCE = 6_500;
+/** Exigence de la recherche : sévère sur une photo entière, souple là où l'on sait qu'il y a une carte. */
+type Demand = {
+  probedCells: number;
+  neighbours: number;
+  /** Carré de la distance entre deux empreintes d'un même détail, en octets signés. */
+  maxDistance: number;
+  minVotes: number;
+  minInliers: number;
+};
+const WHOLE_PHOTO: Demand = { probedCells: 4, neighbours: 16, maxDistance: 6_500, minVotes: 5, minInliers: 8 };
+const ONE_CARD: Demand = { probedCells: 8, neighbours: 32, maxDistance: 9_000, minVotes: 4, minInliers: 5 };
 const MIN_CARD_SIZE = 50;
-const MIN_VOTES = 5;
-const MIN_INLIERS = 8;
 /** En dessous, le décor a voté par hasard : une carte minuscule et floue obtient déjà le double. */
 const MIN_RESEMBLANCE = 0.015;
 /** Écart toléré à la position attendue, en largeur de carte. */
@@ -84,8 +96,8 @@ function groupByCell(index: FingerprintIndex) {
   return { starts, points, descriptors };
 }
 
-/** Groupes à parcourir pour une empreinte : les PROBED_CELLS plus proches d'elle. */
-function nearestCells(descriptors: Int8Array, point: number, centroids: Float32Array): number[] {
+/** Groupes à parcourir pour une empreinte : les `count` plus proches d'elle. */
+function nearestCells(descriptors: Int8Array, point: number, centroids: Float32Array, count: number): number[] {
   const cells: number[] = [];
   const distances: number[] = [];
   for (let cell = 0; cell < CELL_COUNT; cell++) {
@@ -96,16 +108,16 @@ function nearestCells(descriptors: Int8Array, point: number, centroids: Float32A
     }
     let slot = cells.length;
     while (slot > 0 && distances[slot - 1] > distance) slot--;
-    if (slot >= PROBED_CELLS) continue;
+    if (slot >= count) continue;
     cells.splice(slot, 0, cell);
     distances.splice(slot, 0, distance);
-    cells.length = distances.length = Math.min(cells.length, PROBED_CELLS);
+    cells.length = distances.length = Math.min(cells.length, count);
   }
   return cells;
 }
 
 /** Votes de la photo, par image du catalogue. */
-function collectVotes(photo: Features, descriptors: Int8Array, index: FingerprintIndex): Vote[][] {
+function collectVotes(photo: Features, descriptors: Int8Array, index: FingerprintIndex, { probedCells, neighbours, maxDistance }: Demand): Vote[][] {
   const groups = groupByCell(index);
   const imageOf = new Uint16Array(index.cells.length);
   index.images.forEach((_, image) => imageOf.fill(image, index.offsets[image], index.offsets[image + 1]));
@@ -113,16 +125,16 @@ function collectVotes(photo: Features, descriptors: Int8Array, index: Fingerprin
 
   for (let p = 0; p < photo.count; p++) {
     const nearest: { reference: number; distance: number }[] = [];
-    let limit = MAX_DISTANCE;
-    for (const cell of nearestCells(descriptors, p, index.centroids)) {
+    let limit = maxDistance;
+    for (const cell of nearestCells(descriptors, p, index.centroids, probedCells)) {
       for (let i = groups.starts[cell]; i < groups.starts[cell + 1]; i++) {
         const distance = descriptorDistance(descriptors, p, groups.descriptors, i, limit);
         if (distance >= limit) continue;
         let slot = nearest.length;
         while (slot > 0 && nearest[slot - 1].distance > distance) slot--;
         nearest.splice(slot, 0, { reference: groups.points[i], distance });
-        if (nearest.length > NEIGHBOURS) nearest.pop();
-        if (nearest.length === NEIGHBOURS) limit = nearest[NEIGHBOURS - 1].distance;
+        if (nearest.length > neighbours) nearest.pop();
+        if (nearest.length === neighbours) limit = nearest[neighbours - 1].distance;
       }
     }
     for (const { reference } of nearest) {
@@ -157,16 +169,16 @@ function agree(a: Vote, b: Vote): boolean {
 }
 
 /** Groupes de votes concordants d'une image : un par exemplaire de la carte sur la photo. */
-function clusterVotes(votes: Vote[]): Vote[][] {
-  if (votes.length < MIN_VOTES) return [];
+function clusterVotes(votes: Vote[], minVotes: number): Vote[][] {
+  if (votes.length < minVotes) return [];
   const support = votes.map((seed) => votes.reduce((count, vote) => count + (agree(seed, vote) ? 1 : 0), 0));
-  const seeds = votes.map((_, i) => i).filter((i) => support[i] >= MIN_VOTES).sort((a, b) => support[b] - support[a]);
+  const seeds = votes.map((_, i) => i).filter((i) => support[i] >= minVotes).sort((a, b) => support[b] - support[a]);
   const used = new Set<Vote>();
   const clusters: Vote[][] = [];
   for (const seed of seeds) {
     if (used.has(votes[seed])) continue;
     const cluster = votes.filter((vote) => !used.has(vote) && agree(votes[seed], vote));
-    if (cluster.length < MIN_VOTES) continue;
+    if (cluster.length < minVotes) continue;
     clusters.push(cluster);
     for (const vote of cluster) used.add(vote);
   }
@@ -174,7 +186,7 @@ function clusterVotes(votes: Vote[]): Vote[][] {
 }
 
 /** Position de la carte qui explique le plus de votes (RANSAC), ou null si trop peu s'accordent. */
-function locateCard(image: number, cluster: Vote[], photo: Features, index: FingerprintIndex): Candidate | null {
+function locateCard(image: number, cluster: Vote[], photo: Features, index: FingerprintIndex, { minVotes, minInliers }: Demand): Candidate | null {
   const pairs: PointPair[] = cluster.map((vote) => ({
     from: { x: index.x[vote.reference], y: index.y[vote.reference] },
     to: { x: photo.x[vote.photo], y: photo.y[vote.photo] },
@@ -199,7 +211,7 @@ function locateCard(image: number, cluster: Vote[], photo: Features, index: Fing
     const found = supporters(h);
     if (found.length > best.length) [best, homography] = [found, h];
   }
-  if (!homography || best.length < MIN_VOTES) return null;
+  if (!homography || best.length < minVotes) return null;
   // Affinage sur tous les votes d'accord ; perspective seulement avec assez de points pour la mesurer.
   for (let pass = 0; pass < 3; pass++) {
     const refined = best.length >= 12 ? fitHomography(best) : fitAffine(best);
@@ -212,7 +224,7 @@ function locateCard(image: number, cluster: Vote[], photo: Features, index: Fing
   const inliers = new Set(best.map(({ to }) => `${Math.round(to.x)}:${Math.round(to.y)}`)).size;
   const { aspect } = index.images[image];
   const quad = projectCard(homography, aspect);
-  return inliers >= MIN_INLIERS && isPlausibleCard(quad, aspect) ? { image, homography, quad, inliers } : null;
+  return inliers >= minInliers && isPlausibleCard(quad, aspect) ? { image, homography, quad, inliers } : null;
 }
 
 /** Points de la photo rangés par carreau, pour ne comparer que ceux proches d'une position attendue. */
@@ -243,6 +255,7 @@ function resemblance(
   descriptors: Int8Array,
   index: FingerprintIndex,
   near: ReturnType<typeof photoGrid>,
+  maxDistance: number,
 ): number {
   const size = Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y);
   const start = index.offsets[image];
@@ -250,12 +263,12 @@ function resemblance(
   let score = 0;
   for (let reference = start; reference < end; reference++) {
     const at = project(homography, index.x[reference], index.y[reference]);
-    let closest = MAX_DISTANCE;
+    let closest = maxDistance;
     for (const p of near(at.x, at.y, TOLERANCE * size)) {
       const ratio = photo.scale[p] / (index.scale[reference] * size);
       if (ratio > 0.6 && ratio < 1.7) closest = descriptorDistance(descriptors, p, index.descriptors, reference, closest);
     }
-    score += 1 - closest / MAX_DISTANCE;
+    score += 1 - closest / maxDistance;
   }
   return score / (end - start);
 }
@@ -273,13 +286,35 @@ function inReadingOrder(cards: DetectedCard[]): DetectedCard[] {
   return rows.flatMap((row) => row.sort((a, b) => a.center.x - b.center.x).map(({ card }) => card));
 }
 
-export function recognizeCards(image: GrayImage, index: FingerprintIndex): DetectedCard[] {
+/** Images trouvées sur la photo, et de quoi mesurer leur ressemblance. */
+function findCandidates(image: GrayImage, index: FingerprintIndex, demand: Demand) {
   const photo = detectFeatures(image, PHOTO_POINTS);
   const descriptors = compactDescriptors(photo.descriptors, index);
-  const candidates = collectVotes(photo, descriptors, index)
-    .flatMap((votes, i) => clusterVotes(votes).map((cluster) => locateCard(i, cluster, photo, index)))
-    .filter((candidate) => candidate !== null)
-    .sort((a, b) => b.inliers - a.inliers);
+  const candidates = collectVotes(photo, descriptors, index, demand)
+    .flatMap((votes, i) => clusterVotes(votes, demand.minVotes).map((cluster) => locateCard(i, cluster, photo, index, demand)))
+    .filter((candidate) => candidate !== null);
+  const near = photoGrid(photo, 16);
+  return { candidates, score: (candidate: Candidate) => resemblance(candidate, photo, descriptors, index, near, demand.maxDistance) };
+}
+
+/**
+ * Images possibles pour la carte au centre d'un morceau de photo, la plus ressemblante d'abord. Trop souple pour
+ * décider seule : c'est à l'utilisateur de choisir.
+ */
+export function suggestImages(image: GrayImage, index: FingerprintIndex): string[] {
+  const { candidates, score } = findCandidates(image, index, ONE_CARD);
+  const center = { x: image.width / 2, y: image.height / 2 };
+  const ranked = candidates
+    .filter(({ quad }) => insideQuad(quad, center))
+    .map((candidate) => ({ name: index.images[candidate.image].name, score: score(candidate) }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+  return [...new Set(ranked.map(({ name }) => name))];
+}
+
+export function recognizeCards(image: GrayImage, index: FingerprintIndex): Recognition {
+  const { candidates, score } = findCandidates(image, index, WHOLE_PHOTO);
+  candidates.sort((a, b) => b.inliers - a.inliers);
 
   // Images trouvées au même endroit : tirages d'une même carte.
   const places: Candidate[][] = [];
@@ -290,15 +325,20 @@ export function recognizeCards(image: GrayImage, index: FingerprintIndex): Detec
     else places.push([candidate]);
   }
 
-  const near = photoGrid(photo, 16);
   const cards = places.flatMap((place) => {
     const scored = place
-      .map((candidate) => ({ candidate, score: resemblance(candidate, photo, descriptors, index, near) }))
+      .map((candidate) => ({ candidate, score: score(candidate) }))
       .sort((a, b) => b.score - a.score);
     const [best] = scored;
     if (best.score < MIN_RESEMBLANCE) return [];
     const matches = scored.map(({ candidate, score }) => ({ image: index.images[candidate.image].name, similarity: score / best.score }));
     return [{ quad: best.candidate.quad, matches }];
   });
-  return inReadingOrder(cards);
+  return {
+    cards: inReadingOrder(cards),
+    missed: findMissedCards(
+      cards.map(({ quad }) => quad),
+      image,
+    ),
+  };
 }

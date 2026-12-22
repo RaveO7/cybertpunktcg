@@ -11,7 +11,8 @@ import { printingsPriceTotal } from "@/lib/cards/pricing";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
 import { EvaluatedPhoto } from "./EvaluatedPhoto";
 import { EvaluationRow } from "./EvaluationRow";
-import { useEvaluation } from "./use-evaluation";
+import { MissedRow } from "./MissedRow";
+import { type MissedCard, useEvaluation } from "./use-evaluation";
 
 const PhotoDialog = dynamic(() => import("./PhotoDialog").then((module) => module.PhotoDialog), {
   loading: () => <OverlaySkeleton />,
@@ -25,10 +26,10 @@ export function EvaluationScreen() {
   const t = useTranslations("evaluation");
   const fmt = useDisplayFormat();
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
-  const { photos, cards, progress, analyse, clear, add, remove, choose } = useEvaluation(catalog);
+  const { photos, cards, missed, progress, analyse, clear, suggest, dismiss, add, remove, choose } = useEvaluation(catalog);
   const fileInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null } | null>(null);
+  const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);
 
   const { total, unpriced } = printingsPriceTotal(cards.map(({ printing }) => printing));
   const cardOf = new Map(catalog?.cards.map((card) => [card.id, card]));
@@ -84,6 +85,9 @@ export function EvaluationScreen() {
           <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("total")}</h2>
           <p className="mt-1 text-4xl text-yellow tabular-nums">{fmt.money(total)}</p>
           <p className="mt-1 text-sm">{t("count", { n: cards.length })}</p>
+          {missed.length > 0 ? (
+            <p className="text-sm text-danger">{t("missed", { n: missed.length })}</p>
+          ) : null}
           {unpriced > 0 ? <p className="text-sm text-yellow">{t("unpriced", { n: unpriced })}</p> : null}
           <p className="mt-2 text-xs text-muted">{t("disclaimer")}</p>
         </section>
@@ -98,11 +102,18 @@ export function EvaluationScreen() {
                 key={card.id}
                 card={card}
                 title={printingTitle(cardOf.get(card.printing.cardId), card.printing)}
-                siblings={siblingPrintings(catalog.printings, card.printing)}
                 onOpen={() => setOpenId(card.printing.id)}
-                onCompare={() => setViewer({ photoId: card.photoId, cardId: card.id })}
-                onChoose={(printingId) => choose(card.id, printingId)}
+                onCompare={() => setViewer({ photoId: card.photoId, cardId: card.id, missed: null })}
                 onRemove={() => remove(card.id)}
+              />
+            ))}
+            {missed.map((entry, i) => (
+              <MissedRow
+                key={entry.id}
+                missed={entry}
+                number={i + 1}
+                onIdentify={() => setViewer({ photoId: entry.photoId, cardId: null, missed: entry })}
+                onDismiss={() => dismiss(entry.id)}
               />
             ))}
           </ul>
@@ -115,7 +126,8 @@ export function EvaluationScreen() {
           photo={photo}
           number={i + 1}
           cards={cards.filter((card) => card.photoId === photo.id)}
-          onOpen={() => setViewer({ photoId: photo.id, cardId: null })}
+          missed={missed.filter(({ photoId }) => photoId === photo.id)}
+          onOpen={() => setViewer({ photoId: photo.id, cardId: null, missed: null })}
         />
       ))}
 
@@ -130,13 +142,17 @@ export function EvaluationScreen() {
           photo={viewed}
           number={viewedIndex + 1}
           cards={cards.filter((card) => card.photoId === viewed.id)}
+          missed={missed.filter(({ photoId }) => photoId === viewed.id)}
           lot={cards}
           printings={catalog.printings}
           cardsById={cardOf}
           initialCardId={viewer.cardId}
+          initialMissed={viewer.missed}
           onChoose={choose}
           onRemove={remove}
-          onAdd={(printingId, point) => add(viewed, printingId, point)}
+          onDismiss={dismiss}
+          onSuggest={(quad) => suggest(viewed, quad)}
+          onAdd={(printingId, quad, cropUrl) => add(viewed, printingId, quad, cropUrl)}
           onClose={() => setViewer(null)}
         />
       ) : null}
