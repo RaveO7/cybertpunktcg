@@ -102,14 +102,14 @@
             "list": [
               "<strong>Account</strong>: indirizzo e-mail, nome visualizzato, password o identificativo Google / Apple se usi questi accessi.",
               "<strong>Contenuti</strong>: collezione, prezzi di acquisto e note, lista dei desideri, mazzi, link di condivisione, partecipazione ai tornei.",
-              "<strong>Dati tecnici</strong>: indirizzo IP usato temporaneamente per limitare i tentativi di accesso, log tecnici del provider di hosting."
+              "<strong>Correzioni della valutazione</strong>: quando correggi o aggiungi una carta su una foto, il ritaglio della foto con quella carta, la carta trovata e la carta scelta, salvati senza il tuo account. La foto intera resta sul tuo dispositivo.", "<strong>Dati tecnici</strong>: indirizzo IP usato temporaneamente per limitare i tentativi di accesso, log tecnici del provider di hosting."
             ]
           }
         ]
       },
       {
         "title": "Finalità e base giuridica",
-        "blocks": ["Questi dati servono unicamente a fornire il servizio (esecuzione dei termini di utilizzo) e a proteggerlo dagli abusi (legittimo interesse). Non vengono venduti né utilizzati a fini pubblicitari."]
+        "blocks": ["Questi dati servono unicamente a fornire il servizio (esecuzione dei termini di utilizzo) e a proteggerlo dagli abusi (legittimo interesse). Non vengono venduti né utilizzati a fini pubblicitari.", "Le correzioni della valutazione servono solo a misurare e migliorare il riconoscimento delle carte (legittimo interesse). Puoi opporti in qualsiasi momento nelle <strong>impostazioni</strong>, sezione valutazione."]
       },
       {
         "title": "Cookie e archiviazione locale",
@@ -131,7 +131,7 @@
       },
       {
         "title": "Durata di conservazione",
-        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza. Le pagine visualizzate, gli eventi e i clic della misurazione del pubblico vengono eliminati dopo 13 mesi; Sentry conserva gli errori per 30 giorni."]
+        "blocks": ["I dati dell’account sono conservati finché l’account esiste. I contatori anti-abuso legati all’indirizzo IP vengono eliminati automaticamente alla scadenza. Le pagine visualizzate, gli eventi e i clic della misurazione del pubblico vengono eliminati dopo 13 mesi; Sentry conserva gli errori per 30 giorni. Le correzioni della valutazione vengono eliminate dopo due anni; essendo salvate senza account, non possono essere rintracciate a partire dal tuo."]
       },
       {
         "title": "Eliminare il tuo account",

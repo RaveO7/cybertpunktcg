@@ -21,6 +21,8 @@ export type UserPreferences = {
   filtersPanel: FiltersPanelMode;
   /** Paire de langues du mode Play d'un deck. */
   playLanguages: PlayLanguages;
+  /** Envoi anonyme des cartes corrigées sur la page Évaluation, pour améliorer la reconnaissance. */
+  shareCorrections: boolean;
 };
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
@@ -31,6 +33,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   collection: "all",
   filtersPanel: "auto",
   playLanguages: ["en", "fr"],
+  shareCorrections: true,
 };
 
 const CONDITION_CODES = new Set<string>(CONDITIONS.map((entry) => entry.code));
@@ -95,6 +98,7 @@ export function normalizePreferences(raw: unknown): UserPreferences {
         ? (value.filtersPanel as FiltersPanelMode)
         : DEFAULT_PREFERENCES.filtersPanel,
     playLanguages: parsePlayLanguages(value.playLanguages) ?? DEFAULT_PREFERENCES.playLanguages,
+    shareCorrections: typeof value.shareCorrections === "boolean" ? value.shareCorrections : DEFAULT_PREFERENCES.shareCorrections,
   };
 }
 

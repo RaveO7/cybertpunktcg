@@ -110,6 +110,23 @@ model ClientError {
   @@index([createdAt])
 }
 
+/// Carte corrigée par un membre sur la page Évaluation (POST /api/card-corrections), pour mesurer et améliorer la
+/// reconnaissance : morceau de photo de cette carte, sans compte ni photo entière. Lue par
+/// scripts/export-corrections.ts ; purgée après deux ans par le cron quotidien.
+model CardCorrection {
+  /// Tiré par le navigateur, un par carte de la photo : corriger deux fois la même carte remplace la première réponse.
+  id                String   @id
+  createdAt         DateTime @default(now())
+  /// Impression trouvée par la reconnaissance, null si la carte a été ratée.
+  foundPrintingId   String?
+  /// Impression choisie par le membre.
+  correctPrintingId String
+  /// Morceau de photo (JPEG).
+  crop              Bytes
+
+  @@index([createdAt])
+}
+
 /// Page vue du suivi d'audience maison (POST /api/stats/view, cf. specs/site/audience-tracking) : anonyme et sans
 /// cookie, ni IP, ni compte, ni paramètre d'URL. Lue par /admin/statistiques ; purgée après 13 mois par le cron quotidien.
 model PageView {

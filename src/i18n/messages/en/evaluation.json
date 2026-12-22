@@ -1,7 +1,7 @@
 {
   "title": "Valuation",
   "back": "Back to settings",
-  "intro": "Choose one or more photos of cards: total price of the lot, then the price of each card. Photos stay on your device.",
+  "intro": "Choose one or more photos of cards: total price of the lot, then the price of each card. Whole photos stay on your device; the cards you correct help improve recognition (you can turn this off in settings).",
   "choose": "Choose photos",
   "add": "Add photos",
   "tips": "For good results: cards lying flat, well lit, no glare on the title. A screenshot of a listing also works.",

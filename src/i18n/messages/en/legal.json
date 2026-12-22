@@ -102,14 +102,14 @@
             "list": [
               "<strong>Account</strong>: email address, display name, password or Google / Apple identifier if you use those sign-in methods.",
               "<strong>Content</strong>: collection, purchase prices and notes, wishlist, decks, share links, tournament participation.",
-              "<strong>Technical</strong>: IP address used temporarily to limit sign-in attempts, the host’s technical logs."
+              "<strong>Valuation corrections</strong>: when you correct or add a card on a photo, the part of the photo showing that card, the card found and the card chosen, stored without your account. The whole photo stays on your device.", "<strong>Technical</strong>: IP address used temporarily to limit sign-in attempts, the host’s technical logs."
             ]
           }
         ]
       },
       {
         "title": "Purposes and legal basis",
-        "blocks": ["This data is used solely to provide the service (performance of the terms of use) and to protect it against abuse (legitimate interest). It is neither sold nor used for advertising."]
+        "blocks": ["This data is used solely to provide the service (performance of the terms of use) and to protect it against abuse (legitimate interest). It is neither sold nor used for advertising.", "Valuation corrections are used only to measure and improve card recognition (legitimate interest). You can object at any time in <strong>Settings</strong>, under Valuation."]
       },
       {
         "title": "Cookies and local storage",
@@ -131,7 +131,7 @@
       },
       {
         "title": "Retention period",
-        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire. Audience measurement page views, events and clicks are deleted after 13 months; Sentry keeps errors for 30 days."]
+        "blocks": ["Account data is kept as long as the account exists. Anti-abuse counters linked to IP addresses are purged automatically once they expire. Audience measurement page views, events and clicks are deleted after 13 months; Sentry keeps errors for 30 days. Valuation corrections are deleted after two years; as they are stored without an account, they cannot be traced from yours."]
       },
       {
         "title": "Delete your account",

@@ -13,6 +13,8 @@
   "evaluation": "Valoración",
   "evaluationHint": "Haz o elige fotos de cartas (álbum, anuncio…): el sitio reconoce las cartas y suma sus precios de mercado.",
   "evaluationOpen": "Valorar un lote de cartas",
+  "shareCorrections": "Mejorar el reconocimiento con mis correcciones",
+  "shareCorrectionsHint": "Cuando corriges una carta, se envían el trozo de foto de esa carta y la respuesta correcta, sin tu cuenta. La foto completa nunca se envía. El ajuste se aplica a este dispositivo.",
   "shareTitle": "Compartir mi álbum",
   "shareHint": "Crea un enlace secreto: tus amigos ven tu colección en solo lectura (sin precios de compra ni notas). No pueden modificar nada.",
   "shareLink": "Enlace para compartir",

@@ -1,7 +1,7 @@
 {
   "title": "Valutazione",
   "back": "Torna alle impostazioni",
-  "intro": "Scegli una o più foto di carte: prezzo totale del lotto, poi il prezzo di ogni carta. Le foto restano sul tuo dispositivo.",
+  "intro": "Scegli una o più foto di carte: prezzo totale del lotto, poi il prezzo di ogni carta. Le foto intere restano sul tuo dispositivo; le carte che correggi aiutano a migliorare il riconoscimento (disattivabile nelle impostazioni).",
   "choose": "Scegli foto",
   "add": "Aggiungi foto",
   "tips": "Per un buon risultato: carte in piano, ben illuminate, senza riflessi sul titolo. Va bene anche lo screenshot di un annuncio.",

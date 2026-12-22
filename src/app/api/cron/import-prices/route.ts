@@ -3,6 +3,7 @@ import path from "node:path";
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { purgeAudience } from "@/lib/audience/page-views";
+import { purgeOldCardCorrections } from "@/lib/card-corrections";
 import { CATALOG_CACHE_TAG } from "@/lib/catalog";
 import { purgeOldClientErrors } from "@/lib/client-errors";
 import { purgeGeocodeCache } from "@/lib/geo/server";
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
   await purgeExpiredRateLimits().catch((error) => reportError("purge rate-limit", error));
   await purgeGeocodeCache().catch((error) => reportError("purge geocode-cache", error));
   await purgeOldClientErrors().catch((error) => reportError("purge client-errors", error));
+  await purgeOldCardCorrections().catch((error) => reportError("purge card-corrections", error));
   await purgeAudience().catch((error) => reportError("purge audience", error));
 
   // Taux BCE et TCGplayer : indépendants de Cardmarket (une panne de l'un ne fige pas les autres) ;

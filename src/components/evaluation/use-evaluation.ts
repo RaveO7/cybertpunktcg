@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
+import { sendCorrection } from "@/lib/client/card-corrections";
 import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
@@ -25,6 +26,8 @@ export type EvaluatedCard = {
   /** Numéro affiché sur la photo et dans la liste. */
   number: number;
   printing: PrintingDTO;
+  /** Impression trouvée par la reconnaissance ; null : carte ratée, ajoutée à la main. */
+  foundId: string | null;
   /** Un autre tirage se ressemble autant sur la photo et n'a pas le même prix. */
   uncertain: boolean;
   /** Place sur la photo ; null : ajoutée à la main sans la montrer. */
@@ -51,8 +54,11 @@ export function usualCardWidth(photo: AnalysedPhoto): number {
   return widths[widths.length >> 1] ?? photo.width / 5;
 }
 
-/** Photos analysées et cartes trouvées ; tout reste dans la page, rien n'est enregistré. */
-export function useEvaluation(catalog: CatalogDTO | null) {
+/**
+ * Photos analysées et cartes trouvées, gardées dans la page seulement. Avec `shareCorrections`, le morceau de photo
+ * d'une carte corrigée est envoyé, sans compte, pour améliorer la reconnaissance.
+ */
+export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: boolean) {
   const [photos, setPhotos] = useState<EvaluatedPhotoState[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
   /** Photos choisies, gardées quand la connexion a empêché leur analyse. */
@@ -63,7 +69,8 @@ export function useEvaluation(catalog: CatalogDTO | null) {
   const [added, setAdded] = useState<AddedCard[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const recognizerRef = useRef<PhotoRecognizer | null>(null);
-  const urlsRef = useRef<string[]>([]);
+  /** Images affichées, par adresse. */
+  const imagesRef = useRef(new Map<string, Blob>());
   /** Propositions déjà cherchées, par cadre : une carte non reconnue s'ouvre sans attendre. */
   const suggestionsRef = useRef(new WeakMap<Quad, Promise<SpotSuggestion>>());
 
@@ -73,7 +80,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
       abortRef.current?.abort();
       abortRef.current = null;
       recognizerRef.current?.close();
-      for (const url of urlsRef.current) URL.revokeObjectURL(url);
+      for (const url of imagesRef.current.keys()) URL.revokeObjectURL(url);
     },
     [],
   );
@@ -87,13 +94,14 @@ export function useEvaluation(catalog: CatalogDTO | null) {
         id: `${photo.id}:${i}`,
         photoId: photo.id,
         printing,
+        foundId: printing.id,
         uncertain,
         quad: card.quad,
         cropUrl: card.cropUrl,
       }));
       const byHand = added.flatMap(({ id, photoId, printingId, quad, cropUrl }) => {
         const printing = photoId === photo.id ? printings.get(printingId) : undefined;
-        return printing ? [{ id, photoId, printing, uncertain: false, quad, cropUrl }] : [];
+        return printing ? [{ id, photoId, printing, foundId: null, uncertain: false, quad, cropUrl }] : [];
       });
       return [...found, ...byHand];
     });
@@ -117,7 +125,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
 
   function keepUrl(blob: Blob): string {
     const url = URL.createObjectURL(blob);
-    urlsRef.current.push(url);
+    imagesRef.current.set(url, blob);
     return url;
   }
 
@@ -183,8 +191,8 @@ export function useEvaluation(catalog: CatalogDTO | null) {
   }
 
   function clear() {
-    for (const url of urlsRef.current) URL.revokeObjectURL(url);
-    urlsRef.current = [];
+    for (const url of imagesRef.current.keys()) URL.revokeObjectURL(url);
+    imagesRef.current.clear();
     setPhotos([]);
     setAdded([]);
     setDismissed(new Set());
@@ -214,10 +222,24 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     return { cropUrl: keepUrl(crop), printings: images.flatMap((image) => byImage.get(image) ?? []) };
   }
 
+  /** Envoie la bonne réponse d'une carte montrée sur la photo, si le membre l'accepte. */
+  function share(id: string, foundPrintingId: string | null, correctPrintingId: string, cropUrl: string | null) {
+    const crop = cropUrl ? imagesRef.current.get(cropUrl) : undefined;
+    if (shareCorrections && crop) sendCorrection({ id, foundPrintingId, correctPrintingId }, crop);
+  }
+
+  /** Remplace une carte mal reconnue. */
+  function choose(id: string, printingId: string) {
+    setCorrected((current) => new Map(current).set(id, printingId));
+    const card = cards.find((entry) => entry.id === id);
+    if (card) share(id, card.foundId, printingId, card.cropUrl);
+  }
+
   /** Ajoute une carte ratée ; renvoie son identifiant. */
   function add(photo: AnalysedPhoto, printingId: string, quad: Quad | null, cropUrl: string | null): string {
     const id = crypto.randomUUID();
     setAdded((current) => [...current, { id, photoId: photo.id, printingId, quad, cropUrl }]);
+    share(id, null, printingId, cropUrl);
     return id;
   }
 
@@ -235,6 +257,6 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     dropPhoto: (id: string) => setPhotos((current) => current.filter((photo) => photo.id !== id)),
     dismiss: (id: string) => setDismissed((current) => new Set(current).add(id)),
     remove: (id: string) => setRemoved((current) => new Set(current).add(id)),
-    choose: (id: string, printing: PrintingDTO["id"]) => setCorrected((current) => new Map(current).set(id, printing)),
+    choose,
   };
 }
