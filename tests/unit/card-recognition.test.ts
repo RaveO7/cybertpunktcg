@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { photoRows } from "@/lib/card-recognition/crop";
 import { decodeFingerprints, encodeFingerprints, FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
-import { fitHomography, isPlausibleCard, project, type Quad } from "@/lib/card-recognition/geometry";
+import { fitHomography, isPlausibleCard, project, type Quad, quadAround, quadBounds } from "@/lib/card-recognition/geometry";
 import { type DetectedCard, recognizeCards } from "@/lib/card-recognition/recognize";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
 import { CARD_BACK_IMAGE } from "@/lib/card-image";
@@ -65,6 +65,12 @@ describe("géométrie", () => {
     const fitted = fitHomography(from.map((point) => ({ from: point, to: project(expected, point.x, point.y) })));
     fitted?.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 3));
     expect(fitted).not.toBeNull();
+  });
+
+  it("encadre une carte montrée du doigt, centrée et aux proportions d'une carte", () => {
+    const quad = quadAround({ x: 100, y: 200 }, 50);
+    expect(quadBounds(quad)).toEqual({ left: 75, top: 165, width: 50, height: 70 });
+    expect(isPlausibleCard(quad, 1.4)).toBe(true);
   });
 
   it("refuse une carte en miroir ou écrasée", () => {

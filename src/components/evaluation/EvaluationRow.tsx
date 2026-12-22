@@ -10,10 +10,11 @@ import type { EvaluatedCard } from "./use-evaluation";
 const printingLabel = (printing: PrintingDTO) => `${printing.language.toUpperCase()} · #${printing.collectorNumber} · ${printing.setName}`;
 
 export function EvaluationRow({
-  card: { number, printing, uncertain },
+  card: { number, printing, uncertain, cropUrl },
   title,
   siblings,
   onOpen,
+  onCompare,
   onChoose,
   onRemove,
 }: {
@@ -21,6 +22,7 @@ export function EvaluationRow({
   title: string;
   siblings: PrintingDTO[];
   onOpen: () => void;
+  onCompare: () => void;
   onChoose: (printingId: string) => void;
   onRemove: () => void;
 }) {
@@ -31,7 +33,13 @@ export function EvaluationRow({
   const movement = priceMovement(market, previous);
 
   return (
-    <li className="flex gap-3 border-t border-line/60 p-3 first:border-t-0">
+    <li className="flex gap-2 border-t border-line/60 p-3 first:border-t-0">
+      {cropUrl ? (
+        <button type="button" onClick={onCompare} aria-label={t("compare", { name: title })} className="shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element -- morceau de photo local (blob:) */}
+          <img src={cropUrl} alt="" className="h-20 w-14 bg-black object-contain" />
+        </button>
+      ) : null}
       <button type="button" onClick={onOpen} aria-label={t("openCard", { name: title })} className="shrink-0">
         {printing.imagePath ? (
           <CardImage src={printing.imagePath} alt="" className="h-20 w-14 bg-black object-contain" loading="lazy" />

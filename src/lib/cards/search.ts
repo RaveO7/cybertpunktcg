@@ -1,3 +1,4 @@
+import { isSealedSetCode } from "@/lib/reference-data";
 import type {
   CardDTO,
   PrintingDTO,
@@ -200,3 +201,19 @@ export function rankBySearch<T>(list: T[], query: string, entryOf: (value: T) =>
   return [...list].sort((a, b) => scores.get(b)! - scores.get(a)!);
 }
 
+/** En dessous, une saisie désigne trop de cartes pour en proposer. */
+export const MIN_SEARCH_LENGTH = 2;
+
+/** Tirages de cartes (sans les produits scellés) qui répondent à la saisie, les plus pertinents d'abord. */
+export function searchPrintings(printings: PrintingDTO[], cardsById: ReadonlyMap<string, CardDTO>, query: string): PrintingDTO[] {
+  if (query.trim().length < MIN_SEARCH_LENGTH) return [];
+  const entryOf = (printing: PrintingDTO) => {
+    const card = cardsById.get(printing.cardId);
+    return card ? printingSearchEntry(card, printing) : null;
+  };
+  const matching = printings.filter((printing) => {
+    const entry = isSealedSetCode(printing.setCode) ? null : entryOf(printing);
+    return entry !== null && searchScore(entry, query) !== null;
+  });
+  return rankBySearch(matching, query, entryOf);
+}

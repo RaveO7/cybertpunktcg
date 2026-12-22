@@ -13,6 +13,9 @@ import { EvaluatedPhoto } from "./EvaluatedPhoto";
 import { EvaluationRow } from "./EvaluationRow";
 import { useEvaluation } from "./use-evaluation";
 
+const PhotoDialog = dynamic(() => import("./PhotoDialog").then((module) => module.PhotoDialog), {
+  loading: () => <OverlaySkeleton />,
+});
 const CardModal = dynamic(() => import("./EvaluationCardModal").then((module) => module.EvaluationCardModal), {
   loading: () => <OverlaySkeleton />,
 });
@@ -22,14 +25,17 @@ export function EvaluationScreen() {
   const t = useTranslations("evaluation");
   const fmt = useDisplayFormat();
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
-  const { photos, cards, progress, analyse, clear, remove, choose } = useEvaluation(catalog);
+  const { photos, cards, progress, analyse, clear, add, remove, choose } = useEvaluation(catalog);
   const fileInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null } | null>(null);
 
   const { total, unpriced } = printingsPriceTotal(cards.map(({ printing }) => printing));
   const cardOf = new Map(catalog?.cards.map((card) => [card.id, card]));
   const opened = catalog?.printings.find((printing) => printing.id === openId);
   const openedCard = opened && cardOf.get(opened.cardId);
+  const viewedIndex = photos.findIndex(({ id }) => id === viewer?.photoId);
+  const viewed = photos[viewedIndex];
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5 px-4 py-8">
@@ -94,6 +100,7 @@ export function EvaluationScreen() {
                 title={printingTitle(cardOf.get(card.printing.cardId), card.printing)}
                 siblings={siblingPrintings(catalog.printings, card.printing)}
                 onOpen={() => setOpenId(card.printing.id)}
+                onCompare={() => setViewer({ photoId: card.photoId, cardId: card.id })}
                 onChoose={(printingId) => choose(card.id, printingId)}
                 onRemove={() => remove(card.id)}
               />
@@ -102,8 +109,14 @@ export function EvaluationScreen() {
         </section>
       ) : null}
 
-      {photos.map((photo) => (
-        <EvaluatedPhoto key={photo.id} photo={photo} cards={cards.filter((card) => card.photoId === photo.id)} />
+      {photos.map((photo, i) => (
+        <EvaluatedPhoto
+          key={photo.id}
+          photo={photo}
+          number={i + 1}
+          cards={cards.filter((card) => card.photoId === photo.id)}
+          onOpen={() => setViewer({ photoId: photo.id, cardId: null })}
+        />
       ))}
 
       {photos.length > 0 && !progress ? (
@@ -112,6 +125,21 @@ export function EvaluationScreen() {
         </button>
       ) : null}
 
+      {catalog && viewer && viewed?.status === "ok" ? (
+        <PhotoDialog
+          photo={viewed}
+          number={viewedIndex + 1}
+          cards={cards.filter((card) => card.photoId === viewed.id)}
+          lot={cards}
+          printings={catalog.printings}
+          cardsById={cardOf}
+          initialCardId={viewer.cardId}
+          onChoose={choose}
+          onRemove={remove}
+          onAdd={(printingId, point) => add(viewed, printingId, point)}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
       {catalog && opened && openedCard ? (
         <CardModal
           printing={opened}
