@@ -34,13 +34,15 @@ test("squelette : immobile quand l'utilisateur demande moins d'animations", asyn
     const animations = () =>
       skeleton.locator(".animate-pulse").evaluateAll((blocks) => blocks.map((block) => getComputedStyle(block).animationName));
 
+    // Le changement de préférence est appliqué au prochain recalcul de style (WebKit mobile : pas immédiat) :
+    // on attend l'état attendu au lieu de lire une seule fois.
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect.poll(async () => (await animations()).filter((name) => name !== "none").length > 0).toBe(true);
     const animated = await animations();
-    expect(animated.length).toBeGreaterThan(0);
     expect(animated.every((name) => name !== "none")).toBe(true);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    expect(await animations()).toEqual(animated.map(() => "none"));
+    await expect.poll(animations).toEqual(animated.map(() => "none"));
   } finally {
     release();
     await settle(page);

@@ -156,7 +156,9 @@ export async function saveCollectionBatch(
       saved.push(toDTO(row));
     }
     return saved;
-  }, { timeout: 30_000 }); // 400 lignes = ~800 requêtes : le délai par défaut (5 s) est dépassé dès que la base est lente
+    // 400 lignes = ~800 requêtes, base parfois verrouillée par un autre écrivain : les 2 s / 5 s par défaut de
+    // Prisma font échouer le lot dès que la base est lente.
+  }, { maxWait: 10_000, timeout: 30_000 });
 }
 
 type ImportInput = {
