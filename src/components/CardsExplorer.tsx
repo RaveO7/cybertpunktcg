@@ -18,6 +18,7 @@ import { SelectionBar } from "@/components/cards-explorer/SelectionBar";
 import { ExplorerToolbar } from "@/components/cards-explorer/ExplorerToolbar";
 import { useAddMode } from "@/components/cards-explorer/use-add-mode";
 import { useExplorerData } from "@/components/cards-explorer/use-explorer-data";
+import { useExplorerTracking } from "@/components/cards-explorer/use-explorer-tracking";
 import { useExplorerFilters } from "@/components/cards-explorer/use-explorer-filters";
 import { ownershipOf } from "@/lib/cards/collection-stats";
 import { defaultFilters } from "@/lib/cards/filters";
@@ -91,6 +92,7 @@ export function CardsExplorer({
     listFilters,
     filterDefaults.sort,
   );
+  useExplorerTracking(listFilters, filterDefaults, filtered.length, ready && catalog != null);
 
 
   const {

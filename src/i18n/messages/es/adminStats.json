@@ -21,7 +21,7 @@
   },
   "audience": {
     "title": "Audiencia",
-    "hint": "Medición propia, anónima y sin cookies, conservada 90 días. Un visitante cuenta una vez al día.",
+    "hint": "Medición propia, anónima y sin cookies, conservada 13 meses. Un visitante cuenta una vez al día.",
     "views": "Páginas vistas",
     "visitors": "Visitantes",
     "device": {
@@ -32,7 +32,7 @@
   },
   "outboundClicks": {
     "title": "Clics en CardNexus",
-    "hint": "Clics en los enlaces de compra de CardNexus, anónimos como la audiencia y conservados 90 días. Los filtros de audiencia no se aplican aquí.",
+    "hint": "Clics en los enlaces de compra de CardNexus, anónimos como la audiencia y conservados 13 meses. Los filtros de audiencia no se aplican aquí.",
     "none": "Ningún clic en este periodo.",
     "clicks": "Clics",
     "visitors": "Visitantes",
@@ -98,5 +98,40 @@
     "neverSucceeded": "Nunca completada",
     "failures": "{n, plural, one {# fallo consecutivo} other {# fallos consecutivos}}",
     "speedInsights": "Rendimiento real (Speed Insights)"
+  },
+  "usage": {
+    "title": "Uso",
+    "hint": "Eventos anónimos y sin cookies, conservados 13 meses.",
+    "clickMap": "Mapa de clics",
+    "searches": "Búsquedas más frecuentes",
+    "emptySearches": "Búsquedas sin resultados",
+    "cardsViewed": "Fichas de cartas más consultadas",
+    "filters": "Filtros más usados",
+    "collectionAdds": "Cartas más añadidas a la colección",
+    "wishlistAdds": "Cartas más añadidas a la lista de deseos",
+    "collectionImports": "Importaciones de colección",
+    "deckImports": "Importaciones de mazo"
+  },
+  "journey": {
+    "title": "Recorrido",
+    "hint": "Cuentas creadas durante el periodo, sin administradores. Regreso: última apertura de la aplicación.",
+    "signups": "Registros",
+    "withCard": "Con una carta en la colección",
+    "withDeck": "Con un mazo",
+    "returned": "Volvieron tras {days} días: {share} ({returned} de {eligible} cuentas con antigüedad suficiente)"
+  },
+  "clicks": {
+    "title": "Mapa de clics",
+    "subtitle": "Últimos {n} días. Clics anónimos, sin texto ni visitante.",
+    "back": "Estadísticas",
+    "page": "Página",
+    "device": "Dispositivo",
+    "total": "Clics",
+    "rage": "Clics repetidos",
+    "dead": "Clics sin efecto",
+    "legend": "Clics: calor. Rojo: clics repetidos (frustración). Círculo: clic en un elemento no clicable.",
+    "masked": "Página con dirección secreta (token): sin vista previa, solo cifras.",
+    "frameTitle": "Vista previa de la página {path}",
+    "noPage": "Ningún clic en el periodo."
   }
 }

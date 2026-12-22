@@ -118,7 +118,8 @@
             "list": [
               "Un cookie de session, strictement nécessaire, vous garde connecté (environ un an, renouvelé à chaque visite).",
               "Le stockage du navigateur conserve vos préférences (langue, thème) et une copie hors ligne du catalogue.",
-              "La mesure d’audience (Vercel Web Analytics et Speed Insights) fonctionne sans cookie et produit des statistiques agrégées et anonymes. {site} compte aussi lui-même les pages vues, sans cookie : page, langue, site d’origine, type d’appareil et pays, avec une empreinte du jour (adresse IP et navigateur brouillés par une valeur aléatoire effacée le lendemain) qui ne permet ni de vous identifier ni de vous suivre d’un jour à l’autre. De la même façon, il compte les clics sur les liens d’achat CardNexus : emplacement du lien, carte concernée, langue, type d’appareil et pays, avec la même empreinte du jour."
+              "La mesure d’audience (Vercel Web Analytics et Speed Insights) fonctionne sans cookie et produit des statistiques agrégées et anonymes. {site} compte aussi lui-même les pages vues, sans cookie : page, langue, site d’origine, type d’appareil et pays, avec une empreinte du jour (adresse IP et navigateur brouillés par une valeur aléatoire effacée le lendemain) qui ne permet ni de vous identifier ni de vous suivre d’un jour à l’autre. De la même façon, il compte les clics sur les liens d’achat CardNexus : emplacement du lien, carte concernée, langue, type d’appareil et pays, avec la même empreinte du jour.",
+              "{site} mesure aussi, sans cookie et sans pouvoir relier ces données à vous ni entre elles : les recherches du catalogue (terme et nombre de résultats), les filtres utilisés, les cartes ajoutées à une collection ou une liste de souhaits et les imports (sans votre compte), ainsi que la position des clics sur chaque page (sans texte ni saisie, pour repérer ce qui gêne). Aucun enregistrement de votre navigation n’est fait."
             ]
           },
           "Aucun cookie publicitaire ou de pistage n’est utilisé : aucun consentement n’est donc demandé."
@@ -126,11 +127,11 @@
       },
       {
         "title": "Destinataires et hébergement",
-        "blocks": ["Les données sont hébergées par {hostName} (États-Unis), qui agit comme sous-traitant dans le cadre des clauses contractuelles types de la Commission européenne. Google ou Apple reçoivent votre demande de connexion si vous choisissez ces méthodes."]
+        "blocks": ["Les données sont hébergées par {hostName} (États-Unis), qui agit comme sous-traitant dans le cadre des clauses contractuelles types de la Commission européenne. Google ou Apple reçoivent votre demande de connexion si vous choisissez ces méthodes. Les erreurs techniques de votre navigateur (message, page, version du site) sont envoyées à Sentry (Functional Software, hébergement en Allemagne) pour être corrigées ; Sentry ne pose aucun cookie."]
       },
       {
         "title": "Durée de conservation",
-        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration. Les pages vues et les clics de la mesure d’audience sont supprimés après 90 jours."]
+        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration. Les pages vues, événements et clics de la mesure d’audience sont supprimés après 13 mois ; Sentry garde les erreurs 30 jours."]
       },
       {
         "title": "Supprimer votre compte",

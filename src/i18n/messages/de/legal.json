@@ -118,7 +118,8 @@
             "list": [
               "Ein unbedingt erforderliches Sitzungs-Cookie hält dich angemeldet (etwa ein Jahr, bei jedem Besuch verlängert).",
               "Der Browserspeicher bewahrt deine Einstellungen (Sprache, Design) und eine Offline-Kopie des Katalogs auf.",
-              "Die Reichweitenmessung (Vercel Web Analytics und Speed Insights) funktioniert ohne Cookies und liefert zusammengefasste, anonyme Statistiken. {site} zählt Seitenaufrufe zusätzlich selbst, ohne Cookies: Seite, Sprache, verweisende Website, Gerätetyp und Land, mit einem Tagesfingerabdruck (IP-Adresse und Browser, verschleiert durch einen am Folgetag gelöschten Zufallswert), der Sie weder identifiziert noch von einem Tag zum nächsten verfolgt. Auf dieselbe Weise zählt es Klicks auf CardNexus-Kauflinks: Platzierung des Links, betroffene Karte, Sprache, Gerätetyp und Land, mit demselben Tagesfingerabdruck."
+              "Die Reichweitenmessung (Vercel Web Analytics und Speed Insights) funktioniert ohne Cookies und liefert zusammengefasste, anonyme Statistiken. {site} zählt Seitenaufrufe zusätzlich selbst, ohne Cookies: Seite, Sprache, verweisende Website, Gerätetyp und Land, mit einem Tagesfingerabdruck (IP-Adresse und Browser, verschleiert durch einen am Folgetag gelöschten Zufallswert), der Sie weder identifiziert noch von einem Tag zum nächsten verfolgt. Auf dieselbe Weise zählt es Klicks auf CardNexus-Kauflinks: Platzierung des Links, betroffene Karte, Sprache, Gerätetyp und Land, mit demselben Tagesfingerabdruck.",
+              "{site} misst außerdem, ohne Cookies und ohne Möglichkeit, diese Daten mit Ihnen oder untereinander zu verknüpfen: Katalogsuchen (Suchbegriff und Anzahl der Ergebnisse), verwendete Filter, zu einer Sammlung oder Wunschliste hinzugefügte Karten und Importe (ohne Ihr Konto) sowie die Position von Klicks auf jeder Seite (ohne Text oder Eingaben, um Hindernisse zu erkennen). Ihr Surfen wird nie aufgezeichnet."
             ]
           },
           "Es werden keine Werbe- oder Tracking-Cookies verwendet; daher wird keine Einwilligung abgefragt."
@@ -126,11 +127,11 @@
       },
       {
         "title": "Empfänger und Hosting",
-        "blocks": ["Die Daten werden von {hostName} (Vereinigte Staaten) gehostet, der als Auftragsverarbeiter auf Grundlage der Standardvertragsklauseln der Europäischen Kommission handelt. Google oder Apple erhalten deine Anmeldeanfrage, wenn du diese Methoden wählst."]
+        "blocks": ["Die Daten werden von {hostName} (Vereinigte Staaten) gehostet, der als Auftragsverarbeiter auf Grundlage der Standardvertragsklauseln der Europäischen Kommission handelt. Google oder Apple erhalten deine Anmeldeanfrage, wenn du diese Methoden wählst. Technische Fehler in Ihrem Browser (Meldung, Seite, Version der Website) werden zur Behebung an Sentry (Functional Software, Hosting in Deutschland) gesendet; Sentry setzt keine Cookies."]
       },
       {
         "title": "Speicherdauer",
-        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht. Seitenaufrufe und Klicks der Reichweitenmessung werden nach 90 Tagen gelöscht."]
+        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht. Seitenaufrufe, Ereignisse und Klicks der Reichweitenmessung werden nach 13 Monaten gelöscht; Sentry speichert Fehler 30 Tage."]
       },
       {
         "title": "Dein Konto löschen",
