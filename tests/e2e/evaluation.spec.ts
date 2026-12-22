@@ -1,0 +1,161 @@
+import { cardPhoto } from "../helpers/card-photo";
+import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures";
+
+// Alt Cunningham et Rogue Amendiares (Retail, anglais) : tirages dont le prix est dans le catalogue de test.
+const ALT = "7b20d318-5d0c-41fd-8a50-2b53b944e9bc.webp";
+const ROGUE = "9f251692-ea15-45d9-8fa3-5833453502c6.webp";
+
+test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par carte et courbe", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres");
+  await page.getByRole("link", { name: "Évaluer un lot de cartes" }).click();
+  await expect(page.getByRole("heading", { name: "Évaluation", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+
+  const photo = await cardPhoto(1100, 520, [
+    { file: ALT, left: 40, top: 40, width: 290 },
+    { file: ROGUE, left: 400, top: 40, width: 290 },
+    { file: ALT, left: 760, top: 40, width: 290 },
+  ]);
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: "lot.jpg", mimeType: "image/jpeg", buffer: photo },
+    { name: "notes.jpg", mimeType: "image/jpeg", buffer: Buffer.from("pas une image") },
+  ]);
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("« notes.jpg » : photo illisible.")).toBeVisible();
+
+  const rows = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Comparer/ }) });
+  await expect(rows).toHaveCount(3);
+  // Pas de correction dans la liste : elle se fait sur la photo en grand.
+  await expect(rows.getByRole("combobox")).toHaveCount(0);
+  const amount = async (text: string | null) => Number(text?.match(/\d+(?:[.,]\d+)?/)?.[0].replace(",", "."));
+  const total = page.locator("section", { has: page.getByRole("heading", { name: "Prix total du lot" }) }).locator("p").first();
+  const before = await amount(await total.textContent());
+  expect(before).toBeGreaterThan(0);
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation");
+
+  await rows.first().getByRole("button", { name: /^Voir .* courbe/ }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await rows.first().getByRole("button", { name: /^Retirer/ }).click();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  const after = await amount(await total.textContent());
+  expect(after).toBeLessThan(before);
+
+  // Photos ajoutées après coup : analysées à la suite, sans retélécharger les empreintes ni perdre la première.
+  const downloads: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("card-fingerprints")) downloads.push(request.url());
+  });
+  await page.getByRole("button", { name: "Ajouter des photos" }).click({ trial: true });
+  await page.locator('input[type="file"]').setInputFiles({ name: "suite.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /^Voir la photo \d en grand$/ })).toHaveCount(2);
+  expect(await amount(await total.textContent())).toBeGreaterThan(after);
+  expect(downloads).toEqual([]);
+});
+
+test("analyse en échec une première fois : réessayée toute seule", async ({ page, account }) => {
+  void account;
+  let requests = 0;
+  await page.route("**/card-fingerprints.bin", (route) => {
+    requests++;
+    return requests === 1 ? route.fulfill({ status: 503 }) : route.continue();
+  });
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  expect(requests).toBe(2);
+});
+
+test("photo en grand : comparer une carte, la corriger, puis donner celle qui a été ratée", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  // Moitié droite vide : la place d'une carte ratée.
+  const photo = await cardPhoto(800, 520, [{ file: ALT, left: 40, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("button", { name: "Voir la photo 1 en grand" }).click();
+  const dialog = page.getByRole("dialog", { name: "Photo 1" });
+  const picture = dialog.getByRole("img", { name: "Photo analysée, cartes reconnues numérotées" });
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+  await dialog.getByRole("button", { name: /^Comparer Alt Cunningham/ }).click();
+  await expect(dialog.getByRole("img", { name: "Sur la photo" })).toBeVisible();
+  await expect(dialog.getByRole("img", { name: "Carte trouvée" })).toBeVisible();
+  await settle(page);
+  await snap(page, "evaluation-comparer");
+
+  await dialog.getByRole("button", { name: "Changer de carte" }).click();
+  await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Rogue Amendiares");
+  await dialog.getByRole("button", { name: /^Choisir Rogue Amendiares/ }).first().click();
+  await expect(dialog.getByRole("button", { name: /^Comparer Rogue Amendiares/ })).toHaveCount(1);
+
+  const spot = dialog.getByRole("button", { name: "Ajouter la carte à cet endroit de la photo" });
+  const box = await spot.boundingBox();
+  if (!box) throw new Error("Photo sans dimensions.");
+  await spot.click({ position: { x: box.width * 0.75, y: box.height / 2 } });
+  await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Alt Cunningham");
+  await dialog.getByRole("button", { name: /^Choisir Alt Cunningham/ }).first().click();
+  await expect(dialog.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toBeVisible();
+
+  // Carte ratée (ici retirée) touchée sur la photo : proposée d'elle-même, sans connaître son nom.
+  await dialog.getByRole("button", { name: /^Comparer Rogue Amendiares/ }).click();
+  await dialog.getByRole("button", { name: /^Retirer/ }).click();
+  const full = await spot.boundingBox();
+  if (!full) throw new Error("Photo sans dimensions.");
+  await spot.click({ position: { x: (full.width * 185) / 800, y: (full.height * 243) / 520 } });
+  await expect(dialog.getByText("Est-ce une de ces cartes ?")).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.getByRole("img", { name: "Sur la photo" })).toBeVisible();
+  await settle(page);
+  await snap(page, "evaluation-proposer");
+  await dialog.getByRole("button", { name: /^Choisir Alt Cunningham/ }).first().click();
+  await expect(dialog.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toHaveCount(2);
+
+  await dialog.getByRole("button", { name: "Fermer" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+});
+
+test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un double compte deux fois", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  // Carte en miroir : autant de détails que les autres, mais impossible à reconnaître.
+  const photo = await cardPhoto(1300, 480, [
+    { file: ALT, left: 40, top: 30, width: 290 },
+    { file: ROGUE, left: 350, top: 30, width: 290, mirrored: true },
+    { file: ROGUE, left: 660, top: 30, width: 290 },
+    { file: ALT, left: 970, top: 30, width: 290 },
+  ]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+
+  await expect(page.getByText("1 carte non reconnue, non comptée")).toBeVisible();
+  // Dernière ligne de la liste : vide, à identifier.
+  await page
+    .getByRole("list")
+    .filter({ hasText: "Carte non reconnue" })
+    .getByRole("listitem")
+    .last()
+    .getByRole("button", { name: "Identifier la carte non reconnue 1" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Photo 1" });
+  await expect(dialog.getByRole("img", { name: "Sur la photo" })).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await snap(page, "evaluation-non-reconnue");
+  await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Alt Cunningham");
+  await dialog.getByRole("button", { name: /^Choisir Alt Cunningham/ }).first().click();
+  await expect(dialog.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toHaveCount(3);
+
+  await dialog.getByRole("button", { name: "Fermer" }).click();
+  await expect(page.getByText("4 cartes dans le lot")).toBeVisible();
+  await expect(page.getByText(/non reconnue/)).toHaveCount(0);
+});

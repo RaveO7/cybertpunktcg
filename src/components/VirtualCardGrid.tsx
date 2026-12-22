@@ -37,11 +37,15 @@ export type CardGridLayout = {
   count: number;
 };
 
+/**
+ * « hidden » compte aussi : une fenêtre ouverte (tiroir de filtres) bloque ainsi le défilement de <main>. Sans
+ * lui, un filtre choisi dans le tiroir faisait perdre le conteneur, et les rangées ne suivaient plus le défilement.
+ */
 function nearestScrollParent(node: HTMLElement | null): HTMLElement | null {
   let current = node?.parentElement ?? null;
   while (current) {
     const { overflowY } = getComputedStyle(current);
-    if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") {
+    if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay" || overflowY === "hidden") {
       return current;
     }
     current = current.parentElement;

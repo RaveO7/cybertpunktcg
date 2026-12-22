@@ -84,3 +84,25 @@ test("mode ajout : la tuile affiche le nombre d'exemplaires déjà possédés", 
   await expect(page.locator(`[data-card-id="${printingId}"]`).getByText("×4", { exact: true })).toBeVisible();
   await snap(page, "cards-add-mode-owned");
 });
+
+test("filtre choisi dans le tiroir : les cartes suivent toujours le défilement", async ({ page, account, isMobile }) => {
+  test.skip(!isMobile, "tiroir de filtres : téléphone et tablette seulement");
+  void account;
+  await page.goto("/fr/cards");
+  await settle(page);
+  await page.getByRole("button", { name: "Filtres", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Filtres" });
+  // Le tiroir bloque le défilement de la page pendant que la liste change de longueur.
+  const closeButton = drawer.getByRole("button", { name: /^[\d\s]+ cartes?$/ });
+  const before = await closeButton.innerText();
+  await drawer.getByRole("button", { name: "Unit", exact: true }).click();
+  await expect(closeButton).not.toHaveText(before);
+  await closeButton.click();
+  await expect(drawer).toHaveCount(0);
+
+  // Bas de la liste : bien au-delà des rangées rendues d'avance.
+  const main = page.locator("main");
+  await main.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+  await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBeGreaterThan(5_000);
+  await expect(page.locator("[data-card-id]").last()).toBeInViewport();
+});

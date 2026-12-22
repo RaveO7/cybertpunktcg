@@ -6,9 +6,8 @@ import { conditionTone, iconBtnClass } from "@/components/card-modal/shared";
 import { OpeningCardGrid } from "@/components/sealed-opening/OpeningCardGrid";
 import type { OpeningContents } from "@/components/sealed-opening/use-sealed-openings";
 import { printingTitle } from "@/lib/cards/printings";
-import { printingSearchEntry, rankBySearch, searchScore } from "@/lib/cards/search";
+import { MIN_SEARCH_LENGTH, searchPrintings } from "@/lib/cards/search";
 import { conditionOptionLabel } from "@/lib/condition-label";
-import { isSealedSetCode } from "@/lib/reference-data";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 
 /** Résultats de recherche affichés : assez pour trouver une carte, légers sur téléphone. */
@@ -36,18 +35,7 @@ export function OpeningContentsEditor({
   const cardsById = useMemo(() => new Map(catalog.cards.map((card) => [card.id, card])), [catalog.cards]);
   const printingsById = useMemo(() => new Map(catalog.printings.map((printing) => [printing.id, printing])), [catalog.printings]);
   // Recherche locale : le catalogue est déjà en mémoire, aucune requête.
-  const results = useMemo(() => {
-    if (query.trim().length < 2) return [];
-    const matching = catalog.printings.filter((printing) => {
-      if (isSealedSetCode(printing.setCode)) return false;
-      const card = cardsById.get(printing.cardId);
-      return card != null && searchScore(printingSearchEntry(card, printing), query) !== null;
-    });
-    return rankBySearch(matching, query, (printing) => {
-      const card = cardsById.get(printing.cardId);
-      return card ? printingSearchEntry(card, printing) : null;
-    }).slice(0, MAX_RESULTS);
-  }, [cardsById, catalog.printings, query]);
+  const results = useMemo(() => searchPrintings(catalog.printings, cardsById, query).slice(0, MAX_RESULTS), [cardsById, catalog.printings, query]);
 
   const titleOf = (printing: PrintingDTO) => printingTitle(cardsById.get(printing.cardId), printing);
   const detailOf = (printing: PrintingDTO) =>
@@ -94,7 +82,7 @@ export function OpeningContentsEditor({
             onChange={(event) => setQuery(event.target.value)}
             className="h-11 w-full border border-line-field bg-panel-2 px-3 text-base outline-none focus:border-cyan"
           />
-          {query.trim().length >= 2 ? (
+          {query.trim().length >= MIN_SEARCH_LENGTH ? (
             results.length === 0 ? (
               <p className="mt-2 text-sm text-muted">{t("sealed.noResult")}</p>
             ) : (

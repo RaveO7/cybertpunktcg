@@ -26,6 +26,7 @@
     "import:official-events": "tsx --env-file=.env scripts/import-official-events.ts",
     "import:sealed-images": "tsx scripts/import-sealed-images.ts",
     "thumbnails": "tsx scripts/generate-thumbnails.ts",
+    "fingerprints": "tsx scripts/generate-card-fingerprints.ts",
     "db:export-postgres": "tsx scripts/export-local-to-postgres.ts",
     "db:sync-prod": "tsx scripts/sync-local-to-prod.ts",
     "test:e2e": "playwright test",
