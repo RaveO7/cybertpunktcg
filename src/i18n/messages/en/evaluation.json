@@ -56,5 +56,6 @@
   "final": "Final price",
   "provisional": "Provisional",
   "stillCounting": "Analysis in progress: the price will still change.",
-  "missedPhotos": "{n, plural, one {# photo not analyzed, not counted} other {# photos not analyzed, not counted}}"
+  "missedPhotos": "{n, plural, one {# photo not analyzed, not counted} other {# photos not analyzed, not counted}}",
+  "unavailable": "“{name}”: your device did not allow this photo to be read. Choose it again."
 }

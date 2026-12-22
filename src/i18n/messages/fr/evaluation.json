@@ -56,5 +56,6 @@
   "final": "Prix final",
   "provisional": "Provisoire",
   "stillCounting": "Analyse en cours : le prix va encore changer.",
-  "missedPhotos": "{n, plural, one {# photo non analysée, non comptée} other {# photos non analysées, non comptées}}"
+  "missedPhotos": "{n, plural, one {# photo non analysée, non comptée} other {# photos non analysées, non comptées}}",
+  "unavailable": "« {name} » : votre appareil n’a pas laissé lire cette photo. Choisissez-la de nouveau."
 }

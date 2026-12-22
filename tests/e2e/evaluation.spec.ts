@@ -1,3 +1,6 @@
+import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { cardPhoto } from "../helpers/card-photo";
 import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures";
 
@@ -161,6 +164,41 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
   await expect(page.getByText("4 cartes dans le lot")).toBeVisible();
   await expect(page.getByText("Prix final")).toBeVisible();
   await expect(page.getByText(/non reconnue/)).toHaveCount(0);
+});
+
+test("photo touchée par le téléphone après le choix : analysée quand même ; refusée dès le choix : signalée", async ({ page, account }) => {
+  void account;
+  // Hors du dossier du test : son nom accentué rend le fichier introuvable pour Chrome sur une machine sans locale.
+  const folder = await mkdtemp(join(tmpdir(), "evaluation-"));
+  const path = join(folder, "lot.jpg");
+  try {
+    await writeFile(path, await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]));
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/card-fingerprints.bin", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/fr/parametres/evaluation");
+    await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+    const download = page.waitForRequest("**/card-fingerprints.bin");
+    await page.locator('input[type="file"]').setInputFiles(path);
+    await download;
+    // Date de modification changée : le navigateur refuse désormais de lire le fichier d'origine.
+    await utimes(path, new Date(), new Date(Date.now() + 60_000));
+    release();
+    await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+
+    await page.evaluate(() => {
+      File.prototype.arrayBuffer = () => Promise.reject(new DOMException("Lecture refusée.", "NotReadableError"));
+    });
+    await page.locator('input[type="file"]').setInputFiles(path);
+    await expect(page.getByText("votre appareil n’a pas laissé lire cette photo")).toBeVisible();
+    await expect(page.getByText("NotReadableError")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ajouter des photos" })).toBeEnabled();
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 test("connexion perdue : photos gardées, puis analysées avec « Réessayer »", async ({ page, account }) => {
