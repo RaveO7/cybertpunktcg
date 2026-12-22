@@ -69,7 +69,7 @@ export function basesE2e(registre, limite = 50) {
     .map(([arbre]) => arbre);
 }
 
-/** Une vérification e2e complète a-t-elle eu lieu ce jour (date locale) ? */
+/** Une vérification e2e complète a-t-elle eu lieu ce jour (date locale) ? Sert à la vérification de nuit. */
 export function completCeJour(registre, maintenant = new Date()) {
   const jour = maintenant.toLocaleDateString("sv-SE");
   return Object.values(registre).some((e) => e.mode === "complet" && e.e2e && new Date(e.e2e).toLocaleDateString("sv-SE") === jour);

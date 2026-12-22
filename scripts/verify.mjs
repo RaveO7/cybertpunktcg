@@ -23,6 +23,7 @@ import { DOSSIER_BUILD_TRAIN, envServeur, portE2e } from "../tests/e2e/setup/ser
 import { TOUS_APPAREILS, choisirAppareils } from "./appareils-e2e.mjs";
 import { DOSSIER_BANC_RAPIDE, prendreBanc } from "./banc.mjs";
 import { restaurerCache, sauvegarderCache } from "./cache-build.mjs";
+import { commandeTypecheck, emplacementsCache, optionsCacheLint, purgerAnciens, restaurer, sauver } from "./cache-verif.mjs";
 import { instablesPlaywright } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
 import { schemaChangeIsAdditive } from "./schema-additif.mjs";
@@ -30,7 +31,6 @@ import { CODE, SCHEMA, choisirMode, selectionnerSpecs, specName, touchesConfig }
 import {
   aReussi,
   basesE2e,
-  completCeJour,
   lireInstables,
   lireRegistre,
   noterInstables,
@@ -111,6 +111,7 @@ const specsConnues = lines(git(["ls-files", "tests/e2e/*.spec.ts"]))
   .concat(changesDepuisMain.filter((f) => /^tests\/e2e\/[^/]+\.spec\.ts$/.test(f) && existsSync(f)))
   .map(specName);
 const quote = (file) => `"${file}"`;
+const cache = emplacementsCache(process.cwd(), dossierVerif);
 const plan = e2e ? planE2e() : planRapide();
 
 function planRapide() {
@@ -118,9 +119,9 @@ function planRapide() {
   const code = changesDepuisMain.filter((f) => existsSync(f) && CODE.test(f));
   const config = touchesConfig(changesDepuisMain);
   const etapes = [];
-  if (code.length || config) etapes.push(["typecheck", "npx next typegen && npx tsc --noEmit"]);
-  if (config) etapes.push(["lint", "npx eslint --max-warnings 0"]);
-  else if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
+  if (code.length || config) etapes.push(["typecheck", commandeTypecheck(cache)]);
+  if (config) etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --max-warnings 0`]);
+  else if (code.length) etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
   if (config) etapes.push(["vitest", "npx vitest run --maxWorkers=4"]);
   else if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --maxWorkers=4 --passWithNoTests ${code.map(quote).join(" ")}`]);
   return { etapes, specs: [], libelle: `Vérification rapide — ${changesDepuisMain.length} fichier(s) modifié(s) depuis ${baseRef}` };
@@ -142,16 +143,15 @@ function planE2e() {
   const { mode, fichiers, raison, vitestDb } = choisirMode({
     changesDepuisMain,
     base,
-    completCeJour: completCeJour(registre),
     forcerComplet,
     schemaAdditif,
   });
   const code = fichiers.filter((f) => existsSync(f) && CODE.test(f));
-  const etapes = [["typecheck", "npx next typegen && npx tsc --noEmit"]];
+  const etapes = [["typecheck", commandeTypecheck(cache)]];
   if (mode === "complet") {
-    etapes.push(["lint", "npx eslint --max-warnings 0"], ["vitest", `npx vitest run ${vitestArgs}`]);
+    etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --max-warnings 0`], ["vitest", `npx vitest run ${vitestArgs}`]);
   } else {
-    if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
+    if (code.length) etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
     if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --passWithNoTests ${vitestArgs} ${code.map(quote).join(" ")}`]);
     // Schéma additif : les Vitest « liés » ne voient pas la base, toute la suite db est lancée à la place du complet.
     if (vitestDb) etapes.push(["vitest (projet db)", `npx vitest run --project db ${vitestArgs}`]);
@@ -168,6 +168,9 @@ if (listOnly) {
 }
 
 // ── Exécution ──
+purgerAnciens(dossierVerif, cache);
+restaurer(cache.tsc);
+restaurer(cache.eslint);
 const rapportsDir = mkdtempSync(path.join(tmpdir(), "verify-rapports-"));
 const vitestInstables = path.join(rapportsDir, "vitest-instables.json");
 const playwrightJson = path.join(rapportsDir, "playwright.json");
@@ -209,6 +212,9 @@ const premiers = await Promise.all([
 ]);
 if (plan.specs.length && premiers.find((r) => r.name === "build e2e")?.code === 0) console.log(`• ${sauvegarderCache(cacheBuild)}`);
 let ok = report(premiers);
+// Caches sauvés seulement après une étape réussie : un échec ne doit pas figer un état douteux.
+if (premiers.some((r) => r.name === "typecheck" && r.code === 0)) sauver(cache.tsc);
+if (premiers.some((r) => r.name === "lint" && r.code === 0)) sauver(cache.eslint);
 // Typecheck, lint et build verts : les e2e tournent même si des tests Vitest échouent, pour connaître tous les
 // tests en échec d'un coup.
 const prets = premiers.every((r) => r.code === 0 || r.name.startsWith("vitest"));

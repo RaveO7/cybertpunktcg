@@ -45,17 +45,16 @@ export const SCHEMA = "prisma/schema.prisma";
 
 /**
  * Mode d'une vérification e2e : « cible » (seulement la différence avec la base vérifiée la plus proche) quand
- * cette base existe, que la différence ne touche pas la configuration et qu'une vérification complète a déjà eu
- * lieu ce jour ; sinon « complet » (tout ce qui a changé depuis main, lint et Vitest complets).
+ * cette base existe et que la différence ne touche pas la configuration ; sinon « complet » (tout ce qui a changé
+ * depuis main, lint et Vitest complets).
  * Exception : si la seule configuration modifiée est un ajout pur au schéma Prisma (`schemaAdditif`, voir
  * scripts/schema-additif.mjs), le mode reste « cible » mais `vitestDb` impose toute la suite Vitest du projet `db`.
- * @param {{ changesDepuisMain: string[], base: { arbre: string, changes: string[] } | null, completCeJour: boolean, forcerComplet?: boolean, schemaAdditif?: boolean }} options
+ * @param {{ changesDepuisMain: string[], base: { arbre: string, changes: string[] } | null, forcerComplet?: boolean, schemaAdditif?: boolean }} options
  * @returns {{ mode: "complet" | "cible", fichiers: string[], raison: string, vitestDb?: boolean }}
  */
-export function choisirMode({ changesDepuisMain, base, completCeJour, forcerComplet = false, schemaAdditif = false }) {
+export function choisirMode({ changesDepuisMain, base, forcerComplet = false, schemaAdditif = false }) {
   if (forcerComplet) return { mode: "complet", fichiers: changesDepuisMain, raison: "demandé" };
   if (!base) return { mode: "complet", fichiers: changesDepuisMain, raison: "aucune base vérifiée" };
-  if (!completCeJour) return { mode: "complet", fichiers: changesDepuisMain, raison: "première vérification complète du jour" };
   const configuration = base.changes.filter((file) => CONFIG.test(file));
   const ciblee = `différence de ${base.changes.length} fichier(s) avec ${base.arbre.slice(0, 8)}`;
   if (configuration.length === 0) return { mode: "cible", fichiers: base.changes, raison: ciblee };
