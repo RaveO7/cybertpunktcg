@@ -7,7 +7,7 @@
   "tips": "For good results: cards lying flat, well lit, no glare on the title. A screenshot of a listing also works.",
   "working": "Analyzing photo {current} of {total}… A few seconds per photo.",
   "unreadable": "“{name}”: unreadable photo. Try a JPEG or PNG file.",
-  "failed": "“{name}”: analysis failed. Check your connection and try again.",
+  "failed": "“{name}”: analysis failed. Close other apps, then add it again.",
   "none": "“{name}”: no card recognized. Try a sharper or closer photo.",
   "photoAlt": "Analyzed photo, recognized cards numbered",
   "total": "Total price of the lot",
@@ -47,5 +47,8 @@
   "notACard": "This is not a card",
   "unknown": "Unrecognized card",
   "chooseCard": "Choose the card",
-  "dismiss": "Ignore unrecognized card {n}"
+  "dismiss": "Ignore unrecognized card {n}",
+  "downloading": "Downloading known cards: {percent}%. Only once per visit.",
+  "offline": "{n, plural, one {Connection too weak: the photo could not be analyzed. It is kept, try again with a better network.} other {Connection too weak: the # photos could not be analyzed. They are kept, try again with a better network.}}",
+  "retry": "Try again"
 }

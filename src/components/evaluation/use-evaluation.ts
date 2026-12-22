@@ -40,7 +40,8 @@ export type MissedCard = { id: string; photoId: string; quad: Quad; cropUrl: str
 /** Carte montrée du doigt : son morceau de photo et les tirages qui lui ressemblent. */
 export type SpotSuggestion = { cropUrl: string; printings: PrintingDTO[] };
 
-type Progress = { done: number; total: number };
+/** Téléchargement des cartes connues (`share` : part reçue), puis analyse des photos. */
+type Progress = { step: "download"; share: number } | { step: "photos"; done: number; total: number };
 
 /** Largeur du cadre d'une carte montrée du doigt : celle des cartes voisines, sinon un cinquième de la photo. */
 export function usualCardWidth(photo: AnalysedPhoto): number {
@@ -52,6 +53,8 @@ export function usualCardWidth(photo: AnalysedPhoto): number {
 export function useEvaluation(catalog: CatalogDTO | null) {
   const [photos, setPhotos] = useState<EvaluatedPhotoState[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
+  /** Photos choisies, gardées quand la connexion a empêché leur analyse. */
+  const [waiting, setWaiting] = useState<File[]>([]);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [corrected, setCorrected] = useState<ReadonlyMap<string, string>>(new Map());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
@@ -114,13 +117,25 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     return url;
   }
 
-  async function analyse(files: File[]) {
+  async function analyse(chosen: File[]) {
+    const files = [...waiting, ...chosen];
     if (files.length === 0) return;
     const controller = (abortRef.current ??= new AbortController());
-    setProgress({ done: 0, total: files.length });
+    const recognizer = (recognizerRef.current ??= createPhotoRecognizer());
+    setWaiting([]);
+    setProgress({ step: "download", share: 0 });
     try {
-      recognizerRef.current ??= createPhotoRecognizer();
-      await recognizerRef.current.recognize(files, controller.signal, (file, result) => {
+      try {
+        await recognizer.load(controller.signal, (share) => setProgress({ step: "download", share }));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        // Remontée au suivi des erreurs ; les photos restent prêtes pour « Réessayer ».
+        reportError(error);
+        setWaiting(files);
+        return;
+      }
+      setProgress({ step: "photos", done: 0, total: files.length });
+      await recognizer.recognize(files, controller.signal, (file, result) => {
         const base = { id: crypto.randomUUID(), name: file.name };
         const photo: EvaluatedPhotoState =
           result.status === "ok"
@@ -133,7 +148,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
               }
             : { ...base, ...result };
         setPhotos((current) => [...current, photo]);
-        setProgress((current) => current && { ...current, done: current.done + 1 });
+        setProgress((current) => (current?.step === "photos" ? { ...current, done: current.done + 1 } : current));
       });
     } finally {
       if (!controller.signal.aborted) setProgress(null);
@@ -174,7 +189,9 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     cards,
     missed,
     progress,
+    waiting: waiting.length,
     analyse,
+    retry: () => analyse([]),
     clear,
     suggest,
     add,

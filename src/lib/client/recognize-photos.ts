@@ -1,13 +1,15 @@
 import { photoRows, type RowRange } from "@/lib/card-recognition/crop";
 import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
+import { FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import type { DetectedCard } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
-import type { RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
+import type { FingerprintsMessage, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
+import { downloadResumable } from "@/lib/client/resumable-download";
 
 /** Carte trouvée, avec son morceau de photo : 57 cartes affichées ne redemandent pas la photo entière à chaque fois. */
 export type PhotoCard = DetectedCard & { crop: Blob };
 
-/** « unreadable » : fichier que le navigateur ne sait pas ouvrir ; « failed » : analyse impossible (réseau, mémoire). */
+/** « unreadable » : fichier que le navigateur ne sait pas ouvrir ; « failed » : analyse impossible (mémoire, le plus souvent). */
 export type PhotoResult =
   | {
       status: "ok";
@@ -26,7 +28,7 @@ export type PhotoResult =
       missed: { quad: Quad; crop: Blob }[];
     }
   | { status: "unreadable" }
-  | { status: "failed" };
+  | { status: "failed"; reason: string };
 
 /** Pixels analysés : assez pour lire 16 cartes sur une photo, sans épuiser la mémoire d'un téléphone. */
 const TARGET_PIXELS = 5_000_000;
@@ -123,6 +125,30 @@ async function cropCard(photo: HTMLImageElement, quad: Quad): Promise<Blob> {
   return crop;
 }
 
+/** Le script du worker vient aussi du réseau : sans réponse à ce délai, la connexion est perdue. */
+const WORKER_START_MS = 15_000;
+
+/** Worker prêt à analyser. Un échec de chargement n'est signalé qu'une fois, tout de suite : il faut l'écouter dès la création. */
+function startWorker(fingerprints: ArrayBuffer, signal: AbortSignal): Promise<Worker> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./recognition-worker.ts", import.meta.url), { type: "module" });
+    const fail = (reason: unknown) => {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(reason);
+    };
+    const timer = setTimeout(() => fail(new Error("Analyse non chargée : connexion sans réponse.")), WORKER_START_MS);
+    signal.addEventListener("abort", () => fail(signal.reason), { once: true });
+    worker.onerror = (event) => fail(new Error(event.message || "Analyse non chargée."));
+    worker.onmessage = () => {
+      clearTimeout(timer);
+      resolve(worker);
+    };
+    const message: FingerprintsMessage = { kind: "fingerprints", bytes: fingerprints };
+    worker.postMessage(message);
+  });
+}
+
 function askWorker(worker: Worker, request: RecognitionRequest, signal: AbortSignal): Promise<Exclude<RecognitionReply, { status: "error" }>> {
   return new Promise((resolve, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
@@ -178,6 +204,8 @@ function drawSpot(photo: HTMLImageElement, quad: Quad): HTMLCanvasElement {
 }
 
 export type PhotoRecognizer = {
+  /** Télécharge tout ce qui sert à l'analyse, une seule fois par visite ; à attendre avant une analyse. */
+  load: (signal: AbortSignal, onProgress: (share: number) => void) => Promise<void>;
   /** Reconnaît les photos l'une après l'autre, sans les envoyer : une photo illisible n'arrête pas les suivantes. */
   recognize: (files: File[], signal: AbortSignal, onPhoto: (file: File, result: PhotoResult) => void) => Promise<void>;
   /** Cherche de plus près la carte d'un endroit de la photo ; `quad` en pixels de l'image donnée. */
@@ -191,7 +219,11 @@ export type PhotoRecognizer = {
  */
 export function createPhotoRecognizer(): PhotoRecognizer {
   let worker: Worker | null = null;
-  const start = () => (worker ??= new Worker(new URL("./recognition-worker.ts", import.meta.url), { type: "module" }));
+  let fingerprints: ArrayBuffer | null = null;
+  const start = async (signal: AbortSignal) => {
+    if (!fingerprints) throw new Error("Empreintes non téléchargées.");
+    return (worker ??= await startWorker(fingerprints, signal));
+  };
   const close = () => {
     worker?.terminate();
     worker = null;
@@ -207,20 +239,26 @@ export function createPhotoRecognizer(): PhotoRecognizer {
   async function recognizePhoto(file: File, signal: AbortSignal): Promise<PhotoResult> {
     const photo = await openPhoto(file);
     if (!photo) return { status: "unreadable" };
+    let reason = "";
     for (const target of [TARGET_PIXELS, RETRY_PIXELS]) {
       try {
-        return await analysePhoto(start(), photo, target, signal);
+        return await analysePhoto(await start(signal), photo, target, signal);
       } catch (error) {
         close();
         if (signal.aborted) break;
         // Remontée au suivi des erreurs du site (écouteur « error » d'installErrorReporting).
         reportError(error);
+        reason = error instanceof Error ? error.message : String(error);
       }
     }
-    return { status: "failed" };
+    return { status: "failed", reason };
   }
 
   return {
+    async load(signal, onProgress) {
+      fingerprints ??= await downloadResumable(FINGERPRINTS_URL, signal, onProgress);
+      await inTurn(() => start(signal));
+    },
     async recognize(files, signal, onPhoto) {
       for (const file of files) {
         const result = await inTurn(() => recognizePhoto(file, signal));
@@ -236,7 +274,7 @@ export function createPhotoRecognizer(): PhotoRecognizer {
         const image = toGray(readPixels(canvas));
         release(canvas);
         const crop = await cropCard(photo, quad);
-        const reply = await askWorker(start(), { kind: "suggest", image }, signal);
+        const reply = await askWorker(await start(signal), { kind: "suggest", image }, signal);
         return { crop, images: reply.status === "suggest" ? reply.images : [] };
       }),
     close,

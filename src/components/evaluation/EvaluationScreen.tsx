@@ -26,7 +26,7 @@ export function EvaluationScreen() {
   const t = useTranslations("evaluation");
   const fmt = useDisplayFormat();
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
-  const { photos, cards, missed, progress, analyse, clear, suggest, dismiss, add, remove, choose } = useEvaluation(catalog);
+  const { photos, cards, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose } = useEvaluation(catalog);
   const fileInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);
@@ -59,7 +59,8 @@ export function EvaluationScreen() {
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
-          void analyse(Array.from(event.target.files ?? []));
+          const files = Array.from(event.target.files ?? []);
+          if (files.length > 0) void analyse(files);
           event.target.value = "";
         }}
       />
@@ -74,11 +75,23 @@ export function EvaluationScreen() {
 
       {progress ? (
         <div role="status" className="flex flex-col gap-2 text-sm text-cyan">
-          <p>{t("working", { current: progress.done + 1, total: progress.total })}</p>
+          <p>
+            {progress.step === "download"
+              ? t("downloading", { percent: Math.round(progress.share * 100) })
+              : t("working", { current: progress.done + 1, total: progress.total })}
+          </p>
           <span className="h-1 w-full animate-pulse bg-cyan/50 motion-reduce:animate-none" aria-hidden="true" />
         </div>
       ) : null}
-      {photos.length === 0 && !progress ? <p className="text-sm text-muted">{catalog || error ? t("tips") : t("loading")}</p> : null}
+      {waiting > 0 ? (
+        <div role="alert" className="flex flex-col gap-3 border border-danger/50 p-3 text-sm text-danger">
+          <p>{t("offline", { n: waiting })}</p>
+          <button type="button" onClick={() => void retryPhotos()} className="h-11 border border-cyan text-cyan hover:bg-cyan/10">
+            {t("retry")}
+          </button>
+        </div>
+      ) : null}
+      {photos.length === 0 && !progress && waiting === 0 ? <p className="text-sm text-muted">{catalog || error ? t("tips") : t("loading")}</p> : null}
 
       {cards.length > 0 ? (
         <section className="border border-yellow/50 bg-panel p-4" aria-live="polite">
