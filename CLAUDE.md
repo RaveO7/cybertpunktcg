@@ -17,6 +17,7 @@
   → `tests/e2e/screenshots/<appareil>/capture_*.png`. Chemins sans « / » initial ; `CAPTURE_SIGNED_OUT=1` pour un visiteur.
 - e2e complets : `npm run test:e2e:desktop`, `npm run test:e2e:mobile` (serveur de test sur le port 3100, à côté du `next dev` sur 3000 ; dans un worktree, port propre au dossier).
 - Worktree : fichiers de `.worktreeinclude` copiés. Créé par `EnterWorktree`, le hook `~/.claude/hooks/worktree-prep.mjs` y installe aussi un `node_modules` propre et lance `.claude/worktree-setup` (client Prisma, miniatures). Créé par `claude -w`, il utilise le `node_modules` du projet principal : pour modifier le schéma Prisma, `npm ci` dans le worktree d'abord (sinon le client généré écraserait celui du principal ; un hook bloque).
+- Images de cartes ajoutées ou changées (`public/card-images/`) : `npm run fingerprints` (≈ 1 min) refait `public/card-fingerprints.bin`, sans quoi la page Évaluation (`/parametres/evaluation`, reconnaissance des cartes sur photo) ne les connaît pas ; `tests/unit/card-recognition.test.ts` échoue si une image y manque.
 - Mutations (une garde de sécurité ou de cache est bien testée) : `npx tsx scripts/mutate-account-checks.ts`, `npx tsx scripts/mutate-cache-checks.ts history`.
 
 ## Tests : ne jamais polluer la base
