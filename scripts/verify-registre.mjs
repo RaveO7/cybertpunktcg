@@ -55,12 +55,6 @@ export function basesTrain(registre, limite = 50) {
     .map(([arbre]) => arbre);
 }
 
-/** Une vérification train complète a-t-elle eu lieu ce jour (date locale) ? */
-export function completCeJour(registre, maintenant = new Date()) {
-  const jour = maintenant.toLocaleDateString("sv-SE");
-  return Object.values(registre).some((e) => e.mode === "complet" && e.train && new Date(e.train).toLocaleDateString("sv-SE") === jour);
-}
-
 // ── Tests instables ──
 
 export const lireInstables = (dossier) => lireJson(path.join(dossier, "instables.json"), []);

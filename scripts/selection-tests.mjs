@@ -44,14 +44,13 @@ export const touchesConfig = (changes) => changes.some((file) => CONFIG.test(fil
 
 /**
  * Mode d'une vérification train : « cible » (seulement la différence avec la base vérifiée la plus proche) quand
- * cette base existe, que la différence ne touche pas la configuration et qu'une vérification complète a déjà eu
- * lieu ce jour ; sinon « complet » (tout ce qui a changé depuis main, lint et Vitest complets).
- * @param {{ changesDepuisMain: string[], base: { arbre: string, changes: string[] } | null, completCeJour: boolean, forcerComplet?: boolean }} options
+ * cette base existe et que la différence ne touche pas la configuration ; sinon « complet » (tout ce qui a changé
+ * depuis main, lint et Vitest complets).
+ * @param {{ changesDepuisMain: string[], base: { arbre: string, changes: string[] } | null, forcerComplet?: boolean }} options
  */
-export function choisirMode({ changesDepuisMain, base, completCeJour, forcerComplet = false }) {
+export function choisirMode({ changesDepuisMain, base, forcerComplet = false }) {
   if (forcerComplet) return { mode: "complet", fichiers: changesDepuisMain, raison: "demandé" };
   if (!base) return { mode: "complet", fichiers: changesDepuisMain, raison: "aucune base vérifiée" };
-  if (!completCeJour) return { mode: "complet", fichiers: changesDepuisMain, raison: "première vérification complète du jour" };
   if (touchesConfig(base.changes)) return { mode: "complet", fichiers: changesDepuisMain, raison: "configuration modifiée" };
   return { mode: "cible", fichiers: base.changes, raison: `différence de ${base.changes.length} fichier(s) avec ${base.arbre.slice(0, 8)}` };
 }

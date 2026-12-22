@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "vitest";
@@ -8,14 +8,14 @@ import { urlAvecAttente } from "../e2e/setup/serveur.mjs";
 import {
   aReussi,
   basesTrain,
-  completCeJour,
   lireInstables,
   lireRegistre,
   noterInstables,
   noterReussite,
   retirerInstable,
 } from "../../scripts/verify-registre.mjs";
-import { selectionnerSpecs, touchesConfig } from "../../scripts/selection-tests.mjs";
+import { choisirMode, selectionnerSpecs, touchesConfig } from "../../scripts/selection-tests.mjs";
+import { cleCache, commandeTypecheck, emplacementsCache, optionsCacheLint, purgerAnciens, restaurer, sauver } from "../../scripts/cache-verif.mjs";
 
 let dossier: string;
 beforeEach(() => {
@@ -42,13 +42,57 @@ describe("registre des vérifications", () => {
     assert.deepEqual(basesTrain(lireRegistre(dossier)), ["recent", "ancien"]);
   });
 
-  it("sait si une vérification complète a eu lieu ce jour", () => {
-    noterReussite(dossier, "cible", "train", { mode: "cible" });
-    assert.equal(completCeJour(lireRegistre(dossier)), false);
-    noterReussite(dossier, "complet", "train", { mode: "complet" });
-    assert.equal(completCeJour(lireRegistre(dossier)), true);
-    const demain = new Date(Date.now() + 86_400_000);
-    assert.equal(completCeJour(lireRegistre(dossier), demain), false);
+});
+
+describe("mode d'une vérification train", () => {
+  const base = { arbre: "abcdef123456", changes: ["src/lib/x.ts"] };
+  const changesDepuisMain = ["src/lib/x.ts", "src/lib/y.ts"];
+
+  it("cible la différence avec la base vérifiée, sans exiger de complet dans la journée", () => {
+    const choix = choisirMode({ changesDepuisMain, base });
+    assert.equal(choix.mode, "cible");
+    assert.deepEqual(choix.fichiers, base.changes);
+  });
+
+  it("passe en complet sans base, si la configuration change ou sur demande", () => {
+    assert.equal(choisirMode({ changesDepuisMain, base: null }).mode, "complet");
+    assert.equal(choisirMode({ changesDepuisMain, base: { ...base, changes: ["package.json"] } }).mode, "complet");
+    assert.equal(choisirMode({ changesDepuisMain, base, forcerComplet: true }).mode, "complet");
+  });
+});
+
+describe("caches du typecheck et du lint", () => {
+  it("la clé change avec le lockfile ou le tsconfig, pas avec un contenu identique", () => {
+    assert.equal(cleCache(["lock", "tsconfig"]), cleCache(["lock", "tsconfig"]));
+    assert.notEqual(cleCache(["lock", "tsconfig"]), cleCache(["lock2", "tsconfig"]));
+    assert.notEqual(cleCache(["ab", "c"]), cleCache(["a", "bc"]));
+  });
+
+  it("sauve puis restaure un cache d'un dossier à l'autre, et purge les clés périmées", () => {
+    const racine = path.join(dossier, "copie");
+    mkdirSync(racine);
+    writeFileSync(path.join(racine, "package-lock.json"), "v1");
+    writeFileSync(path.join(racine, "tsconfig.json"), "{}");
+    const commun = path.join(dossier, "claude-verify");
+    const cache = emplacementsCache(racine, commun);
+    assert.equal(restaurer(cache.tsc), false);
+    mkdirSync(path.dirname(cache.tsc.local), { recursive: true });
+    writeFileSync(cache.tsc.local, "infos");
+    assert.equal(sauver(cache.tsc), true);
+    rmSync(cache.tsc.local);
+    assert.equal(restaurer(cache.tsc), true);
+    assert.equal(readFileSync(cache.tsc.local, "utf8"), "infos");
+
+    writeFileSync(path.join(commun, "tsc-ancienne.tsbuildinfo"), "x");
+    writeFileSync(path.join(commun, "registre.json"), "{}");
+    purgerAnciens(commun, cache);
+    assert.deepEqual(readdirSync(commun).sort(), ["registre.json", path.basename(cache.tsc.commun)].sort());
+  });
+
+  it("les commandes utilisent le cache incrémental et la stratégie par contenu", () => {
+    const cache = emplacementsCache(dossier, path.join(dossier, "v"));
+    assert.match(commandeTypecheck(cache), /--incremental --tsBuildInfoFile ".*verify-tsc\.tsbuildinfo"/);
+    assert.match(optionsCacheLint(cache), /--cache --cache-strategy content --cache-location ".*verify-eslint\.cache"/);
   });
 });
 
