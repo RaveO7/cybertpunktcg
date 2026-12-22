@@ -6,7 +6,7 @@ Compter les clics vers CardNexus depuis les liens d'achat du site, sans cookie n
 ## Requirements
 
 ### Requirement: Mesure de chaque clic d'achat CardNexus
-Le site SHALL enregistrer un clic sortant à chaque activation d'un lien d'achat CardNexus, à quatre emplacements : le bouton « Acheter » de la fiche carte, le lien CardNexus d'une ligne du tableau des impressions, le bouton « Acheter les cartes manquantes » d'un deck (lien panier ou repli qui copie la liste) et le lien CardNexus d'une ligne de la liste de souhaits. Un clic au bouton principal, au bouton du milieu ou au clavier SHALL être compté. La mesure MUST NOT retarder ni empêcher l'ouverture de CardNexus, et son échec SHALL rester invisible pour le visiteur.
+Le site SHALL enregistrer un clic sortant à chaque activation d'un lien d'achat CardNexus, à cinq emplacements : le bouton « Acheter sur CardNexus » de la fiche carte, le bouton d'une ligne du tableau des impressions, le bouton « Acheter sur CardNexus » de la fenêtre de carte de l'application, le bouton « Acheter les cartes manquantes » d'un deck (lien panier ou repli qui copie la liste) et le lien CardNexus d'une ligne de la liste de souhaits. Un clic au bouton principal, au bouton du milieu ou au clavier SHALL être compté. La mesure MUST NOT retarder ni empêcher l'ouverture de CardNexus, et son échec SHALL rester invisible pour le visiteur.
 
 #### Scenario: Bouton de la fiche carte
 - **WHEN** un visiteur clique sur « Acheter » de la fiche de Johnny Silverhand
@@ -26,6 +26,10 @@ Le site SHALL enregistrer un clic sortant à chaque activation d'un lien d'achat
 
 ### Requirement: Contenu d'un clic sortant
 Un clic sortant SHALL contenir uniquement : la date et l'heure, l'emplacement, la carte concernée par son nom public (aucune pour le deck), la langue de la page, le type d'appareil, le pays déduit par l'hébergeur et l'empreinte du jour, calculée comme celle des pages vues. Il MUST NOT contenir d'adresse IP, d'agent utilisateur complet, d'identifiant de compte, de deck ni d'adresse de destination.
+
+#### Scenario: Fenêtre de carte de l'application
+- **WHEN** un visiteur connecté clique sur « Acheter sur CardNexus » dans la fenêtre d'une carte du catalogue
+- **THEN** CardNexus s'ouvre dans un nouvel onglet et un clic est enregistré avec l'emplacement « fenêtre de carte » et la carte
 
 #### Scenario: Ligne de la liste de souhaits
 - **WHEN** un visiteur connecté clique sur CardNexus pour une carte de sa liste de souhaits

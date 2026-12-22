@@ -56,6 +56,7 @@
   "addToCollection": "Zur Sammlung hinzufügen",
   "backToList": "Alle Karten",
   "buy": "Kaufen",
+  "buyCta": "Auf CardNexus kaufen",
   "buyOnCardnexus": "{name} auf CardNexus kaufen",
   "buyColumn": "Kaufen",
   "buyPrintingOnCardnexus": "{set} Nr. {number} ({language}) auf CardNexus kaufen",

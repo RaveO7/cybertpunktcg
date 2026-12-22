@@ -41,6 +41,7 @@
     "placement": {
       "card": "Scheda carta",
       "printing": "Riga di stampa",
+      "modal": "Finestra carta (app)",
       "deck": "Mazzo (carte mancanti)",
       "wishlist": "Lista dei desideri"
     }

@@ -41,6 +41,7 @@
     "placement": {
       "card": "Fiche carte",
       "printing": "Ligne d'impression",
+      "modal": "Fenêtre de carte (appli)",
       "deck": "Deck (cartes manquantes)",
       "wishlist": "Liste de souhaits"
     }

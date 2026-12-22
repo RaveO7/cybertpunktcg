@@ -1,9 +1,10 @@
 // Tableau des impressions d'une fiche de carte, avec un lien d'achat CardNexus propre à chaque impression.
 
 import { getFormatter, getTranslations } from "next-intl/server";
-import { HubLink, hubLinkClass } from "@/components/public-site/CardHubLinks";
+import { BuyLink } from "@/components/BuyButton";
+import { HubLink } from "@/components/public-site/CardHubLinks";
 import { buyTrackingAttributes } from "@/lib/client/outbound-click";
-import { cardnexusHref, externalLinkRel } from "@/lib/marketplace-links";
+import { cardnexusHref } from "@/lib/marketplace-links";
 import { hubSlug, type CardHub } from "@/lib/seo/card-hubs";
 import type { PublicCard } from "@/lib/seo/public-catalog";
 import type { Locale } from "@/i18n/config";
@@ -61,20 +62,19 @@ export async function CardPrintingsTable({
                   </td>
                   <td className="py-2 pr-3 text-right font-mono">{printing.marketPrice ? formatPrice(printing.marketPrice) : "—"}</td>
                   <td className="py-2 text-right">
-                    <a
+                    <BuyLink
                       href={buy.href}
-                      target="_blank"
-                      rel={externalLinkRel(buy.sponsored)}
+                      sponsored={buy.sponsored}
+                      size="sm"
                       aria-label={t("buyPrintingOnCardnexus", {
                         set: printing.setName,
                         number: printing.collectorNumber,
                         language: printing.language.toUpperCase(),
                       })}
                       {...buyTrackingAttributes("printing", card.slug)}
-                      className={hubLinkClass}
                     >
-                      CardNexus
-                    </a>
+                      {t("buy")}
+                    </BuyLink>
                   </td>
                 </tr>
               );

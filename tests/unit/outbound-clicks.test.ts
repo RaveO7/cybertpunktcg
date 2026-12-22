@@ -4,7 +4,7 @@ import { buyTrackingAttributes, outboundClickBody } from "../../src/lib/client/o
 
 describe("outboundClickSchema", () => {
   it("accepte un emplacement de carte avec sa carte et le deck sans carte", () => {
-    for (const placement of ["card", "printing", "wishlist"]) {
+    for (const placement of ["card", "printing", "modal", "wishlist"]) {
       expect(outboundClickSchema.safeParse({ placement, card: "johnny-silverhand", locale: "fr" }).success).toBe(true);
     }
     expect(outboundClickSchema.safeParse({ placement: "deck", locale: "en" }).success).toBe(true);
