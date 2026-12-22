@@ -156,7 +156,9 @@ export async function saveCollectionBatch(
       saved.push(toDTO(row));
     }
     return saved;
-  });
+    // Base partagée sous charge (SQLite verrouillée par un autre écrivain) : les 2 s / 5 s par défaut de Prisma
+    // font échouer un lot de 400 lignes. Mêmes bornes que les autres transactions du projet.
+  }, { maxWait: 10_000, timeout: 20_000 });
 }
 
 type ImportInput = {
