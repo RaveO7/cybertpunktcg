@@ -6,11 +6,12 @@
 
 - **Circuit de livraison** (vérifications, étapes de `/livrer`, que faire en cas d'échec) : `docs/livraison.md`. En bref :
   - Vérification **rapide** (fin de tâche, hook `.claude/hooks/verify-on-stop.mjs`, tout seul) : `npm run verify` = typecheck, lint des fichiers modifiés depuis `origin/main`, Vitest liés, **sans e2e** ; échec → corriger avant de terminer (3 essais max, puis le signaler).
-  - Vérification **e2e** (avant le push, par `/livrer`) : `node scripts/verify.mjs --e2e` = e2e sur les 4 appareils en parallèle (build de production) ; ciblée sur la différence avec le dernier code vérifié, complète si la configuration change ou à la première du jour. Une seule à la fois sur la machine (banc). `--list` montre la sélection.
+  - Vérification **e2e** (avant le push, par `/livrer`) : `node scripts/verify.mjs --e2e` = e2e sur **desktop-chrome et pixel** en parallèle (build de production) ; les 4 appareils (iPhone, Pixel, Chrome, Safari) seulement avec `--tous-appareils` (vérification complète de nuit) ou `--complet` forcé à la main ; ciblée sur la différence avec le dernier code vérifié, complète si la configuration change. Une seule à la fois sur la machine (banc). `--list` montre la sélection.
   - Un code déjà vérifié n'est jamais revérifié (registre commun à tous les worktrees). Ne pas relancer ces vérifications à la main en plus. Reste à faire soi-même : essayer la tâche dans l'app locale et les captures si l'interface change.
+  - Garde `.claude/hooks/garde-processus.mjs` : jamais d'arrêt de processus par nom (`taskkill /IM`, `Stop-Process -Name`, `pkill node`…), seulement tes propres PID (`taskkill /PID <pid>`).
 - Vérification rapide sans e2e (typecheck + lint + tests unitaires) : `npm run check`
 - Typecheck : `npm run typecheck` · Lint : `npm run lint`
-- Un fichier de test : `npx vitest run tests/unit/x.test.ts` · Suites : `npm run test:unit`, `npm run test:db` (base SQLite, en série)
+- Un fichier de test : `npx vitest run tests/unit/x.test.ts` · Suites : `npm run test:unit`, `npm run test:db` (base SQLite, fichiers en parallèle, une copie de la base par fichier)
 - Captures d'une page modifiée (desktop + mobile, compte de test créé puis supprimé) :
   `CAPTURE_PATHS="fr/collection,fr/decks" npx playwright test capture --project=desktop-chrome --project=pixel`
   → `tests/e2e/screenshots/<appareil>/capture_*.png`. Chemins sans « / » initial ; `CAPTURE_SIGNED_OUT=1` pour un visiteur.

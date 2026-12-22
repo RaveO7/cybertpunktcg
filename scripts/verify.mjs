@@ -3,9 +3,13 @@
 //   npm run verify                    rapide (fin de tâche) : typecheck, lint des fichiers modifiés depuis main,
 //                                     Vitest liés ; aucun e2e
 //   npm run verify -- --e2e           e2e (avant le push, par /livrer) : banc machine, puis typecheck, lint, Vitest
-//                                     et e2e (4 appareils, en parallèle, build de production) ; complet, ou ciblé sur
-//                                     la différence avec le dernier code vérifié (voir choisirMode)
-//   --complet                         e2e : force la vérification complète
+//                                     et e2e (desktop-chrome et pixel, en parallèle, build de production) ; complet,
+//                                     ou ciblé sur la différence avec le dernier code vérifié (voir choisirMode)
+//   --complet                         e2e : force la vérification complète, e2e sur les 4 appareils
+//   --tous-appareils                  e2e : e2e sur les 4 appareils (iphone, pixel, desktop-chrome, desktop-safari),
+//                                     vérification complète
+//   --nuit                            vérification complète de tout le code (tous les e2e, 4 appareils), sans
+//                                     différence avec main : lancée chaque nuit par scripts/verification-nuit.mjs
 //   --list                            affiche seulement ce qui serait lancé
 //   --instable-corrige "<fragment>"   retire un test corrigé de la liste des instables
 //
@@ -15,15 +19,18 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os, { tmpdir } from "node:os";
 import path from "node:path";
-import { envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
+import { DOSSIER_BUILD_TRAIN, envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
+import { TOUS_APPAREILS, choisirAppareils } from "./appareils-e2e.mjs";
 import { DOSSIER_BANC_RAPIDE, prendreBanc } from "./banc.mjs";
+import { restaurerCache, sauvegarderCache } from "./cache-build.mjs";
+import { commandeTypecheck, emplacementsCache, optionsCacheLint, purgerAnciens, restaurer, sauver } from "./cache-verif.mjs";
 import { instablesPlaywright } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
-import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
+import { schemaChangeIsAdditive } from "./schema-additif.mjs";
+import { CODE, SCHEMA, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
 import {
   aReussi,
   basesE2e,
-  completCeJour,
   lireInstables,
   lireRegistre,
   noterInstables,
@@ -33,8 +40,17 @@ import {
 
 const args = process.argv.slice(2);
 const valeur = (nom) => (args.includes(nom) ? (args[args.indexOf(nom) + 1] ?? "") : undefined);
-const e2e = args.includes("--e2e");
+// --nuit : vérification complète d'un code sans différence avec main (scripts/verification-nuit.mjs) : tous les e2e
+// sur les 4 appareils, inscrite « complet » au registre.
+const nuit = args.includes("--nuit");
+const e2e = args.includes("--e2e") || nuit;
 const listOnly = args.includes("--list");
+// Appareils des e2e : desktop-chrome et pixel ; les quatre pour une vérification explicitement complète
+// (--tous-appareils, ou --complet forcé à la main). --tous-appareils impose aussi le mode complet : une base
+// vérifiée sur deux appareils ne dispense pas de rejouer le reste sur les quatre.
+const tousAppareils = args.includes("--tous-appareils") || nuit;
+const forcerComplet = args.includes("--complet") || tousAppareils;
+const appareils = choisirAppareils({ tousAppareils, forcerComplet });
 
 const git = (gitArgs, env) => {
   const result = spawnSync("git", gitArgs, { encoding: "utf8", env: { ...process.env, ...env } });
@@ -65,7 +81,8 @@ function fingerprint() {
 const niveau = e2e ? "e2e" : "rapide";
 // Registre consulté avant le banc : un code déjà vérifié répond tout de suite, même pendant la vérification d'un autre.
 const tree = fingerprint();
-if (!listOnly && aReussi(lireRegistre(dossierVerif), tree, niveau)) {
+// La nuit, un code déjà vérifié en ciblé ne suffit pas : il faut l'inscription « complet ».
+if (!listOnly && !nuit && aReussi(lireRegistre(dossierVerif), tree, niveau, { tousAppareils: appareils.length === TOUS_APPAREILS.length })) {
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
@@ -94,6 +111,7 @@ const specsConnues = lines(git(["ls-files", "tests/e2e/*.spec.ts"]))
   .concat(changesDepuisMain.filter((f) => /^tests\/e2e\/[^/]+\.spec\.ts$/.test(f) && existsSync(f)))
   .map(specName);
 const quote = (file) => `"${file}"`;
+const cache = emplacementsCache(process.cwd(), dossierVerif);
 const plan = e2e ? planE2e() : planRapide();
 
 function planRapide() {
@@ -101,9 +119,9 @@ function planRapide() {
   const code = changesDepuisMain.filter((f) => existsSync(f) && CODE.test(f));
   const config = touchesConfig(changesDepuisMain);
   const etapes = [];
-  if (code.length || config) etapes.push(["typecheck", "npx next typegen && npx tsc --noEmit"]);
-  if (config) etapes.push(["lint", "npx eslint --max-warnings 0"]);
-  else if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
+  if (code.length || config) etapes.push(["typecheck", commandeTypecheck(cache)]);
+  if (config) etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --max-warnings 0`]);
+  else if (code.length) etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
   if (config) etapes.push(["vitest", "npx vitest run --maxWorkers=4"]);
   else if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --maxWorkers=4 --passWithNoTests ${code.map(quote).join(" ")}`]);
   return { etapes, specs: [], libelle: `Vérification rapide — ${changesDepuisMain.length} fichier(s) modifié(s) depuis ${baseRef}` };
@@ -120,32 +138,39 @@ function planE2e() {
     const changes = lines(diff.stdout).map((f) => f.replaceAll("\\", "/"));
     if (!base || changes.length < base.changes.length) base = { arbre, changes };
   }
-  const { mode, fichiers, raison } = choisirMode({
+  // Le schéma n'est comparé que s'il a changé depuis la base vérifiée.
+  const schemaAdditif = base?.changes.includes(SCHEMA) ? schemaChangeIsAdditive(git(["show", `${base.arbre}:${SCHEMA}`]), git(["show", `${tree}:${SCHEMA}`])) : false;
+  const { mode, fichiers, raison, vitestDb } = choisirMode({
     changesDepuisMain,
     base,
-    completCeJour: completCeJour(registre),
-    forcerComplet: args.includes("--complet"),
+    forcerComplet,
+    schemaAdditif,
   });
   const code = fichiers.filter((f) => existsSync(f) && CODE.test(f));
-  const etapes = [["typecheck", "npx next typegen && npx tsc --noEmit"]];
+  const etapes = [["typecheck", commandeTypecheck(cache)]];
   if (mode === "complet") {
-    etapes.push(["lint", "npx eslint --max-warnings 0"], ["vitest", `npx vitest run ${vitestArgs}`]);
+    etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --max-warnings 0`], ["vitest", `npx vitest run ${vitestArgs}`]);
   } else {
-    if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
+    if (code.length) etapes.push(["lint", `npx eslint ${optionsCacheLint(cache)} --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
     if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --passWithNoTests ${vitestArgs} ${code.map(quote).join(" ")}`]);
+    // Schéma additif : les Vitest « liés » ne voient pas la base, toute la suite db est lancée à la place du complet.
+    if (vitestDb) etapes.push(["vitest (projet db)", `npx vitest run --project db ${vitestArgs}`]);
   }
-  const specs = selectionnerSpecs(fichiers, specsConnues).sort();
+  const specs = nuit ? [...new Set(specsConnues)].sort() : selectionnerSpecs(fichiers, specsConnues).sort();
   return { mode, etapes, specs, libelle: `Vérification e2e (${mode} : ${raison})` };
 }
 
 console.log(plan.libelle);
 if (listOnly) {
   for (const [name, command] of plan.etapes) console.log(`• ${name}\n    ${command}`);
-  console.log(plan.specs.length ? `• e2e ${plan.specs.join(", ")} (4 appareils, build de production, en parallèle)` : "• e2e : aucun");
+  console.log(plan.specs.length ? `• e2e ${plan.specs.join(", ")} (build de production, en parallèle)\n    appareils : ${appareils.join(", ")}` : "• e2e : aucun");
   process.exit(0);
 }
 
 // ── Exécution ──
+purgerAnciens(dossierVerif, cache);
+restaurer(cache.tsc);
+restaurer(cache.eslint);
 const rapportsDir = mkdtempSync(path.join(tmpdir(), "verify-rapports-"));
 const vitestInstables = path.join(rapportsDir, "vitest-instables.json");
 const playwrightJson = path.join(rapportsDir, "playwright.json");
@@ -174,21 +199,33 @@ const report = (results) => {
 const port = portE2e();
 const envE2e = envServeur({ databaseUrl: process.env.DATABASE_URL ?? "", baseURL: `http://localhost:${port}`, train: true });
 // Étapes rapides et build e2e en parallèle (même environnement que le serveur de test), puis les e2e si tout passe.
+// Le cache de build (Turbopack) est commun à tous les worktrees : restauré avant le build, resauvegardé s'il réussit.
+const cacheBuild = {
+  racineCommune: path.join(path.dirname(dossierVerif), "claude-build-cache"),
+  dossierProjet: process.cwd(),
+  distDir: DOSSIER_BUILD_TRAIN,
+};
+if (plan.specs.length) console.log(`• ${restaurerCache(cacheBuild)}`);
 const premiers = await Promise.all([
   ...plan.etapes.map((etape) => run(etape)),
   ...(plan.specs.length ? [run(["build e2e", "npx next build"], envE2e)] : []),
 ]);
+if (plan.specs.length && premiers.find((r) => r.name === "build e2e")?.code === 0) console.log(`• ${sauvegarderCache(cacheBuild)}`);
 let ok = report(premiers);
+// Caches sauvés seulement après une étape réussie : un échec ne doit pas figer un état douteux.
+if (premiers.some((r) => r.name === "typecheck" && r.code === 0)) sauver(cache.tsc);
+if (premiers.some((r) => r.name === "lint" && r.code === 0)) sauver(cache.eslint);
 // Typecheck, lint et build verts : les e2e tournent même si des tests Vitest échouent, pour connaître tous les
 // tests en échec d'un coup.
 const prets = premiers.every((r) => r.code === 0 || r.name.startsWith("vitest"));
 let instablesE2e = [];
 if (prets && plan.specs.length) {
   libererPort(port);
-  const projets = ["iphone", "pixel", "desktop-chrome", "desktop-safari"].flatMap((p) => [p, `${p}-serie`]);
+  const projets = appareils.flatMap((p) => [p, `${p}-serie`]);
   const fichiersSpecs = plan.specs.map((s) => `tests/e2e/${s}.spec.ts`).join(" ");
-  const resultatE2e = await run([`e2e ${plan.specs.join(", ")} (4 appareils)`, `npx playwright test ${fichiersSpecs} ${projets.map((p) => `--project=${p}`).join(" ")}`], {
+  const resultatE2e = await run([`e2e ${plan.specs.join(", ")} (appareils : ${appareils.join(", ")})`, `npx playwright test ${fichiersSpecs} ${projets.map((p) => `--project=${p}`).join(" ")}`], {
     E2E_MODE: "train",
+    E2E_APPAREILS: appareils.join(","),
     PLAYWRIGHT_JSON_OUTPUT_FILE: playwrightJson,
   });
   instablesE2e = instablesPlaywright(lireJsonSur(playwrightJson, { suites: [] }));
@@ -202,7 +239,7 @@ rmSync(rapportsDir, { recursive: true, force: true });
 // exitCode plutôt que process.exit : sur un tube (hook), process.exit coupe la sortie pas encore écrite.
 if (!ok) process.exitCode = 1;
 // Le code a pu changer pendant la vérification : on ne mémorise que l'empreinte vérifiée si elle tient encore.
-else if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode } : {});
+else if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode, appareils } : {});
 if (ok) console.log(`✓ vérification ${niveau} réussie`);
 const connus = lireInstables(dossierVerif);
 if (ok && e2e && connus.length) {

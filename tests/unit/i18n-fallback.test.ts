@@ -26,7 +26,9 @@ describe("i18n : repli quand une traduction manque", () => {
     assert.deepEqual(missingKeys(fr, it_), ["landing.lead", "landing.cta", "landing.steps"]);
   });
 
-  it("chargement réel : chaque langue reçoit toutes les clés de la référence", async () => {
+  // Premier import à froid de ~100 fichiers JSON transformés par Vite : plusieurs dizaines de secondes sous
+  // charge (builds, simulations d'autres sessions), au-delà du délai de 30 s des tests unitaires.
+  it("chargement réel : chaque langue reçoit toutes les clés de la référence", { timeout: 180_000 }, async () => {
     for (const locale of ["en", "de", "es", "it"] as const) {
       const messages = await loadMessages(locale);
       assert.deepEqual(missingKeys(reference, messages), [], locale);

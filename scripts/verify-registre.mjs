@@ -1,8 +1,10 @@
 // Mémoire des vérifications, commune à toutes les copies de travail du dépôt (<git-common-dir>/claude-verify) :
-// - registre.json : empreintes (arbres git) qui ont réussi un niveau (« rapide » ou « e2e ») ;
+// - registre.json : empreintes (arbres git) qui ont réussi un niveau (« rapide » ou « e2e », avec les appareils
+//   des e2e joués ; une entrée sans liste date d'avant la distinction : quatre appareils) ;
 // - instables.json : tests passés seulement à la relance pendant une vérification e2e.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { couvreTousAppareils } from "./appareils-e2e.mjs";
 
 const MAX_ENTREES = 500;
 
@@ -28,18 +30,31 @@ function ecrireJson(fichier, valeur) {
 
 export const lireRegistre = (dossier) => lireJson(path.join(dossier, "registre.json"), {});
 
-/** Une réussite e2e vaut aussi pour le niveau rapide. */
-export function aReussi(registre, arbre, niveau) {
+/**
+ * Une réussite e2e vaut aussi pour le niveau rapide. `tousAppareils` : au niveau e2e, exige que les e2e aient
+ * été joués sur les quatre appareils (une réussite sur deux appareils ne suffit pas à une vérification complète de nuit).
+ */
+export function aReussi(registre, arbre, niveau, { tousAppareils = false } = {}) {
   const entree = registre[arbre];
   if (!entree) return false;
-  return niveau === "rapide" ? Boolean(entree.rapide || entree.e2e) : Boolean(entree.e2e);
+  if (niveau === "rapide") return Boolean(entree.rapide || entree.e2e);
+  return Boolean(entree.e2e) && (!tousAppareils || couvreTousAppareils(entree.appareils));
 }
 
-/** `mode` (e2e seulement) : « complet » ou « cible » (revérification d'une différence). */
-export function noterReussite(dossier, arbre, niveau, { mode } = {}) {
+/**
+ * `mode` (e2e seulement) : « complet » ou « cible » (revérification d'une différence). `appareils` (e2e
+ * seulement) : appareils des e2e joués ; s'ajoutent à ceux déjà notés pour ce code.
+ */
+export function noterReussite(dossier, arbre, niveau, { mode, appareils } = {}) {
   const registre = lireRegistre(dossier);
   const maintenant = new Date().toISOString();
-  registre[arbre] = { ...registre[arbre], [niveau]: maintenant, ...(mode ? { mode } : {}) };
+  const joues = appareils ? [...new Set([...(registre[arbre]?.appareils ?? []), ...appareils])] : undefined;
+  registre[arbre] = {
+    ...registre[arbre],
+    [niveau]: maintenant,
+    ...(mode ? { mode } : {}),
+    ...(joues ? { appareils: joues } : {}),
+  };
   const date = (e) => e.e2e ?? e.rapide ?? "";
   const gardees = Object.entries(registre).sort(([, a], [, b]) => date(b).localeCompare(date(a))).slice(0, MAX_ENTREES);
   ecrireJson(path.join(dossier, "registre.json"), Object.fromEntries(gardees));
@@ -54,7 +69,7 @@ export function basesE2e(registre, limite = 50) {
     .map(([arbre]) => arbre);
 }
 
-/** Une vérification e2e complète a-t-elle eu lieu ce jour (date locale) ? */
+/** Une vérification e2e complète a-t-elle eu lieu ce jour (date locale) ? Sert à la vérification de nuit. */
 export function completCeJour(registre, maintenant = new Date()) {
   const jour = maintenant.toLocaleDateString("sv-SE");
   return Object.values(registre).some((e) => e.mode === "complet" && e.e2e && new Date(e.e2e).toLocaleDateString("sv-SE") === jour);

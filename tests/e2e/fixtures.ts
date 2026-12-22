@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import path from "node:path";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page, type Request } from "@playwright/test";
 import { createSession, registerAccount, SESSION_COOKIE } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requireRunId, runClientIp, runEmailPrefix, SCREENSHOTS_DIR } from "./setup/paths";
@@ -26,6 +26,12 @@ export const test = base.extend<Fixtures>({
   // pendant les tests ont leur propre clé (supprimée à la fin), jamais celle de l'utilisateur.
   extraHTTPHeaders: async ({}, provide) => {
     await provide({ "x-forwarded-for": runClientIp(requireRunId()) });
+  },
+
+  // Suivi des requêtes dès la création de la page, pour que `settle` connaisse celles déjà parties.
+  page: async ({ page }, provide) => {
+    suivre(page);
+    await provide(page);
   },
 
   account: async ({ context, baseURL, signedIn }, provide, testInfo) => {
@@ -60,9 +66,36 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-/** Attend la fin des requêtes de la page (données préchargées au repos comprises), sans échouer. */
+// Requêtes en cours par page, hors préchargements des liens de Next (`next-router-prefetch`) : ceux-ci peuvent
+// rester ouverts plus de 10 s en arrière-plan et faisaient attendre `networkidle` jusqu'au délai complet.
+const enCours = new WeakMap<Page, Set<Request>>();
+
+function suivre(page: Page) {
+  const requetes = new Set<Request>();
+  enCours.set(page, requetes);
+  page.on("request", (requete) => {
+    if (requete.headers()["next-router-prefetch"]) return;
+    requetes.add(requete);
+  });
+  const fin = (requete: Request) => requetes.delete(requete);
+  page.on("requestfinished", fin);
+  page.on("requestfailed", fin);
+  return requetes;
+}
+
+/** Attend la fin des requêtes de la page (préchargements de liens exclus), 10 s au plus, sans échouer. */
 export async function settle(page: Page) {
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
+  const requetes = enCours.get(page) ?? suivre(page);
+  // Sans écouteur posé dès la création de la page (fenêtre ouverte par un lien), les requêtes déjà parties sont
+  // inconnues : la fenêtre de calme de 500 ms ci-dessous (celle de `networkidle`) les couvre.
+  await page.waitForLoadState("load", { timeout: 10_000 }).catch(() => undefined);
+  const limite = Date.now() + 10_000;
+  let calmeDepuis = Date.now();
+  while (Date.now() < limite && !page.isClosed()) {
+    if (requetes.size > 0) calmeDepuis = Date.now();
+    else if (Date.now() - calmeDepuis >= 500) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }
 
 /** Capture pleine page dans tests/e2e/screenshots/<appareil>/<nom>.png, pour relecture (pas de comparaison). */
