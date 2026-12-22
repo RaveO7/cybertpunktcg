@@ -36,13 +36,17 @@ export function tickets(dossier = DOSSIER_BANC, estVivant = vivant) {
   return vivants;
 }
 
+// Banc des vérifications rapides (fin de tâche de chaque session) : plusieurs places, sinon N sessions lancent
+// chacune typecheck + lint + Vitest en même temps et saturent le processeur.
+export const DOSSIER_BANC_RAPIDE = process.env.BANC_RAPIDE_DOSSIER ?? path.join(os.tmpdir(), "claude-banc-rapide");
+
 /**
- * Attend le banc puis le garde jusqu'à `liberer()` ou la fin du processus.
+ * Attend une des `places` du banc puis la garde jusqu'à `liberer()` ou la fin du processus.
  * `journal` reçoit les changements de position (« en attente du banc : 1 devant … »).
- * @param {{ libelle?: string, dossier?: string, pid?: number, sondageMs?: number, journal?: (message: string) => void }} [options]
+ * @param {{ libelle?: string, dossier?: string, places?: number, pid?: number, sondageMs?: number, journal?: (message: string) => void }} [options]
  * @returns {Promise<() => void>}
  */
-export async function prendreBanc({ libelle, dossier = DOSSIER_BANC, pid = process.pid, sondageMs = 2_000, journal = console.log } = {}) {
+export async function prendreBanc({ libelle, dossier = DOSSIER_BANC, places = 1, pid = process.pid, sondageMs = 2_000, journal = console.log } = {}) {
   mkdirSync(dossier, { recursive: true });
   // Horodatage sur 15 chiffres : l'ordre alphabétique des noms est l'ordre d'arrivée.
   const fichier = path.join(dossier, `${String(Date.now()).padStart(15, "0")}-${pid}.json`);
@@ -55,10 +59,10 @@ export async function prendreBanc({ libelle, dossier = DOSSIER_BANC, pid = proce
   for (;;) {
     const file = tickets(dossier);
     const rang = file.findIndex((t) => t.fichier === fichier);
-    if (rang === 0) return liberer;
     if (rang === -1) throw new Error("ticket du banc disparu");
+    if (rang < places) return liberer;
     const devant = file[0];
-    const message = `– en attente du banc : ${rang} devant (en cours : ${devant.libelle ?? "?"}, ${devant.dossier}, depuis ${devant.depuis})`;
+    const message = `– en attente du banc : ${rang - places + 1} devant (en cours : ${devant.libelle ?? "?"}, ${devant.dossier}, depuis ${devant.depuis})`;
     if (message !== derniere) journal(message);
     derniere = message;
     await new Promise((resoudre) => setTimeout(resoudre, sondageMs));

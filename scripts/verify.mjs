@@ -15,10 +15,10 @@
 // niveau, quel que soit le dossier : registre commun dans <git-common-dir>/claude-verify (scripts/verify-registre.mjs).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import os, { tmpdir } from "node:os";
 import path from "node:path";
 import { envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
-import { prendreBanc } from "./banc.mjs";
+import { DOSSIER_BANC_RAPIDE, prendreBanc } from "./banc.mjs";
 import { extrairePlaywright, extraireVitest } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
 import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
@@ -76,8 +76,14 @@ if (!listOnly && !seulement.length && aReussi(lireRegistre(dossierVerif), tree, 
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
-// Le banc ne sert qu'au niveau train : une seule vérification lourde à la fois sur la machine.
-if (train && !listOnly) await prendreBanc({ libelle: `verify ${seulement.length ? "--seulement" : "--train"}` });
+if (!listOnly) {
+  // Priorité basse (héritée par typecheck, lint, Vitest, build, e2e) : l'éditeur et le navigateur restent fluides
+  // quand plusieurs sessions vérifient en même temps.
+  os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
+  // Train : une seule vérification lourde à la fois sur la machine. Rapide : deux à la fois, banc à part.
+  if (train) await prendreBanc({ libelle: `verify ${seulement.length ? "--seulement" : "--train"}` });
+  else await prendreBanc({ libelle: "verify", dossier: DOSSIER_BANC_RAPIDE, places: 2 });
+}
 if (!listOnly) alignerSchemaLocal();
 if (train && !listOnly) await passerEnWal();
 
@@ -107,8 +113,8 @@ function planRapide() {
   if (code.length || config) etapes.push(["typecheck", "npx next typegen && npx tsc --noEmit"]);
   if (config) etapes.push(["lint", "npx eslint --max-warnings 0"]);
   else if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
-  if (config) etapes.push(["vitest", "npx vitest run"]);
-  else if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --passWithNoTests ${code.map(quote).join(" ")}`]);
+  if (config) etapes.push(["vitest", "npx vitest run --maxWorkers=4"]);
+  else if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --maxWorkers=4 --passWithNoTests ${code.map(quote).join(" ")}`]);
   return { etapes, specs: [], libelle: `Vérification rapide — ${changesDepuisMain.length} fichier(s) modifié(s) depuis ${baseRef}` };
 }
 

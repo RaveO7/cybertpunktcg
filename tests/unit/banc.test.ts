@@ -43,6 +43,13 @@ describe("banc de vérification", () => {
     liberer();
   });
 
+  it("à plusieurs places, entre tant qu'une place est libre", async () => {
+    ticket(1, process.pid);
+    const liberer = await prendreBanc({ libelle: "deuxième place", dossier, places: 2, sondageMs: 20, journal: () => {} });
+    assert.equal(tickets(dossier).length, 2);
+    liberer();
+  });
+
   it("reprend le banc d'un processus mort", async () => {
     ticket(1, 999_999_99);
     const liberer = await prendreBanc({ libelle: "reprise", dossier, sondageMs: 20, journal: () => {} });
