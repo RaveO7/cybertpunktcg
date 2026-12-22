@@ -159,3 +159,35 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
   await expect(page.getByText("4 cartes dans le lot")).toBeVisible();
   await expect(page.getByText(/non reconnue/)).toHaveCount(0);
 });
+
+test("connexion perdue : photos gardées, puis analysées avec « Réessayer »", async ({ page, account }) => {
+  void account;
+  let online = false;
+  await page.route("**/card-fingerprints.bin", (route) => (online ? route.continue() : route.abort("connectionreset")));
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("Connexion trop faible : la photo n’a pas pu être analysée.")).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await snap(page, "evaluation-connexion");
+
+  online = true;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Connexion trop faible")).toHaveCount(0);
+});
+
+test("connexion perdue au moment de charger l'analyse : signalée, sans rester bloqué", async ({ page, account }) => {
+  void account;
+  let online = false;
+  await page.context().route("**/turbopack-worker-*.js", (route) => (online ? route.continue() : route.abort("connectionreset")));
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("Connexion trop faible")).toBeVisible({ timeout: 30_000 });
+  online = true;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+});

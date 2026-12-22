@@ -7,7 +7,7 @@
   "tips": "Pour un bon résultat : cartes à plat, bien éclairées, sans reflet sur le titre. Une capture d’écran d’annonce convient aussi.",
   "working": "Analyse de la photo {current} sur {total}… Quelques secondes par photo.",
   "unreadable": "« {name} » : photo illisible. Essayez un fichier JPEG ou PNG.",
-  "failed": "« {name} » : analyse impossible. Vérifiez votre connexion puis réessayez.",
+  "failed": "« {name} » : analyse impossible. Fermez d’autres applications, puis ajoutez-la de nouveau.",
   "none": "« {name} » : aucune carte reconnue. Essayez une photo plus nette ou plus proche.",
   "photoAlt": "Photo analysée, cartes reconnues numérotées",
   "total": "Prix total du lot",
@@ -47,5 +47,8 @@
   "notACard": "Ce n’est pas une carte",
   "unknown": "Carte non reconnue",
   "chooseCard": "Choisir la carte",
-  "dismiss": "Ignorer la carte non reconnue {n}"
+  "dismiss": "Ignorer la carte non reconnue {n}",
+  "downloading": "Téléchargement des cartes connues : {percent} %. Une seule fois par visite.",
+  "offline": "{n, plural, one {Connexion trop faible : la photo n’a pas pu être analysée. Elle est gardée, réessayez avec un meilleur réseau.} other {Connexion trop faible : les # photos n’ont pas pu être analysées. Elles sont gardées, réessayez avec un meilleur réseau.}}",
+  "retry": "Réessayer"
 }

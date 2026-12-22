@@ -21,6 +21,7 @@ export function EvaluatedPhoto({
     return (
       <p role="alert" className="border border-danger/50 p-3 text-sm text-danger">
         {t(photo.status, { name: photo.name })}
+        {photo.status === "failed" ? <span className="mt-1 block break-words text-xs text-muted">{photo.reason}</span> : null}
       </p>
     );
   }

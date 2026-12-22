@@ -7,7 +7,7 @@
   "tips": "Per un buon risultato: carte in piano, ben illuminate, senza riflessi sul titolo. Va bene anche lo screenshot di un annuncio.",
   "working": "Analisi della foto {current} di {total}… Qualche secondo per foto.",
   "unreadable": "«{name}»: foto illeggibile. Prova con un file JPEG o PNG.",
-  "failed": "«{name}»: analisi non riuscita. Controlla la connessione e riprova.",
+  "failed": "«{name}»: analisi non riuscita. Chiudi altre app, poi aggiungila di nuovo.",
   "none": "«{name}»: nessuna carta riconosciuta. Prova con una foto più nitida o ravvicinata.",
   "photoAlt": "Foto analizzata, carte riconosciute numerate",
   "total": "Prezzo totale del lotto",
@@ -47,5 +47,8 @@
   "notACard": "Non è una carta",
   "unknown": "Carta non riconosciuta",
   "chooseCard": "Scegli la carta",
-  "dismiss": "Ignora la carta non riconosciuta {n}"
+  "dismiss": "Ignora la carta non riconosciuta {n}",
+  "downloading": "Download delle carte conosciute: {percent}%. Una sola volta per visita.",
+  "offline": "{n, plural, one {Connessione troppo debole: la foto non è stata analizzata. È conservata, riprova con una rete migliore.} other {Connessione troppo debole: le # foto non sono state analizzate. Sono conservate, riprova con una rete migliore.}}",
+  "retry": "Riprova"
 }

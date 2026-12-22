@@ -7,7 +7,7 @@
   "tips": "Para un buen resultado: cartas planas, bien iluminadas y sin reflejos en el título. También sirve una captura de un anuncio.",
   "working": "Analizando la foto {current} de {total}… Unos segundos por foto.",
   "unreadable": "«{name}»: foto ilegible. Prueba con un archivo JPEG o PNG.",
-  "failed": "«{name}»: no se pudo analizar. Comprueba tu conexión e inténtalo de nuevo.",
+  "failed": "«{name}»: no se pudo analizar. Cierra otras aplicaciones y vuelve a añadirla.",
   "none": "«{name}»: ninguna carta reconocida. Prueba con una foto más nítida o cercana.",
   "photoAlt": "Foto analizada, cartas reconocidas numeradas",
   "total": "Precio total del lote",
@@ -47,5 +47,8 @@
   "notACard": "No es una carta",
   "unknown": "Carta no reconocida",
   "chooseCard": "Elegir la carta",
-  "dismiss": "Ignorar la carta no reconocida {n}"
+  "dismiss": "Ignorar la carta no reconocida {n}",
+  "downloading": "Descargando las cartas conocidas: {percent} %. Solo una vez por visita.",
+  "offline": "{n, plural, one {Conexión demasiado débil: no se pudo analizar la foto. Se conserva, inténtalo de nuevo con mejor red.} other {Conexión demasiado débil: no se pudieron analizar las # fotos. Se conservan, inténtalo de nuevo con mejor red.}}",
+  "retry": "Reintentar"
 }

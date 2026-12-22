@@ -7,7 +7,7 @@
   "tips": "Für ein gutes Ergebnis: Karten flach, gut beleuchtet, ohne Spiegelung auf dem Titel. Ein Screenshot einer Anzeige geht auch.",
   "working": "Foto {current} von {total} wird analysiert… Einige Sekunden pro Foto.",
   "unreadable": "„{name}“: Foto nicht lesbar. Versuche eine JPEG- oder PNG-Datei.",
-  "failed": "„{name}“: Analyse nicht möglich. Prüfe deine Verbindung und versuche es erneut.",
+  "failed": "„{name}“: Analyse nicht möglich. Schließe andere Apps und füge das Foto erneut hinzu.",
   "none": "„{name}“: keine Karte erkannt. Versuche ein schärferes oder näheres Foto.",
   "photoAlt": "Analysiertes Foto, erkannte Karten nummeriert",
   "total": "Gesamtpreis des Lots",
@@ -47,5 +47,8 @@
   "notACard": "Das ist keine Karte",
   "unknown": "Nicht erkannte Karte",
   "chooseCard": "Karte auswählen",
-  "dismiss": "Nicht erkannte Karte {n} ignorieren"
+  "dismiss": "Nicht erkannte Karte {n} ignorieren",
+  "downloading": "Bekannte Karten werden geladen: {percent} %. Nur einmal pro Besuch.",
+  "offline": "{n, plural, one {Verbindung zu schwach: Das Foto konnte nicht analysiert werden. Es bleibt erhalten, versuche es mit besserem Netz erneut.} other {Verbindung zu schwach: Die # Fotos konnten nicht analysiert werden. Sie bleiben erhalten, versuche es mit besserem Netz erneut.}}",
+  "retry": "Erneut versuchen"
 }
