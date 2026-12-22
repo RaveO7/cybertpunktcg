@@ -40,7 +40,7 @@
   "removeShort": "Entfernen",
   "compareShort": "Vergleichen",
   "searching": "Diese Karte wird gesucht…",
-  "suggestions": "Ist es eine dieser Karten?",
+  "suggestions": "Andere Möglichkeiten",
   "noSuggestion": "Kein Vorschlag: Suche sie nach Name oder Nummer.",
   "missed": "{n, plural, one {# Karte nicht erkannt, nicht mitgezählt: am Ende der Liste} other {# Karten nicht erkannt, nicht mitgezählt: am Ende der Liste}}",
   "identify": "Nicht erkannte Karte {n} bestimmen",
@@ -50,5 +50,7 @@
   "dismiss": "Nicht erkannte Karte {n} ignorieren",
   "downloading": "Bekannte Karten werden geladen: {percent} %. Nur einmal pro Besuch.",
   "offline": "{n, plural, one {Verbindung zu schwach: Das Foto konnte nicht analysiert werden. Es bleibt erhalten, versuche es mit besserem Netz erneut.} other {Verbindung zu schwach: Die # Fotos konnten nicht analysiert werden. Sie bleiben erhalten, versuche es mit besserem Netz erneut.}}",
-  "retry": "Erneut versuchen"
+  "retry": "Erneut versuchen",
+  "mostLikely": "Am wahrscheinlichsten",
+  "confirm": "Das ist diese Karte"
 }

@@ -40,7 +40,7 @@
   "removeShort": "Remove",
   "compareShort": "Compare",
   "searching": "Searching for this card…",
-  "suggestions": "Is it one of these cards?",
+  "suggestions": "Other possibilities",
   "noSuggestion": "No suggestion: search by name or number.",
   "missed": "{n, plural, one {# card not recognized, not counted: at the bottom of the list} other {# cards not recognized, not counted: at the bottom of the list}}",
   "identify": "Identify unrecognized card {n}",
@@ -50,5 +50,7 @@
   "dismiss": "Ignore unrecognized card {n}",
   "downloading": "Downloading known cards: {percent}%. Only once per visit.",
   "offline": "{n, plural, one {Connection too weak: the photo could not be analyzed. It is kept, try again with a better network.} other {Connection too weak: the # photos could not be analyzed. They are kept, try again with a better network.}}",
-  "retry": "Try again"
+  "retry": "Try again",
+  "mostLikely": "Most likely",
+  "confirm": "It’s this card"
 }

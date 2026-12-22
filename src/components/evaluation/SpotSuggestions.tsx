@@ -1,14 +1,15 @@
 import { useTranslations } from "next-intl";
+import { CardImage } from "@/components/CardImage";
+import { printingTitle } from "@/lib/cards/printings";
 import type { CardDTO } from "@/lib/types";
+import { printingLabel } from "./printing-label";
 import { PrintingList } from "./PrintingList";
+import { rankSuggestions } from "./rank-suggestions";
 import type { SpotSuggestion } from "./use-evaluation";
 
 export type SpotState = { status: "searching" } | ({ status: "found" } & SpotSuggestion) | { status: "failed" };
 
-/** Au-delà, les propositions ne ressemblent plus assez à la carte pour aider. */
-const MAX_SUGGESTIONS = 6;
-
-/** Carte touchée sur la photo, en gros, et les cartes du catalogue qui lui ressemblent. */
+/** Carte touchée sur la photo, en gros, à côté de la carte la plus probable ; les autres possibilités dessous. */
 export function SpotSuggestions({
   state,
   language,
@@ -16,7 +17,7 @@ export function SpotSuggestions({
   onPick,
 }: {
   state: SpotState;
-  /** Langue du lot : ses tirages passent d'abord. */
+  /** Langue du lot. */
   language: string | undefined;
   cardsById: ReadonlyMap<string, CardDTO>;
   onPick: (printingId: string) => void;
@@ -30,18 +31,51 @@ export function SpotSuggestions({
       </p>
     );
   }
-  const inLanguage = state.printings.filter((printing) => printing.language === language);
-  const printings = [...inLanguage, ...state.printings.filter((printing) => printing.language !== language)].slice(0, MAX_SUGGESTIONS);
-  return (
-    <div className="flex items-start gap-4">
-      {/* eslint-disable-next-line @next/next/no-img-element -- morceau de photo local (blob:) */}
-      <img src={state.cropUrl} alt={t("onPhoto")} className="sticky top-0 h-44 w-auto max-w-32 shrink-0 object-contain" />
-      <div className="min-w-0 flex-1">
-        <p role="status" className="mb-1 text-sm font-semibold">
-          {printings.length > 0 ? t("suggestions") : t("noSuggestion")}
+  const [best, ...others] = rankSuggestions(state.printings, language);
+  // eslint-disable-next-line @next/next/no-img-element -- morceau de photo local (blob:)
+  const crop = <img src={state.cropUrl} alt={t("onPhoto")} className="h-48 w-full object-contain" />;
+  if (!best) {
+    return (
+      <div className="flex items-center gap-4">
+        <div className="w-32 shrink-0">{crop}</div>
+        <p role="status" className="text-sm font-semibold">
+          {t("noSuggestion")}
         </p>
-        <PrintingList printings={printings} cardsById={cardsById} onPick={onPick} />
       </div>
+    );
+  }
+  const name = printingTitle(cardsById.get(best.cardId), best);
+  const detail = printingLabel(best);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3 text-center text-xs text-muted">
+        <figure>
+          {crop}
+          <figcaption className="mt-1">{t("onPhoto")}</figcaption>
+        </figure>
+        <figure>
+          {best.imagePath ? <CardImage src={best.imagePath} alt="" className="h-48 w-full object-contain" /> : null}
+          <figcaption className="mt-1">{t("mostLikely")}</figcaption>
+        </figure>
+      </div>
+      <p role="status">
+        <span className="block font-semibold">{name}</span>
+        <span className="block font-mono text-xs text-muted">{detail}</span>
+      </p>
+      <button
+        type="button"
+        onClick={() => onPick(best.id)}
+        aria-label={t("pick", { name, detail })}
+        className="h-12 bg-yellow text-sm font-semibold text-black hover:brightness-110"
+      >
+        {t("confirm")}
+      </button>
+      {others.length > 0 ? (
+        <div>
+          <p className="mb-1 text-sm font-semibold">{t("suggestions")}</p>
+          <PrintingList printings={others} cardsById={cardsById} onPick={onPick} />
+        </div>
+      ) : null}
     </div>
   );
 }

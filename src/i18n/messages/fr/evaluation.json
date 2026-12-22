@@ -40,7 +40,7 @@
   "removeShort": "Retirer",
   "compareShort": "Comparer",
   "searching": "Recherche de cette carte…",
-  "suggestions": "Est-ce une de ces cartes ?",
+  "suggestions": "Autres possibilités",
   "noSuggestion": "Pas de proposition : cherchez-la par son nom ou son numéro.",
   "missed": "{n, plural, one {# carte non reconnue, non comptée : en bas de la liste} other {# cartes non reconnues, non comptées : en bas de la liste}}",
   "identify": "Identifier la carte non reconnue {n}",
@@ -50,5 +50,7 @@
   "dismiss": "Ignorer la carte non reconnue {n}",
   "downloading": "Téléchargement des cartes connues : {percent} %. Une seule fois par visite.",
   "offline": "{n, plural, one {Connexion trop faible : la photo n’a pas pu être analysée. Elle est gardée, réessayez avec un meilleur réseau.} other {Connexion trop faible : les # photos n’ont pas pu être analysées. Elles sont gardées, réessayez avec un meilleur réseau.}}",
-  "retry": "Réessayer"
+  "retry": "Réessayer",
+  "mostLikely": "La plus probable",
+  "confirm": "C’est cette carte"
 }

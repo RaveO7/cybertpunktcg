@@ -112,7 +112,7 @@ test("photo en grand : comparer une carte, la corriger, puis donner celle qui a 
   const full = await spot.boundingBox();
   if (!full) throw new Error("Photo sans dimensions.");
   await spot.click({ position: { x: (full.width * 185) / 800, y: (full.height * 243) / 520 } });
-  await expect(dialog.getByText("Est-ce une de ces cartes ?")).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.getByText("La plus probable")).toBeVisible({ timeout: 30_000 });
   await expect(dialog.getByRole("img", { name: "Sur la photo" })).toBeVisible();
   await settle(page);
   await snap(page, "evaluation-proposer");
