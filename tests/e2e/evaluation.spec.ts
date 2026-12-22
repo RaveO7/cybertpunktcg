@@ -139,6 +139,8 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
   await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
 
   await expect(page.getByText("1 carte non reconnue, non comptée")).toBeVisible();
+  await expect(page.getByText("Provisoire")).toBeVisible();
+  await expect(page.getByText("Prix final")).toHaveCount(0);
   // Dernière ligne de la liste : vide, à identifier.
   await page
     .getByRole("list")
@@ -157,6 +159,7 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
 
   await dialog.getByRole("button", { name: "Fermer" }).click();
   await expect(page.getByText("4 cartes dans le lot")).toBeVisible();
+  await expect(page.getByText("Prix final")).toBeVisible();
   await expect(page.getByText(/non reconnue/)).toHaveCount(0);
 });
 

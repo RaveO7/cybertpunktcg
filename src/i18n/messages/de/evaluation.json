@@ -52,5 +52,9 @@
   "offline": "{n, plural, one {Verbindung zu schwach: Das Foto konnte nicht analysiert werden. Es bleibt erhalten, versuche es mit besserem Netz erneut.} other {Verbindung zu schwach: Die # Fotos konnten nicht analysiert werden. Sie bleiben erhalten, versuche es mit besserem Netz erneut.}}",
   "retry": "Erneut versuchen",
   "mostLikely": "Am wahrscheinlichsten",
-  "confirm": "Das ist diese Karte"
+  "confirm": "Das ist diese Karte",
+  "final": "Endpreis",
+  "provisional": "Vorläufig",
+  "stillCounting": "Analyse läuft: Der Preis ändert sich noch.",
+  "missedPhotos": "{n, plural, one {# Foto nicht analysiert, nicht mitgezählt} other {# Fotos nicht analysiert, nicht mitgezählt}}"
 }
