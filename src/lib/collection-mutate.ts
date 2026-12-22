@@ -153,7 +153,7 @@ export async function saveCollectionBatch(
       saved.push(toDTO(row));
     }
     return saved;
-  });
+  }, { timeout: 30_000 }); // 400 lignes = ~800 requêtes : le délai par défaut (5 s) est dépassé dès que la base est lente
 }
 
 type ImportInput = {

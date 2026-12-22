@@ -11,7 +11,7 @@
   - Garde `.claude/hooks/garde-livraison.mjs` : seul le train pousse et fusionne, et seulement un code vérifié train.
 - Vérification rapide sans e2e (typecheck + lint + tests unitaires) : `npm run check`
 - Typecheck : `npm run typecheck` · Lint : `npm run lint`
-- Un fichier de test : `npx vitest run tests/unit/x.test.ts` · Suites : `npm run test:unit`, `npm run test:db` (base SQLite, en série)
+- Un fichier de test : `npx vitest run tests/unit/x.test.ts` · Suites : `npm run test:unit`, `npm run test:db` (base SQLite, fichiers en parallèle, une copie de la base par fichier)
 - Captures d'une page modifiée (desktop + mobile, compte de test créé puis supprimé) :
   `CAPTURE_PATHS="fr/collection,fr/decks" npx playwright test capture --project=desktop-chrome --project=pixel`
   → `tests/e2e/screenshots/<appareil>/capture_*.png`. Chemins sans « / » initial ; `CAPTURE_SIGNED_OUT=1` pour un visiteur.
