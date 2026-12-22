@@ -20,7 +20,8 @@ import { DOSSIER_BANC_RAPIDE, prendreBanc } from "./banc.mjs";
 import { restaurerCache, sauvegarderCache } from "./cache-build.mjs";
 import { instablesPlaywright } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
-import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
+import { schemaChangeIsAdditive } from "./schema-additif.mjs";
+import { CODE, SCHEMA, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
 import {
   aReussi,
   basesE2e,
@@ -121,11 +122,14 @@ function planE2e() {
     const changes = lines(diff.stdout).map((f) => f.replaceAll("\\", "/"));
     if (!base || changes.length < base.changes.length) base = { arbre, changes };
   }
-  const { mode, fichiers, raison } = choisirMode({
+  // Le schéma n'est comparé que s'il a changé depuis la base vérifiée.
+  const schemaAdditif = base?.changes.includes(SCHEMA) ? schemaChangeIsAdditive(git(["show", `${base.arbre}:${SCHEMA}`]), git(["show", `${tree}:${SCHEMA}`])) : false;
+  const { mode, fichiers, raison, vitestDb } = choisirMode({
     changesDepuisMain,
     base,
     completCeJour: completCeJour(registre),
     forcerComplet: args.includes("--complet"),
+    schemaAdditif,
   });
   const code = fichiers.filter((f) => existsSync(f) && CODE.test(f));
   const etapes = [["typecheck", "npx next typegen && npx tsc --noEmit"]];
@@ -134,6 +138,8 @@ function planE2e() {
   } else {
     if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
     if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --passWithNoTests ${vitestArgs} ${code.map(quote).join(" ")}`]);
+    // Schéma additif : les Vitest « liés » ne voient pas la base, toute la suite db est lancée à la place du complet.
+    if (vitestDb) etapes.push(["vitest (projet db)", `npx vitest run --project db ${vitestArgs}`]);
   }
   const specs = selectionnerSpecs(fichiers, specsConnues).sort();
   return { mode, etapes, specs, libelle: `Vérification e2e (${mode} : ${raison})` };
