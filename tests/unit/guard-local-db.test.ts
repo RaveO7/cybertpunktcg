@@ -34,7 +34,7 @@ describe("garde DATABASE_URL", () => {
     `${PROD} cat src/components/site/SiteShell.tsx`,
     `${PROD} cat prisma/schema.prisma`,
     `${PROD} git log -- src/components/CardModal.tsx`,
-    `${PROD} node ~/.claude/scripts/train-livraison.mjs etat`,
+    `${PROD} node ~/.claude/scripts/ranger-worktrees.mjs`,
     `${PROD} npm run lint`,
   ])("laisse passer ce qui n'exécute pas de code du projet : %s", (command) => {
     expect(decide(command)).toBe(0);

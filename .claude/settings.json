@@ -24,7 +24,6 @@
       "Bash(npm run lint*)",
       "Bash(npm run test*)",
       "Bash(node scripts/verify.mjs*)",
-      "Bash(node scripts/train.mjs *)",
       "Bash(node scripts/livraison-niveau.mjs *)",
       "Bash(node scripts/wait-deploy.mjs*)",
       "Bash(node scripts/smoke-preview.mjs *)",
@@ -55,11 +54,6 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-prisma-worktree.mjs\"",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/garde-livraison.mjs\"",
             "timeout": 15
           }
         ]

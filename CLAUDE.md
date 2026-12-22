@@ -4,11 +4,10 @@
 
 ## Commandes de vérification
 
-- **Circuit de livraison** (vérifications, train, garde, que faire en cas d'échec) : `docs/livraison.md`. En bref :
+- **Circuit de livraison** (vérifications, étapes de `/livrer`, que faire en cas d'échec) : `docs/livraison.md`. En bref :
   - Vérification **rapide** (fin de tâche, hook `.claude/hooks/verify-on-stop.mjs`, tout seul) : `npm run verify` = typecheck, lint des fichiers modifiés depuis `origin/main`, Vitest liés, **sans e2e** ; échec → corriger avant de terminer (3 essais max, puis le signaler).
-  - Vérification **train** (conducteur seulement, sur la branche du train) : `node scripts/verify.mjs --train` = e2e sur les 4 appareils en parallèle (build de production) ; ciblée sur la différence avec le dernier code vérifié, complète si la configuration change ou au premier train du jour. Une seule à la fois sur la machine (banc). `--list` montre la sélection.
+  - Vérification **e2e** (avant le push, par `/livrer`) : `node scripts/verify.mjs --e2e` = e2e sur les 4 appareils en parallèle (build de production) ; ciblée sur la différence avec le dernier code vérifié, complète si la configuration change ou à la première du jour. Une seule à la fois sur la machine (banc). `--list` montre la sélection.
   - Un code déjà vérifié n'est jamais revérifié (registre commun à tous les worktrees). Ne pas relancer ces vérifications à la main en plus. Reste à faire soi-même : essayer la tâche dans l'app locale et les captures si l'interface change.
-  - Garde `.claude/hooks/garde-livraison.mjs` : seul le train pousse et fusionne, et seulement un code vérifié train.
 - Vérification rapide sans e2e (typecheck + lint + tests unitaires) : `npm run check`
 - Typecheck : `npm run typecheck` · Lint : `npm run lint`
 - Un fichier de test : `npx vitest run tests/unit/x.test.ts` · Suites : `npm run test:unit`, `npm run test:db` (base SQLite, en série)
@@ -31,14 +30,14 @@ Tout test, script de vérification ou essai manuel qui crée quelque chose en ba
 
 ## Livraison (`/livrer`)
 
-- Seules les branches `livraison/*` (créées par le train, niveau `complet`) ont une preview Vercel : les autres branches ne déploient rien (`git.deploymentEnabled` de `vercel.json`). La fusion dans `main` déploie la production, sauf si rien n'a changé côté site depuis le dernier déploiement (`ignoreCommand`).
+- Seules les branches `livraison/*` (poussées par `/livrer` au niveau `complet` : `git push origin HEAD:livraison/<sujet>`) ont une preview Vercel : les autres branches ne déploient rien (`git.deploymentEnabled` de `vercel.json`). La fusion dans `main` déploie la production, sauf si rien n'a changé côté site depuis le dernier déploiement (`ignoreCommand`).
 - Niveau de livraison selon les fichiers touchés : `node scripts/livraison-niveau.mjs origin/main HEAD [--branches b]` → `aucun` (docs, tests, outils, mesures : aucun build), `leger` (code de l'app : pas de preview, contrôle en prod), `complet` (branche `feat/` qui touche le site, schéma, API, auth, données, dépendances : preview testée). Motifs en tête du script.
 - Attendre le déploiement d'un commit (logs affichés si le build échoue) : `node scripts/wait-deploy.mjs [HEAD|<sha>] [--prod]` — en arrière-plan, un build dure 3 à 10 min.
 - Test de fumée en lecture seule (12 pages publiques et connectées, desktop + mobile : statut, erreurs console, requêtes en échec, images cassées) : `node scripts/smoke-preview.mjs <url> [--pages /fr,/fr/cards] [--shots <dossier>]`. Production : `https://cybertpunktcg.vercel.app`.
 - Les previews sont protégées (Vercel Authentication) : les scripts lisent eux-mêmes la clé `automation-bypass` (`vercel api /v9/projects/<projectId>`) et l'envoient en en-tête `x-vercel-protection-bypass`.
-- La CI GitHub Actions ne démarre pas (compte GitHub bloqué pour facturation, 2026-11-12) : la vérification train (`verify --train`, exigée par la garde) et le test de la preview la remplacent ; ignorer le ✗ « check » de la PR.
-- Train (`node scripts/train.mjs`, état dans `<git-common-dir>/claude-train`) : une tâche finie → `pret --contexte --test` puis `/livrer`. Un seul train à la fois : sans train en cours la session conduit (toute la file), sinon elle s'arrête. Détails et états : `docs/livraison.md`.
-- Circuit `complet` : `verify --train` → push → test de **chaque tâche** sur la preview (le vrai site : base de prod, lecture seule) → fusion → en production, seulement `wait-deploy.mjs HEAD --prod` (« Ready ») et `smoke-preview.mjs https://cybertpunktcg.vercel.app --public-only`. Circuit `leger` : `verify --train` → push → fusion → `wait-deploy.mjs HEAD --prod` → fumée + test de chaque tâche en prod (lecture seule). Circuit `aucun` : `verify --train` → push → fusion, rien à attendre.
+- La CI GitHub Actions ne démarre pas (compte GitHub bloqué pour facturation, 2026-11-12) : la vérification e2e (`verify --e2e`) et le test de la preview la remplacent ; ignorer le ✗ « check » de la PR.
+- Chaque tâche finie est livrée seule, tout de suite, par `/livrer` depuis sa branche (pas de file ni d'attente entre sessions). Étapes : `docs/livraison.md`.
+- Circuit `complet` : `verify --e2e` → push → test de la tâche sur la preview (le vrai site : base de prod, lecture seule) → fusion → en production, seulement `wait-deploy.mjs HEAD --prod` (« Ready ») et `smoke-preview.mjs https://cybertpunktcg.vercel.app --public-only`. Circuit `leger` : `verify --e2e` → push → fusion → `wait-deploy.mjs HEAD --prod` → fumée + test de la tâche en prod (lecture seule). Circuit `aucun` : `verify --e2e` → push → fusion, rien à attendre.
 - **Les previews utilisent la base Postgres de production** : sur une preview, tests en lecture seule (compte de test `EMAIL_USER_TEST` de `.env.local`). Toute vérification qui écrit se fait en local.
 - Un build de production lance `db push` sur la base de prod : un changement de schéma destructeur fait échouer le build — me demander avant de fusionner une modification de `prisma/schema.prisma`.
 

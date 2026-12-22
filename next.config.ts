@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   // par scripts/sentry-sourcemaps.mjs, jamais servies. Ailleurs (local, e2e), build plus léger sans elles.
   productionBrowserSourceMaps: Boolean(process.env.SENTRY_AUTH_TOKEN),
   experimental: {
-    // Build des e2e (scripts/verify.mjs --train) : processus de génération des pages limités, sinon les ~1 400 pages
+    // Build des e2e (scripts/verify.mjs --e2e) : processus de génération des pages limités, sinon les ~1 400 pages
     // statiques sur tous les cœurs épuisent la mémoire de la machine. Non défini (Vercel) : choix de Next.
     cpus: Number(process.env.NEXT_BUILD_CPUS) || undefined,
     // Mise en page racine sous [locale] : la 404 des URL sans route est rendue à part.

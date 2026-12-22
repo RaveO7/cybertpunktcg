@@ -2,12 +2,10 @@
 //
 //   npm run verify                    rapide (fin de tâche) : typecheck, lint des fichiers modifiés depuis main,
 //                                     Vitest liés ; aucun e2e
-//   npm run verify -- --train         train (branche assemblée, par le conducteur) : banc machine, puis typecheck,
-//                                     lint, Vitest et e2e (4 appareils, en parallèle, build de production) ; complet,
-//                                     ou ciblé sur la différence avec le dernier code vérifié (voir choisirMode)
-//   --complet                         train : force la vérification complète
-//   --inclure a.spec.ts,x.test.ts     train : ajoute des tests (échecs connus d'un wagon)
-//   --seulement a.spec.ts,x.test.ts   train : ne lance que ces tests (attribution d'un échec), rien n'est mémorisé
+//   npm run verify -- --e2e           e2e (avant le push, par /livrer) : banc machine, puis typecheck, lint, Vitest
+//                                     et e2e (4 appareils, en parallèle, build de production) ; complet, ou ciblé sur
+//                                     la différence avec le dernier code vérifié (voir choisirMode)
+//   --complet                         e2e : force la vérification complète
 //   --list                            affiche seulement ce qui serait lancé
 //   --instable-corrige "<fragment>"   retire un test corrigé de la liste des instables
 //
@@ -19,17 +17,15 @@ import os, { tmpdir } from "node:os";
 import path from "node:path";
 import { envServeur, portE2e } from "../tests/e2e/setup/serveur.mjs";
 import { DOSSIER_BANC_RAPIDE, prendreBanc } from "./banc.mjs";
-import { extrairePlaywright, extraireVitest } from "./rapports-tests.mjs";
+import { instablesPlaywright } from "./rapports-tests.mjs";
 import { alignerSchemaLocal, passerEnWal } from "./schema-local.mjs";
 import { CODE, choisirMode, selectionnerSpecs, specName, touchesConfig } from "./selection-tests.mjs";
 import {
   aReussi,
-  basesTrain,
+  basesE2e,
   completCeJour,
-  lireDernierEchec,
   lireInstables,
   lireRegistre,
-  noterDernierEchec,
   noterInstables,
   noterReussite,
   retirerInstable,
@@ -37,11 +33,8 @@ import {
 
 const args = process.argv.slice(2);
 const valeur = (nom) => (args.includes(nom) ? (args[args.indexOf(nom) + 1] ?? "") : undefined);
-const liste = (texte) => (texte ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-const seulement = liste(valeur("--seulement"));
-const train = args.includes("--train") || seulement.length > 0;
+const e2e = args.includes("--e2e");
 const listOnly = args.includes("--list");
-const inclure = liste(valeur("--inclure"));
 
 const git = (gitArgs, env) => {
   const result = spawnSync("git", gitArgs, { encoding: "utf8", env: { ...process.env, ...env } });
@@ -69,10 +62,10 @@ function fingerprint() {
   }
 }
 
-const niveau = train ? "train" : "rapide";
-// Registre consulté avant le banc : un code déjà vérifié répond tout de suite, même pendant le train d'un autre.
+const niveau = e2e ? "e2e" : "rapide";
+// Registre consulté avant le banc : un code déjà vérifié répond tout de suite, même pendant la vérification d'un autre.
 const tree = fingerprint();
-if (!listOnly && !seulement.length && aReussi(lireRegistre(dossierVerif), tree, niveau)) {
+if (!listOnly && aReussi(lireRegistre(dossierVerif), tree, niveau)) {
   console.log(`✓ déjà vérifié (${niveau}) : ce code a déjà réussi, rien à relancer`);
   process.exit(0);
 }
@@ -80,12 +73,12 @@ if (!listOnly) {
   // Priorité basse (héritée par typecheck, lint, Vitest, build, e2e) : l'éditeur et le navigateur restent fluides
   // quand plusieurs sessions vérifient en même temps.
   os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
-  // Train : une seule vérification lourde à la fois sur la machine. Rapide : deux à la fois, banc à part.
-  if (train) await prendreBanc({ libelle: `verify ${seulement.length ? "--seulement" : "--train"}` });
+  // E2e : une seule vérification lourde à la fois sur la machine. Rapide : deux à la fois, banc à part.
+  if (e2e) await prendreBanc({ libelle: "verify --e2e" });
   else await prendreBanc({ libelle: "verify", dossier: DOSSIER_BANC_RAPIDE, places: 2 });
 }
 if (!listOnly) alignerSchemaLocal();
-if (train && !listOnly) await passerEnWal();
+if (e2e && !listOnly) await passerEnWal();
 
 // ── Fichiers modifiés depuis main ──
 const baseRef = spawnSync("git", ["rev-parse", "--verify", "-q", "origin/main"]).status === 0 ? "origin/main" : "main";
@@ -101,9 +94,7 @@ const specsConnues = lines(git(["ls-files", "tests/e2e/*.spec.ts"]))
   .concat(changesDepuisMain.filter((f) => /^tests\/e2e\/[^/]+\.spec\.ts$/.test(f) && existsSync(f)))
   .map(specName);
 const quote = (file) => `"${file}"`;
-// « decks » ou « tests/e2e/decks.spec.ts » : une spec e2e ; un chemin en .test.ts : un fichier Vitest.
-const estSpec = (x) => x.endsWith(".spec.ts") || !x.includes("/");
-const plan = train ? planTrain() : planRapide();
+const plan = e2e ? planE2e() : planRapide();
 
 function planRapide() {
   if (changesDepuisMain.length === 0) return { etapes: [], specs: [], libelle: `rien à vérifier : aucun changement depuis ${baseRef}` };
@@ -118,24 +109,12 @@ function planRapide() {
   return { etapes, specs: [], libelle: `Vérification rapide — ${changesDepuisMain.length} fichier(s) modifié(s) depuis ${baseRef}` };
 }
 
-function planTrain() {
-  const vitestArgs = "--retry=1 --reporter=default --reporter=json --reporter=./scripts/vitest-instables.mjs";
-  if (seulement.length) {
-    const tests = seulement.filter((x) => !estSpec(x));
-    return {
-      mode: "seulement",
-      etapes: tests.length ? [["vitest (rejeu)", `npx vitest run ${vitestArgs} ${tests.map(quote).join(" ")}`]] : [],
-      specs: seulement.filter(estSpec).map(specName),
-      libelle: `Rejeu de ${seulement.length} test(s)`,
-    };
-  }
+function planE2e() {
+  const vitestArgs = "--retry=1 --reporter=default --reporter=./scripts/vitest-instables.mjs";
   const registre = lireRegistre(dossierVerif);
-  // Dernier échec attribuable (train relancé sans son fautif) : base possible, à condition de rejouer ses tests en échec.
-  const echec = lireDernierEchec(dossierVerif);
-  const baseEchec = echec?.attribuable && echec.arbre !== tree ? echec.arbre : null;
   // Base vérifiée la plus proche : celle dont la différence avec le code actuel compte le moins de fichiers.
   let base = null;
-  for (const arbre of [...basesTrain(registre), ...(baseEchec ? [baseEchec] : [])]) {
+  for (const arbre of basesE2e(registre)) {
     const diff = spawnSync("git", ["diff", "--name-only", arbre, tree], { encoding: "utf8" });
     if (diff.status !== 0) continue;
     const changes = lines(diff.stdout).map((f) => f.replaceAll("\\", "/"));
@@ -148,21 +127,15 @@ function planTrain() {
     forcerComplet: args.includes("--complet"),
   });
   const code = fichiers.filter((f) => existsSync(f) && CODE.test(f));
-  // Base = l'échec : ses tests en échec sont repris d'office (« échecs connus »), en plus de --inclure.
-  const connus = mode === "cible" && base?.arbre === baseEchec ? [...echec.vitest.map((e) => e.fichier), ...echec.e2e.map((e) => e.spec)] : [];
-  const aInclure = [...new Set([...inclure, ...connus])];
-  const testsInclus = aInclure.filter((x) => !estSpec(x));
   const etapes = [["typecheck", "npx next typegen && npx tsc --noEmit"]];
   if (mode === "complet") {
     etapes.push(["lint", "npx eslint --max-warnings 0"], ["vitest", `npx vitest run ${vitestArgs}`]);
   } else {
     if (code.length) etapes.push(["lint", `npx eslint --no-warn-ignored --max-warnings 0 ${code.map(quote).join(" ")}`]);
     if (code.length) etapes.push(["vitest (liés)", `npx vitest related --run --passWithNoTests ${vitestArgs} ${code.map(quote).join(" ")}`]);
-    if (testsInclus.length) etapes.push(["vitest (échecs connus)", `npx vitest run ${vitestArgs} ${testsInclus.map(quote).join(" ")}`]);
   }
-  const specs = [...new Set([...selectionnerSpecs(fichiers, specsConnues), ...aInclure.filter(estSpec).map(specName)])].sort();
-  const depuisEchec = connus.length ? `, depuis le dernier échec : ${connus.length} test(s) en échec repris` : "";
-  return { mode, etapes, specs, libelle: `Vérification train (${mode} : ${raison}${depuisEchec})` };
+  const specs = selectionnerSpecs(fichiers, specsConnues).sort();
+  return { mode, etapes, specs, libelle: `Vérification e2e (${mode} : ${raison})` };
 }
 
 console.log(plan.libelle);
@@ -176,11 +149,6 @@ if (listOnly) {
 const rapportsDir = mkdtempSync(path.join(tmpdir(), "verify-rapports-"));
 const vitestInstables = path.join(rapportsDir, "vitest-instables.json");
 const playwrightJson = path.join(rapportsDir, "playwright.json");
-const vitestJson = (index) => path.join(rapportsDir, `vitest-${index}.json`);
-// Chaque étape vitest écrit son propre rapport JSON.
-const etapes = plan.etapes.map(([name, command], index) =>
-  command.includes("--reporter=json") ? [name, `${command} --outputFile.json=${quote(vitestJson(index))}`] : [name, command],
-);
 
 function run([name, command], env = {}) {
   const started = Date.now();
@@ -207,50 +175,37 @@ const port = portE2e();
 const envE2e = envServeur({ databaseUrl: process.env.DATABASE_URL ?? "", baseURL: `http://localhost:${port}`, train: true });
 // Étapes rapides et build e2e en parallèle (même environnement que le serveur de test), puis les e2e si tout passe.
 const premiers = await Promise.all([
-  ...etapes.map((etape) => run(etape)),
+  ...plan.etapes.map((etape) => run(etape)),
   ...(plan.specs.length ? [run(["build e2e", "npx next build"], envE2e)] : []),
 ]);
 let ok = report(premiers);
 // Typecheck, lint et build verts : les e2e tournent même si des tests Vitest échouent, pour connaître tous les
-// tests en échec d'un coup (attribution au wagon fautif sans relance).
+// tests en échec d'un coup.
 const prets = premiers.every((r) => r.code === 0 || r.name.startsWith("vitest"));
-let e2eRapport = { echecs: [], instables: [] };
-// e2e allés au bout (réussis, ou échecs listés dans le rapport) : pas un serveur qui ne démarre pas.
-let e2eComplets = !plan.specs.length;
+let instablesE2e = [];
 if (prets && plan.specs.length) {
   libererPort(port);
   const projets = ["iphone", "pixel", "desktop-chrome", "desktop-safari"].flatMap((p) => [p, `${p}-serie`]);
   const fichiersSpecs = plan.specs.map((s) => `tests/e2e/${s}.spec.ts`).join(" ");
-  const e2e = await run([`e2e ${plan.specs.join(", ")} (4 appareils)`, `npx playwright test ${fichiersSpecs} ${projets.map((p) => `--project=${p}`).join(" ")}`], {
+  const resultatE2e = await run([`e2e ${plan.specs.join(", ")} (4 appareils)`, `npx playwright test ${fichiersSpecs} ${projets.map((p) => `--project=${p}`).join(" ")}`], {
     E2E_MODE: "train",
     PLAYWRIGHT_JSON_OUTPUT_FILE: playwrightJson,
   });
-  e2eRapport = lirePlaywright(playwrightJson);
-  e2eComplets = e2e.code === 0 || e2eRapport.echecs.length > 0;
-  ok = report([e2e]) && ok;
+  instablesE2e = instablesPlaywright(lireJsonSur(playwrightJson, { suites: [] }));
+  ok = report([resultatE2e]) && ok;
 } else if (plan.specs.length) console.log(`– e2e ${plan.specs.join(", ")} : non lancés (corriger d'abord les étapes en échec)`);
 
-const echecsVitest = lireVitestEchecs();
-const instables = [...lireJsonSur(vitestInstables, []), ...e2eRapport.instables];
+const instables = [...lireJsonSur(vitestInstables, []), ...instablesE2e];
 if (instables.length) noterInstables(dossierVerif, instables);
 rmSync(rapportsDir, { recursive: true, force: true });
 
-if (!ok) {
-  if (plan.mode !== "seulement") {
-    // Échec « attribuable » : tout a tourné (typecheck, lint, build, e2e) et seuls des tests listés ont échoué. Le reste
-    // de ce code est alors vérifié : il sert de base au train relancé sans le fautif (ne rejouer que la différence).
-    const attribuable = prets && e2eComplets && echecsVitest.length + e2eRapport.echecs.length > 0;
-    noterDernierEchec(dossierVerif, { arbre: tree, date: new Date().toISOString(), attribuable, vitest: echecsVitest, e2e: e2eRapport.echecs });
-  }
-  process.exit(1);
-}
+// exitCode plutôt que process.exit : sur un tube (hook), process.exit coupe la sortie pas encore écrite.
+if (!ok) process.exitCode = 1;
 // Le code a pu changer pendant la vérification : on ne mémorise que l'empreinte vérifiée si elle tient encore.
-if (plan.mode !== "seulement" && fingerprint() === tree) {
-  noterReussite(dossierVerif, tree, niveau, train ? { mode: plan.mode, commit: git(["rev-parse", "HEAD"]) } : {});
-}
-console.log(`✓ vérification ${niveau} réussie`);
+else if (fingerprint() === tree) noterReussite(dossierVerif, tree, niveau, e2e ? { mode: plan.mode } : {});
+if (ok) console.log(`✓ vérification ${niveau} réussie`);
 const connus = lireInstables(dossierVerif);
-if (train && connus.length) {
+if (ok && e2e && connus.length) {
   console.log("⚠ tests instables (passés seulement à la relance) — à corriger :");
   for (const t of connus) console.log(`   ${t.occurrences}× ${t.fichier} › ${t.test}`);
 }
@@ -263,16 +218,6 @@ function lireJsonSur(fichier, defaut) {
     // Rapport absent : l'étape n'a pas tourné (ou a planté avant de l'écrire), sa sortie dit déjà pourquoi.
     return defaut;
   }
-}
-
-/** Tests e2e en échec définitif et instables, depuis le rapport JSON de Playwright. */
-function lirePlaywright(fichier) {
-  return extrairePlaywright(lireJsonSur(fichier, { suites: [] }));
-}
-
-/** Tests Vitest en échec définitif, depuis les rapports JSON des étapes vitest. */
-function lireVitestEchecs() {
-  return etapes.flatMap((_, index) => extraireVitest(lireJsonSur(vitestJson(index), { testResults: [] }), process.cwd()));
 }
 
 /** Un serveur e2e resté d'une vérification interrompue occupe le port de ce dossier : on l'arrête s'il s'agit de Next. */

@@ -1,5 +1,4 @@
-// Correspondance fichiers modifiés → tests à lancer. Partagée par la vérification (scripts/verify.mjs) et par
-// l'attribution d'un échec à un wagon du train : les deux doivent utiliser exactement la même règle.
+// Correspondance fichiers modifiés → tests à lancer, pour la vérification (scripts/verify.mjs).
 import path from "node:path";
 
 export const CODE = /\.(c|m)?(t|j)sx?$/;
@@ -43,7 +42,7 @@ export function selectionnerSpecs(changes, specsConnues) {
 export const touchesConfig = (changes) => changes.some((file) => CONFIG.test(file));
 
 /**
- * Mode d'une vérification train : « cible » (seulement la différence avec la base vérifiée la plus proche) quand
+ * Mode d'une vérification e2e : « cible » (seulement la différence avec la base vérifiée la plus proche) quand
  * cette base existe, que la différence ne touche pas la configuration et qu'une vérification complète a déjà eu
  * lieu ce jour ; sinon « complet » (tout ce qui a changé depuis main, lint et Vitest complets).
  * @param {{ changesDepuisMain: string[], base: { arbre: string, changes: string[] } | null, completCeJour: boolean, forcerComplet?: boolean }} options
