@@ -8,7 +8,7 @@ import { couvreTousAppareils } from "./appareils-e2e.mjs";
 
 const MAX_ENTREES = 500;
 
-function lireJson(fichier, defaut) {
+export function lireJson(fichier, defaut) {
   if (!existsSync(fichier)) return defaut;
   try {
     return JSON.parse(readFileSync(fichier, "utf8"));
@@ -19,7 +19,7 @@ function lireJson(fichier, defaut) {
 }
 
 /** Écriture atomique : un lecteur ne voit jamais un fichier à moitié écrit. */
-function ecrireJson(fichier, valeur) {
+export function ecrireJson(fichier, valeur) {
   mkdirSync(path.dirname(fichier), { recursive: true });
   const temporaire = `${fichier}.${process.pid}.tmp`;
   writeFileSync(temporaire, JSON.stringify(valeur, null, 2));
