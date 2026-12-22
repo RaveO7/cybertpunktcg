@@ -1,9 +1,10 @@
+import { BLURRY_CARD_NET_URL, NET_HEIGHT, NET_WIDTH } from "@/lib/card-recognition/blurry-card-net";
 import { photoRows, type RowRange } from "@/lib/card-recognition/crop";
-import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
+import { type Quad, quadBounds, quadCenter } from "@/lib/card-recognition/geometry";
 import { FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import type { DetectedCard } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
-import type { FingerprintsMessage, ReadyReply, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
+import type { KnownCards, KnownCardsMessage, ReadyReply, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
 import { downloadResumable } from "@/lib/client/resumable-download";
 import { OFFLINE_STATIC_CACHE } from "@/lib/offline";
 
@@ -130,7 +131,7 @@ async function cropCard(photo: HTMLImageElement, quad: Quad): Promise<Blob> {
 const WORKER_START_MS = 15_000;
 
 /** Worker prêt à analyser. Un échec de chargement n'est signalé qu'une fois, tout de suite : il faut l'écouter dès la création. */
-function startWorker(fingerprints: ArrayBuffer, signal: AbortSignal): Promise<Worker> {
+function startWorker(knownCards: KnownCards, signal: AbortSignal): Promise<Worker> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./recognition-worker.ts", import.meta.url), { type: "module" });
     const fail = (reason: unknown) => {
@@ -149,7 +150,7 @@ function startWorker(fingerprints: ArrayBuffer, signal: AbortSignal): Promise<Wo
       clearTimeout(timer);
       resolve(worker);
     };
-    const message: FingerprintsMessage = { kind: "fingerprints", bytes: fingerprints };
+    const message: KnownCardsMessage = { kind: "known-cards", ...knownCards };
     worker.postMessage(message);
   });
 }
@@ -216,6 +217,26 @@ function drawSpot(photo: HTMLImageElement, quad: Quad): HTMLCanvasElement {
   return canvas;
 }
 
+/** Carte entière à la taille du petit réseau, tournée de `quarters` quarts de tour, en RVBA. */
+function drawForNet(photo: HTMLImageElement, quad: Quad, quarters: number): Uint8ClampedArray {
+  const { width, height } = quadBounds(quad);
+  const center = quadCenter(quad);
+  const [across, down] = quarters % 2 === 0 ? [width, height] : [height, width];
+  const ratio = Math.min(NET_WIDTH / across, NET_HEIGHT / down);
+  const canvas = document.createElement("canvas");
+  canvas.width = NET_WIDTH;
+  canvas.height = NET_HEIGHT;
+  const context = contextOf(canvas);
+  context.imageSmoothingQuality = "high";
+  context.translate(NET_WIDTH / 2, NET_HEIGHT / 2);
+  context.rotate((quarters * Math.PI) / 2);
+  context.scale(ratio, ratio);
+  context.drawImage(photo, -center.x, -center.y);
+  const { data } = readPixels(canvas);
+  release(canvas);
+  return data;
+}
+
 export type PhotoRecognizer = {
   /** Télécharge tout ce qui sert à l'analyse, une seule fois par visite ; à attendre avant une analyse. */
   load: (signal: AbortSignal, onProgress: (share: number) => void) => Promise<void>;
@@ -232,10 +253,10 @@ export type PhotoRecognizer = {
  */
 export function createPhotoRecognizer(): PhotoRecognizer {
   let worker: Worker | null = null;
-  let fingerprints: ArrayBuffer | null = null;
+  let knownCards: KnownCards | null = null;
   const start = async (signal: AbortSignal) => {
-    if (!fingerprints) throw new Error("Empreintes non téléchargées.");
-    return (worker ??= await startWorker(fingerprints, signal));
+    if (!knownCards) throw new Error("Cartes connues non téléchargées.");
+    return (worker ??= await startWorker(knownCards, signal));
   };
   const close = () => {
     worker?.terminate();
@@ -270,7 +291,14 @@ export function createPhotoRecognizer(): PhotoRecognizer {
 
   return {
     async load(signal, onProgress) {
-      fingerprints ??= await downloadResumable(FINGERPRINTS_URL, signal, onProgress);
+      if (!knownCards) {
+        // Progression du seul gros fichier : l'autre pèse dix fois moins.
+        const [fingerprints, net] = await Promise.all([
+          downloadResumable(FINGERPRINTS_URL, signal, onProgress),
+          downloadResumable(BLURRY_CARD_NET_URL, signal, () => undefined),
+        ]);
+        knownCards = { fingerprints, net };
+      }
       await inTurn(async () => {
         try {
           await start(signal);
@@ -296,8 +324,9 @@ export function createPhotoRecognizer(): PhotoRecognizer {
         const canvas = drawSpot(photo, quad);
         const image = toGray(readPixels(canvas));
         release(canvas);
+        const turns = [0, 1, 2, 3].map((quarters) => drawForNet(photo, quad, quarters));
         const crop = await cropCard(photo, quad);
-        const reply = await askWorker(await start(signal), { kind: "suggest", image }, signal);
+        const reply = await askWorker(await start(signal), { kind: "suggest", image, turns }, signal);
         return { crop, images: reply.status === "suggest" ? reply.images : [] };
       }),
     close,

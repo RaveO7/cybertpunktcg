@@ -78,8 +78,8 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
       {
-        // Empreintes des cartes (page Évaluation, ≈ 7,5 Mo) : même règle que les images dont elles viennent.
-        source: "/card-fingerprints.bin",
+        // Empreintes des cartes et petit réseau (page Évaluation, ≈ 8 Mo) : même règle que les images dont ils viennent.
+        source: "/:file(card-fingerprints.bin|card-net.bin)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
       {

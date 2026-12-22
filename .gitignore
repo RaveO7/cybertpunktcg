@@ -69,3 +69,7 @@ __pycache__/
 
 # worktrees des sessions et agents Claude Code en parallèle
 /.claude/worktrees/
+
+# entraînement du réseau des cartes floues
+/reconnaissance/.venv
+/reconnaissance/__pycache__

@@ -75,7 +75,7 @@ describe("suggestImages", () => {
     const enlarged = await sharp(small).resize({ width: 700, kernel: "cubic" }).toBuffer();
     expect(await recognize(small)).toEqual([]);
     // Trop floue pour distinguer les langues : la bonne carte suffit.
-    const [best] = suggestImages(await toGray(enlarged), index);
+    const [{ image: best }] = suggestImages(await toGray(enlarged), index);
     const found = catalog.printings.find(({ imagePath }) => imagePath?.endsWith(best));
     expect(catalog.cards.find(({ id }) => id === found?.cardId)?.name).toBe(mox);
   });
