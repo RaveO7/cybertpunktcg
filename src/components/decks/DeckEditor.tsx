@@ -15,7 +15,8 @@ import { DeckOverview } from "@/components/decks/deck-editor/DeckOverview";
 import { SaveIndicator } from "@/components/decks/deck-editor/SaveIndicator";
 import { ExportPanel, ImportPanel } from "@/components/decks/TransferPanels";
 import { ShareDeckPanel } from "@/components/decks/ShareDeckPanel";
-import { ShortfallPanel } from "@/components/decks/ShortfallPanel";
+import { BuyMissingButton } from "@/components/decks/BuyMissingButton";
+import { ShortfallPanel, missingLines } from "@/components/decks/ShortfallPanel";
 import { useDeckCatalog, useDeckSaver } from "@/components/decks/hooks";
 import { DeckPlayArea } from "@/components/decks/play/DeckPlayArea";
 import { PlayDeckButton } from "@/components/decks/play/PlayDeckButton";
@@ -78,6 +79,8 @@ export function DeckEditor({
     () => sideboardShortfall(analysis.sideboard, allLines, index.printingsByCard, owned),
     [analysis.sideboard, allLines, index.printingsByCard, owned],
   );
+  // Cartes à acheter (deck puis sideboard) : bouton d'achat en tête de page, visible sans défiler.
+  const buyLines = [...missingLines(shortfall), ...missingLines(sideShortfall)];
   const lineByCard = useMemo(() => new Map(shortfall.lines.map((line) => [line.card.id, line])), [shortfall]);
   const sideLineByCard = new Map(sideShortfall.lines.map((line) => [line.card.id, line]));
   const canAdd = (card: CardDTO) => blockReason(card) === null;
@@ -175,6 +178,14 @@ export function DeckEditor({
             <BackLink />
             <SaveIndicator status={saver.status} error={saver.error} onRetry={() => void saver.retry()} />
             <span className="ml-auto flex flex-wrap gap-2">
+              {buyLines.length > 0 ? (
+                // key : le message « liste copiée » disparaît quand les manquantes changent.
+                <BuyMissingButton
+                  key={buyLines.map((line) => `${line.missing}:${line.card.id}`).join(",")}
+                  lines={buyLines}
+                  printingsByCard={index.printingsByCard}
+                />
+              ) : null}
               <button
                 type="button"
                 className={editing ? buttonClass : primaryClass}

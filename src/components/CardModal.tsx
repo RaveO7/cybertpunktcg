@@ -14,6 +14,7 @@ import { PrintingsStrip } from "@/components/card-modal/PrintingsStrip";
 // demande imbriqué existe en deux variantes de fichiers (collection, investissement). Le navigateur garde
 // la première déclarée, souvent celle de la page investissement préchargée par la navigation : la variante
 // de la collection n'était jamais mise en cache et la fiche plantait une fois l'app rouverte hors ligne.
+import { BuyPanel } from "@/components/card-modal/BuyPanel";
 import { PricePanel } from "@/components/card-modal/PricePanel";
 import { SealedOpeningsPanel } from "@/components/card-modal/SealedOpeningsPanel";
 import { isTypingTarget, toAmount } from "@/components/card-modal/shared";
@@ -301,6 +302,8 @@ export function CardModal({
 
           <div className="contents md:flex md:min-w-0 md:flex-col md:gap-5">
             <PricePanel printing={printing} items={items} market={market} titleId={titleId} linkToInvestment={!readOnly} />
+
+            <BuyPanel card={card} printing={printing} titleId={titleId} />
 
             {rules.text ? (
               <div className="order-4 md:order-none">
