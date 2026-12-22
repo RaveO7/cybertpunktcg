@@ -3,8 +3,9 @@ import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
 import { FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import type { DetectedCard } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
-import type { FingerprintsMessage, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
+import type { FingerprintsMessage, ReadyReply, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
 import { downloadResumable } from "@/lib/client/resumable-download";
+import { OFFLINE_STATIC_CACHE } from "@/lib/offline";
 
 /** Carte trouvée, avec son morceau de photo : 57 cartes affichées ne redemandent pas la photo entière à chaque fois. */
 export type PhotoCard = DetectedCard & { crop: Blob };
@@ -140,13 +141,25 @@ function startWorker(fingerprints: ArrayBuffer, signal: AbortSignal): Promise<Wo
     const timer = setTimeout(() => fail(new Error("Analyse non chargée : connexion sans réponse.")), WORKER_START_MS);
     signal.addEventListener("abort", () => fail(signal.reason), { once: true });
     worker.onerror = (event) => fail(new Error(event.message || "Analyse non chargée."));
-    worker.onmessage = () => {
+    worker.onmessage = ({ data }: MessageEvent<ReadyReply | RecognitionReply>) => {
+      if (data.status !== "ready") {
+        fail(new Error("Analyse d'une ancienne version."));
+        return;
+      }
       clearTimeout(timer);
       resolve(worker);
     };
     const message: FingerprintsMessage = { kind: "fingerprints", bytes: fingerprints };
     worker.postMessage(message);
   });
+}
+
+/** Copies des scripts de worker gardées pour le mode hors ligne : l'une d'elles peut lancer une ancienne version. */
+async function forgetWorkerScripts() {
+  if (!("caches" in window)) return;
+  const cache = await caches.open(OFFLINE_STATIC_CACHE);
+  const scripts = (await cache.keys()).filter(({ url }) => url.includes("/turbopack-worker-"));
+  await Promise.all(scripts.map((script) => cache.delete(script)));
 }
 
 function askWorker(worker: Worker, request: RecognitionRequest, signal: AbortSignal): Promise<Exclude<RecognitionReply, { status: "error" }>> {
@@ -257,7 +270,16 @@ export function createPhotoRecognizer(): PhotoRecognizer {
   return {
     async load(signal, onProgress) {
       fingerprints ??= await downloadResumable(FINGERPRINTS_URL, signal, onProgress);
-      await inTurn(() => start(signal));
+      await inTurn(async () => {
+        try {
+          await start(signal);
+        } catch (error) {
+          if (signal.aborted) throw error;
+          // Juste après une mise à jour, l'ancien service worker (public/sw.js) peut encore répondre.
+          await forgetWorkerScripts();
+          await start(signal);
+        }
+      });
     },
     async recognize(files, signal, onPhoto) {
       for (const file of files) {
