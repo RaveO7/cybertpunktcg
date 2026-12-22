@@ -34,6 +34,9 @@ export default defineConfig({
           // Puis copie jetable de la base pour chaque fichier : aucun partage, donc exécution parallèle.
           setupFiles: ["tests/setup/local-db-only.ts", "tests/setup/db-copy-per-file.ts"],
           fileParallelism: true,
+          // SQLite occupe un fil du moteur Prisma par écriture en attente. Par défaut un fil par cœur : sur 4 cœurs
+          // (CI), 4 écritures en attente bloquaient la transaction en cours jusqu'au délai (P1008).
+          env: { TOKIO_WORKER_THREADS: "8" },
           pool: "forks",
           // Moitié des cœurs (les tests sont lourds en CPU et en E/S), plafonnée pour ne pas affamer la machine.
           maxWorkers: Math.min(8, Math.max(2, Math.floor(os.availableParallelism() / 2))),

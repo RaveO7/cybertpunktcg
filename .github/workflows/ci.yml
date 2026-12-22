@@ -31,6 +31,15 @@ jobs:
           node scripts/prisma.mjs db push --skip-generate
           npm run db:seed
           npm run test:ci:seed
+          # L'instantané du catalogue ne contient pas les prix que l'import calcule (tirages FR) : même réimport
+          # sans réseau que .claude/worktree-setup, avec le guide des fixtures.
+          npx tsx scripts/import-prices.ts --offline --force \
+            --products tests/fixtures/cardmarket/products_singles_23.json \
+            --prices tests/fixtures/cardmarket/price_guide_23.json
+
+      # PageProps, LayoutProps, RouteContext et next-env.d.ts : générés, jamais dans le dépôt.
+      - name: Types de Next
+        run: npx next typegen
 
       - name: Typecheck
         if: ${{ !cancelled() }}

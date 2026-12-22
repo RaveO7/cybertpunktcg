@@ -65,6 +65,17 @@ export function SettingsScreen() {
       ) : null}
 
       <section className="mt-8 border-t border-line pt-6">
+        <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("settings.evaluation")}</h2>
+        <p className="mt-2 text-sm text-muted">{t("settings.evaluationHint")}</p>
+        <Link
+          href="/parametres/evaluation"
+          className="mt-4 flex h-12 w-full items-center justify-center border border-cyan text-sm text-cyan hover:bg-cyan/10"
+        >
+          {t("settings.evaluationOpen")}
+        </Link>
+      </section>
+
+      <section className="mt-8 border-t border-line pt-6">
         <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("shops.manageTitle")}</h2>
         <p className="mt-2 text-sm text-muted">{t("shops.manageSubtitle")}</p>
         <Link

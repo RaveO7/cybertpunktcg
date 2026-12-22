@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
+import { selectPrintings } from "@/lib/card-recognition/select-printings";
+import { copyPhotos } from "@/lib/client/copy-photos";
+import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
+import type { CatalogDTO, PrintingDTO } from "@/lib/types";
+import { dropRetried } from "./drop-retried";
+
+type Recognized = Extract<PhotoResult, { status: "ok" }>;
+type CardWithUrl = PhotoCard & { cropUrl: string };
+
+export type AnalysedPhoto = { id: string; name: string } & Omit<Recognized, "cards" | "missed"> & {
+    url: string;
+    cards: CardWithUrl[];
+    missed: { quad: Quad; cropUrl: string }[];
+  };
+type RejectedPhoto = { id: string; name: string } & (Exclude<PhotoResult, Recognized> | { status: "unavailable"; reason: string });
+export type EvaluatedPhotoState = AnalysedPhoto | RejectedPhoto;
+
+export type EvaluatedCard = {
+  id: string;
+  photoId: string;
+  /** Numéro affiché sur la photo et dans la liste. */
+  number: number;
+  printing: PrintingDTO;
+  /** Un autre tirage se ressemble autant sur la photo et n'a pas le même prix. */
+  uncertain: boolean;
+  /** Place sur la photo ; null : ajoutée à la main sans la montrer. */
+  quad: Quad | null;
+  /** Morceau de photo ; null : ajoutée à la main sans la montrer. */
+  cropUrl: string | null;
+};
+
+/** Carte ratée par la reconnaissance, donnée par l'utilisateur. */
+type AddedCard = { id: string; photoId: string; printingId: string; quad: Quad | null; cropUrl: string | null };
+
+/** Carte vue sur une photo mais pas reconnue : à identifier. */
+export type MissedCard = { id: string; photoId: string; quad: Quad; cropUrl: string };
+
+/** Carte montrée du doigt : son morceau de photo et les tirages qui lui ressemblent. */
+export type SpotSuggestion = { cropUrl: string; printings: PrintingDTO[] };
+
+/** Téléchargement des cartes connues (`share` : part reçue), puis analyse des photos. */
+type Progress = { step: "download"; share: number } | { step: "photos"; done: number; total: number };
+
+/** Largeur du cadre d'une carte montrée du doigt : celle des cartes voisines, sinon un cinquième de la photo. */
+export function usualCardWidth(photo: AnalysedPhoto): number {
+  const widths = photo.cards.map(({ quad }) => quadBounds(quad).width).sort((a, b) => a - b);
+  return widths[widths.length >> 1] ?? photo.width / 5;
+}
+
+/** Photos analysées et cartes trouvées ; tout reste dans la page, rien n'est enregistré. */
+export function useEvaluation(catalog: CatalogDTO | null) {
+  const [photos, setPhotos] = useState<EvaluatedPhotoState[]>([]);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  /** Photos choisies, gardées quand la connexion a empêché leur analyse. */
+  const [waiting, setWaiting] = useState<File[]>([]);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  const [corrected, setCorrected] = useState<ReadonlyMap<string, string>>(new Map());
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  const [added, setAdded] = useState<AddedCard[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  const recognizerRef = useRef<PhotoRecognizer | null>(null);
+  const urlsRef = useRef<string[]>([]);
+  /** Propositions déjà cherchées, par cadre : une carte non reconnue s'ouvre sans attendre. */
+  const suggestionsRef = useRef(new WeakMap<Quad, Promise<SpotSuggestion>>());
+
+  // Quitter la page arrête l'analyse et libère les photos.
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      recognizerRef.current?.close();
+      for (const url of urlsRef.current) URL.revokeObjectURL(url);
+    },
+    [],
+  );
+
+  const cards = useMemo<EvaluatedCard[]>(() => {
+    if (!catalog) return [];
+    const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
+    const all = photos.flatMap((photo) => {
+      if (photo.status !== "ok") return [];
+      const found = selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain }, i) => ({
+        id: `${photo.id}:${i}`,
+        photoId: photo.id,
+        printing,
+        uncertain,
+        quad: card.quad,
+        cropUrl: card.cropUrl,
+      }));
+      const byHand = added.flatMap(({ id, photoId, printingId, quad, cropUrl }) => {
+        const printing = photoId === photo.id ? printings.get(printingId) : undefined;
+        return printing ? [{ id, photoId, printing, uncertain: false, quad, cropUrl }] : [];
+      });
+      return [...found, ...byHand];
+    });
+    return all
+      .filter((card) => !removed.has(card.id))
+      .map((card, i) => {
+        const chosen = printings.get(corrected.get(card.id) ?? "");
+        return { ...card, number: i + 1, ...(chosen ? { printing: chosen, uncertain: false } : {}) };
+      });
+  }, [catalog, photos, added, removed, corrected]);
+
+  // Une carte identifiée garde le cadre de la place où elle manquait.
+  const identified = new Set(added.filter(({ id }) => !removed.has(id)).map(({ quad }) => quad));
+  const missed = photos.flatMap((photo): MissedCard[] =>
+    photo.status === "ok"
+      ? photo.missed
+          .map((spot, i) => ({ id: `${photo.id}:missed:${i}`, photoId: photo.id, ...spot }))
+          .filter(({ id, quad }) => !dismissed.has(id) && !identified.has(quad))
+      : [],
+  );
+
+  function keepUrl(blob: Blob): string {
+    const url = URL.createObjectURL(blob);
+    urlsRef.current.push(url);
+    return url;
+  }
+
+  async function analyse(chosen: File[]) {
+    const controller = (abortRef.current ??= new AbortController());
+    setProgress({ step: "download", share: 0 });
+    const copies = await copyPhotos(chosen);
+    if (controller.signal.aborted) return;
+    const lost = copies.flatMap((copy): RejectedPhoto[] => (copy.status === "ok" ? [] : [{ id: crypto.randomUUID(), ...copy }]));
+    // Une photo en échec choisie de nouveau remplace son échec, qui sinon resterait compté.
+    const names = chosen.map(({ name }) => name);
+    setPhotos((current) => [...dropRetried(current, names), ...lost]);
+    const files = [...waiting, ...copies.flatMap((copy) => (copy.status === "ok" ? [copy.file] : []))];
+    if (files.length === 0) {
+      setProgress(null);
+      return;
+    }
+    const recognizer = (recognizerRef.current ??= createPhotoRecognizer());
+    setWaiting([]);
+    const analysed: AnalysedPhoto[] = [];
+    try {
+      try {
+        await recognizer.load(controller.signal, (share) => setProgress({ step: "download", share }));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        // Remontée au suivi des erreurs ; les photos restent prêtes pour « Réessayer ».
+        reportError(error);
+        setWaiting(files);
+        return;
+      }
+      setProgress({ step: "photos", done: 0, total: files.length });
+      await recognizer.recognize(files, controller.signal, (file, result) => {
+        const base = { id: crypto.randomUUID(), name: file.name };
+        const photo: EvaluatedPhotoState =
+          result.status === "ok"
+            ? {
+                ...base,
+                ...result,
+                url: keepUrl(result.preview),
+                cards: result.cards.map((card) => ({ ...card, cropUrl: keepUrl(card.crop) })),
+                missed: result.missed.map(({ quad, crop }) => ({ quad, cropUrl: keepUrl(crop) })),
+              }
+            : { ...base, ...result };
+        if (photo.status === "ok") analysed.push(photo);
+        setPhotos((current) => [...current, photo]);
+        setProgress((current) => (current?.step === "photos" ? { ...current, done: current.done + 1 } : current));
+      });
+    } finally {
+      if (!controller.signal.aborted) setProgress(null);
+    }
+    // Cherchées d'avance, une à la fois : une carte touchée entre-temps passe avant les suivantes.
+    for (const photo of analysed) {
+      for (const { quad } of photo.missed) {
+        try {
+          await suggest(photo, quad);
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          // Remontée au suivi des erreurs ; toucher la carte relance la recherche.
+          reportError(error);
+        }
+      }
+    }
+  }
+
+  function clear() {
+    for (const url of urlsRef.current) URL.revokeObjectURL(url);
+    urlsRef.current = [];
+    setPhotos([]);
+    setAdded([]);
+    setDismissed(new Set());
+    setRemoved(new Set());
+    setCorrected(new Map());
+  }
+
+  /** Tirages qui ressemblent à la carte d'un endroit de la photo ; cherchés une seule fois par cadre. */
+  function suggest(photo: AnalysedPhoto, quad: Quad): Promise<SpotSuggestion> {
+    const known = suggestionsRef.current.get(quad);
+    if (known) return known;
+    const suggestion = searchSpot(photo, quad);
+    suggestionsRef.current.set(quad, suggestion);
+    // L'erreur elle-même est traitée par l'appelant.
+    suggestion.catch(() => suggestionsRef.current.delete(quad));
+    return suggestion;
+  }
+
+  async function searchSpot(photo: AnalysedPhoto, quad: Quad): Promise<SpotSuggestion> {
+    const controller = (abortRef.current ??= new AbortController());
+    recognizerRef.current ??= createPhotoRecognizer();
+    // La copie affichée ne contient que la partie analysée, à une autre échelle que la photo d'origine.
+    const scale = photo.previewWidth / photo.width;
+    const inPreview = quad.map(({ x, y }) => ({ x: x * scale, y: (y - photo.rows.top) * scale })) as Quad;
+    const { crop, images } = await recognizerRef.current.suggest(photo.preview, inPreview, controller.signal);
+    const byImage = new Map(catalog?.printings.map((printing) => [printing.imagePath?.split("/").pop(), printing]));
+    return { cropUrl: keepUrl(crop), printings: images.flatMap((image) => byImage.get(image) ?? []) };
+  }
+
+  /** Ajoute une carte ratée ; renvoie son identifiant. */
+  function add(photo: AnalysedPhoto, printingId: string, quad: Quad | null, cropUrl: string | null): string {
+    const id = crypto.randomUUID();
+    setAdded((current) => [...current, { id, photoId: photo.id, printingId, quad, cropUrl }]);
+    return id;
+  }
+
+  return {
+    photos,
+    cards,
+    missed,
+    progress,
+    waiting: waiting.length,
+    analyse,
+    retry: () => analyse([]),
+    clear,
+    suggest,
+    add,
+    dropPhoto: (id: string) => setPhotos((current) => current.filter((photo) => photo.id !== id)),
+    dismiss: (id: string) => setDismissed((current) => new Set(current).add(id)),
+    remove: (id: string) => setRemoved((current) => new Set(current).add(id)),
+    choose: (id: string, printing: PrintingDTO["id"]) => setCorrected((current) => new Map(current).set(id, printing)),
+  };
+}

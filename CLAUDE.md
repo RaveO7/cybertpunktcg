@@ -17,6 +17,7 @@
   → `tests/e2e/screenshots/<appareil>/capture_*.png`. Chemins sans « / » initial ; `CAPTURE_SIGNED_OUT=1` pour un visiteur.
 - e2e complets : `npm run test:e2e:desktop`, `npm run test:e2e:mobile` (serveur de test sur le port 3100, à côté du `next dev` sur 3000 ; dans un worktree, port propre au dossier).
 - Worktree : fichiers de `.worktreeinclude` copiés. Créé par `EnterWorktree`, le hook `~/.claude/hooks/worktree-prep.mjs` y installe aussi un `node_modules` propre et lance `.claude/worktree-setup` (client Prisma, miniatures). Créé par `claude -w`, il utilise le `node_modules` du projet principal : pour modifier le schéma Prisma, `npm ci` dans le worktree d'abord (sinon le client généré écraserait celui du principal ; un hook bloque).
+- Images de cartes ajoutées ou changées (`public/card-images/`) : `npm run fingerprints` (≈ 1 min) refait `public/card-fingerprints.bin`, sans quoi la page Évaluation (`/parametres/evaluation`, reconnaissance des cartes sur photo) ne les connaît pas ; `tests/unit/card-recognition.test.ts` échoue si une image y manque.
 - Mutations (une garde de sécurité ou de cache est bien testée) : `npx tsx scripts/mutate-account-checks.ts`, `npx tsx scripts/mutate-cache-checks.ts history`.
 
 ## Tests : ne jamais polluer la base
@@ -36,7 +37,7 @@ Tout test, script de vérification ou essai manuel qui crée quelque chose en ba
 - Attendre le déploiement d'un commit (logs affichés si le build échoue) : `node scripts/wait-deploy.mjs [HEAD|<sha>] [--prod]` — en arrière-plan, un build dure 3 à 10 min.
 - Test de fumée en lecture seule (12 pages publiques et connectées, desktop + mobile : statut, erreurs console, requêtes en échec, images cassées) : `node scripts/smoke-preview.mjs <url> [--pages /fr,/fr/cards] [--shots <dossier>]`. Production : `https://cybertpunktcg.vercel.app`.
 - Les previews sont protégées (Vercel Authentication) : les scripts lisent eux-mêmes la clé `automation-bypass` (`vercel api /v9/projects/<projectId>`) et l'envoient en en-tête `x-vercel-protection-bypass`.
-- La CI GitHub Actions ne démarre pas (compte GitHub bloqué pour facturation, 2026-11-12) : la vérification e2e (`verify --e2e`) et le test de la preview la remplacent ; ignorer le ✗ « check » de la PR.
+- La CI GitHub Actions (typecheck, lint, Vitest sur une base neuve, sans e2e) tourne de nouveau depuis décembre 2026 : un ✗ « check » sur une PR est à regarder. Elle ne remplace pas la vérification e2e (`verify --e2e`) ni le test de la preview.
 - Chaque tâche finie est livrée seule, tout de suite, par `/livrer` depuis sa branche (pas de file ni d'attente entre sessions). Étapes : `docs/livraison.md`.
 - Circuit `complet` : `verify --e2e` → push → test de la tâche sur la preview (le vrai site : base de prod, lecture seule) → fusion → en production, seulement `wait-deploy.mjs HEAD --prod` (« Ready ») et `smoke-preview.mjs https://cybertpunktcg.vercel.app --public-only`. Circuit `leger` : `verify --e2e` → push → fusion → `wait-deploy.mjs HEAD --prod` → fumée + test de la tâche en prod (lecture seule). Circuit `aucun` : `verify --e2e` → push → fusion, rien à attendre.
 - **Les previews utilisent la base Postgres de production** : sur une preview, tests en lecture seule (compte de test `EMAIL_USER_TEST` de `.env.local`). Toute vérification qui écrit se fait en local.

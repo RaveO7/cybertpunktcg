@@ -1,0 +1,51 @@
+// Des images reconnues aux tirages du catalogue : choisit le tirage le plus probable de chaque carte.
+import { marketAmount } from "@/lib/cards/sort";
+import { FRENCH_SOURCE_SET_CODE, MAIN_SET_CODE } from "@/lib/reference-data";
+import type { PrintingDTO } from "@/lib/types";
+import type { DetectedCard } from "./recognize";
+
+export type SelectedPrinting<Card extends DetectedCard> = {
+  card: Card;
+  printing: PrintingDTO;
+  /** Un autre tirage se ressemble autant sur la photo et n'a pas le même prix : à vérifier à l'œil. */
+  uncertain: boolean;
+};
+
+/** Ressemblance à partir de laquelle la photo ne départage plus deux tirages. */
+const CLOSE_MATCH = 0.85;
+/** Part des cartes d'une même langue à partir de laquelle le lot est supposé tout entier dans cette langue. */
+const LOT_LANGUAGE_SHARE = 0.6;
+
+/** À image égale, le tirage le plus courant d'abord : extension principale, autres Retail, Beta, puis promos et tournois. */
+function setRank({ setCode }: PrintingDTO): number {
+  if (setCode === MAIN_SET_CODE || setCode === FRENCH_SOURCE_SET_CODE) return 0;
+  if (setCode.includes("retail")) return 1;
+  return setCode.includes("beta") ? 2 : 3;
+}
+
+function lotLanguage(languages: string[]): string | undefined {
+  return [...new Set(languages)].find(
+    (language) => languages.filter((other) => other === language).length >= LOT_LANGUAGE_SHARE * languages.length,
+  );
+}
+
+export function selectPrintings<Card extends DetectedCard>(cards: Card[], printings: PrintingDTO[]): SelectedPrinting<Card>[] {
+  const byImage = new Map(printings.map((printing) => [printing.imagePath?.split("/").pop(), printing]));
+  const known = cards.flatMap((card) => {
+    const matches = card.matches.flatMap(({ image, similarity }) => {
+      const printing = byImage.get(image);
+      return printing ? [{ printing, similarity }] : [];
+    });
+    return matches.length > 0 ? [{ card, matches }] : [];
+  });
+  const language = lotLanguage(known.map(({ matches }) => matches[0].printing.language));
+
+  return known.map(({ card, matches }) => {
+    const close = matches
+      .filter(({ printing, similarity }) => similarity >= CLOSE_MATCH * matches[0].similarity && printing.cardId === matches[0].printing.cardId)
+      .map(({ printing }) => printing);
+    const sameLanguage = close.filter((printing) => printing.language === language);
+    const [printing] = (sameLanguage.length > 0 ? sameLanguage : close).sort((a, b) => setRank(a) - setRank(b));
+    return { card, printing, uncertain: close.some((other) => marketAmount(other) !== marketAmount(printing)) };
+  });
+}

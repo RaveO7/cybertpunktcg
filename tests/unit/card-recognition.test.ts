@@ -1,0 +1,159 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+import { photoRows } from "@/lib/card-recognition/crop";
+import { decodeFingerprints, encodeFingerprints, FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
+import { fitHomography, isPlausibleCard, project, type Quad, quadAround, quadBounds } from "@/lib/card-recognition/geometry";
+import { type DetectedCard, recognizeCards, suggestImages } from "@/lib/card-recognition/recognize";
+import { selectPrintings } from "@/lib/card-recognition/select-printings";
+import { CARD_BACK_IMAGE } from "@/lib/card-image";
+import type { PrintingDTO } from "@/lib/types";
+import catalog from "../fixtures/catalog.json";
+import { cardPhoto } from "../helpers/card-photo";
+
+const file = readFileSync(path.join(process.cwd(), "public", FINGERPRINTS_URL));
+const index = decodeFingerprints(new Uint8Array(file).buffer);
+
+async function toGray(photo: Buffer) {
+  const { data, info } = await sharp(photo).grayscale().raw().toBuffer({ resolveWithObject: true });
+  return { width: info.width, height: info.height, data: Float32Array.from(data, (value) => value / 255) };
+}
+
+const recognize = async (photo: Buffer) => recognizeCards(await toGray(photo), index).cards;
+
+describe("index des empreintes", () => {
+  it("couvre toutes les images de cartes (sinon : npm run fingerprints)", () => {
+    const images = readdirSync(path.join(process.cwd(), "public", "card-images")).filter(
+      (name) => /\.(webp|png|jpe?g|avif)$/i.test(name) && name !== path.basename(CARD_BACK_IMAGE),
+    );
+    expect(index.images.map(({ name }) => name).sort()).toEqual(images.sort());
+  });
+
+  it("se relit à l'identique", () => {
+    expect(Buffer.from(encodeFingerprints(index)).equals(file)).toBe(true);
+  });
+});
+
+describe("recognizeCards", () => {
+  const rogue = "d97bfbb9-99ca-48bb-922a-367c79d2d689.webp";
+  const relic = "115488f8-bdb9-44ed-949d-07fc67b3915f.webp";
+
+  it("trouve chaque carte, tournée ou en double, dans la bonne langue et l'ordre de lecture", async () => {
+    const cards = await recognize(
+      await cardPhoto(1200, 520, [
+        { file: rogue, left: 40, top: 40, width: 280 },
+        { file: relic, left: 400, top: 30, width: 280, angle: 12 },
+        { file: rogue, left: 860, top: 60, width: 260, angle: -5 },
+      ]),
+    );
+    const found = cards.map(({ matches, quad }) => ({ image: matches[0].image, x: quad[0].x }));
+    expect(found.map(({ image }) => image)).toEqual([rogue, relic, rogue]);
+    expect(found[0].x).toBeCloseTo(40, -1);
+  });
+
+  it("ne voit aucune carte dans un décor", async () => {
+    const noise = await sharp({ create: { width: 900, height: 600, channels: 3, background: "#777", noise: { type: "gaussian", mean: 128, sigma: 60 } } })
+      .blur(1.5)
+      .jpeg()
+      .toBuffer();
+    expect(await recognize(noise)).toEqual([]);
+  });
+});
+
+describe("suggestImages", () => {
+  const mox = "Mox Inciters";
+
+  it("propose la carte floue que la photo entière a ratée", async () => {
+    const image = catalog.printings.find(
+      ({ cardId, language }) => language === "fr" && catalog.cards.find(({ id }) => id === cardId)?.name === mox,
+    )?.imagePath;
+    if (!image) throw new Error(`${mox} absente du catalogue de test.`);
+    const file = path.basename(image);
+    // Carte de 100 pixels de large, comme sur une annonce, agrandie ensuite.
+    const small = await sharp(await cardPhoto(160, 220, [{ file, left: 30, top: 40, width: 100 }])).blur(1).toBuffer();
+    const enlarged = await sharp(small).resize({ width: 700, kernel: "cubic" }).toBuffer();
+    expect(await recognize(small)).toEqual([]);
+    // Trop floue pour distinguer les langues : la bonne carte suffit.
+    const [best] = suggestImages(await toGray(enlarged), index);
+    const found = catalog.printings.find(({ imagePath }) => imagePath?.endsWith(best));
+    expect(catalog.cards.find(({ id }) => id === found?.cardId)?.name).toBe(mox);
+  });
+
+  it("ne propose rien pour un endroit vide", async () => {
+    expect(suggestImages(await toGray(await cardPhoto(700, 980, [])), index)).toEqual([]);
+  });
+});
+
+describe("géométrie", () => {
+  it("retrouve une homographie d'après des paires exactes", () => {
+    const expected = [200, 30, 50, -20, 210, 80, 0.1, 0.05, 1];
+    const from = [[0, 0], [1, 0], [1, 1.4], [0, 1.4], [0.4, 0.6]].map(([x, y]) => ({ x, y }));
+    const fitted = fitHomography(from.map((point) => ({ from: point, to: project(expected, point.x, point.y) })));
+    fitted?.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 3));
+    expect(fitted).not.toBeNull();
+  });
+
+  it("encadre une carte montrée du doigt, centrée et aux proportions d'une carte", () => {
+    const quad = quadAround({ x: 100, y: 200 }, 50);
+    expect(quadBounds(quad)).toEqual({ left: 75, top: 165, width: 50, height: 70 });
+    expect(isPlausibleCard(quad, 1.4)).toBe(true);
+  });
+
+  it("refuse une carte en miroir ou écrasée", () => {
+    const quad = (w: number, h: number): Quad => [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+    expect(isPlausibleCard(quad(100, 140), 1.4)).toBe(true);
+    expect(isPlausibleCard(quad(-100, 140), 1.4)).toBe(false);
+    expect(isPlausibleCard(quad(100, 30), 1.4)).toBe(false);
+  });
+});
+
+describe("photoRows", () => {
+  /** Image dont seules les lignes données ont du détail. */
+  const pixels = (height: number, textured: (y: number) => boolean) => {
+    const data = new Uint8ClampedArray(10 * height * 4).fill(255);
+    for (let y = 0; y < height; y++) if (textured(y)) data[(y * 10 + 3) * 4 + 1] = 0;
+    return data;
+  };
+
+  it("isole la photo d'une capture d'écran", () => {
+    expect(photoRows(pixels(200, (y) => y < 6 || (y >= 60 && y < 140)), 10, 200)).toEqual({ top: 60, height: 80 });
+  });
+
+  it("garde une photo entière malgré une fine bande unie, et une image tout unie", () => {
+    expect(photoRows(pixels(200, (y) => y !== 100), 10, 200)).toEqual({ top: 0, height: 200 });
+    expect(photoRows(pixels(200, () => false), 10, 200)).toEqual({ top: 0, height: 200 });
+  });
+});
+
+describe("selectPrintings", () => {
+  const printing = (id: string, cardId: string, setCode: string, language: string, marketPrice: string | null) =>
+    ({ id, cardId, setCode, language, marketPrice, imagePath: `/card-images/${id}.webp` }) as PrintingDTO;
+  const catalog = [
+    printing("a-beta", "a", "welcometonightcitybeta", "en", "2"),
+    printing("a-en", "a", "welcometonightcityretail", "en", "1"),
+    printing("a-fr", "a", "welcometonightcityretail-fr", "fr", "1"),
+    printing("b-fr", "b", "welcometonightcityretail-fr", "fr", "5"),
+    printing("b-en", "b", "welcometonightcityretail", "en", "5"),
+  ];
+  const detected = (...matches: [string, number][]): DetectedCard => ({
+    quad: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }],
+    matches: matches.map(([image, similarity]) => ({ image: `${image}.webp`, similarity })),
+  });
+  const ids = (cards: DetectedCard[]) => selectPrintings(cards, catalog).map((entry) => entry.printing.id);
+
+  it("départage des tirages semblables par la langue du lot, puis par l'extension principale", () => {
+    expect(ids([detected(["b-fr", 1]), detected(["b-fr", 1]), detected(["a-beta", 1], ["a-en", 0.95], ["a-fr", 0.9])])).toEqual(["b-fr", "b-fr", "a-fr"]);
+    expect(ids([detected(["a-beta", 1], ["a-en", 0.95])])).toEqual(["a-en"]);
+  });
+
+  it("garde un tirage nettement plus ressemblant, même d'une autre langue", () => {
+    expect(ids([detected(["b-fr", 1]), detected(["b-fr", 1]), detected(["a-beta", 1], ["a-fr", 0.5])])).toEqual(["b-fr", "b-fr", "a-beta"]);
+  });
+
+  it("signale un doute seulement quand le prix en dépend, et ignore une image hors catalogue", () => {
+    const [doubt, sure] = selectPrintings([detected(["a-en", 1], ["a-beta", 0.95]), detected(["b-en", 1], ["b-fr", 0.95]), detected(["zz", 1])], catalog);
+    expect([doubt.uncertain, sure.uncertain]).toEqual([true, false]);
+    expect(ids([detected(["zz", 1])])).toEqual([]);
+  });
+});

@@ -232,7 +232,7 @@ export function PricePanel({
   return (
     <section
       data-no-swipe=""
-      className={`hud-panel group/price order-7 overflow-hidden md:order-none ${
+      className={`hud-panel group/price isolate order-7 overflow-hidden md:order-none ${
         linkToInvestment ? "relative transition-colors hover:border-cyan/70" : ""
       }`}
       aria-labelledby={`${titleId}-market`}
