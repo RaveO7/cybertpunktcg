@@ -84,6 +84,27 @@ export function quadCenter(quad: Quad): Point {
   return { x: quad.reduce((sum, p) => sum + p.x, 0) / 4, y: quad.reduce((sum, p) => sum + p.y, 0) / 4 };
 }
 
+/** Hauteur d'une carte pour une largeur de 1. */
+const CARD_HEIGHT = 1.4;
+
+/** Carte droite de largeur donnée autour d'un point : cadre d'une carte montrée à la main. */
+export function quadAround({ x, y }: Point, width: number): Quad {
+  const left = x - width / 2;
+  const right = x + width / 2;
+  const top = y - (width * CARD_HEIGHT) / 2;
+  const bottom = y + (width * CARD_HEIGHT) / 2;
+  return [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+}
+
+/** Rectangle droit qui contient le quadrilatère. */
+export function quadBounds(quad: Quad) {
+  const xs = quad.map(({ x }) => x);
+  const ys = quad.map(({ y }) => y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+}
+
 const side = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 
 /** Vrai pour un quadrilatère convexe aux proportions d'une carte vue sous un angle raisonnable. */

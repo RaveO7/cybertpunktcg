@@ -4,8 +4,8 @@ import { FRENCH_SOURCE_SET_CODE, MAIN_SET_CODE } from "@/lib/reference-data";
 import type { PrintingDTO } from "@/lib/types";
 import type { DetectedCard } from "./recognize";
 
-export type SelectedPrinting = {
-  card: DetectedCard;
+export type SelectedPrinting<Card extends DetectedCard> = {
+  card: Card;
   printing: PrintingDTO;
   /** Un autre tirage se ressemble autant sur la photo et n'a pas le même prix : à vérifier à l'œil. */
   uncertain: boolean;
@@ -29,7 +29,7 @@ function lotLanguage(languages: string[]): string | undefined {
   );
 }
 
-export function selectPrintings(cards: DetectedCard[], printings: PrintingDTO[]): SelectedPrinting[] {
+export function selectPrintings<Card extends DetectedCard>(cards: Card[], printings: PrintingDTO[]): SelectedPrinting<Card>[] {
   const byImage = new Map(printings.map((printing) => [printing.imagePath?.split("/").pop(), printing]));
   const known = cards.flatMap((card) => {
     const matches = card.matches.flatMap(({ image, similarity }) => {
