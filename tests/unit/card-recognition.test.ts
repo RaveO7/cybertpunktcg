@@ -5,19 +5,22 @@ import { describe, expect, it } from "vitest";
 import { photoRows } from "@/lib/card-recognition/crop";
 import { decodeFingerprints, encodeFingerprints, FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import { fitHomography, isPlausibleCard, project, type Quad, quadAround, quadBounds } from "@/lib/card-recognition/geometry";
-import { type DetectedCard, recognizeCards } from "@/lib/card-recognition/recognize";
+import { type DetectedCard, recognizeCards, suggestImages } from "@/lib/card-recognition/recognize";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
 import { CARD_BACK_IMAGE } from "@/lib/card-image";
 import type { PrintingDTO } from "@/lib/types";
+import catalog from "../fixtures/catalog.json";
 import { cardPhoto } from "../helpers/card-photo";
 
 const file = readFileSync(path.join(process.cwd(), "public", FINGERPRINTS_URL));
 const index = decodeFingerprints(new Uint8Array(file).buffer);
 
-async function recognize(photo: Buffer) {
+async function toGray(photo: Buffer) {
   const { data, info } = await sharp(photo).grayscale().raw().toBuffer({ resolveWithObject: true });
-  return recognizeCards({ width: info.width, height: info.height, data: Float32Array.from(data, (value) => value / 255) }, index);
+  return { width: info.width, height: info.height, data: Float32Array.from(data, (value) => value / 255) };
 }
+
+const recognize = async (photo: Buffer) => recognizeCards(await toGray(photo), index).cards;
 
 describe("index des empreintes", () => {
   it("couvre toutes les images de cartes (sinon : npm run fingerprints)", () => {
@@ -55,6 +58,30 @@ describe("recognizeCards", () => {
       .jpeg()
       .toBuffer();
     expect(await recognize(noise)).toEqual([]);
+  });
+});
+
+describe("suggestImages", () => {
+  const mox = "Mox Inciters";
+
+  it("propose la carte floue que la photo entière a ratée", async () => {
+    const image = catalog.printings.find(
+      ({ cardId, language }) => language === "fr" && catalog.cards.find(({ id }) => id === cardId)?.name === mox,
+    )?.imagePath;
+    if (!image) throw new Error(`${mox} absente du catalogue de test.`);
+    const file = path.basename(image);
+    // Carte de 100 pixels de large, comme sur une annonce, agrandie ensuite.
+    const small = await sharp(await cardPhoto(160, 220, [{ file, left: 30, top: 40, width: 100 }])).blur(1).toBuffer();
+    const enlarged = await sharp(small).resize({ width: 700, kernel: "cubic" }).toBuffer();
+    expect(await recognize(small)).toEqual([]);
+    // Trop floue pour distinguer les langues : la bonne carte suffit.
+    const [best] = suggestImages(await toGray(enlarged), index);
+    const found = catalog.printings.find(({ imagePath }) => imagePath?.endsWith(best));
+    expect(catalog.cards.find(({ id }) => id === found?.cardId)?.name).toBe(mox);
+  });
+
+  it("ne propose rien pour un endroit vide", async () => {
+    expect(suggestImages(await toGray(await cardPhoto(700, 980, [])), index)).toEqual([]);
   });
 });
 

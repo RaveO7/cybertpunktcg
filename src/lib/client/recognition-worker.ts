@@ -1,9 +1,14 @@
 // Fil d'exécution séparé : la reconnaissance d'une photo prend plusieurs secondes et figerait la page.
 import { decodeFingerprints, FINGERPRINTS_URL, type FingerprintIndex } from "@/lib/card-recognition/fingerprints";
-import { type DetectedCard, recognizeCards } from "@/lib/card-recognition/recognize";
+import { type Recognition, recognizeCards, suggestImages } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
 
-export type RecognitionReply = { status: "ok"; cards: DetectedCard[] } | { status: "error"; message: string };
+/** « cards » : cartes d'une photo ; « suggest » : images possibles pour la carte au centre d'un morceau de photo. */
+export type RecognitionRequest = { kind: "cards" | "suggest"; image: GrayImage };
+export type RecognitionReply =
+  | ({ status: "cards" } & Recognition)
+  | { status: "suggest"; images: string[] }
+  | { status: "error"; message: string };
 
 let index: Promise<FingerprintIndex> | null = null;
 
@@ -13,10 +18,13 @@ async function loadIndex(): Promise<FingerprintIndex> {
   return decodeFingerprints(await response.arrayBuffer());
 }
 
-async function recognize(image: GrayImage): Promise<RecognitionReply> {
+async function recognize({ kind, image }: RecognitionRequest): Promise<RecognitionReply> {
   try {
     index ??= loadIndex();
-    return { status: "ok", cards: recognizeCards(image, await index) };
+    const fingerprints = await index;
+    return kind === "cards"
+      ? { status: "cards", ...recognizeCards(image, fingerprints) }
+      : { status: "suggest", images: suggestImages(image, fingerprints) };
   } catch (error) {
     // Échec du téléchargement : la photo suivante réessaie.
     index = null;
@@ -24,6 +32,6 @@ async function recognize(image: GrayImage): Promise<RecognitionReply> {
   }
 }
 
-self.addEventListener("message", (event: MessageEvent<GrayImage>) => {
+self.addEventListener("message", (event: MessageEvent<RecognitionRequest>) => {
   void recognize(event.data).then((reply) => self.postMessage(reply));
 });

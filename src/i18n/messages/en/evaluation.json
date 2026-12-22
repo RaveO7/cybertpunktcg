@@ -23,7 +23,7 @@
   "loading": "Loading the catalog…",
   "photoTitle": "Photo {n}",
   "openPhoto": "View photo {n} full screen",
-  "hint": "Tap a card to compare it. A card without a frame was missed: tap it to add it.",
+  "hint": "Tap a card to compare it. Those in red were not recognized: tap them to pick the right one. You can also tap a card without a frame.",
   "zoomIn": "Zoom in",
   "zoomOut": "Zoom out",
   "close": "Close",
@@ -38,5 +38,14 @@
   "noResult": "No card found.",
   "pick": "Choose {name}, {detail}",
   "removeShort": "Remove",
-  "compareShort": "Compare"
+  "compareShort": "Compare",
+  "searching": "Searching for this card…",
+  "suggestions": "Is it one of these cards?",
+  "noSuggestion": "No suggestion: search by name or number.",
+  "missed": "{n, plural, one {# card not recognized, not counted: at the bottom of the list} other {# cards not recognized, not counted: at the bottom of the list}}",
+  "identify": "Identify unrecognized card {n}",
+  "notACard": "This is not a card",
+  "unknown": "Unrecognized card",
+  "chooseCard": "Choose the card",
+  "dismiss": "Ignore unrecognized card {n}"
 }

@@ -23,7 +23,7 @@
   "loading": "Katalog wird geladen…",
   "photoTitle": "Foto {n}",
   "openPhoto": "Foto {n} groß anzeigen",
-  "hint": "Tippe auf eine Karte, um sie zu vergleichen. Eine Karte ohne Rahmen wurde übersehen: Tippe darauf, um sie hinzuzufügen.",
+  "hint": "Tippe auf eine Karte, um sie zu vergleichen. Rot umrandete wurden nicht erkannt: Tippe darauf, um die richtige zu wählen. Auch Karten ohne Rahmen lassen sich antippen.",
   "zoomIn": "Vergrößern",
   "zoomOut": "Verkleinern",
   "close": "Schließen",
@@ -38,5 +38,14 @@
   "noResult": "Keine Karte gefunden.",
   "pick": "{name} auswählen, {detail}",
   "removeShort": "Entfernen",
-  "compareShort": "Vergleichen"
+  "compareShort": "Vergleichen",
+  "searching": "Diese Karte wird gesucht…",
+  "suggestions": "Ist es eine dieser Karten?",
+  "noSuggestion": "Kein Vorschlag: Suche sie nach Name oder Nummer.",
+  "missed": "{n, plural, one {# Karte nicht erkannt, nicht mitgezählt: am Ende der Liste} other {# Karten nicht erkannt, nicht mitgezählt: am Ende der Liste}}",
+  "identify": "Nicht erkannte Karte {n} bestimmen",
+  "notACard": "Das ist keine Karte",
+  "unknown": "Nicht erkannte Karte",
+  "chooseCard": "Karte auswählen",
+  "dismiss": "Nicht erkannte Karte {n} ignorieren"
 }
