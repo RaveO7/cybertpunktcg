@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -41,7 +43,18 @@ describe("garde DATABASE_URL", () => {
   });
 
   it("sans .env dans le dossier courant, lit celui du dossier principal", () => {
-    expect(decide("npx vitest run tests/unit/x.test.ts", path.join(root, "src"))).toBe(0);
+    // Dépôt jetable avec son propre .env : celui du projet n'existe pas partout (CI).
+    const repo = mkdtempSync(path.join(os.tmpdir(), "cptcg-garde-"));
+    try {
+      expect(spawnSync("git", ["init", "-q"], { cwd: repo }).status).toBe(0);
+      const sub = path.join(repo, "src");
+      mkdirSync(sub);
+      expect(decide("npx vitest run tests/unit/x.test.ts", sub)).toBe(2);
+      writeFileSync(path.join(repo, ".env"), "DATABASE_URL=file:./x.db\n");
+      expect(decide("npx vitest run tests/unit/x.test.ts", sub)).toBe(0);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   it("laisse passer une exécution vers SQLite", () => {
