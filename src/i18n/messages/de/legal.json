@@ -102,14 +102,14 @@
             "list": [
               "<strong>Konto</strong>: E-Mail-Adresse, Anzeigename, Passwort oder Google- / Apple-Kennung, wenn du diese Anmeldungen nutzt.",
               "<strong>Inhalte</strong>: Sammlung, Kaufpreise und Notizen, Wunschliste, Decks, Freigabelinks, Turnierteilnahmen.",
-              "<strong>Technisch</strong>: IP-Adresse, vorübergehend genutzt, um Anmeldeversuche zu begrenzen, technische Protokolle des Hosters."
+              "<strong>Korrekturen der Bewertung</strong>: Wenn Sie eine Karte auf einem Foto korrigieren oder hinzufügen, der Fotoausschnitt dieser Karte, die gefundene und die gewählte Karte, ohne Ihr Konto gespeichert. Das ganze Foto bleibt auf Ihrem Gerät.", "<strong>Technisch</strong>: IP-Adresse, vorübergehend genutzt, um Anmeldeversuche zu begrenzen, technische Protokolle des Hosters."
             ]
           }
         ]
       },
       {
         "title": "Zwecke und Rechtsgrundlage",
-        "blocks": ["Diese Daten dienen ausschließlich dazu, den Dienst bereitzustellen (Erfüllung der Nutzungsbedingungen) und ihn vor Missbrauch zu schützen (berechtigtes Interesse). Sie werden weder verkauft noch zu Werbezwecken verwendet."]
+        "blocks": ["Diese Daten dienen ausschließlich dazu, den Dienst bereitzustellen (Erfüllung der Nutzungsbedingungen) und ihn vor Missbrauch zu schützen (berechtigtes Interesse). Sie werden weder verkauft noch zu Werbezwecken verwendet.", "Korrekturen der Bewertung dienen ausschließlich dazu, die Kartenerkennung zu messen und zu verbessern (berechtigtes Interesse). Sie können jederzeit unter <strong>Einstellungen</strong>, Abschnitt Bewertung, widersprechen."]
       },
       {
         "title": "Cookies und lokaler Speicher",
@@ -131,7 +131,7 @@
       },
       {
         "title": "Speicherdauer",
-        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht. Seitenaufrufe, Ereignisse und Klicks der Reichweitenmessung werden nach 13 Monaten gelöscht; Sentry speichert Fehler 30 Tage."]
+        "blocks": ["Kontodaten werden aufbewahrt, solange das Konto besteht. Missbrauchszähler, die mit der IP-Adresse verknüpft sind, werden nach Ablauf automatisch gelöscht. Seitenaufrufe, Ereignisse und Klicks der Reichweitenmessung werden nach 13 Monaten gelöscht; Sentry speichert Fehler 30 Tage. Korrekturen der Bewertung werden nach zwei Jahren gelöscht; da sie ohne Konto gespeichert sind, lassen sie sich nicht über Ihres auffinden."]
       },
       {
         "title": "Dein Konto löschen",

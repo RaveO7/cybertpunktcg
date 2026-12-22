@@ -1,6 +1,7 @@
 import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import sharp from "sharp";
 import { cardPhoto } from "../helpers/card-photo";
 import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures";
 
@@ -256,6 +257,45 @@ test("connexion perdue au moment de charger l'analyse : signalée, sans rester b
   online = true;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+});
+
+test("carte corrigée : envoyée sans la photo entière, sauf refus dans les paramètres", async ({ page, account }) => {
+  void account;
+  const sent: { foundPrintingId: string | null; correctPrintingId: string; crop: string }[] = [];
+  await page.route("**/api/card-corrections", async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  const photo = await cardPhoto(800, 520, [{ file: ALT, left: 40, top: 40, width: 290 }]);
+  const correct = async () => {
+    await page.goto("/fr/parametres/evaluation");
+    await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+    await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+    await page.getByRole("button", { name: /^Comparer Alt Cunningham/ }).last().click({ timeout: 60_000 });
+    const dialog = page.getByRole("dialog", { name: "Photo 1" });
+    await dialog.getByRole("button", { name: "Changer de carte" }).click();
+    await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Rogue Amendiares");
+    await dialog.getByRole("button", { name: /^Choisir Rogue Amendiares/ }).first().click();
+    await expect(dialog.getByRole("button", { name: /^Comparer Rogue Amendiares/ })).toHaveCount(1);
+  };
+
+  await correct();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].foundPrintingId).not.toBeNull();
+  expect(sent[0].correctPrintingId).not.toBe(sent[0].foundPrintingId);
+  // Morceau de la seule carte, à la hauteur des morceaux affichés.
+  const { width = 0, height } = await sharp(Buffer.from(sent[0].crop, "base64")).metadata();
+  expect(height).toBe(420);
+  expect(width).toBeLessThan(330);
+
+  await page.goto("/fr/parametres");
+  await page.getByRole("checkbox", { name: /^Améliorer la reconnaissance/ }).uncheck();
+  // Remettre les préférences d'affichage à zéro ne lève pas le refus.
+  await page.getByRole("button", { name: "Réinitialiser les préférences" }).click();
+  await expect(page.getByRole("checkbox", { name: /^Améliorer la reconnaissance/ })).not.toBeChecked();
+  await correct();
+  await settle(page);
+  expect(sent).toHaveLength(1);
 });
 
 test.describe("app installée (service worker actif)", () => {

@@ -66,6 +66,8 @@ de signature.
 - **Suppression du compte** (Contenu de l'appli → Sécurité des données) :
   `https://cybertpunktcg.vercel.app/fr/confidentialite` (section « Supprimer votre compte »)
 - **Sécurité des données** : e-mail, nom affiché, contenu créé par l'utilisateur (collection, decks) ;
+  photos : morceau de photo d'une carte corrigée dans Évaluation, sans compte, pour améliorer la
+  reconnaissance, facultatif (désactivable dans les paramètres) ;
   données chiffrées en transit ; suppression possible ; pas de partage avec des tiers ; pas de publicité.
 - **Adresse e-mail de contact** : obligatoire dans la Console. Renseigner aussi `SITE.contactEmail` dans
   `src/lib/site.ts` pour qu'elle apparaisse dans les pages légales.

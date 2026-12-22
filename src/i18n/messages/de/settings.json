@@ -13,6 +13,8 @@
   "evaluation": "Bewertung",
   "evaluationHint": "Nimm Fotos von Karten auf oder wähle sie aus (Sammelmappe, Anzeige…): Die Website erkennt die Karten und addiert ihre Marktpreise.",
   "evaluationOpen": "Kartenlot bewerten",
+  "shareCorrections": "Erkennung mit meinen Korrekturen verbessern",
+  "shareCorrectionsHint": "Wenn Sie eine Karte korrigieren, werden der Fotoausschnitt dieser Karte und die richtige Antwort ohne Ihr Konto gesendet. Das ganze Foto wird nie gesendet. Die Einstellung gilt für dieses Gerät.",
   "shareTitle": "Meine Mappe teilen",
   "shareHint": "Erstellen Sie einen geheimen Link: Freunde sehen Ihre Sammlung nur lesend (ohne Kaufpreise oder Notizen). Sie können nichts ändern.",
   "shareLink": "Freigabelink",

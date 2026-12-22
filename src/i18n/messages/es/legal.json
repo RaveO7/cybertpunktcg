@@ -102,14 +102,14 @@
             "list": [
               "<strong>Cuenta</strong>: dirección de correo electrónico, nombre visible, contraseña o identificador de Google / Apple si usas esos inicios de sesión.",
               "<strong>Contenido</strong>: colección, precios de compra y notas, lista de deseos, mazos, enlaces para compartir, participación en torneos.",
-              "<strong>Técnicos</strong>: dirección IP usada temporalmente para limitar los intentos de inicio de sesión, registros técnicos del proveedor de alojamiento."
+              "<strong>Correcciones de la valoración</strong>: cuando corriges o añades una carta en una foto, el trozo de foto de esa carta, la carta encontrada y la carta elegida, guardados sin tu cuenta. La foto completa se queda en tu dispositivo.", "<strong>Técnicos</strong>: dirección IP usada temporalmente para limitar los intentos de inicio de sesión, registros técnicos del proveedor de alojamiento."
             ]
           }
         ]
       },
       {
         "title": "Finalidades y base jurídica",
-        "blocks": ["Estos datos sirven únicamente para prestar el servicio (ejecución de las condiciones de uso) y protegerlo contra abusos (interés legítimo). No se venden ni se utilizan con fines publicitarios."]
+        "blocks": ["Estos datos sirven únicamente para prestar el servicio (ejecución de las condiciones de uso) y protegerlo contra abusos (interés legítimo). No se venden ni se utilizan con fines publicitarios.", "Las correcciones de la valoración sirven únicamente para medir y mejorar el reconocimiento de cartas (interés legítimo). Puedes oponerte en cualquier momento en los <strong>ajustes</strong>, sección de valoración."]
       },
       {
         "title": "Cookies y almacenamiento local",
@@ -131,7 +131,7 @@
       },
       {
         "title": "Plazo de conservación",
-        "blocks": ["Los datos de la cuenta se conservan mientras la cuenta exista. Los contadores antiabuso vinculados a la dirección IP se eliminan automáticamente al caducar. Las páginas vistas, eventos y clics de la medición de audiencia se eliminan a los 13 meses; Sentry conserva los errores 30 días."]
+        "blocks": ["Los datos de la cuenta se conservan mientras la cuenta exista. Los contadores antiabuso vinculados a la dirección IP se eliminan automáticamente al caducar. Las páginas vistas, eventos y clics de la medición de audiencia se eliminan a los 13 meses; Sentry conserva los errores 30 días. Las correcciones de la valoración se eliminan a los dos años; como se guardan sin cuenta, no pueden localizarse a partir de la tuya."]
       },
       {
         "title": "Eliminar tu cuenta",

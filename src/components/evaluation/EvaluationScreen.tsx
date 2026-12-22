@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
+import { usePreferences } from "@/components/PreferencesProvider";
 import { OverlaySkeleton, ScreenError } from "@/components/site/ScreenSkeleton";
 import { Link } from "@/i18n/navigation";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
@@ -24,7 +25,8 @@ const CardModal = dynamic(() => import("./EvaluationCardModal").then((module) =>
 export function EvaluationScreen() {
   const t = useTranslations("evaluation");
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
-  const { photos, cards, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto } = useEvaluation(catalog);
+  const { prefs } = usePreferences();
+  const { photos, cards, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto } = useEvaluation(catalog, prefs.shareCorrections);
   const fileInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);

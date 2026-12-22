@@ -2,6 +2,7 @@
 // doit passer par readJsonBody(request, schéma) : pas de parsing manuel.
 export * from "./audience";
 export * from "./auth";
+export * from "./card-corrections";
 export * from "./client-errors";
 export * from "./collection";
 export * from "./decks";

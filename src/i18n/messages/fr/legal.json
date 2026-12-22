@@ -102,14 +102,14 @@
             "list": [
               "<strong>Compte</strong> : adresse e-mail, nom affiché, mot de passe ou identifiant Google / Apple si vous utilisez ces connexions.",
               "<strong>Contenu</strong> : collection, prix d’achat et notes, liste de souhaits, decks, liens de partage, participation aux tournois.",
-              "<strong>Technique</strong> : adresse IP utilisée temporairement pour limiter les tentatives de connexion, journaux techniques de l’hébergeur."
+              "<strong>Corrections de l’Évaluation</strong> : quand vous corrigez ou ajoutez une carte sur une photo, le morceau de photo de cette carte, la carte trouvée et la carte choisie, enregistrés sans votre compte. La photo entière reste sur votre appareil.", "<strong>Technique</strong> : adresse IP utilisée temporairement pour limiter les tentatives de connexion, journaux techniques de l’hébergeur."
             ]
           }
         ]
       },
       {
         "title": "Finalités et base légale",
-        "blocks": ["Ces données servent uniquement à fournir le service (exécution des conditions d’utilisation) et à le protéger contre les abus (intérêt légitime). Elles ne sont ni vendues, ni utilisées à des fins publicitaires."]
+        "blocks": ["Ces données servent uniquement à fournir le service (exécution des conditions d’utilisation) et à le protéger contre les abus (intérêt légitime). Elles ne sont ni vendues, ni utilisées à des fins publicitaires.", "Les corrections de l’Évaluation servent uniquement à mesurer et améliorer la reconnaissance des cartes (intérêt légitime). Vous pouvez vous y opposer à tout moment dans <strong>Paramètres</strong>, rubrique Évaluation."]
       },
       {
         "title": "Cookies et stockage local",
@@ -131,7 +131,7 @@
       },
       {
         "title": "Durée de conservation",
-        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration. Les pages vues, événements et clics de la mesure d’audience sont supprimés après 13 mois ; Sentry garde les erreurs 30 jours."]
+        "blocks": ["Les données de compte sont conservées tant que le compte existe. Les compteurs anti-abus liés à l’adresse IP sont purgés automatiquement après expiration. Les pages vues, événements et clics de la mesure d’audience sont supprimés après 13 mois ; Sentry garde les erreurs 30 jours. Les corrections de l’Évaluation sont supprimées après deux ans ; enregistrées sans compte, elles ne peuvent pas être retrouvées à partir du vôtre."]
       },
       {
         "title": "Supprimer votre compte",

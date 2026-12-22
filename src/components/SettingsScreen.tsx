@@ -73,6 +73,18 @@ export function SettingsScreen() {
         >
           {t("settings.evaluationOpen")}
         </Link>
+        <label className="mt-4 flex min-h-11 items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={prefs.shareCorrections}
+            onChange={(event) => setPrefs({ shareCorrections: event.target.checked })}
+            className="mt-0.5 size-5 shrink-0 accent-cyan"
+          />
+          <span>
+            {t("settings.shareCorrections")}
+            <span className="mt-1 block text-muted">{t("settings.shareCorrectionsHint")}</span>
+          </span>
+        </label>
       </section>
 
       <section className="mt-8 border-t border-line pt-6">

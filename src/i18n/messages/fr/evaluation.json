@@ -1,7 +1,7 @@
 {
   "title": "Évaluation",
   "back": "Retour aux paramètres",
-  "intro": "Choisissez une ou plusieurs photos de cartes : prix total du lot, puis prix de chaque carte. Les photos restent sur votre appareil.",
+  "intro": "Choisissez une ou plusieurs photos de cartes : prix total du lot, puis prix de chaque carte. Les photos entières restent sur votre appareil ; les cartes que vous corrigez servent à améliorer la reconnaissance (réglable dans les paramètres).",
   "choose": "Choisir des photos",
   "add": "Ajouter des photos",
   "tips": "Pour un bon résultat : cartes à plat, bien éclairées, sans reflet sur le titre. Une capture d’écran d’annonce convient aussi.",

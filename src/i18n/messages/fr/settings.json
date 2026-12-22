@@ -13,6 +13,8 @@
   "evaluation": "Évaluation",
   "evaluationHint": "Prenez ou choisissez des photos de cartes (classeur, annonce…) : le site reconnaît les cartes et additionne leurs prix du marché.",
   "evaluationOpen": "Évaluer un lot de cartes",
+  "shareCorrections": "Améliorer la reconnaissance avec mes corrections",
+  "shareCorrectionsHint": "Quand vous corrigez une carte, le morceau de photo de cette carte et la bonne réponse sont envoyés, sans votre compte. La photo entière n’est jamais envoyée. Réglage propre à cet appareil.",
   "shareTitle": "Partager mon classeur",
   "shareHint": "Créez un lien secret : vos amis voient votre collection en lecture seule (sans prix d’achat ni notes). Ils ne peuvent rien modifier.",
   "shareLink": "Lien de partage",

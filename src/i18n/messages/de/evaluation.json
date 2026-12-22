@@ -1,7 +1,7 @@
 {
   "title": "Bewertung",
   "back": "Zurück zu den Einstellungen",
-  "intro": "Wähle ein oder mehrere Fotos von Karten: Gesamtpreis des Lots, dann der Preis jeder Karte. Die Fotos bleiben auf deinem Gerät.",
+  "intro": "Wähle ein oder mehrere Fotos von Karten: Gesamtpreis des Lots, dann der Preis jeder Karte. Ganze Fotos bleiben auf deinem Gerät; von dir korrigierte Karten helfen, die Erkennung zu verbessern (in den Einstellungen abschaltbar).",
   "choose": "Fotos auswählen",
   "add": "Fotos hinzufügen",
   "tips": "Für ein gutes Ergebnis: Karten flach, gut beleuchtet, ohne Spiegelung auf dem Titel. Ein Screenshot einer Anzeige geht auch.",
