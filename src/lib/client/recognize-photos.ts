@@ -28,7 +28,7 @@ export type PhotoResult =
       /** Cartes vues mais pas reconnues, à identifier par l'utilisateur. */
       missed: { quad: Quad; crop: Blob }[];
     }
-  | { status: "unreadable" }
+  | { status: "unreadable"; reason: string }
   | { status: "failed"; reason: string };
 
 /** Pixels analysés : assez pour lire 16 cartes sur une photo, sans épuiser la mémoire d'un téléphone. */
@@ -251,7 +251,8 @@ export function createPhotoRecognizer(): PhotoRecognizer {
 
   async function recognizePhoto(file: File, signal: AbortSignal): Promise<PhotoResult> {
     const photo = await openPhoto(file);
-    if (!photo) return { status: "unreadable" };
+    // Taille et type : une photo vide ou mal enregistrée se voit tout de suite.
+    if (!photo) return { status: "unreadable", reason: `${file.type || "?"}, ${file.size} o` };
     let reason = "";
     for (const target of [TARGET_PIXELS, RETRY_PIXELS]) {
       try {

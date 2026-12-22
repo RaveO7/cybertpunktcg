@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
+import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 
@@ -14,7 +15,7 @@ export type AnalysedPhoto = { id: string; name: string } & Omit<Recognized, "car
     cards: CardWithUrl[];
     missed: { quad: Quad; cropUrl: string }[];
   };
-type RejectedPhoto = { id: string; name: string } & Exclude<PhotoResult, Recognized>;
+type RejectedPhoto = { id: string; name: string } & (Exclude<PhotoResult, Recognized> | { status: "unavailable"; reason: string });
 export type EvaluatedPhotoState = AnalysedPhoto | RejectedPhoto;
 
 export type EvaluatedCard = {
@@ -120,12 +121,19 @@ export function useEvaluation(catalog: CatalogDTO | null) {
   }
 
   async function analyse(chosen: File[]) {
-    const files = [...waiting, ...chosen];
-    if (files.length === 0) return;
     const controller = (abortRef.current ??= new AbortController());
+    setProgress({ step: "download", share: 0 });
+    const copies = await copyPhotos(chosen);
+    if (controller.signal.aborted) return;
+    const lost = copies.flatMap((copy): RejectedPhoto[] => (copy.status === "ok" ? [] : [{ id: crypto.randomUUID(), ...copy }]));
+    setPhotos((current) => [...current, ...lost]);
+    const files = [...waiting, ...copies.flatMap((copy) => (copy.status === "ok" ? [copy.file] : []))];
+    if (files.length === 0) {
+      setProgress(null);
+      return;
+    }
     const recognizer = (recognizerRef.current ??= createPhotoRecognizer());
     setWaiting([]);
-    setProgress({ step: "download", share: 0 });
     const analysed: AnalysedPhoto[] = [];
     try {
       try {
