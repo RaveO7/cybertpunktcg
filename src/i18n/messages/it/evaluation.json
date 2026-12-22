@@ -40,7 +40,7 @@
   "removeShort": "Rimuovi",
   "compareShort": "Confronta",
   "searching": "Ricerca di questa carta…",
-  "suggestions": "È una di queste carte?",
+  "suggestions": "Altre possibilità",
   "noSuggestion": "Nessun suggerimento: cercala per nome o numero.",
   "missed": "{n, plural, one {# carta non riconosciuta, non conteggiata: in fondo all’elenco} other {# carte non riconosciute, non conteggiate: in fondo all’elenco}}",
   "identify": "Identifica la carta non riconosciuta {n}",
@@ -50,5 +50,7 @@
   "dismiss": "Ignora la carta non riconosciuta {n}",
   "downloading": "Download delle carte conosciute: {percent}%. Una sola volta per visita.",
   "offline": "{n, plural, one {Connessione troppo debole: la foto non è stata analizzata. È conservata, riprova con una rete migliore.} other {Connessione troppo debole: le # foto non sono state analizzate. Sono conservate, riprova con una rete migliore.}}",
-  "retry": "Riprova"
+  "retry": "Riprova",
+  "mostLikely": "La più probabile",
+  "confirm": "È questa carta"
 }

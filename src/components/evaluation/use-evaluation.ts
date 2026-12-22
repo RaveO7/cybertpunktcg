@@ -62,6 +62,8 @@ export function useEvaluation(catalog: CatalogDTO | null) {
   const abortRef = useRef<AbortController | null>(null);
   const recognizerRef = useRef<PhotoRecognizer | null>(null);
   const urlsRef = useRef<string[]>([]);
+  /** Propositions déjà cherchées, par cadre : une carte non reconnue s'ouvre sans attendre. */
+  const suggestionsRef = useRef(new WeakMap<Quad, Promise<SpotSuggestion>>());
 
   // Quitter la page arrête l'analyse et libère les photos.
   useEffect(
@@ -124,6 +126,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     const recognizer = (recognizerRef.current ??= createPhotoRecognizer());
     setWaiting([]);
     setProgress({ step: "download", share: 0 });
+    const analysed: AnalysedPhoto[] = [];
     try {
       try {
         await recognizer.load(controller.signal, (share) => setProgress({ step: "download", share }));
@@ -147,11 +150,24 @@ export function useEvaluation(catalog: CatalogDTO | null) {
                 missed: result.missed.map(({ quad, crop }) => ({ quad, cropUrl: keepUrl(crop) })),
               }
             : { ...base, ...result };
+        if (photo.status === "ok") analysed.push(photo);
         setPhotos((current) => [...current, photo]);
         setProgress((current) => (current?.step === "photos" ? { ...current, done: current.done + 1 } : current));
       });
     } finally {
       if (!controller.signal.aborted) setProgress(null);
+    }
+    // Cherchées d'avance, une à la fois : une carte touchée entre-temps passe avant les suivantes.
+    for (const photo of analysed) {
+      for (const { quad } of photo.missed) {
+        try {
+          await suggest(photo, quad);
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          // Remontée au suivi des erreurs ; toucher la carte relance la recherche.
+          reportError(error);
+        }
+      }
     }
   }
 
@@ -165,8 +181,18 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     setCorrected(new Map());
   }
 
-  /** Tirages qui ressemblent à la carte d'un endroit de la photo. */
-  async function suggest(photo: AnalysedPhoto, quad: Quad): Promise<SpotSuggestion> {
+  /** Tirages qui ressemblent à la carte d'un endroit de la photo ; cherchés une seule fois par cadre. */
+  function suggest(photo: AnalysedPhoto, quad: Quad): Promise<SpotSuggestion> {
+    const known = suggestionsRef.current.get(quad);
+    if (known) return known;
+    const suggestion = searchSpot(photo, quad);
+    suggestionsRef.current.set(quad, suggestion);
+    // L'erreur elle-même est traitée par l'appelant.
+    suggestion.catch(() => suggestionsRef.current.delete(quad));
+    return suggestion;
+  }
+
+  async function searchSpot(photo: AnalysedPhoto, quad: Quad): Promise<SpotSuggestion> {
     const controller = (abortRef.current ??= new AbortController());
     recognizerRef.current ??= createPhotoRecognizer();
     // La copie affichée ne contient que la partie analysée, à une autre échelle que la photo d'origine.
