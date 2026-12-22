@@ -110,7 +110,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(cacheFirst(request, STATIC_CACHE));
+    const asset = cacheFirst(request, STATIC_CACHE);
+    event.respondWith(request.destination === "worker" ? asset.then(withoutUrl) : asset);
     return;
   }
   if (url.pathname.startsWith("/card-images/")) {
@@ -178,6 +179,16 @@ async function cacheFirst(request, cacheName) {
   const response = await fetch(request);
   if (response.ok && !response.redirected) await cache.put(request, response.clone()).catch(() => undefined);
   return response;
+}
+
+/**
+ * Script de Web Worker : Next lui passe la liste de ses fichiers après le « # » de son adresse, et le nom du
+ * script ne change pas d'un déploiement à l'autre. Une réponse gardée en cache impose l'adresse complète de sa
+ * première demande : le worker lancerait les fichiers d'une ancienne version. Sans adresse propre, il prend
+ * celle de la demande en cours.
+ */
+function withoutUrl(response) {
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
 /**

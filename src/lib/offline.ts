@@ -7,6 +7,8 @@ import type { AuthUser, CatalogDTO, CollectionItemDTO } from "@/lib/types";
 export const OFFLINE_IMAGES_CACHE = "cptcg-images-v1";
 /** Doit rester identique à SHELL_CACHE dans public/sw.js (pages, rangées sous origine + chemin). */
 export const OFFLINE_SHELL_CACHE = "cptcg-shell-v2";
+/** Doit rester identique à STATIC_CACHE dans public/sw.js (scripts et styles de Next). */
+export const OFFLINE_STATIC_CACHE = "cptcg-static-v1";
 /** Doivent rester identiques à DATA_CACHE et USER_CACHE dans public/sw.js. */
 const OFFLINE_DATA_CACHE = "cptcg-data-v1";
 const OFFLINE_USER_CACHE = "cptcg-user-v1";

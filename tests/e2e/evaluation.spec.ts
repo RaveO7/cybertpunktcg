@@ -191,3 +191,43 @@ test("connexion perdue au moment de charger l'analyse : signalée, sans rester b
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
 });
+
+test.describe("app installée (service worker actif)", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("après une mise à jour du site, l'analyse lance la nouvelle version et non celle gardée en cache", async ({ page, account }) => {
+    void account;
+    await page.addInitScript(() => {
+      const workers: string[] = [];
+      Object.assign(window, { workers });
+      window.Worker = class extends Worker {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          super(url, options);
+          workers.push(String(url));
+        }
+      };
+    });
+    const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+    const evaluate = async () => {
+      await page.goto("/fr/parametres/evaluation");
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+      await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+      await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+      return page.evaluate(() => (window as unknown as { workers: string[] }).workers);
+    };
+    const [script] = await evaluate();
+
+    // Même script demandé par une « ancienne version », avec d'autres fichiers après le « # » : c'est cette copie qui reste.
+    await page.evaluate(async (url) => {
+      const cache = await caches.open("cptcg-static-v1");
+      const cached = async () => (await cache.keys()).some((key) => key.url.includes("/turbopack-worker-"));
+      for (const key of await cache.keys()) if (key.url.includes("/turbopack-worker-")) await cache.delete(key);
+      new Worker(`${url.split("#")[0]}#params=${encodeURIComponent('[["/ancienne-version.js"],"","","",""]')}`);
+      while (!(await cached())) await new Promise((resolve) => setTimeout(resolve, 50));
+    }, script);
+
+    // Un seul lancement : la bonne version tout de suite, sans passer par le second essai de la page.
+    expect(await evaluate()).toHaveLength(1);
+  });
+});
