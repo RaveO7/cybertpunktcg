@@ -95,7 +95,8 @@ describe.sequential("fenêtre fixe", () => {
     assert.equal((await limiter.rateLimit(key("short"), 1, 150)).ok, true);
     assert.equal((await limiter.rateLimit(key("short"), 1, 150)).ok, false);
     await new Promise((resolve) => setTimeout(resolve, 250));
-    assert.equal((await limiter.rateLimit(key("short"), 1, 150)).ok, true);
+    // Nouvelle fenêtre longue : de 150 ms, elle expirait parfois pendant le test de purge plus bas.
+    assert.equal((await limiter.rateLimit(key("short"), 1, 60_000)).ok, true);
   });
 
   it("les clés sont isolées", async () => {
