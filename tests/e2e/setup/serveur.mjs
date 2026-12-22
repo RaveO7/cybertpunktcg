@@ -33,6 +33,8 @@ export function envServeur({ databaseUrl, baseURL, train }) {
     NEXT_DIST_DIR: train ? DOSSIER_BUILD_TRAIN : ".next-e2e",
     // Build des e2e : génération des pages sur 6 processus (tous les cœurs épuisent la mémoire, cf. next.config.ts).
     ...(train ? { NEXT_BUILD_CPUS: process.env.NEXT_BUILD_CPUS ?? "6" } : {}),
+    // Le typecheck complet est une étape à part de la vérification : pas de second dans le build.
+    ...(train ? { NEXT_SKIP_BUILD_TYPECHECK: "1" } : {}),
     // Compteurs du limiteur rangés par IP (x-forwarded-for propre au run), jamais sous « local ».
     TRUST_PROXY: "1",
     APP_URL: baseURL,

@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   // Source maps du navigateur produites seulement pour Sentry (jeton présent) : envoyées puis retirées du build
   // par scripts/sentry-sourcemaps.mjs, jamais servies. Ailleurs (local, e2e), build plus léger sans elles.
   productionBrowserSourceMaps: Boolean(process.env.SENTRY_AUTH_TOKEN),
+  // Build des e2e : le typecheck est déjà fait par `npm run verify` (tsc, en parallèle) ; celui de `next build` le refait (~3 min).
+  // Non défini (Vercel, build local) : Next vérifie les types.
+  typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_BUILD_TYPECHECK === "1" },
   experimental: {
     // Build des e2e (scripts/verify.mjs --train) : processus de génération des pages limités, sinon les ~1 400 pages
     // statiques sur tous les cœurs épuisent la mémoire de la machine. Non défini (Vercel) : choix de Next.
