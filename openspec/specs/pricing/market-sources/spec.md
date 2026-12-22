@@ -1,7 +1,7 @@
 # pricing/market-sources Specification
 
 ## Purpose
-Importe chaque jour les prix de marché des cartes depuis plusieurs sources (Cardmarket en €, TCGplayer en $), ainsi que les taux de change de la BCE, pour afficher à chacun le prix de son marché dans sa monnaie.
+Importe chaque jour les prix de marché des cartes depuis plusieurs sources (Cardmarket en €, TCGplayer en $, annonces CardNexus en €), ainsi que les taux de change de la BCE, pour afficher à chacun le prix de son marché dans sa monnaie.
 
 ## Requirements
 
@@ -53,3 +53,27 @@ Chaque jour, l'import MUST enregistrer les taux de référence de la BCE pour US
 - **WHEN** le site de la BCE ne répond pas
 - **THEN** l'import des prix se fait quand même
 - **AND** les derniers taux connus restent utilisés
+
+### Requirement: Import quotidien du prix CardNexus
+Quand la clé `CARDNEXUS_API_KEY` est configurée, l'import quotidien MUST enregistrer en euros l'annonce CardNexus la moins chère des vendeurs européens pour chaque impression, dans la langue de cette impression, tous états confondus. Une impression MUST être reliée à un produit CardNexus par son id Cardmarket. Ce prix MUST rester une source distincte, qui n'entre ni dans le prix du marché ni dans l'historique. La clé MUST n'être envoyée qu'à l'API CardNexus et n'apparaître ni dans le navigateur ni dans les journaux.
+
+#### Scenario: Annonces dans une seule langue
+- **WHEN** un produit n'a que des annonces en anglais
+- **THEN** l'impression anglaise reçoit le prix le plus bas
+- **AND** l'impression française n'a pas de prix CardNexus
+
+#### Scenario: Plus aucune annonce
+- **WHEN** une impression reliée n'a plus d'annonce
+- **THEN** son prix CardNexus est retiré
+
+#### Scenario: CardNexus indisponible
+- **WHEN** l'API refuse la demande ou qu'aucun produit n'est relié
+- **THEN** l'erreur est signalée et les derniers prix CardNexus connus sont conservés
+- **AND** les autres sources sont importées normalement
+
+### Requirement: Affichage du prix CardNexus
+Le bloc « Acheter » de la fenêtre d'une carte MUST afficher le prix CardNexus de l'impression avec le jour de son relevé, quand il est connu et que le lien mène à CardNexus. Sans prix, il MUST inviter à le consulter sur le site, sans afficher de montant.
+
+#### Scenario: Prix connu
+- **WHEN** un utilisateur en euros ouvre une impression dont le prix CardNexus vaut 1,20 €
+- **THEN** le bloc affiche « Dès 1,20 € » et la date du relevé
