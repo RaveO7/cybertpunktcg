@@ -13,6 +13,7 @@ import common from "./common.json";
 import dashboard from "./dashboard.json";
 import decks from "./decks.json";
 import errors from "./errors.json";
+import evaluation from "./evaluation.json";
 import filters from "./filters.json";
 import footer from "./footer.json";
 import geo from "./geo.json";
@@ -52,6 +53,7 @@ const messages = {
   dashboard,
   decks,
   errors,
+  evaluation,
   filters,
   footer,
   geo,

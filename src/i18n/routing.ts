@@ -113,6 +113,7 @@ export const pathnames = {
   "/investissement": "/investissement",
   "/ouverture/[lineId]": "/ouverture/[lineId]",
   "/parametres": "/parametres",
+  "/parametres/evaluation": "/parametres/evaluation",
   "/souhaits": "/souhaits",
   "/t/[code]": "/t/[code]",
   "/t/claim/[token]": "/t/claim/[token]",
