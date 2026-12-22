@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { clientErrorSchema } from "@/lib/api-schemas";
 import { api } from "@/lib/client/api";
 import { hydrationReport, isHydrationError, type PageElements } from "@/lib/client/hydration-context";
+import { sendToSentry } from "@/lib/client/sentry";
 
 // Au plus quelques envois par chargement de page : une erreur répétée en boucle ne doit pas inonder les logs.
 const MAX_REPORTS = 5;
@@ -54,6 +55,7 @@ export function installErrorReporting() {
     // Échec de l'envoi (hors ligne, limite atteinte) : rien à faire de plus, et le signaler à son tour
     // relancerait ce même gestionnaire.
     api("/api/client-errors", { body: report, keepalive: true }).catch(() => undefined);
+    sendToSentry(error, { pathname: window.location.pathname, serviceWorker: report.serviceWorker });
   };
   window.addEventListener("error", (event) => send(event.error ?? event.message));
   window.addEventListener("unhandledrejection", (event) => send(event.reason));

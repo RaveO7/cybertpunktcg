@@ -9,6 +9,7 @@ import type {
   addressSuggestionSchema,
   adminMetaImportSchema,
   adminStatisticsSchema,
+  clickMapSchema,
   adminShopSchema,
   citySuggestionsSchema,
   commandResultSchema,
@@ -29,6 +30,7 @@ import type {
   tournamentViewSchema,
 } from "../../src/lib/api-responses";
 import type { AdminStatistics } from "../../src/lib/admin-stats";
+import type { clickMap } from "../../src/lib/admin-stats/click-map";
 import type { jobStatusSummary } from "../../src/lib/job-status";
 import type { MetaImportResult } from "../../src/lib/meta-decks/import";
 import type { AddressSuggestion, CitySuggestion } from "../../src/lib/geo/geocode";
@@ -62,6 +64,7 @@ describe("schémas des réponses = types du serveur", () => {
 
   it("statistiques (administration)", () => {
     expectTypeOf<z.infer<typeof adminStatisticsSchema>>().toEqualTypeOf<AdminStatistics>();
+    expectTypeOf<z.infer<typeof clickMapSchema>>().toEqualTypeOf<Awaited<ReturnType<typeof clickMap>>>();
   });
 
   it("historique de la valeur", () => {

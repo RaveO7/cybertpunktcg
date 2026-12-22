@@ -78,7 +78,7 @@ export async function saveWishlistItem(userId: string, input: SaveInput) {
     create: { userId, printingId: printing.id, targetPrice, notes, ...alert },
     update: { targetPrice, notes, ...alert },
   });
-  return toDTO(row);
+  return { item: toDTO(row), created: !existing };
 }
 
 /**

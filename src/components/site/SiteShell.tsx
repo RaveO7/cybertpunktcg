@@ -3,6 +3,7 @@ import { Chakra_Petch, Geist, Geist_Mono } from "next/font/google";
 import { getMessages, getTimeZone } from "next-intl/server";
 import { AppFrame } from "@/components/AppFrame";
 import { BootScript } from "@/components/site/BootScript";
+import { ClickTracker } from "@/components/site/ClickTracker";
 import { DeferredAnalytics } from "@/components/site/DeferredAnalytics";
 import { OutboundClickTracker } from "@/components/site/OutboundClickTracker";
 import { PageViewTracker } from "@/components/site/PageViewTracker";
@@ -62,6 +63,7 @@ export async function SiteShell({ lang, preload, children }: { lang: Locale; pre
           </PreferencesProvider>
           <ServiceWorkerRegister />
           <PageViewTracker />
+          <ClickTracker />
           <OutboundClickTracker />
         </IntlClientProvider>
         <DeferredAnalytics />

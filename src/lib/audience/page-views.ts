@@ -3,8 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { utcDay, type Device } from "./classify";
 
-// Assez pour comparer trois mois, sans laisser la table grossir (cf. specs/site/audience-tracking).
-const RETENTION_DAYS = 90;
+// 13 mois : assez pour comparer un mois à celui de l'année précédente, sous le plafond de 25 mois de la CNIL.
+const RETENTION_DAYS = 395;
 
 export type PageViewInput = {
   path: string;
@@ -52,15 +52,17 @@ export async function recordPageView({ ip, userAgent, ...view }: PageViewInput, 
 }
 
 /**
- * Supprime les pages vues et les clics sortants de plus de 90 jours, et les sels des jours passés (appelé par le
- * cron quotidien).
+ * Supprime les pages vues, clics sortants, événements d'usage et clics de plus de 13 mois, et les sels des jours
+ * passés (appelé par le cron quotidien).
  */
 export async function purgeAudience(now = new Date()) {
   const expired = { createdAt: { lt: new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000) } };
-  const [views, clicks, salts] = await prisma.$transaction([
+  const [views, outbound, events, clicks, salts] = await prisma.$transaction([
     prisma.pageView.deleteMany({ where: expired }),
     prisma.outboundClick.deleteMany({ where: expired }),
+    prisma.usageEvent.deleteMany({ where: expired }),
+    prisma.clickSample.deleteMany({ where: expired }),
     prisma.statsSalt.deleteMany({ where: { day: { lt: utcDay(now) } } }),
   ]);
-  return { views: views.count, clicks: clicks.count, salts: salts.count };
+  return { views: views.count, outbound: outbound.count, events: events.count, clicks: clicks.count, salts: salts.count };
 }
