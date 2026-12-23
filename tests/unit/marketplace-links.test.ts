@@ -34,6 +34,11 @@ describe("marketplaceLinks", () => {
     assert.equal(new URL(byId(links, "vinted")!.href).searchParams.get("search_text"), "Adam Smasher Cyberpunk TCG");
   });
 
+  it("Leboncoin seulement en français (site uniquement français)", () => {
+    assert.ok(byId(marketplaceLinks(card, printing, "fr", "EUR", {}), "leboncoin"));
+    for (const locale of ["en", "de", "es", "it"]) assert.equal(byId(marketplaceLinks(card, printing, locale, "EUR", {}), "leboncoin"), undefined);
+  });
+
   it("Vinted en anglais : site britannique (le site américain n'a presque aucune annonce)", () => {
     assert.equal(new URL(byId(marketplaceLinks(card, printing, "en", "EUR", {}), "vinted")!.href).host, "www.vinted.co.uk");
   });

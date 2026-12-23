@@ -227,8 +227,13 @@ export function marketplaceLinks(
 
 function resaleLinks(englishName: string, locale: string): MarketplaceLink[] {
   const encoded = encodeURIComponent(resaleQuery(englishName));
-  return [
-    { id: "leboncoin", label: "Leboncoin", href: `https://www.leboncoin.fr/recherche?text=${encoded}`, sponsored: false },
-    { id: "vinted", label: "Vinted", href: `https://${VINTED_HOSTS[locale] ?? "www.vinted.co.uk"}/catalog?search_text=${encoded}`, sponsored: false },
-  ];
+  const vinted: MarketplaceLink = {
+    id: "vinted",
+    label: "Vinted",
+    href: `https://${VINTED_HOSTS[locale] ?? "www.vinted.co.uk"}/catalog?search_text=${encoded}`,
+    sponsored: false,
+  };
+  // Leboncoin n'existe qu'en France : proposé seulement en français.
+  if (locale !== "fr") return [vinted];
+  return [{ id: "leboncoin", label: "Leboncoin", href: `https://www.leboncoin.fr/recherche?text=${encoded}`, sponsored: false }, vinted];
 }
