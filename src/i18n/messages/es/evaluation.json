@@ -87,6 +87,7 @@
   "listingLoading": "Obteniendo las fotos del anuncio…",
   "listingFailed": "No se han podido obtener las fotos del anuncio. Inténtalo de nuevo.",
   "listingNoPhoto": "El sitio no ha dado ninguna foto de este anuncio. Haz capturas de pantalla y añádelas.",
+  "sharedLost": "Las fotos compartidas no han llegado. Compártelas de nuevo o añádelas con el botón de fotos.",
   "countOnce": "{n, plural, one {No volver a contar # carta ya vista en otra foto} other {No volver a contar # cartas ya vistas en otra foto}}",
   "countedOnce": "{n, plural, one {# carta vista en varias fotos se cuenta una sola vez.} other {# cartas vistas de nuevo en otras fotos no se vuelven a contar.}}",
   "countEach": "Contar cada foto por separado"

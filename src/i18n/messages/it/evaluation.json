@@ -87,6 +87,7 @@
   "listingLoading": "Recupero delle foto dell’annuncio…",
   "listingFailed": "Non è stato possibile recuperare le foto dell’annuncio. Riprova.",
   "listingNoPhoto": "Il sito non ha fornito nessuna foto di questo annuncio. Fai degli screenshot e aggiungili.",
+  "sharedLost": "Le foto condivise non sono arrivate. Condividile di nuovo o aggiungile con il pulsante delle foto.",
   "countOnce": "{n, plural, one {Non ricontare # carta già vista in un’altra foto} other {Non ricontare # carte già viste in un’altra foto}}",
   "countedOnce": "{n, plural, one {# carta vista in più foto viene contata una sola volta.} other {# carte riviste in altre foto non vengono ricontate.}}",
   "countEach": "Contare ogni foto separatamente"

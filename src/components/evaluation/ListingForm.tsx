@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
-import { takeSharedLink } from "@/lib/client/shared-link";
+import { takeSharedListing } from "@/lib/client/shared-listing";
 import type { useListing } from "./use-listing";
 
 type Props = {
@@ -24,10 +24,11 @@ export function ListingForm({ listing, ready, busy }: Props) {
   }
 
   const submitShared = useEffectEvent(() => {
-    const shared = takeSharedLink();
-    if (!shared) return;
-    setLink(shared);
-    void submit(shared);
+    const { link: shared, photos } = takeSharedListing();
+    if (shared) setLink(shared);
+    // Photos et lien ensemble : les photos suffisent, demander aussi le lien compterait les cartes deux fois.
+    if (photos) void listing.loadShared();
+    else if (shared) void submit(shared);
   });
 
   useEffect(() => {

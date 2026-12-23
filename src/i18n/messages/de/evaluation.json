@@ -87,6 +87,7 @@
   "listingLoading": "Fotos der Anzeige werden abgerufen…",
   "listingFailed": "Die Fotos der Anzeige konnten nicht abgerufen werden. Versuche es erneut.",
   "listingNoPhoto": "Die Website hat kein Foto dieser Anzeige geliefert. Mach Screenshots und füge sie hinzu.",
+  "sharedLost": "Die geteilten Fotos sind nicht angekommen. Teile sie erneut oder füge sie über die Foto-Schaltfläche hinzu.",
   "countOnce": "{n, plural, one {# Karte nicht doppelt zählen, die schon auf einem anderen Foto zu sehen ist} other {# Karten nicht doppelt zählen, die schon auf einem anderen Foto zu sehen sind}}",
   "countedOnce": "{n, plural, one {# Karte, die auf mehreren Fotos zu sehen ist, wird nur einmal gezählt.} other {# Karten, die auf weiteren Fotos zu sehen sind, werden nicht erneut gezählt.}}",
   "countEach": "Jedes Foto einzeln zählen"

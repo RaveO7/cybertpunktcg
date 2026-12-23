@@ -32,11 +32,13 @@ export async function GET(_request: Request, context: RouteContext<"/[locale]/ma
       { name: nav("cards"), url: formatRoute("/cards", locale), icons: [{ src: ICON, sizes: "192x192" }] },
       { name: nav("investment"), url: formatRoute("/investissement", locale), icons: [{ src: ICON, sizes: "192x192" }] },
     ],
-    // Menu « Partager » d'Android : une annonce partagée ouvre l'Évaluation avec son lien (src/lib/client/shared-link.ts).
+    // Menu « Partager » d'Android : le lien d'une annonce ou des captures d'écran ouvrent l'Évaluation. Reçu par le
+    // service worker (public/sw.js), puis par la page (src/lib/client/shared-listing.ts).
     share_target: {
-      action: formatRoute("/parametres/evaluation", locale),
-      method: "GET",
-      params: { title: "title", text: "text", url: "url" },
+      action: `/api/share-target?lang=${locale}`,
+      method: "POST",
+      enctype: "multipart/form-data",
+      params: { title: "title", text: "text", url: "url", files: [{ name: "photos", accept: ["image/*"] }] },
     },
     // `?v=` force Android (serveur WebAPK de Google) à recharger les icônes : à incrémenter quand elles changent.
     icons: [

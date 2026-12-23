@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "vitest";
+import { SHARED_PHOTOS_CACHE } from "../../src/lib/client/shared-listing";
 import { OFFLINE_IMAGES_CACHE, offlineImageUrls } from "../../src/lib/offline";
 
 function printing(imagePath: string | null) {
@@ -28,6 +29,11 @@ describe("offlineImageUrls", () => {
 });
 
 describe("service worker", () => {
+  it("range les photos partagées dans le cache lu par src/lib/client/shared-listing.ts", () => {
+    const sw = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
+    assert.equal(sw.match(/const SHARED_CACHE = "([^"]+)"/)?.[1], SHARED_PHOTOS_CACHE);
+  });
+
   it("utilise le même cache d'images que src/lib/offline.ts", () => {
     const sw = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
     const version = sw.match(/const VERSION = "([^"]+)"/)?.[1];
