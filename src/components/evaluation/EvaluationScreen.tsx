@@ -99,7 +99,7 @@ export function EvaluationScreen() {
       >
         {photos.length > 0 ? t("add") : t("choose")}
       </button>
-      <ListingForm listing={listing} disabled={!catalog || busy} />
+      <ListingForm listing={listing} ready={catalog !== null} busy={busy} />
 
       {catalog ? (
         <AddWithoutPhoto

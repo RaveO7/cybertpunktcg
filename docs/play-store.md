@@ -82,5 +82,7 @@ de signature.
   régénérer l'app (nouvel `host` dans `twa-manifest.json`) et de publier une mise à jour.
 - **Liens externes** (Cardmarket, Google/Apple pendant la connexion) : ils s'ouvrent dans un onglet Chrome
   par-dessus l'app, puis l'app reprend la main. C'est normal.
-- **Mise à jour de la coque** (icône, couleurs, nom) : incrémenter `appVersionCode` dans
+- **Menu « Partager »** (`share_target` du manifeste) : gravé dans la coque comme l'icône ; une app générée avant son
+  ajout doit être régénérée.
+- **Mise à jour de la coque** (icône, couleurs, nom, menu « Partager ») : incrémenter `appVersionCode` dans
   `twa-manifest.json`, `bubblewrap update && bubblewrap build`, puis importer le nouveau `.aab`.

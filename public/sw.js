@@ -126,7 +126,12 @@ self.addEventListener("fetch", (event) => {
     }
     return;
   }
-  if (url.pathname.startsWith("/icons/") || url.pathname.endsWith("/manifest.webmanifest") || url.pathname === "/favicon.ico") {
+  // Réseau d'abord : l'app installée relit le manifeste pour se mettre à jour (raccourcis, menu « Partager »).
+  if (url.pathname.endsWith("/manifest.webmanifest")) {
+    event.respondWith(networkFirst(request, SHELL_CACHE, { event }));
+    return;
+  }
+  if (url.pathname.startsWith("/icons/") || url.pathname === "/favicon.ico") {
     event.respondWith(cacheFirst(request, SHELL_CACHE));
   }
 });
