@@ -41,6 +41,10 @@ Après avoir modifié le schéma Prisma, arrêtez le serveur de dev puis lancez 
 
 Aucun prix de marché n'est inventé. Un prix d'achat peut être saisi sur une ligne de collection. La valeur marché reste vide tant que le guide Cardmarket n'est pas importé.
 
+## Extension de navigateur
+
+Un clic depuis une annonce Leboncoin, Vinted ou eBay envoie ses photos vers la page Évaluation : construction (`npm run extension`) et installation dans [extension/README.md](extension/README.md).
+
 ## Prix Cardmarket
 
 ```bash

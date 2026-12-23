@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { isAbort } from "@/lib/client/api";
-import { downloadListing } from "@/lib/client/listing-photos";
+import { announceEvaluation, receiveExtensionListing } from "@/lib/client/extension-listing";
+import { type DownloadedListing, downloadListing } from "@/lib/client/listing-photos";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 
 type ListingState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string };
 
-/** Photos d'une annonce, récupérées depuis son lien puis données à `analyse`. */
-export function useListing(analyse: (files: File[]) => Promise<void>) {
+/**
+ * Photos d'une annonce, récupérées depuis son lien ou envoyées par l'extension de navigateur, puis données à `analyse`.
+ * `ready` : la page peut analyser des photos.
+ */
+export function useListing(analyse: (files: File[]) => Promise<void>, ready: boolean) {
   const t = useTranslations("evaluation");
   const errorMessage = useApiErrorMessage();
   const [state, setState] = useState<ListingState>({ status: "idle" });
@@ -24,11 +28,11 @@ export function useListing(analyse: (files: File[]) => Promise<void>) {
   );
 
   /** Vrai si au moins une photo est arrivée. */
-  async function load(link: string): Promise<boolean> {
+  async function load(download: (signal: AbortSignal) => Promise<DownloadedListing>): Promise<boolean> {
     const controller = (abortRef.current ??= new AbortController());
     setState({ status: "loading" });
     try {
-      const listing = await downloadListing(link, controller.signal);
+      const listing = await download(controller.signal);
       if (listing.files.length === 0) {
         setState({ status: "error", message: t("listingNoPhoto") });
         return false;
@@ -43,10 +47,19 @@ export function useListing(analyse: (files: File[]) => Promise<void>) {
     }
   }
 
+  const receive = useEffectEvent(() => void load(receiveExtensionListing));
+
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    announceEvaluation(() => receive(), controller.signal);
+    return () => controller.abort();
+  }, [ready]);
+
   function reset() {
     setLost(0);
     setState({ status: "idle" });
   }
 
-  return { state, lost, load, reset };
+  return { state, lost, loadLink: (link: string) => load((signal) => downloadListing(link, signal)), reset };
 }
