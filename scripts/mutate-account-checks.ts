@@ -147,7 +147,7 @@ function write(file: string, contents: string) {
 }
 
 function runTests() {
-  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts"], {
+  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts", "tests/db/password-reset.test.ts", "tests/db/oauth.test.ts"], {
     cwd: root,
     encoding: "utf8",
     shell: true,

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
-import { Link, useRouter } from "@/i18n/navigation";
+import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 
@@ -91,6 +91,7 @@ function ChoosePassword({ token }: { token: string }) {
   const t = useTranslations("auth");
   const message = useApiErrorMessage();
   const router = useRouter();
+  const locale = useLocale();
   const { login } = useCollection();
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -110,7 +111,8 @@ function ChoosePassword({ token }: { token: string }) {
     }
     try {
       await login(email, password);
-      router.replace("/");
+      // Page rechargée : le routeur garde l'accueil des visiteurs, préchargé avant la connexion.
+      window.location.replace(getPathname({ href: "/", locale }));
     } catch {
       // Mot de passe déjà changé, seule la connexion a échoué : l'écran de connexion prend le relais.
       router.replace("/connexion");
