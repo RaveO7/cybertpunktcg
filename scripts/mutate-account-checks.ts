@@ -37,6 +37,16 @@ const mutations: { name: string; file: string; edits: { from: string; to: string
     edits: [{ from: "if (!user?.passwordHash || !user.email || !ok) return null;", to: "if (!user?.passwordHash || !user.email) return null;" }],
   },
   {
+    name: "un ancien mot de passe en clair le reste après la connexion",
+    file: "src/lib/auth.ts",
+    edits: [{ from: "if (!isHashed(user.passwordHash)) {", to: "if (false) {" }],
+  },
+  {
+    name: "le mot de passe est stocké en clair",
+    file: "src/lib/password.ts",
+    edits: [{ from: "return `${HASH_PREFIX}${salt}$${key.toString(\"base64url\")}`;", to: "return key ? password : salt;" }],
+  },
+  {
     name: "une session périmée reste acceptée",
     file: "src/lib/auth.ts",
     edits: [{ from: "if (session.expiresAt.getTime() <= Date.now()) {\n    await dropSession(session.id);\n    return null;\n  }", to: "if (false && session.expiresAt.getTime() <= Date.now()) {\n    await dropSession(session.id);\n    return null;\n  }" }],
@@ -147,7 +157,7 @@ function write(file: string, contents: string) {
 }
 
 function runTests() {
-  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts", "tests/db/password-reset.test.ts", "tests/db/oauth.test.ts"], {
+  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts", "tests/db/password-reset.test.ts", "tests/db/oauth.test.ts", "tests/db/auth.test.ts"], {
     cwd: root,
     encoding: "utf8",
     shell: true,

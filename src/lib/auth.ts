@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import type { NextResponse } from "next/server";
 import { reportError } from "@/lib/monitoring";
 import { prisma } from "@/lib/prisma";
-import { dummyPasswordHash, hashPassword, verifyPassword } from "@/lib/password";
+import { DUMMY_PASSWORD_HASH, HASH_PREFIX, hashPassword, isHashed, verifyPassword } from "@/lib/password";
 import { isCurrency, type CurrencyCode } from "@/lib/parse";
 import type { AuthUser } from "@/lib/types";
 
@@ -266,13 +266,28 @@ export async function changePassword(request: Request, userId: string, current: 
   return true;
 }
 
+/** Hache les mots de passe encore en clair, y compris ceux de comptes qui ne se connectent plus (cron quotidien). */
+export async function hashClearPasswords() {
+  const users = await prisma.user.findMany({
+    where: { AND: [{ passwordHash: { not: null } }, { NOT: { passwordHash: { startsWith: HASH_PREFIX } } }] },
+    select: { id: true, passwordHash: true },
+    // Environ 50 ms par compte : borné pour tenir dans la durée du cron, la suite le lendemain.
+    take: 200,
+  });
+  for (const { id, passwordHash } of users) {
+    if (passwordHash === null) continue;
+    // Seulement si le mot de passe n'a pas changé entre-temps.
+    await prisma.user.updateMany({ where: { id, passwordHash }, data: { passwordHash: await hashPassword(passwordHash) } });
+  }
+}
+
 export async function authenticate(email: string, password: string) {
   const user = await prisma.user.findUnique({ where: { email } });
   const stored = user?.passwordHash;
-  const ok = await verifyPassword(password, stored ?? (await dummyPasswordHash()));
+  const ok = await verifyPassword(password, stored ?? DUMMY_PASSWORD_HASH);
   if (!user?.passwordHash || !user.email || !ok) return null;
-  // Ancien hash scrypt : on le remplace par le mot de passe en clair à la première connexion.
-  if (user.passwordHash !== password) {
+  // Ancien mot de passe en clair : haché à la première connexion.
+  if (!isHashed(user.passwordHash)) {
     const passwordHash = await hashPassword(password);
     await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
     return { ...user, passwordHash };

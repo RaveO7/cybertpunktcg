@@ -1,9 +1,9 @@
-import { scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
-// Les mots de passe sont stockés EN CLAIR dans User.passwordHash (choix volontaire : app perso,
-// mot de passe lisible dans la base). Les anciens comptes gardent leur hash "scrypt$sel$clé",
-// toujours accepté à la connexion.
+// User.passwordHash contient « scrypt$sel$clé ». Les mots de passe ont un temps été stockés en clair : ceux qui
+// restent sont acceptés, et hachés à la connexion ou par la tâche quotidienne (hashClearPasswords).
 
+export const HASH_PREFIX = "scrypt$";
 const KEY_LENGTH = 64;
 const SCRYPT_OPTIONS = { N: 16384, r: 8, p: 1 } as const;
 
@@ -17,7 +17,13 @@ function derive(password: string, salt: string) {
 }
 
 export async function hashPassword(password: string) {
-  return password;
+  const salt = randomBytes(16).toString("base64url");
+  const key = await derive(password, salt);
+  return `${HASH_PREFIX}${salt}$${key.toString("base64url")}`;
+}
+
+export function isHashed(stored: string) {
+  return stored.startsWith(HASH_PREFIX);
 }
 
 function sameText(a: string, b: string) {
@@ -28,7 +34,7 @@ function sameText(a: string, b: string) {
 }
 
 export async function verifyPassword(password: string, stored: string) {
-  if (!stored.startsWith("scrypt$")) return sameText(password, stored);
+  if (!isHashed(stored)) return sameText(password, stored);
   const [, salt, encoded] = stored.split("$");
   if (!salt || !encoded) return false;
   const expected = Buffer.from(encoded, "base64url");
@@ -37,6 +43,5 @@ export async function verifyPassword(password: string, stored: string) {
   return timingSafeEqual(actual, expected);
 }
 
-export function dummyPasswordHash() {
-  return Promise.resolve("\0dummy-password-not-used");
-}
+/** Comparé quand l'adresse est inconnue : même calcul, donc même durée de réponse qu'un compte existant. */
+export const DUMMY_PASSWORD_HASH = `${HASH_PREFIX}inconnu$${Buffer.alloc(KEY_LENGTH).toString("base64url")}`;
