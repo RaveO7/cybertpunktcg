@@ -9,9 +9,11 @@ export const loginSchema = z.object({
   password: normalized(normalizeLoginPassword, m("auth.invalidCredentials")),
 });
 
+const newPassword = normalized(normalizePassword, m("auth.passwordTooShort", { min: 8 }));
+
 export const registerSchema = z.object({
   email: normalized(normalizeEmail, m("auth.invalidEmail")),
-  password: normalized(normalizePassword, m("auth.passwordTooShort", { min: 8 })),
+  password: newPassword,
   displayName: z
     .string()
     .optional()
@@ -25,6 +27,18 @@ export const registerSchema = z.object({
       return name;
     }),
   localUserId: z.string().trim().max(128).nullable().optional(),
+});
+
+export const forgotPasswordSchema = z.object({ email: normalized(normalizeEmail, m("auth.invalidEmail")) });
+
+export const resetPasswordSchema = z.object({
+  token: z.string({ error: m("auth.resetLinkInvalid") }).min(1, m("auth.resetLinkInvalid")).max(128, m("auth.resetLinkInvalid")),
+  password: newPassword,
+});
+
+export const changePasswordSchema = z.object({
+  current: normalized(normalizeLoginPassword, m("auth.wrongPassword")),
+  password: newPassword,
 });
 
 /** Suppression du compte : confirmation explicite exigée dans le corps, jamais sur un simple appel. */

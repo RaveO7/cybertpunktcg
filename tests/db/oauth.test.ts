@@ -6,14 +6,16 @@ import assert from "node:assert/strict";
 import { createHmac, generateKeyPairSync } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, it, vi } from "vitest";
 import { GET as providersRoute } from "../../src/app/api/auth/oauth/route";
-import { GET as startRoute } from "../../src/app/api/auth/oauth/[provider]/route";
+import { GET as startRoute, POST as linkRoute } from "../../src/app/api/auth/oauth/[provider]/route";
 import {
   GET as callbackGet,
   POST as callbackPost,
 } from "../../src/app/api/auth/oauth/[provider]/callback/route";
-import { SESSION_COOKIE, registerAccount } from "../../src/lib/auth";
+import { createSession, SESSION_COOKIE, registerAccount } from "../../src/lib/auth";
 import { OAUTH_STATE_COOKIE, createOAuthState, verifyOAuthState } from "../../src/lib/oauth";
 import { prisma } from "../../src/lib/prisma";
+import { GET as accountRoute } from "../../src/app/api/auth/account/route";
+import { cleanupCreatedRateLimits } from "../helpers/rate-limit";
 
 const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const STATE_SECRET = `secret-de-test-${stamp}-0123456789`;
@@ -200,9 +202,9 @@ afterAll(async () => {
 
 describe("fournisseurs disponibles", () => {
   it("liste seulement les fournisseurs entièrement configurés", async () => {
-    assert.deepEqual(await (await providersRoute()).json(), { google: true, apple: true });
+    assert.deepEqual(await (await providersRoute()).json(), { google: true, apple: true, passwordReset: false });
     setEnv({ GOOGLE_CLIENT_SECRET: "  ", APPLE_KEY_ID: undefined });
-    assert.deepEqual(await (await providersRoute()).json(), { google: false, apple: false });
+    assert.deepEqual(await (await providersRoute()).json(), { google: false, apple: false, passwordReset: false });
   });
 });
 
@@ -236,7 +238,7 @@ describe("démarrage de la connexion", () => {
     assert.equal(target.searchParams.get("response_type"), "code");
     const state = target.searchParams.get("state");
     assert.ok(state);
-    assert.deepEqual(verifyOAuthState(state, "google"), { provider: "google", localUserId: "abcdefgh1234" });
+    assert.deepEqual(verifyOAuthState(state, "google"), { provider: "google", localUserId: "abcdefgh1234", linkUserId: null });
     const cookie = response.headers.getSetCookie().find((line) => line.startsWith(`${OAUTH_STATE_COOKIE}=`));
     assert.ok(cookie, "le state est lié au navigateur par un cookie");
     assert.equal(decodeURIComponent(cookie.split(";")[0].slice(OAUTH_STATE_COOKIE.length + 1)), state);
@@ -262,6 +264,7 @@ describe("démarrage de la connexion", () => {
     assert.deepEqual(verifyOAuthState(target.searchParams.get("state"), "apple"), {
       provider: "apple",
       localUserId: null,
+      linkUserId: null,
     });
   });
 
@@ -307,7 +310,7 @@ describe("vérification du state", () => {
     assert.ok(verifyOAuthState(valid, "google"), "le state d'origine reste valide");
     assert.deepEqual(
       verifyOAuthState(signedState({ n: "x", p: "google", l: "../../etc", e: future }), "google"),
-      { provider: "google", localUserId: null },
+      { provider: "google", localUserId: null, linkUserId: null },
       "localUserId invalide ignoré même signé",
     );
   });
@@ -479,5 +482,52 @@ describe.sequential("callback", () => {
   it("Apple : un state Google est refusé", async () => {
     expectFailure(await applePost({ code: "c", state: createOAuthState("google", null) }), /^expired$/);
     assert.equal(fetchCalls.length, 0);
+  });
+});
+
+describe("liaison à un compte connecté", () => {
+  cleanupCreatedRateLimits();
+
+  async function member(name: string) {
+    const user = await registerAccount({ email: `${name}.${stamp}@example.com`, password: "mot-de-passe-test", displayName: null });
+    return { id: user.id, cookie: `${SESSION_COOKIE}=${(await createSession(user.id)).token}` };
+  }
+
+  /** Départ depuis les paramètres, puis retour de Google avec l'identité `sub`. */
+  async function link(cookie: string, sub: string) {
+    const start = await linkRoute(new Request("http://127.0.0.1/api/auth/oauth/google", { method: "POST", headers: { cookie } }), context("google"));
+    assert.equal(start.status, 200);
+    const state = new URL(((await start.json()) as { url: string }).url).searchParams.get("state");
+    assert.ok(state);
+    googleProfile({ sub, email: `google.${sub}@example.com`, email_verified: true });
+    return location(await callback("google", { code: "code", state }));
+  }
+
+  it("sans session : refusée", async () => {
+    const response = await linkRoute(new Request("http://127.0.0.1/api/auth/oauth/google", { method: "POST" }), context("google"));
+    assert.equal(response.status, 401);
+  });
+
+  it("lie l'identité au compte, puis la refuse à un autre", async () => {
+    const [owner, intruder] = [await member("lien"), await member("lien-autre")];
+    const sub = `lien-${stamp}`;
+    const target = await link(owner.cookie, sub);
+    assert.equal(target.pathname, "/fr/parametres");
+    assert.equal(target.searchParams.get("authError"), null);
+    const access = await (await accountRoute(new Request("http://127.0.0.1/api/auth/account", { headers: { cookie: owner.cookie } }))).json();
+    assert.deepEqual(access, { hasPassword: true, providers: [{ provider: "google", linked: true }, { provider: "apple", linked: false }] });
+
+    const refused = await link(intruder.cookie, sub);
+    assert.equal(refused.pathname, "/fr/parametres");
+    assert.equal(refused.searchParams.get("authError"), "alreadyLinked");
+    const links = await prisma.oAuthAccount.findMany({ where: { providerUserId: sub } });
+    assert.deepEqual(links.map((entry) => entry.userId), [owner.id]);
+  });
+
+  it("annulée chez Google : retour aux paramètres", async () => {
+    const { id } = await member("lien-annule");
+    const target = location(await callback("google", { error: "access_denied", state: createOAuthState("google", null, id) }));
+    assert.equal(target.pathname, "/fr/parametres");
+    assert.equal(target.searchParams.get("authError"), "cancelled");
   });
 });

@@ -38,6 +38,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/t/") ||
     publicRouteOfPath(pathname) !== null ||
     LEGAL_PATHS.includes(pathname) ||
+    pathname === "/connexion/mot-de-passe" ||
     // Fonctionnalité pas encore publiée : la page répond 404, inutile de passer par la connexion.
     (pathname === "/souhaits" && !WISHLIST_ENABLED);
   // Tableau de bord : servi à l'adresse de l'accueil (chemin interne « / », public), mais réservé aux comptes

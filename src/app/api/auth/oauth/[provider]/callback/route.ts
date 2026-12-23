@@ -5,6 +5,7 @@ import {
   clearOAuthStateCookie,
   exchangeOAuthCode,
   isOAuthProvider,
+  linkOAuthAccount,
   loginWithOAuth,
   oauthConfigured,
   oauthErrorRedirect,
@@ -25,18 +26,24 @@ async function finish(
   params: { code: string | null; state: string | null; error: string | null; appleUser: string | null },
 ) {
   const origin = appOrigin(request);
-  const fail = (code: OAuthErrorCode) => NextResponse.redirect(oauthErrorRedirect(origin, code, requestLocale(request)));
+  // Lu avant tout : une liaison annulée ou refusée ramène aux paramètres, pas à la page de connexion.
+  const stored = isOAuthProvider(providerRaw) ? verifyOAuthState(params.state, providerRaw) : null;
+  const fail = (code: OAuthErrorCode) =>
+    NextResponse.redirect(oauthErrorRedirect(origin, code, requestLocale(request), stored?.linkUserId != null));
 
   if (!isOAuthProvider(providerRaw)) return fail("unknownProvider");
   if (!oauthConfigured(providerRaw)) return fail("notConfigured");
   if (params.error) return fail("cancelled");
   if (!params.code || !params.state) return fail("invalidResponse");
 
-  const stored = verifyOAuthState(params.state, providerRaw);
   if (!stored || !oauthStateMatchesBrowser(request, params.state)) return fail("expired");
 
   try {
     const profile = await exchangeOAuthCode(providerRaw, params.code, request, params.appleUser);
+    if (stored.linkUserId) {
+      if (!(await linkOAuthAccount(profile, stored.linkUserId))) return fail("alreadyLinked");
+      return NextResponse.redirect(new URL(formatRoute("/parametres", requestLocale(request)), origin));
+    }
     const user = await loginWithOAuth(profile, stored.localUserId);
     const session = await createSession(user.id);
     const response = NextResponse.redirect(new URL(formatRoute("/", requestLocale(request)), origin));

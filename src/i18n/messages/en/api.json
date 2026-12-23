@@ -29,7 +29,10 @@
     "registerFailed": "Could not create the account.",
     "unknownProvider": "Unknown provider.",
     "providerNotConfigured": "{provider} sign-in is not configured.",
-    "oauthIncomplete": "Incomplete OAuth configuration (state secret missing)."
+    "oauthIncomplete": "Incomplete OAuth configuration (state secret missing).",
+    "wrongPassword": "Current password is incorrect.",
+    "resetUnavailable": "Email password reset is not available at the moment.",
+    "resetLinkInvalid": "This link is no longer valid. Request a new one."
   },
   "collection": {
     "invalidQuantity": "Invalid quantity.",
@@ -242,5 +245,9 @@
     "cardNotFound": "A card in the contents could not be found.",
     "tooManyCards": "Too many cards in the contents.",
     "failed": "The opening could not be saved."
+  },
+  "mail": {
+    "resetSubject": "Choose a new password",
+    "resetBody": "Hello,\n\nTo choose a new password, open this link within {minutes} minutes:\n\n{url}\n\nDidn’t ask for this? Ignore this email: your password stays the same."
   }
 }

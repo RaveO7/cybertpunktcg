@@ -68,7 +68,8 @@ export function normalizeDisplayName(value: unknown) {
   return name;
 }
 
-function hashToken(token: string) {
+/** Empreinte d'un jeton secret (session, lien de réinitialisation) : seule elle est stockée. */
+export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -244,6 +245,25 @@ export async function registerAccount(input: {
     }
     throw error;
   }
+}
+
+/** Compteur des échecs de connexion d'une adresse, sans l'écrire en clair. */
+export function loginFailureKey(email: string) {
+  return `login-fail:${hashToken(email).slice(0, 32)}`;
+}
+
+/** Change le mot de passe et ferme les autres sessions du compte ; faux si le mot de passe actuel est incorrect. */
+export async function changePassword(request: Request, userId: string, current: string, next: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } });
+  if (!user.passwordHash || !(await verifyPassword(current, user.passwordHash))) return false;
+  const passwordHash = await hashPassword(next);
+  const token = readSessionToken(request);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+    prisma.session.deleteMany({ where: { userId, ...(token ? { NOT: { tokenHash: hashToken(token) } } : {}) } }),
+    prisma.passwordReset.deleteMany({ where: { userId } }),
+  ]);
+  return true;
 }
 
 export async function authenticate(email: string, password: string) {

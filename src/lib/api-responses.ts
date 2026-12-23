@@ -95,7 +95,19 @@ export const sharedBinderSchema = z.object({
   items: z.array(collectionItemSchema),
 });
 
-export const oauthProvidersSchema = z.object({ google: z.boolean(), apple: z.boolean() });
+export const oauthProvidersSchema = z.object({ google: z.boolean(), apple: z.boolean(), passwordReset: z.boolean() });
+
+/** Moyens de connexion du compte : mot de passe, et fournisseurs proposés (déjà liés ou non). */
+export const accountAccessSchema = z.object({
+  hasPassword: z.boolean(),
+  providers: z.array(z.object({ provider: z.enum(["google", "apple"]), linked: z.boolean() })),
+});
+
+/** Adresse du fournisseur où continuer pour lier son compte. */
+export const oauthLinkSchema = z.object({ url: z.string() });
+
+/** Mot de passe réinitialisé : adresse du compte, pour s'y connecter aussitôt. */
+export const passwordResetSchema = z.object({ email: z.string() });
 
 /** Lien de partage (classeur ou deck). */
 export const shareInfoSchema = z.discriminatedUnion("active", [

@@ -18,6 +18,7 @@ const lenient = <T extends z.ZodType>(schema: T) => schema.optional().catch(unde
 const stateSchema = z.object({
   p: z.string(),
   l: lenient(z.string().nullable()),
+  u: lenient(z.string().nullable()),
   e: z.number(),
 });
 
@@ -55,6 +56,8 @@ type OAuthProfile = {
 export type VerifiedOAuthState = {
   provider: OAuthProvider;
   localUserId: string | null;
+  /** Compte connecté qui lie cette identité ; null : simple connexion. */
+  linkUserId: string | null;
 };
 
 export function isOAuthProvider(value: string): value is OAuthProvider {
@@ -107,11 +110,12 @@ function signStateBody(body: string) {
 }
 
 /** State OAuth signé (pas de cookie) : compatible avec le form_post Apple cross-site. */
-export function createOAuthState(provider: OAuthProvider, localUserId: string | null) {
+export function createOAuthState(provider: OAuthProvider, localUserId: string | null, linkUserId: string | null = null) {
   const payload = {
     n: randomBytes(16).toString("base64url"),
     p: provider,
     l: localUserId && USER_ID.test(localUserId) ? localUserId : null,
+    u: linkUserId,
     e: Date.now() + 10 * 60 * 1000,
   };
   const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -136,12 +140,13 @@ export function verifyOAuthState(raw: string | null, expectedProvider: OAuthProv
   try {
     const parsed = stateSchema.safeParse(JSON.parse(Buffer.from(body, "base64url").toString("utf8")));
     if (!parsed.success) return null;
-    const { p, l, e } = parsed.data;
+    const { p, l, u, e } = parsed.data;
     if (!isOAuthProvider(p) || p !== expectedProvider) return null;
     if (e <= Date.now()) return null;
     return {
       provider: p,
       localUserId: typeof l === "string" && USER_ID.test(l) ? l : null,
+      linkUserId: u ?? null,
     };
   } catch {
     return null;
@@ -417,6 +422,29 @@ export async function loginWithOAuth(profile: OAuthProfile, localUserId: string 
   }
 }
 
+/**
+ * Lie une identité Google ou Apple au compte connecté. L'adresse e-mail du fournisseur peut être différente :
+ * la preuve est la session ouverte au départ (state signé), pas l'adresse. Faux si un autre compte l'utilise déjà.
+ */
+export async function linkOAuthAccount(profile: OAuthProfile, userId: string) {
+  const identity = { provider: profile.provider, providerUserId: profile.providerUserId };
+  const link = await prisma.oAuthAccount.upsert({
+    where: { provider_providerUserId: identity },
+    create: { ...identity, userId },
+    update: {},
+  });
+  return link.userId === userId;
+}
+
+/** Moyens de connexion d'un compte, avec les seuls fournisseurs configurés. */
+export async function accountAccess(user: { id: string; passwordHash: string | null }) {
+  const links = await prisma.oAuthAccount.findMany({ where: { userId: user.id }, select: { provider: true } });
+  return {
+    hasPassword: user.passwordHash !== null,
+    providers: listConfiguredOAuthProviders().map((provider) => ({ provider, linked: links.some((link) => link.provider === provider) })),
+  };
+}
+
 /** Causes d'échec transmises à la page de connexion, qui affiche le message dans sa langue. */
 export const OAUTH_ERROR_CODES = [
   "unknownProvider",
@@ -426,14 +454,18 @@ export const OAUTH_ERROR_CODES = [
   "expired",
   "emailRequired",
   "accountExists",
+  "alreadyLinked",
   "failed",
 ] as const;
 
 export type OAuthErrorCode = (typeof OAUTH_ERROR_CODES)[number];
 
-/** Échec : retour à la page de connexion dans la langue du visiteur (l'accueil des visiteurs est la page de présentation). */
-export function oauthErrorRedirect(origin: string, code: OAuthErrorCode, locale: Locale) {
-  const url = new URL(formatRoute("/connexion", locale), origin);
+/**
+ * Échec : retour à la page de connexion dans la langue du visiteur (l'accueil des visiteurs est la page de
+ * présentation), ou aux paramètres pour une liaison.
+ */
+export function oauthErrorRedirect(origin: string, code: OAuthErrorCode, locale: Locale, linking = false) {
+  const url = new URL(formatRoute(linking ? "/parametres" : "/connexion", locale), origin);
   url.searchParams.set("authError", code);
   return url;
 }
