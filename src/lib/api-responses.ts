@@ -654,3 +654,6 @@ export const listingSchema = z.object({ title: z.string(), photos: z.array(z.str
 
 /** Photo d'une annonce, en base64. */
 export const listingPhotoSchema = z.object({ type: z.string(), data: z.string() });
+
+/** Annonce déposée par l'extension de navigateur ; null : photo que le site n'a pas donnée. */
+export const extensionListingSchema = z.object({ title: z.string(), photos: z.array(z.nullable(listingPhotoSchema)) });

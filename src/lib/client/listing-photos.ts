@@ -1,13 +1,13 @@
+import type { ListingPhoto } from "@/lib/listing/extension-messages";
 import { api, ApiError } from "./api";
+import { inBatches } from "./in-batches";
 
-/** Photos demandées en même temps : assez pour aller vite, sans surcharger le site de l'annonce. */
-const PARALLEL = 4;
+/** `lost` : photos que le site n'a pas données. */
+export type DownloadedListing = { files: File[]; lost: number };
 
-async function downloadPhoto(url: string, name: string, signal: AbortSignal): Promise<File | null> {
+async function downloadPhoto(url: string, signal: AbortSignal): Promise<ListingPhoto | null> {
   try {
-    const { type, data } = await api("/api/listing-photos/photo", { body: { url }, schema: "listingPhotoSchema", signal });
-    const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
-    return new File([bytes], name, { type });
+    return await api("/api/listing-photos/photo", { body: { url }, schema: "listingPhotoSchema", signal });
   } catch (error) {
     // Une photo refusée par le site ne doit pas perdre les autres : elle est comptée comme manquante.
     if (error instanceof ApiError && error.kind === "server") return null;
@@ -15,14 +15,18 @@ async function downloadPhoto(url: string, name: string, signal: AbortSignal): Pr
   }
 }
 
-/** Photos d'une annonce, dans son ordre ; `lost` : celles que le site n'a pas données. */
-export async function downloadListing(link: string, signal: AbortSignal): Promise<{ files: File[]; lost: number }> {
+/** Fichiers à analyser, dans l'ordre de l'annonce. */
+export function listingFiles(title: string, photos: (ListingPhoto | null)[]): DownloadedListing {
+  const files = photos.flatMap((photo, i) => {
+    if (!photo) return [];
+    const bytes = Uint8Array.from(atob(photo.data), (char) => char.charCodeAt(0));
+    return [new File([bytes], `${title} (${i + 1})`, { type: photo.type })];
+  });
+  return { files, lost: photos.length - files.length };
+}
+
+/** Photos d'une annonce lue par le serveur du site. */
+export async function downloadListing(link: string, signal: AbortSignal): Promise<DownloadedListing> {
   const { title, photos } = await api("/api/listing-photos", { body: { link }, schema: "listingSchema", signal });
-  const files: (File | null)[] = [];
-  for (let start = 0; start < photos.length; start += PARALLEL) {
-    const batch = photos.slice(start, start + PARALLEL);
-    files.push(...(await Promise.all(batch.map((url, i) => downloadPhoto(url, `${title} (${start + i + 1})`, signal)))));
-  }
-  const received = files.filter((file) => file !== null);
-  return { files: received, lost: files.length - received.length };
+  return listingFiles(title, await inBatches(photos, (url) => downloadPhoto(url, signal)));
 }

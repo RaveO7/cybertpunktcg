@@ -41,7 +41,7 @@ export function EvaluationScreen() {
     photos, cards, pictured, repeats, unpictured, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto,
     addFromSet, addSingle, removeUnpictured, countRepeatsOnce, countEachPhoto,
   } = useEvaluation(catalog, prefs.shareCorrections);
-  const listing = useListing(analyse);
+  const listing = useListing(analyse, catalog !== null);
   /** Une seule analyse à la fois, photos d'une annonce comprises. */
   const busy = progress !== null || listing.state.status === "loading";
   const fileInput = useRef<HTMLInputElement>(null);

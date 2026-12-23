@@ -25,6 +25,7 @@ const SANS_BUILD = [
   "**/*.md",
   "scripts/**",
   "simulateur/**",
+  "extension/**",
   "!scripts/prisma.mjs",
   "!scripts/vercel-db-push.mjs",
   "!scripts/generate-thumbnails.ts",
