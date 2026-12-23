@@ -58,7 +58,8 @@ describe("POST /api/listing-photos", () => {
     assert.equal(site.fetch.mock.calls.length, 0);
   });
 
-  it("dit pourquoi l'annonce n'a pas pu être lue", async () => {
+  it("dit pourquoi l'annonce n'a pas pu être lue, et garde la cause sans l'adresse de l'annonce", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const cases: [PublicResponse, number, RegExp][] = [
       [{ status: "http", code: 403 }, 422, /captures d’écran/],
       [{ status: "http", code: 410 }, 404, /introuvable/],
@@ -72,6 +73,9 @@ describe("POST /api/listing-photos", () => {
       assert.equal(result.status, status);
       assert.match((await result.json()).error, message);
     }
+    assert.deepEqual(warn.mock.calls[0], ["Annonce non lue", { host: "www.vinted.fr", cause: 403 }]);
+    assert.equal(warn.mock.calls.length, 4);
+    warn.mockRestore();
   });
 });
 
