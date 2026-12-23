@@ -9,6 +9,7 @@ import { printingTitle } from "@/lib/cards/printings";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 import { PhotoFrames } from "./PhotoFrames";
 import { printingLabel } from "./printing-label";
+import { mainLanguage } from "./main-language";
 import { PrintingSearch } from "./PrintingSearch";
 import { type SpotState, SpotSuggestions } from "./SpotSuggestions";
 import { type AnalysedPhoto, type EvaluatedCard, type MissedCard, type SpotSuggestion, usualCardWidth } from "./use-evaluation";
@@ -16,13 +17,6 @@ import { type AnalysedPhoto, type EvaluatedCard, type MissedCard, type SpotSugge
 type Panel = { kind: "none" } | { kind: "compare"; id: string } | { kind: "replace"; id: string } | { kind: "add"; spot: { quad: Quad; missedId: string | null; state: SpotState } | null };
 
 const ZOOMS = [1, 2, 3, 4];
-
-/** Langue la plus fréquente du lot. */
-function mainLanguage(cards: EvaluatedCard[]): string | undefined {
-  const counts = new Map<string, number>();
-  for (const { printing } of cards) counts.set(printing.language, (counts.get(printing.language) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
-}
 
 /** Photo en grand : comparer chaque carte trouvée, la corriger, ou donner celle que l'application a ratée. */
 export function PhotoDialog({

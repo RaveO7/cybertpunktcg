@@ -11,12 +11,15 @@ import type { EvaluatedCard } from "./use-evaluation";
 export function EvaluationRow({
   card: { number, printing, uncertain, cropUrl },
   title,
+  notOwned,
   onOpen,
   onCompare,
   onRemove,
 }: {
   card: EvaluatedCard;
   title: string;
+  /** Tirage absent de la collection. */
+  notOwned: boolean;
   onOpen: () => void;
   onCompare: () => void;
   onRemove: () => void;
@@ -59,6 +62,7 @@ export function EvaluationRow({
           </span>
         </div>
         <p className="font-mono text-xs text-muted">{printingLabel(printing)}</p>
+        {notOwned ? <p className="text-xs text-cyan">{t("notOwnedBadge")}</p> : null}
         {uncertain ? <p className="text-xs text-yellow">{t("check")}</p> : null}
         <div className="flex items-center justify-between gap-2">
           <button type="button" onClick={onCompare} aria-label={t("compare", { name: title })} className="min-h-11 text-sm text-cyan hover:underline">
