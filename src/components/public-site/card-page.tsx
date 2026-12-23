@@ -10,6 +10,7 @@ import { CardImage } from "@/components/CardImage";
 import { CardAbout } from "@/components/public-site/CardAbout";
 import { CardFaq } from "@/components/public-site/CardFaq";
 import { HubLink, hubLinkClass, hubPath } from "@/components/public-site/CardHubLinks";
+import { CardMetaDecks } from "@/components/public-site/CardMetaDecks";
 import { CardPrintingsTable } from "@/components/public-site/CardPrintingsTable";
 import { CardPriceHistory } from "@/components/public-site/CardPriceHistory";
 import { tileCard } from "@/components/public-site/CardTypeSections";
@@ -21,7 +22,7 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { buyTrackingAttributes } from "@/lib/client/outbound-click";
 import { cardnexusHref } from "@/lib/marketplace-links";
 import { priceTrend } from "@/lib/price-history";
-import { cardIndexableLocales, latestPriceDate, loadPublicCards, loadPublicPriceHistory } from "@/lib/seo/catalog-data";
+import { cardIndexableLocales, latestPriceDate, loadCardMetaDecks, loadPublicCards, loadPublicPriceHistory } from "@/lib/seo/catalog-data";
 import { cardCharacters, sameCharacterCards } from "@/lib/seo/card-characters";
 import { allCardHubs, hubSlug, hubsOfCard, nearestInHub, type CardHub } from "@/lib/seo/card-hubs";
 import { cardLabels, type CardLabels } from "@/lib/seo/card-labels";
@@ -171,12 +172,13 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
   const found = cardWithNeighbours(cards, slug);
   if (!found) notFound();
   const { card, previous, next, sameColor } = found;
-  const [t, tNav, labels, format, history] = await Promise.all([
+  const [t, tNav, labels, format, history, meta] = await Promise.all([
     getTranslations({ locale, namespace: "card" }),
     getTranslations({ locale, namespace: "nav" }),
     cardLabels(locale),
     getFormatter({ locale }),
     card.pricePrintingId ? loadPublicPriceHistory(card.pricePrintingId) : Promise.resolve([]),
+    loadCardMetaDecks(card.id),
   ]);
   const color = labels.color(card.color);
   const formatPrice = (value: string) => format.number(Number(value), { style: "currency", currency: "EUR" });
@@ -325,6 +327,8 @@ export async function CardPage({ locale, slug }: { locale: Locale; slug: string 
         <CardFaq locale={locale} slug={card.slug} />
 
         {trend ? <CardPriceHistory locale={locale} name={card.name} trend={trend} printing={tracked} /> : null}
+
+        {meta.count > 0 ? <CardMetaDecks locale={locale} name={card.name} meta={meta} /> : null}
 
         <CardPrintingsTable locale={locale} card={card} setHubs={setHubs} artistHubs={artistHubs} />
 

@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { CATALOG_CACHE_TAG, loadCatalogCached } from "@/lib/catalog";
 import { loadPrintingPriceHistory } from "@/lib/investment-history";
+import { cardMetaDecks } from "@/lib/meta-decks/card-decks";
 import { prisma } from "@/lib/prisma";
 import { loadCardTranslations } from "@/i18n/cards";
 import { LOCALES, type Locale } from "@/i18n/config";
@@ -71,3 +72,6 @@ export const latestPriceDate = unstable_cache(
   ["public-price-date"],
   { tags: [CATALOG_CACHE_TAG], revalidate: 3600 },
 );
+
+/** Decks du méta qui jouent une carte, en cache partagé entre les cinq langues de sa fiche. */
+export const loadCardMetaDecks = unstable_cache((cardId: string) => cardMetaDecks(prisma, cardId), ["public-card-meta-decks"], { revalidate: 3600 });

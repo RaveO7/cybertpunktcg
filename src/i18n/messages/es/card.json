@@ -62,5 +62,9 @@
   "buyPrintingOnCardnexus": "Comprar {set} n.º {number} ({language}) en CardNexus",
   "imageAlt": "Carta {name}",
   "factCost": "coste {value}",
-  "factPower": "poder {value}"
+  "factPower": "poder {value}",
+  "metaDecks": "Mazos del meta que juegan {name}",
+  "metaDecksCount": "{count, plural, one {# mazo clasificado la juega} other {# mazos clasificados la juegan}}, de {total}.",
+  "metaDeckCopies": "{quantity} ej. · {event}, puesto {placement}",
+  "metaDecksAll": "Todos los mazos del meta"
 }
