@@ -8,6 +8,13 @@ export type LotView = { sort: SortKey; query: string; onlyNotOwned: boolean };
 /** Les cartes les plus chères d'abord : ce sont elles qui font le prix du lot. */
 export const DEFAULT_LOT_VIEW: LotView = { sort: "price-desc", query: "", onlyNotOwned: false };
 
+/** Un numéro ou un nom se lit dans l'ordre croissant, même choisi après un tri par prix décroissant. */
+export function lotSort(current: SortKey, chosen: SortKey): SortKey {
+  if (chosen === "number-desc" && current !== "number-asc") return "number-asc";
+  if (chosen === "name-desc" && current !== "name-asc") return "name-asc";
+  return chosen;
+}
+
 /** Cartes du lot à afficher, dans l'ordre choisi ; les exemplaires d'un même tirage se suivent. */
 export function viewLot<T extends { printing: PrintingDTO }>(
   entries: T[],

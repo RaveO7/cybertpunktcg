@@ -83,9 +83,11 @@
   "listingLabel": "Listing link",
   "listingPlaceholder": "https://www.vinted.fr/items/…",
   "listingSubmit": "Get photos",
-  "listingHint": "The listing’s photos are fetched, then analyzed. A card visible in several photos is counted each time: a button removes these duplicates.",
+  "listingHint": "The listing’s photos are fetched, then analyzed. A card shown in several photos is counted only once.",
   "listingLoading": "Fetching the listing’s photos…",
   "listingFailed": "The listing’s photos could not be fetched. Try again.",
   "listingNoPhoto": "The site did not provide any photo of this listing. Take screenshots, then add them.",
-  "removeRepeated": "{n, plural, one {Remove # card already seen in another photo} other {Remove # cards already seen in another photo}}"
+  "countOnce": "{n, plural, one {Don’t recount # card already seen in another photo} other {Don’t recount # cards already seen in another photo}}",
+  "countedOnce": "{n, plural, one {# card seen in several photos is counted only once.} other {# cards seen again in other photos are not recounted.}}",
+  "countEach": "Count each photo separately"
 }

@@ -57,7 +57,10 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
   });
   await page.getByRole("button", { name: "Ajouter des photos" }).click({ trial: true });
   await page.locator('input[type="file"]').setInputFiles({ name: "suite.jpg", mimeType: "image/jpeg", buffer: photo });
-  await expect(page.getByText("5 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  // Mêmes cartes à la même place : les mêmes exemplaires, à moins que l'utilisateur dise le contraire.
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Compter chaque photo séparément" }).click();
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Voir la photo \d en grand$/ })).toHaveCount(2);
   expect(await amount(await total.textContent())).toBeGreaterThan(after);
   expect(downloads).toEqual([]);
@@ -100,18 +103,11 @@ test("lien d'annonce : photos récupérées puis analysées ; site qui refuse et
   await expectNoHorizontalScroll(page);
   await snap(page, "evaluation-lien");
 
-  // Même carte sur une photo de plus : un bouton la retire du compte.
+  // Autre annonce avec la même carte : un exemplaire de plus.
   await link.fill("https://www.leboncoin.fr/ad/jeux_jouets/1");
   await submit.click();
   await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
-  const repeated = page.getByRole("button", { name: "Retirer 1 carte déjà vue sur une autre photo" });
-  await expect(repeated).toBeEnabled();
-  await settle(page);
-  await expectNoHorizontalScroll(page);
-  await snap(page, "evaluation-doublons");
-  await repeated.click();
-  await expect(page.getByText("1 carte dans le lot")).toBeVisible();
-  await expect(repeated).toHaveCount(0);
+  await expect(page.getByText("1 carte vue sur plusieurs photos n’est comptée qu’une fois.")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Tout effacer" }).click();
   await expect(page.getByText(/dans le lot/)).toHaveCount(0);
@@ -155,6 +151,63 @@ test("carte coupée par le bord d'une photo : comptée seule, plus comptée si u
   await expect(page.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toHaveCount(1);
 });
 
+test("annonce avec le lot entier puis le détail : chaque carte comptée une fois, corrigée et retirée partout", async ({ page, account }) => {
+  void account;
+  const photos = [
+    await cardPhoto(800, 520, [{ file: ALT, left: 40, top: 40, width: 290 }, { file: ROGUE, left: 440, top: 40, width: 290 }]),
+    await cardPhoto(400, 520, [{ file: ROGUE, left: 50, top: 40, width: 290 }]),
+  ];
+  await page.route("**/api/listing-photos", (route) => route.fulfill({ json: { title: "Lot", photos: ["https://img.example.com/0", "https://img.example.com/1"] } }));
+  await page.route("**/api/listing-photos/photo", (route) =>
+    route.fulfill({ json: { type: "image/jpeg", data: photos[Number(route.request().postDataJSON().url.at(-1))].toString("base64") } }),
+  );
+  await page.goto("/fr/parametres/evaluation");
+  await page.getByRole("textbox", { name: "Lien d’une annonce" }).fill("https://www.vinted.fr/items/1");
+  await page.getByRole("button", { name: "Récupérer" }).click();
+  await expect(page.getByText("Prix final")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  await expect(page.getByText("1 carte vue sur plusieurs photos n’est comptée qu’une fois.")).toBeVisible();
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-annonce");
+
+  await page.getByRole("button", { name: "Compter chaque photo séparément" }).click();
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible();
+  await page.getByRole("button", { name: "Ne pas recompter 1 carte déjà vue sur une autre photo" }).click();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+
+  // Corrigée sur la photo de détail : la même carte de la photo d'ensemble suit.
+  await page.getByRole("button", { name: "Voir la photo 2 en grand" }).click();
+  const dialog = page.getByRole("dialog", { name: "Photo 2" });
+  await dialog.getByRole("button", { name: /^Comparer Rogue Amendiares/ }).click();
+  await dialog.getByRole("button", { name: "Changer de carte" }).click();
+  await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Placide");
+  await dialog.getByRole("button", { name: /^Choisir Placide/ }).first().click();
+  await dialog.getByRole("button", { name: "Fermer" }).click();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  const rows = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Comparer/ }) });
+  await expect(rows.filter({ hasText: "Rogue" })).toHaveCount(0);
+  await rows.filter({ hasText: "Placide" }).getByRole("button", { name: /^Retirer/ }).click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible();
+});
+
+test("annonce : même carte photographiée à part au milieu d'autres cartes, comptée comme un deuxième exemplaire", async ({ page, account }) => {
+  void account;
+  const row = (files: string[]) => cardPhoto(1160, 480, files.map((file, i) => ({ file, left: 30 + i * 380, top: 40, width: 280 })));
+  const photos = [await row([ALT, ROGUE, "089df0e6-0000-4e6c-b6d3-d9119466b624.webp"]), await row(["317331e6-55bd-4c4d-9f50-700601f53db2.webp", ALT, "4b5dc479-0db1-46dd-859f-e7dc34d50f03.webp"])];
+  await page.route("**/api/listing-photos", (route) => route.fulfill({ json: { title: "Lot", photos: ["https://img.example.com/0", "https://img.example.com/1"] } }));
+  await page.route("**/api/listing-photos/photo", (route) =>
+    route.fulfill({ json: { type: "image/jpeg", data: photos[Number(route.request().postDataJSON().url.at(-1))].toString("base64") } }),
+  );
+  await page.goto("/fr/parametres/evaluation");
+  await page.getByRole("textbox", { name: "Lien d’une annonce" }).fill("https://www.vinted.fr/items/1");
+  await page.getByRole("button", { name: "Récupérer" }).click();
+  await expect(page.getByText("6 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  // L'utilisateur garde le dernier mot.
+  await page.getByRole("button", { name: "Ne pas recompter 1 carte déjà vue sur une autre photo" }).click();
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible();
+});
+
 test("extension entière sauf quelques numéros, en plus des photos : prix du lot et cartes absentes de la collection", async ({ page, account }) => {
   await page.goto("/fr/parametres/evaluation");
   await page.getByRole("button", { name: "Extension entière" }).click();
@@ -173,9 +226,9 @@ test("extension entière sauf quelques numéros, en plus des photos : prix du lo
   // Tri et recherche dans la liste ; le total reste celui du lot entier.
   const listed = page.getByRole("button", { name: /^Voir .* courbe/ });
   await page.getByRole("combobox", { name: "Tri" }).selectOption({ label: "Numéro" });
-  await expect(listed.first()).toContainText("#169");
-  await page.getByRole("button", { name: /^Inverser l’ordre/ }).click();
   await expect(listed.first()).toContainText("#001");
+  await page.getByRole("button", { name: /^Inverser l’ordre/ }).click();
+  await expect(listed.first()).toContainText("#169");
   await settle(page);
   await expectNoHorizontalScroll(page);
   await snap(page, "evaluation-tri");

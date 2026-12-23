@@ -20,7 +20,6 @@ import { DEFAULT_LOT_VIEW, viewLot } from "./lot-view";
 import { ListingForm } from "./ListingForm";
 import { LotFilters } from "./LotFilters";
 import { MissedRow } from "./MissedRow";
-import { repeatedCards } from "./repeated-cards";
 import { UnpicturedRow } from "./UnpicturedRow";
 import { type MissedCard, useEvaluation } from "./use-evaluation";
 import { useListing } from "./use-listing";
@@ -39,8 +38,8 @@ export function EvaluationScreen() {
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
   const { prefs } = usePreferences();
   const {
-    photos, cards, unpictured, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto,
-    addFromSet, addSingle, removeUnpictured, removeRepeated,
+    photos, cards, pictured, repeats, unpictured, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto,
+    addFromSet, addSingle, removeUnpictured, countRepeatsOnce, countEachPhoto,
   } = useEvaluation(catalog, prefs.shareCorrections);
   const listing = useListing(analyse, catalog !== null);
   /** Une seule analyse à la fois, photos d'une annonce comprises. */
@@ -57,7 +56,7 @@ export function EvaluationScreen() {
   const owned = aggregateCollection(items);
   const ownedIds = new Set(owned.keys());
   const notOwned = [...new Set(lot)].filter(({ id }) => !ownedIds.has(id));
-  const repeated = repeatedCards(cards).length;
+  const merged = pictured.length - cards.length;
   const cardOf = new Map(catalog?.cards.map((card) => [card.id, card]));
   const shownCards = catalog ? viewLot(cards, view, catalog, cardOf, owned) : [];
   const shownUnpictured = catalog ? viewLot(unpictured, view, catalog, cardOf, owned) : [];
@@ -143,14 +142,22 @@ export function EvaluationScreen() {
           missedPhotos={waiting + listing.lost + photos.filter(({ status }) => status !== "ok").length}
         />
       ) : null}
-      {repeated > 0 ? (
+      {merged > 0 ? (
+        <div className="flex flex-col gap-1 text-sm">
+          <p className="text-muted">{t("countedOnce", { n: merged })}</p>
+          <button type="button" disabled={busy} onClick={countEachPhoto} className="min-h-11 self-start text-cyan hover:underline disabled:opacity-60">
+            {t("countEach")}
+          </button>
+        </div>
+      ) : null}
+      {repeats > 0 ? (
         <button
           type="button"
           disabled={busy}
-          onClick={removeRepeated}
+          onClick={countRepeatsOnce}
           className="min-h-12 w-full border border-cyan px-4 py-2 text-sm font-semibold text-cyan hover:bg-cyan/10 disabled:opacity-60"
         >
-          {t("removeRepeated", { n: repeated })}
+          {t("countOnce", { n: repeats })}
         </button>
       ) : null}
       {lot.length > 0 ? <AddLotButton key={`ajout-${lotNumber}`} cards={[...cards, ...unpictured]} disabled={busy} /> : null}
@@ -193,7 +200,7 @@ export function EvaluationScreen() {
           key={photo.id}
           photo={photo}
           number={i + 1}
-          cards={cards.filter((card) => card.photoId === photo.id)}
+          cards={pictured.filter((card) => card.photoId === photo.id)}
           missed={missed.filter(({ photoId }) => photoId === photo.id)}
           onOpen={() => setViewer({ photoId: photo.id, cardId: null, missed: null })}
           onDrop={() => dropPhoto(photo.id)}
@@ -237,7 +244,7 @@ export function EvaluationScreen() {
         <PhotoDialog
           photo={viewed}
           number={viewedIndex + 1}
-          cards={cards.filter((card) => card.photoId === viewed.id)}
+          cards={pictured.filter((card) => card.photoId === viewed.id)}
           missed={missed.filter(({ photoId }) => photoId === viewed.id)}
           lot={cards}
           printings={catalog.printings}

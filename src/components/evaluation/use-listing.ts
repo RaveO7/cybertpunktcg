@@ -11,7 +11,7 @@ type ListingState = { status: "idle" } | { status: "loading" } | { status: "erro
  * Photos d'une annonce, récupérées depuis son lien ou envoyées par l'extension de navigateur, puis données à `analyse`.
  * `ready` : la page peut analyser des photos.
  */
-export function useListing(analyse: (files: File[]) => Promise<void>, ready: boolean) {
+export function useListing(analyse: (files: File[], listing: string) => Promise<void>, ready: boolean) {
   const t = useTranslations("evaluation");
   const errorMessage = useApiErrorMessage();
   const [state, setState] = useState<ListingState>({ status: "idle" });
@@ -39,7 +39,7 @@ export function useListing(analyse: (files: File[]) => Promise<void>, ready: boo
       }
       setLost((current) => current + listing.lost);
       setState({ status: "idle" });
-      void analyse(listing.files);
+      void analyse(listing.files, crypto.randomUUID());
       return true;
     } catch (error) {
       if (!isAbort(error)) setState({ status: "error", message: errorMessage(error, t("listingFailed")) });

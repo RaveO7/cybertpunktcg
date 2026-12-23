@@ -49,7 +49,8 @@ export function EvaluationRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start gap-2">
           <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left hover:text-cyan">
-            <span className="font-mono text-xs text-cyan">{number}. </span>
+            {/* Même pastille que sur la photo : ce n'est pas un rang dans la liste, qui peut être triée autrement. */}
+            <span className="mr-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-black px-1 font-mono text-xs text-white">{number}</span>
             {title}
           </button>
           <span className="shrink-0 text-right font-mono text-base tabular-nums">

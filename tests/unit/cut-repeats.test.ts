@@ -26,7 +26,7 @@ describe("visibleShare", () => {
 });
 
 describe("dropCutRepeats", () => {
-  const card = (id: number, photoId: string, cardId: string, visible: number) => ({ id, photoId, printing: { cardId }, visible });
+  const card = (id: number, photoId: string, cardId: string, visible: number, source = "") => ({ id, photoId, source, printing: { cardId }, visible });
   const kept = (cards: ReturnType<typeof card>[]) => dropCutRepeats(cards).map(({ id }) => id);
 
   it("retire le morceau d'une carte mieux vue sur une autre photo", () => {
@@ -36,6 +36,10 @@ describe("dropCutRepeats", () => {
   it("garde une carte coupée vue nulle part ailleurs, ou à côté de son double sur la même photo", () => {
     expect(kept([card(1, "a", "souvenirs", 0.25), card(2, "b", "placide", 1)])).toEqual([1, 2]);
     expect(kept([card(1, "a", "souvenirs", 1), card(2, "a", "souvenirs", 0.25)])).toEqual([1, 2]);
+  });
+
+  it("ne compare pas deux annonces entre elles", () => {
+    expect(kept([card(1, "a", "souvenirs", 1, "annonce 1"), card(2, "b", "souvenirs", 0.25, "annonce 2")])).toEqual([1, 2]);
   });
 
   it("deux morceaux d'une même carte : le plus grand reste", () => {
