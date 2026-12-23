@@ -117,6 +117,24 @@ test("lien d'annonce : photos récupérées puis analysées ; site qui refuse et
   await expect(page.getByText(/dans le lot/)).toHaveCount(0);
 });
 
+test("carte coupée par le bord d'une photo : comptée seule, plus comptée si une autre photo la montre mieux", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  // Alt Cunningham dépasse par le haut : un peu plus du tiers est visible.
+  const cut = await cardPhoto(800, 520, [
+    { file: ALT, left: 40, top: -255, width: 290 },
+    { file: ROGUE, left: 440, top: 60, width: 290 },
+  ]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "coupee.jpg", mimeType: "image/jpeg", buffer: cut });
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  const whole = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "entiere.jpg", mimeType: "image/jpeg", buffer: whole });
+  await expect(page.getByRole("button", { name: "Voir la photo 2 en grand" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toHaveCount(1);
+});
+
 test("extension entière sauf quelques numéros, en plus des photos : prix du lot et cartes absentes de la collection", async ({ page, account }) => {
   await page.goto("/fr/parametres/evaluation");
   await page.getByRole("button", { name: "Extension entière" }).click();
