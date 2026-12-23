@@ -16,10 +16,14 @@ if (url.startsWith("file:")) {
   if (sqlite === source) throw new Error('provider = "postgresql" introuvable dans prisma/schema.prisma');
   schema = "prisma/schema.sqlite.prisma";
   const banner = "// GÉNÉRÉ par scripts/prisma.mjs depuis schema.prisma — ne pas modifier.\n";
-  // Renommage : un autre processus Prisma (tests en parallèle) ne lit jamais un schéma à moitié écrit.
-  const partial = `${schema}.${process.pid}`;
-  writeFileSync(partial, banner + sqlite);
-  renameSync(partial, schema);
+  const generated = banner + sqlite;
+  // Les tests lancent ce script en parallèle : fichier remplacé d'un coup (renommage), et seulement s'il change,
+  // sinon un autre processus peut le lire vide.
+  if (!existsSync(schema) || readFileSync(schema, "utf8") !== generated) {
+    const temporary = `${schema}.${process.pid}.tmp`;
+    writeFileSync(temporary, generated);
+    renameSync(temporary, schema);
+  }
 }
 
 const result = spawnSync("npx", ["prisma", ...process.argv.slice(2), "--schema", schema], {

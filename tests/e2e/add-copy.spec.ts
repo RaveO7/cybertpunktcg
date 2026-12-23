@@ -51,11 +51,12 @@ test("fiche carte : des ajouts rapides du même exemplaire rejoignent une seule 
   }
 
   // Compte de test supprimé par la fixture : ses lignes partent avec lui.
-  const lines = await prisma.collectionItem.findMany({
-    where: { userId: account.id },
-    select: { quantity: true, purchasedAt: true },
-  });
-  const total = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const savedLines = () => prisma.collectionItem.findMany({ where: { userId: account.id }, select: { quantity: true, purchasedAt: true } });
+  const totalOf = (saved: { quantity: number }[]) => saved.reduce((sum, line) => sum + line.quantity, 0);
+  // Les ajouts partent un par un : les derniers arrivent en base après l'affichage. Un ajout perdu n'y arrive jamais.
+  await expect.poll(async () => totalOf(await savedLines())).toBe(clicks);
+  const lines = await savedLines();
+  const total = totalOf(lines);
   expect(lines.map((line) => line.purchasedAt != null)).toEqual([true]);
   // Chaque ajout s'affiche aussitôt, un par un : ni ligne qui disparaît, ni quantité qui recule ou se fige
   // puis saute de plusieurs exemplaires d'un coup, ni ligne sans date.
