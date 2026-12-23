@@ -126,12 +126,9 @@ test("lien partagé depuis une autre application : rempli et analysé tout seul,
   });
   await page.route("**/api/listing-photos/photo", (route) => route.fulfill({ json: { type: "image/jpeg", data: photo.toString("base64") } }));
 
-  // Adresse ouverte par Android : celle du manifeste, avec le texte partagé.
-  const manifest = await (await page.request.get("/fr/manifest.webmanifest")).json();
-  const { action, method, params } = manifest.share_target;
-  expect(method).toBe("GET");
   const text = "Regarde cette annonce : https://www.leboncoin.fr/ad/jeux_jouets/1";
-  const shared = `${action}?${new URLSearchParams({ [params.title]: "Lot", [params.text]: text })}`;
+  // Adresse ouverte par le service worker (public/sw.js) après un partage.
+  const shared = `/fr/parametres/evaluation?${new URLSearchParams({ text })}`;
 
   // Site qui refuse : le lien reste dans le champ.
   await page.goto(shared);
@@ -550,8 +547,69 @@ test("carte corrigée : envoyée sans la photo entière, sauf refus dans les par
   expect(sent).toHaveLength(1);
 });
 
+test("partage arrivé avant l'installation du service worker : demande de partager de nouveau", async ({ page, account }) => {
+  void account;
+  const response = await page.request.post("/api/share-target?lang=fr", { multipart: { text: "lot" }, maxRedirects: 0 });
+  expect(response.status()).toBe(303);
+  await page.goto(response.headers().location);
+  await expect(page.getByText("Les photos partagées ne sont pas arrivées.")).toBeVisible();
+  await expect(page).toHaveURL(/\/fr\/parametres\/evaluation$/);
+});
+
 test.describe("app installée (service worker actif)", () => {
   test.use({ serviceWorkers: "allow" });
+
+  test("captures d'écran ou lien partagés depuis une autre application : reçus par le service worker, analysés une fois", async ({ page, account }) => {
+    void account;
+    const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+    const other = await cardPhoto(400, 520, [{ file: ROGUE, left: 50, top: 40, width: 290 }]);
+    const links: string[] = [];
+    await page.route("**/api/listing-photos", (route) => {
+      links.push(route.request().postDataJSON().link);
+      return route.fulfill({ status: 422, json: { error: "Ce site refuse la lecture automatique de ses annonces." } });
+    });
+    await page.goto("/fr/parametres/evaluation");
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await settle(page);
+
+    // Même envoi qu'Android : le formulaire décrit par le manifeste.
+    const share = (text: string, images: string[]) =>
+      page.evaluate(
+        async ([text, images]) => {
+          const { share_target: target } = await (await fetch("/fr/manifest.webmanifest")).json();
+          const form = document.createElement("form");
+          Object.assign(form, { action: target.action, method: target.method, enctype: target.enctype });
+          const field = (name: string, type: string) => {
+            const input = Object.assign(document.createElement("input"), { name, type });
+            form.append(input);
+            return input;
+          };
+          field(target.params.text, "text").value = text;
+          const files = new DataTransfer();
+          for (const [i, data] of images.entries()) {
+            files.items.add(new File([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], `capture é ${i}.jpg`, { type: "image/jpeg" }));
+          }
+          const photos = field(target.params.files[0].name, "file");
+          photos.multiple = true;
+          photos.files = files.files;
+          document.body.append(form);
+          form.submit();
+        },
+        [text, images] as const,
+      );
+
+    await share("https://www.leboncoin.fr/ad/jeux/1", [photo.toString("base64"), other.toString("base64")]);
+    await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+    await expect(page).toHaveURL(/\/fr\/parametres\/evaluation$/);
+    // Lien prêt mais pas demandé : les photos partagées suffisent.
+    await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue("https://www.leboncoin.fr/ad/jeux/1");
+    expect(links).toEqual([]);
+    expect(await page.evaluate(() => caches.has("cptcg-shared-v1"))).toBe(false);
+
+    await share("https://www.leboncoin.fr/ad/jeux/2", []);
+    await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
+    expect(links).toEqual(["https://www.leboncoin.fr/ad/jeux/2"]);
+  });
 
   test("après une mise à jour du site, l'analyse lance la nouvelle version et non celle gardée en cache", async ({ page, account }) => {
     void account;

@@ -11,6 +11,7 @@
 // - Données du compte (session, collection, stats…) : idem, cache vidé à la connexion/déconnexion
 //   ou dès que le serveur répond 401.
 // - Images de cartes : cache d'abord (le téléchargement complet se lance depuis Paramètres).
+// - Partage Android (`share_target` du manifeste) : photos gardées le temps d'ouvrir la page Évaluation.
 // - Notifications Web Push des alertes de prix : affichage et ouverture de la liste de souhaits.
 //
 // Les noms de caches sont partagés avec src/lib/offline.ts : les garder synchronisés.
@@ -23,7 +24,9 @@ const STATIC_CACHE = `cptcg-static-${VERSION}`;
 const DATA_CACHE = `cptcg-data-${VERSION}`;
 const USER_CACHE = `cptcg-user-${VERSION}`;
 const IMAGES_CACHE = `cptcg-images-${VERSION}`;
-const KNOWN_CACHES = [SHELL_CACHE, STATIC_CACHE, DATA_CACHE, USER_CACHE, IMAGES_CACHE];
+// Photos partagées, lues puis effacées par la page Évaluation (src/lib/client/shared-listing.ts).
+const SHARED_CACHE = "cptcg-shared-v1";
+const KNOWN_CACHES = [SHELL_CACHE, STATIC_CACHE, DATA_CACHE, USER_CACHE, IMAGES_CACHE, SHARED_CACHE];
 
 // Langue, écrans à garder et textes de la page « hors ligne » : passés par l'URL du script
 // (src/components/OfflineSupport.tsx), dans la langue de la page qui l'enregistre.
@@ -85,6 +88,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  if (request.method === "POST" && url.pathname === "/api/share-target") {
+    event.respondWith(receiveShare(request, url));
+    return;
+  }
   if (request.method !== "GET") {
     if (
       (request.method === "POST" && SESSION_CHANGES.includes(url.pathname)) ||
@@ -176,6 +183,31 @@ self.addEventListener("notificationclick", (event) => {
     })(),
   );
 });
+
+/** Partage venu d'une autre application : photos rangées en cache, lien passé dans l'adresse de l'Évaluation. */
+async function receiveShare(request, url) {
+  const target = new URL(`/${url.searchParams.get("lang") || LANG}/parametres/evaluation`, url.origin);
+  try {
+    const form = await request.formData();
+    for (const name of ["text", "url"]) if (form.get(name)) target.searchParams.set(name, form.get(name));
+    const photos = form.getAll("photos").filter((photo) => photo instanceof File && photo.type.startsWith("image/"));
+    // Un partage précédent jamais ouvert ne doit pas se mélanger à celui-ci.
+    await caches.delete(SHARED_CACHE);
+    if (photos.length > 0) {
+      target.searchParams.set("photos", "1");
+      const cache = await caches.open(SHARED_CACHE);
+      for (const [i, photo] of photos.entries()) {
+        const key = `/shared-photo/${i}?name=${encodeURIComponent(photo.name)}`;
+        await cache.put(key, new Response(photo, { headers: { "Content-Type": photo.type } }));
+      }
+    }
+  } catch (error) {
+    // Partage illisible ou stockage plein : la page, sans photo à lire, demande de partager de nouveau.
+    console.error("Partage non reçu", error);
+    target.searchParams.set("photos", "1");
+  }
+  return Response.redirect(target.href, 303);
+}
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);

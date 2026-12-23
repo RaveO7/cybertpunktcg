@@ -87,6 +87,7 @@
   "listingLoading": "Récupération des photos de l’annonce…",
   "listingFailed": "Les photos de l’annonce n’ont pas pu être récupérées. Réessayez.",
   "listingNoPhoto": "Le site n’a donné aucune photo de cette annonce. Faites des captures d’écran, puis ajoutez-les.",
+  "sharedLost": "Les photos partagées ne sont pas arrivées. Partagez-les de nouveau, ou ajoutez-les avec le bouton des photos.",
   "countOnce": "{n, plural, one {Ne pas recompter # carte déjà vue sur une autre photo} other {Ne pas recompter # cartes déjà vues sur une autre photo}}",
   "countedOnce": "{n, plural, one {# carte vue sur plusieurs photos n’est comptée qu’une fois.} other {# cartes revues sur d’autres photos ne sont pas recomptées.}}",
   "countEach": "Compter chaque photo séparément"

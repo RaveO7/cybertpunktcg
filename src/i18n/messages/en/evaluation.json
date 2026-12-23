@@ -87,6 +87,7 @@
   "listingLoading": "Fetching the listing’s photos…",
   "listingFailed": "The listing’s photos could not be fetched. Try again.",
   "listingNoPhoto": "The site did not provide any photo of this listing. Take screenshots, then add them.",
+  "sharedLost": "The shared photos did not arrive. Share them again, or add them with the photo button.",
   "countOnce": "{n, plural, one {Don’t recount # card already seen in another photo} other {Don’t recount # cards already seen in another photo}}",
   "countedOnce": "{n, plural, one {# card seen in several photos is counted only once.} other {# cards seen again in other photos are not recounted.}}",
   "countEach": "Count each photo separately"
