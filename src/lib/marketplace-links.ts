@@ -36,6 +36,7 @@ const CARDNEXUS_CART_MAX_LINES = 400;
 const CARDMARKET_LOCALES = new Set(["fr", "en", "de", "es", "it"]);
 // CardNexus n'est traduit qu'en français et en anglais.
 const CARDNEXUS_LOCALES = new Set(["fr", "en"]);
+// En anglais : vinted.co.uk, qui montre les annonces européennes ; vinted.com (États-Unis) n'en a presque aucune.
 const VINTED_HOSTS: Record<string, string> = { fr: "www.vinted.fr", de: "www.vinted.de", es: "www.vinted.es", it: "www.vinted.it" };
 // Site eBay et identifiant de rotation EPN par langue (developer.ebay.com/api-docs/buy/static/ref-epn-link.html).
 const EBAY_SITES: Record<string, { host: string; rotation: string }> = {
@@ -114,6 +115,27 @@ function withGame(name: string) {
   return /cyberpunk/i.test(name) ? name : `${name} Cyberpunk TCG`;
 }
 
+const SUBTITLE_DASH = /\s+[—–]\s+/;
+
+/** Cardmarket nomme ses produits « Nom - Sous-titre » : avec notre tiret long, la recherche ne trouve rien. */
+function cardmarketName(englishName: string) {
+  return englishName.replace(SUBTITLE_DASH, " - ");
+}
+
+/**
+ * Recherches des sites généralistes, mesurées sur de vraies annonces (déc. 2026) : les vendeurs titrent en anglais,
+ * sans tiret long et rarement avec le sous-titre. Le nom traduit ou le titre complet ne trouvent presque rien.
+ * eBay, très fourni, garde le sous-titre (sans tiret) pour viser la bonne carte ; Leboncoin et Vinted, peu fournis,
+ * ne gardent que le nom principal.
+ */
+function ebayQuery(englishName: string) {
+  return withGame(englishName.replace(SUBTITLE_DASH, " "));
+}
+
+function resaleQuery(englishName: string) {
+  return withGame(englishName.split(SUBTITLE_DASH)[0]);
+}
+
 function ebayHref(query: string, locale: string, campaignId: string | undefined, subId: string) {
   const site = EBAY_SITES[locale] ?? EBAY_DEFAULT;
   const params = new URLSearchParams({ _nkw: query });
@@ -169,31 +191,29 @@ export function marketplaceLinks(
   currency: CurrencyCode,
   affiliates: AffiliateConfig = ENV_AFFILIATES,
 ): MarketplaceLink[] {
-  // Cardmarket et CardNexus indexent les noms anglais ; les autres sites, le nom tel qu'imprimé.
+  // Tous les sites indexent ou titrent les cartes par leur nom anglais, quelle que soit la langue imprimée.
   const englishName = card?.canonicalName || card?.name || printingTitle(card, printing);
-  const query = withGame(printingTitle(card, printing));
   const cardmarketLocale = CARDMARKET_LOCALES.has(locale) ? locale : "en";
-  const encoded = encodeURIComponent(query);
   const ebayCampaignId = affiliates.ebayCampaignId?.trim() || undefined;
 
   const links: MarketplaceLink[] = [
     {
       id: "cardmarket",
       label: "Cardmarket",
-      href: `https://www.cardmarket.com/${cardmarketLocale}/Cyberpunk/Products/Search?searchString=${encodeURIComponent(englishName)}`,
+      href: `https://www.cardmarket.com/${cardmarketLocale}/Cyberpunk/Products/Search?searchString=${encodeURIComponent(cardmarketName(englishName))}`,
       sponsored: false,
     },
     {
       id: "ebay",
       label: "eBay",
       // customid : retrouver dans le tableau de bord EPN quelle impression a généré la vente.
-      href: ebayHref(query, locale, ebayCampaignId, printing.externalId),
+      href: ebayHref(ebayQuery(englishName), locale, ebayCampaignId, printing.externalId),
       sponsored: Boolean(ebayCampaignId),
     },
   ];
   if (currency === "USD") {
     links.push(tcgplayerLink(englishName, printing.tcgplayerProductId, affiliates));
-    links.push(...resaleLinks(encoded, locale));
+    links.push(...resaleLinks(englishName, locale));
     return links;
   }
   links.push({
@@ -201,13 +221,14 @@ export function marketplaceLinks(
     label: "CardNexus",
     ...cardnexusHref({ englishName, cardmarketProductId: printing.cardmarketProductId }, locale, affiliates),
   });
-  links.push(...resaleLinks(encoded, locale));
+  links.push(...resaleLinks(englishName, locale));
   return links;
 }
 
-function resaleLinks(encoded: string, locale: string): MarketplaceLink[] {
+function resaleLinks(englishName: string, locale: string): MarketplaceLink[] {
+  const encoded = encodeURIComponent(resaleQuery(englishName));
   return [
     { id: "leboncoin", label: "Leboncoin", href: `https://www.leboncoin.fr/recherche?text=${encoded}`, sponsored: false },
-    { id: "vinted", label: "Vinted", href: `https://${VINTED_HOSTS[locale] ?? "www.vinted.com"}/catalog?search_text=${encoded}`, sponsored: false },
+    { id: "vinted", label: "Vinted", href: `https://${VINTED_HOSTS[locale] ?? "www.vinted.co.uk"}/catalog?search_text=${encoded}`, sponsored: false },
   ];
 }
