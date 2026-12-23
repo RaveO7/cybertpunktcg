@@ -117,6 +117,26 @@ test("lien d'annonce : photos récupérées puis analysées ; site qui refuse et
   await expect(page.getByText(/dans le lot/)).toHaveCount(0);
 });
 
+test("annonce envoyée par l'extension de navigateur : photos analysées, photo manquante signalée", async ({ page, account }) => {
+  void account;
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  // Tient la place du script de l'extension (extension/src/content.ts) : répond une fois, quand la page est prête.
+  await page.addInitScript((data) => {
+    let sent = false;
+    window.addEventListener("message", (event) => {
+      if (event.data?.type !== "cptcg:evaluation-ready" || sent) return;
+      sent = true;
+      window.postMessage({ type: "cptcg:listing-loading" }, location.origin);
+      const photos = [{ type: "image/jpeg", data }, null];
+      setTimeout(() => window.postMessage({ type: "cptcg:listing-photos", title: "Lot Arasaka", photos }, location.origin), 1500);
+    });
+  }, photo.toString("base64"));
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByText("Récupération des photos de l’annonce…")).toBeVisible();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("1 photo non analysée, non comptée")).toBeVisible();
+});
+
 test("carte coupée par le bord d'une photo : comptée seule, plus comptée si une autre photo la montre mieux", async ({ page, account }) => {
   void account;
   await page.goto("/fr/parametres/evaluation");

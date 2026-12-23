@@ -9,7 +9,7 @@ export function ListingForm({ listing, disabled }: { listing: ReturnType<typeof 
   const { state } = listing;
 
   async function submit() {
-    if (await listing.load(link)) setLink("");
+    if (await listing.loadLink(link)) setLink("");
   }
 
   return (
