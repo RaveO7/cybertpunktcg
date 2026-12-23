@@ -83,9 +83,11 @@
   "listingLabel": "Link di un annuncio",
   "listingPlaceholder": "https://www.vinted.fr/items/…",
   "listingSubmit": "Recupera",
-  "listingHint": "Le foto dell’annuncio vengono recuperate e analizzate. Una carta visibile in più foto viene contata ogni volta: un pulsante toglie questi doppioni.",
+  "listingHint": "Le foto dell’annuncio vengono recuperate e analizzate. Una carta mostrata in più foto viene contata una sola volta.",
   "listingLoading": "Recupero delle foto dell’annuncio…",
   "listingFailed": "Non è stato possibile recuperare le foto dell’annuncio. Riprova.",
   "listingNoPhoto": "Il sito non ha fornito nessuna foto di questo annuncio. Fai degli screenshot e aggiungili.",
-  "removeRepeated": "{n, plural, one {Togli # carta già vista in un’altra foto} other {Togli # carte già viste in un’altra foto}}"
+  "countOnce": "{n, plural, one {Non ricontare # carta già vista in un’altra foto} other {Non ricontare # carte già viste in un’altra foto}}",
+  "countedOnce": "{n, plural, one {# carta vista in più foto viene contata una sola volta.} other {# carte riviste in altre foto non vengono ricontate.}}",
+  "countEach": "Contare ogni foto separatamente"
 }

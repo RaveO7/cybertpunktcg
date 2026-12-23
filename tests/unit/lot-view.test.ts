@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LOT_VIEW, type LotView, viewLot } from "@/components/evaluation/lot-view";
+import { DEFAULT_LOT_VIEW, lotSort, type LotView, viewLot } from "@/components/evaluation/lot-view";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 
 const card = (id: string, name: string) => ({ id, name, canonicalName: name, subname: null, rulesText: null, tags: [], keywords: [] }) as unknown as CardDTO;
@@ -33,5 +33,14 @@ describe("viewLot", () => {
     expect(view({ query: "alt" })).toEqual(["1", "4"]);
     expect(view({ query: "20" })).toEqual(["3"]);
     expect(view({ onlyNotOwned: true })).toEqual(["3", "2"]);
+  });
+});
+
+describe("lotSort", () => {
+  it("numéro et nom commencent en croissant ; la flèche peut ensuite les inverser", () => {
+    expect(lotSort("price-desc", "number-desc")).toBe("number-asc");
+    expect(lotSort("price-desc", "name-desc")).toBe("name-asc");
+    expect(lotSort("number-asc", "number-desc")).toBe("number-desc");
+    expect(lotSort("number-asc", "price-desc")).toBe("price-desc");
   });
 });

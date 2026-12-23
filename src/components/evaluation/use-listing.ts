@@ -7,7 +7,7 @@ import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 type ListingState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string };
 
 /** Photos d'une annonce, récupérées depuis son lien puis données à `analyse`. */
-export function useListing(analyse: (files: File[]) => Promise<void>) {
+export function useListing(analyse: (files: File[], listing: string) => Promise<void>) {
   const t = useTranslations("evaluation");
   const errorMessage = useApiErrorMessage();
   const [state, setState] = useState<ListingState>({ status: "idle" });
@@ -35,7 +35,7 @@ export function useListing(analyse: (files: File[]) => Promise<void>) {
       }
       setLost((current) => current + listing.lost);
       setState({ status: "idle" });
-      void analyse(listing.files);
+      void analyse(listing.files, crypto.randomUUID());
       return true;
     } catch (error) {
       if (!isAbort(error)) setState({ status: "error", message: errorMessage(error, t("listingFailed")) });
