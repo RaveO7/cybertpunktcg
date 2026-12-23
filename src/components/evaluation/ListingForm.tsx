@@ -1,22 +1,47 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
+import { takeSharedLink } from "@/lib/client/shared-link";
 import type { useListing } from "./use-listing";
 
-/** Lien d'une annonce (Leboncoin, Vinted, eBay…) : ses photos sont récupérées puis analysées. */
-export function ListingForm({ listing, disabled }: { listing: ReturnType<typeof useListing>; disabled: boolean }) {
+type Props = {
+  listing: ReturnType<typeof useListing>;
+  /** La page peut analyser des photos. */
+  ready: boolean;
+  busy: boolean;
+};
+
+/**
+ * Lien d'une annonce (Leboncoin, Vinted, eBay…) : ses photos sont récupérées puis analysées. Partagé depuis une autre
+ * application, il est rempli et envoyé tout seul.
+ */
+export function ListingForm({ listing, ready, busy }: Props) {
   const t = useTranslations("evaluation");
   const [link, setLink] = useState("");
   const { state } = listing;
 
-  async function submit() {
-    if (await listing.loadLink(link)) setLink("");
+  async function submit(address: string) {
+    if (await listing.loadLink(address)) setLink("");
   }
+
+  const submitShared = useEffectEvent(() => {
+    const shared = takeSharedLink();
+    if (!shared) return;
+    setLink(shared);
+    void submit(shared);
+  });
+
+  useEffect(() => {
+    if (!ready) return;
+    // Après le montage : en développement, React démonte puis remonte la page, ce qui annulerait la demande.
+    const timer = setTimeout(() => submitShared());
+    return () => clearTimeout(timer);
+  }, [ready]);
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void submit();
+        void submit(link);
       }}
       className="flex flex-col gap-2"
     >
@@ -39,7 +64,7 @@ export function ListingForm({ listing, disabled }: { listing: ReturnType<typeof 
         />
         <button
           type="submit"
-          disabled={disabled}
+          disabled={!ready || busy}
           className="h-12 shrink-0 border border-cyan px-4 text-sm font-semibold text-cyan hover:bg-cyan/10 disabled:opacity-60"
         >
           {t("listingSubmit")}

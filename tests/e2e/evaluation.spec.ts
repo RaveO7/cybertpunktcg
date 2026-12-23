@@ -117,6 +117,43 @@ test("lien d'annonce : photos récupérées puis analysées ; site qui refuse et
   await expect(page.getByText(/dans le lot/)).toHaveCount(0);
 });
 
+test("lien partagé depuis une autre application : rempli et analysé tout seul, une seule fois", async ({ page, account }) => {
+  void account;
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  const links: string[] = [];
+  let refused = true;
+  await page.route("**/api/listing-photos", (route) => {
+    links.push(route.request().postDataJSON().link);
+    return refused
+      ? route.fulfill({ status: 422, json: { error: "Ce site refuse la lecture automatique de ses annonces." } })
+      : route.fulfill({ json: { title: "Lot Arasaka", photos: ["https://img.example.com/1"] } });
+  });
+  await page.route("**/api/listing-photos/photo", (route) => route.fulfill({ json: { type: "image/jpeg", data: photo.toString("base64") } }));
+
+  // Adresse ouverte par Android : celle du manifeste, avec le texte partagé.
+  const manifest = await (await page.request.get("/fr/manifest.webmanifest")).json();
+  const { action, method, params } = manifest.share_target;
+  expect(method).toBe("GET");
+  const text = "Regarde cette annonce : https://www.leboncoin.fr/ad/jeux_jouets/1";
+  const shared = `${action}?${new URLSearchParams({ [params.title]: "Lot", [params.text]: text })}`;
+
+  // Site qui refuse : le lien reste dans le champ.
+  await page.goto(shared);
+  await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue(text);
+
+  refused = false;
+  await page.goto(shared);
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  expect(links).toEqual([text, text]);
+
+  await expect(page).toHaveURL(/\/fr\/parametres\/evaluation$/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Récupérer" })).toBeEnabled();
+  await settle(page);
+  expect(links).toHaveLength(2);
+});
+
 test("annonce envoyée par l'extension de navigateur : photos analysées, photo manquante signalée", async ({ page, account }) => {
   void account;
   const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
