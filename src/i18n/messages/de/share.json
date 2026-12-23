@@ -10,5 +10,12 @@
   "marketHint": "{n} Exemplar(e) mit Marktpreis.",
   "notFoundTitle": "Link nicht gefunden",
   "notFoundBody": "Dieser Link wurde widerrufen oder existiert nicht.",
-  "loadFailed": "Mappe konnte nicht geladen werden."
+  "loadFailed": "Mappe konnte nicht geladen werden.",
+  "trade": {
+    "title": "Mögliche Tauschgeschäfte",
+    "hint": "Auf Grundlage beider Sammlungen. Sprecht euch ab: Nicht jedes Duplikat steht zum Tausch.",
+    "theirs": "{n, plural, =0 {Nichts für dich bei {name}} one {# Karte von {name} für dich} other {# Karten von {name} für dich}}",
+    "mine": "{n, plural, =0 {{name} fehlt keines deiner Duplikate} one {# deiner Duplikate fehlt {name}} other {# deiner Duplikate fehlen {name}}}",
+    "wished": "Auf deiner Wunschliste"
+  }
 }

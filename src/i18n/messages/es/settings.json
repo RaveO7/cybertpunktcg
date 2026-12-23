@@ -102,5 +102,16 @@
   "pushDenied": "Las notificaciones están bloqueadas para este sitio. Permítelas en los ajustes del navegador (icono a la izquierda de la dirección) y vuelve a intentarlo.",
   "pushUnsupported": "Este navegador no admite notificaciones push.",
   "pushInstallIos": "En iPhone y iPad, añade primero la aplicación a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde su icono para activar las notificaciones.",
-  "pushFailed": "No se pudieron cambiar las notificaciones. Inténtalo de nuevo."
+  "pushFailed": "No se pudieron cambiar las notificaciones. Inténtalo de nuevo.",
+  "security": {
+    "title": "Acceso a la cuenta",
+    "current": "Contraseña actual",
+    "next": "Nueva contraseña (8 caracteres como mínimo)",
+    "change": "Cambiar la contraseña",
+    "changed": "Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos.",
+    "changeFailed": "No se pudo cambiar la contraseña.",
+    "link": "Vincular mi cuenta de {provider}",
+    "linked": "Cuenta de {provider} vinculada: puedes usarla para iniciar sesión.",
+    "linkFailed": "No se pudo vincular la cuenta."
+  }
 }

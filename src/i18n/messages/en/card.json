@@ -62,5 +62,9 @@
   "buyPrintingOnCardnexus": "Buy {set} #{number} ({language}) on CardNexus",
   "imageAlt": "{name} card",
   "factCost": "cost {value}",
-  "factPower": "power {value}"
+  "factPower": "power {value}",
+  "metaDecks": "Meta decks playing {name}",
+  "metaDecksCount": "{count, plural, one {# ranked deck plays it} other {# ranked decks play it}}, out of {total}.",
+  "metaDeckCopies": "{quantity}× · {event}, place {placement}",
+  "metaDecksAll": "All meta decks"
 }

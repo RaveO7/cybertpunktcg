@@ -10,5 +10,12 @@
   "marketHint": "{n} cop(y/ies) with market price.",
   "notFoundTitle": "Link not found",
   "notFoundBody": "This link was revoked or does not exist.",
-  "loadFailed": "Unable to load this binder."
+  "loadFailed": "Unable to load this binder.",
+  "trade": {
+    "title": "Possible trades",
+    "hint": "Based on both collections. Check with each other: a duplicate is not always up for trade.",
+    "theirs": "{n, plural, =0 {Nothing for you from {name}} one {# card from {name} for you} other {# cards from {name} for you}}",
+    "mine": "{n, plural, =0 {{name} needs none of your duplicates} one {# of your duplicates is missing for {name}} other {# of your duplicates are missing for {name}}}",
+    "wished": "On your wishlist"
+  }
 }

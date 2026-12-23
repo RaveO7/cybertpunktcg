@@ -102,5 +102,16 @@
   "pushDenied": "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur (icône à gauche de l’adresse), puis réessayez.",
   "pushUnsupported": "Ce navigateur ne gère pas les notifications push.",
   "pushInstallIos": "Sur iPhone et iPad, ajoutez d’abord l’application à l’écran d’accueil (Partager → Sur l’écran d’accueil), puis ouvrez-la depuis son icône pour activer les notifications.",
-  "pushFailed": "Impossible de modifier les notifications. Réessayez."
+  "pushFailed": "Impossible de modifier les notifications. Réessayez.",
+  "security": {
+    "title": "Connexion au compte",
+    "current": "Mot de passe actuel",
+    "next": "Nouveau mot de passe (8 caractères minimum)",
+    "change": "Changer le mot de passe",
+    "changed": "Mot de passe changé. Vos autres appareils ont été déconnectés.",
+    "changeFailed": "Changement impossible.",
+    "link": "Lier mon compte {provider}",
+    "linked": "Compte {provider} lié : vous pouvez vous connecter avec.",
+    "linkFailed": "Liaison impossible."
+  }
 }

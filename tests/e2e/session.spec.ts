@@ -146,3 +146,36 @@ test("une session supprimée en base renvoie à l'écran de connexion", async ({
   await expect(dashboard(page)).toHaveCount(0);
   await snap(page, "session-expiree");
 });
+
+test("serveur injoignable au démarrage : un compte mémorisé ne voit pas l'écran de connexion", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr");
+  await expect(dashboard(page)).toBeVisible();
+  await settle(page);
+  await page.route("**/api/collection", (route) => route.abort());
+  await page.goto("/fr/cards");
+  await expect(page.getByText("Impossible de charger la collection.")).toBeVisible();
+  await expect(passwordField(page)).toHaveCount(0);
+});
+
+test("déconnexion puis réouverture : écran de connexion, sans navigation du compte", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres");
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(passwordField(page)).toBeVisible();
+  await page.goto("/fr/decks");
+  await expect(passwordField(page)).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sections" })).toHaveCount(0);
+});
+
+test.describe("session mémorisée falsifiée", () => {
+  test.use({ signedIn: false });
+
+  test("sans cookie : écran de connexion", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("cptcg-session-user", JSON.stringify({ id: "faux", displayName: "Faux", email: "faux@example.com", isAdmin: true }));
+    });
+    await page.goto("/fr/decks");
+    await expect(passwordField(page)).toBeVisible();
+  });
+});

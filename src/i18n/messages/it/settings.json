@@ -102,5 +102,16 @@
   "pushDenied": "Le notifiche sono bloccate per questo sito. Consentile nelle impostazioni del browser (icona a sinistra dell’indirizzo), poi riprova.",
   "pushUnsupported": "Questo browser non supporta le notifiche push.",
   "pushInstallIos": "Su iPhone e iPad, aggiungi prima l’app alla schermata Home (Condividi → Aggiungi alla schermata Home), poi aprila dalla sua icona per attivare le notifiche.",
-  "pushFailed": "Impossibile modificare le notifiche. Riprova."
+  "pushFailed": "Impossibile modificare le notifiche. Riprova.",
+  "security": {
+    "title": "Accesso all’account",
+    "current": "Password attuale",
+    "next": "Nuova password (almeno 8 caratteri)",
+    "change": "Cambia password",
+    "changed": "Password cambiata. Gli altri tuoi dispositivi sono stati disconnessi.",
+    "changeFailed": "Impossibile cambiare la password.",
+    "link": "Collega il mio account {provider}",
+    "linked": "Account {provider} collegato: puoi usarlo per accedere.",
+    "linkFailed": "Impossibile collegare l’account."
+  }
 }

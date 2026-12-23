@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useDisplayFormat } from "@/components/pricing/use-display-currency";
 import { Link } from "@/i18n/navigation";
 import { useSharedBinder } from "@/components/SharedBinderProvider";
+import { SharedBinderTrades } from "@/components/SharedBinderTrades";
 import { aggregateCollection, computeProgress, marketValue } from "@/lib/cards/collection-stats";
 import { releasedChecklist, viewOwnership } from "@/lib/cards/printings";
 import {
@@ -97,6 +98,8 @@ export function SharedBinderHome() {
           {t("share.openAll")}
         </Link>
       </div>
+
+      <SharedBinderTrades data={data} />
 
       <p className="mt-8 text-xs text-muted">
         {t("share.editionsNote")} ({BETA_SET_CODE} / {MAIN_SET_CODE})
