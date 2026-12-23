@@ -1,7 +1,7 @@
 {
   "title": "Valuation",
   "back": "Back to settings",
-  "intro": "Choose photos, a whole set or a single card: total price of the lot, then the price of each card. Whole photos stay on your device; the cards you correct help improve recognition (you can turn this off in settings).",
+  "intro": "Choose photos, a listing link, a whole set or a single card: total price of the lot, then the price of each card. Whole photos stay on your device; the cards you correct help improve recognition (you can turn this off in settings).",
   "choose": "Choose photos",
   "add": "Add photos",
   "tips": "For good results: cards lying flat, well lit, no glare on the title. A screenshot of a listing also works.",
@@ -79,5 +79,13 @@
   "notOwned": "{n, plural, =0 {You already own all these cards} one {# card you don’t own: {price}} other {# cards you don’t own: {price}}}",
   "notOwnedBadge": "You don’t own it",
   "onlyNotOwned": "Show only cards I don’t own",
-  "searchLot": "Search the lot"
+  "searchLot": "Search the lot",
+  "listingLabel": "Listing link",
+  "listingPlaceholder": "https://www.vinted.fr/items/…",
+  "listingSubmit": "Get photos",
+  "listingHint": "The listing’s photos are fetched, then analyzed. A card visible in several photos is counted each time: a button removes these duplicates.",
+  "listingLoading": "Fetching the listing’s photos…",
+  "listingFailed": "The listing’s photos could not be fetched. Try again.",
+  "listingNoPhoto": "The site did not provide any photo of this listing. Take screenshots, then add them.",
+  "removeRepeated": "{n, plural, one {Remove # card already seen in another photo} other {Remove # cards already seen in another photo}}"
 }

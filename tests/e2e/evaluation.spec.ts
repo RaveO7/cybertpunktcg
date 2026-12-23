@@ -63,6 +63,60 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
   expect(downloads).toEqual([]);
 });
 
+test("lien d'annonce : photos récupérées puis analysées ; site qui refuse et photo manquante signalés", async ({ page, account }) => {
+  void account;
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  let refused = true;
+  await page.route("**/api/listing-photos", (route) =>
+    refused
+      ? route.fulfill({ status: 422, json: { error: "Ce site refuse la lecture automatique de ses annonces." } })
+      : route.fulfill({ json: { title: "Lot Arasaka", photos: ["https://img.example.com/1", "https://img.example.com/2"] } }),
+  );
+  await page.route("**/api/listing-photos/photo", (route) =>
+    route.request().postDataJSON().url.endsWith("/1")
+      ? route.fulfill({ json: { type: "image/jpeg", data: photo.toString("base64") } })
+      : route.fulfill({ status: 422, json: { error: "Photo de l’annonce inaccessible." } }),
+  );
+  await page.goto("/fr/parametres/evaluation");
+  const submit = page.getByRole("button", { name: "Récupérer" });
+  await expect(submit).toBeEnabled();
+  const link = page.getByRole("textbox", { name: "Lien d’une annonce" });
+  await link.fill("https://www.leboncoin.fr/ad/jeux_jouets/1");
+  await submit.click();
+  await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
+  await expect(link).toHaveValue("https://www.leboncoin.fr/ad/jeux_jouets/1");
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-lien-refuse");
+
+  refused = false;
+  await submit.click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(link).toHaveValue("");
+  await expect(page.getByText("Ce site refuse")).toHaveCount(0);
+  await expect(page.getByText("1 photo non analysée, non comptée")).toBeVisible();
+  await expect(page.getByText("Provisoire")).toBeVisible();
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-lien");
+
+  // Même carte sur une photo de plus : un bouton la retire du compte.
+  await link.fill("https://www.leboncoin.fr/ad/jeux_jouets/1");
+  await submit.click();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  const repeated = page.getByRole("button", { name: "Retirer 1 carte déjà vue sur une autre photo" });
+  await expect(repeated).toBeEnabled();
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-doublons");
+  await repeated.click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible();
+  await expect(repeated).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Tout effacer" }).click();
+  await expect(page.getByText(/dans le lot/)).toHaveCount(0);
+});
+
 test("extension entière sauf quelques numéros, en plus des photos : prix du lot et cartes absentes de la collection", async ({ page, account }) => {
   await page.goto("/fr/parametres/evaluation");
   await page.getByRole("button", { name: "Extension entière" }).click();

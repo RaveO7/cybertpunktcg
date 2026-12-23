@@ -1,7 +1,7 @@
 {
   "title": "Valoración",
   "back": "Volver a los ajustes",
-  "intro": "Elige fotos, una expansión completa o una carta: precio total del lote y, después, precio de cada carta. Las fotos completas se quedan en tu dispositivo; las cartas que corriges ayudan a mejorar el reconocimiento (se puede desactivar en los ajustes).",
+  "intro": "Elige fotos, el enlace de un anuncio, una expansión completa o una carta: precio total del lote y, después, precio de cada carta. Las fotos completas se quedan en tu dispositivo; las cartas que corriges ayudan a mejorar el reconocimiento (se puede desactivar en los ajustes).",
   "choose": "Elegir fotos",
   "add": "Añadir fotos",
   "tips": "Para un buen resultado: cartas planas, bien iluminadas y sin reflejos en el título. También sirve una captura de un anuncio.",
@@ -79,5 +79,13 @@
   "notOwned": "{n, plural, =0 {Ya tienes todas estas cartas} one {# carta que no tienes: {price}} other {# cartas que no tienes: {price}}}",
   "notOwnedBadge": "No la tienes",
   "onlyNotOwned": "Ver solo las cartas que no tengo",
-  "searchLot": "Buscar en el lote"
+  "searchLot": "Buscar en el lote",
+  "listingLabel": "Enlace de un anuncio",
+  "listingPlaceholder": "https://www.vinted.fr/items/…",
+  "listingSubmit": "Obtener",
+  "listingHint": "Las fotos del anuncio se obtienen y se analizan. Una carta visible en varias fotos se cuenta cada vez: un botón quita estos duplicados.",
+  "listingLoading": "Obteniendo las fotos del anuncio…",
+  "listingFailed": "No se han podido obtener las fotos del anuncio. Inténtalo de nuevo.",
+  "listingNoPhoto": "El sitio no ha dado ninguna foto de este anuncio. Haz capturas de pantalla y añádelas.",
+  "removeRepeated": "{n, plural, one {Quitar # carta ya vista en otra foto} other {Quitar # cartas ya vistas en otra foto}}"
 }

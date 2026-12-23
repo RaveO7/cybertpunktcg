@@ -249,5 +249,12 @@
   "mail": {
     "resetSubject": "Choose a new password",
     "resetBody": "Hello,\n\nTo choose a new password, open this link within {minutes} minutes:\n\n{url}\n\nDidn’t ask for this? Ignore this email: your password stays the same."
+  },
+  "listing": {
+    "notFound": "Listing not found: it may have been removed or sold.",
+    "refused": "This site does not allow its listings to be read automatically. Take screenshots of the photos, then add them with the photo button.",
+    "unreachable": "Unable to open this listing. Check the link or try again later.",
+    "noPhoto": "No photo found at this address. Make sure the link leads to a single listing, or add screenshots.",
+    "photoUnavailable": "Listing photo unavailable."
   }
 }

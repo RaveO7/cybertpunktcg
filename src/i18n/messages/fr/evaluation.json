@@ -1,7 +1,7 @@
 {
   "title": "Évaluation",
   "back": "Retour aux paramètres",
-  "intro": "Choisissez des photos, une extension entière ou une carte : prix total du lot, puis prix de chaque carte. Les photos entières restent sur votre appareil ; les cartes que vous corrigez servent à améliorer la reconnaissance (réglable dans les paramètres).",
+  "intro": "Choisissez des photos, le lien d’une annonce, une extension entière ou une carte : prix total du lot, puis prix de chaque carte. Les photos entières restent sur votre appareil ; les cartes que vous corrigez servent à améliorer la reconnaissance (réglable dans les paramètres).",
   "choose": "Choisir des photos",
   "add": "Ajouter des photos",
   "tips": "Pour un bon résultat : cartes à plat, bien éclairées, sans reflet sur le titre. Une capture d’écran d’annonce convient aussi.",
@@ -79,5 +79,13 @@
   "notOwned": "{n, plural, =0 {Vous avez déjà toutes ces cartes} one {# carte que vous n’avez pas : {price}} other {# cartes que vous n’avez pas : {price}}}",
   "notOwnedBadge": "Vous ne l’avez pas",
   "onlyNotOwned": "Voir seulement les cartes que je n’ai pas",
-  "searchLot": "Chercher dans le lot"
+  "searchLot": "Chercher dans le lot",
+  "listingLabel": "Lien d’une annonce",
+  "listingPlaceholder": "https://www.vinted.fr/items/…",
+  "listingSubmit": "Récupérer",
+  "listingHint": "Les photos de l’annonce sont récupérées puis analysées. Une carte visible sur plusieurs photos est comptée à chaque fois : un bouton retire ces doublons.",
+  "listingLoading": "Récupération des photos de l’annonce…",
+  "listingFailed": "Les photos de l’annonce n’ont pas pu être récupérées. Réessayez.",
+  "listingNoPhoto": "Le site n’a donné aucune photo de cette annonce. Faites des captures d’écran, puis ajoutez-les.",
+  "removeRepeated": "{n, plural, one {Retirer # carte déjà vue sur une autre photo} other {Retirer # cartes déjà vues sur une autre photo}}"
 }

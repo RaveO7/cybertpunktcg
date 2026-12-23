@@ -1,7 +1,7 @@
 {
   "title": "Bewertung",
   "back": "Zurück zu den Einstellungen",
-  "intro": "Wähle Fotos, eine ganze Erweiterung oder eine einzelne Karte: Gesamtpreis des Lots, dann der Preis jeder Karte. Ganze Fotos bleiben auf deinem Gerät; von dir korrigierte Karten helfen, die Erkennung zu verbessern (in den Einstellungen abschaltbar).",
+  "intro": "Wähle Fotos, den Link einer Anzeige, eine ganze Erweiterung oder eine einzelne Karte: Gesamtpreis des Lots, dann der Preis jeder Karte. Ganze Fotos bleiben auf deinem Gerät; von dir korrigierte Karten helfen, die Erkennung zu verbessern (in den Einstellungen abschaltbar).",
   "choose": "Fotos auswählen",
   "add": "Fotos hinzufügen",
   "tips": "Für ein gutes Ergebnis: Karten flach, gut beleuchtet, ohne Spiegelung auf dem Titel. Ein Screenshot einer Anzeige geht auch.",
@@ -79,5 +79,13 @@
   "notOwned": "{n, plural, =0 {Du besitzt schon alle diese Karten} one {# Karte, die du nicht besitzt: {price}} other {# Karten, die du nicht besitzt: {price}}}",
   "notOwnedBadge": "Du besitzt sie nicht",
   "onlyNotOwned": "Nur Karten zeigen, die ich nicht besitze",
-  "searchLot": "Im Lot suchen"
+  "searchLot": "Im Lot suchen",
+  "listingLabel": "Link einer Anzeige",
+  "listingPlaceholder": "https://www.vinted.fr/items/…",
+  "listingSubmit": "Abrufen",
+  "listingHint": "Die Fotos der Anzeige werden abgerufen und analysiert. Eine Karte, die auf mehreren Fotos zu sehen ist, wird jedes Mal gezählt: Eine Schaltfläche entfernt diese Duplikate.",
+  "listingLoading": "Fotos der Anzeige werden abgerufen…",
+  "listingFailed": "Die Fotos der Anzeige konnten nicht abgerufen werden. Versuche es erneut.",
+  "listingNoPhoto": "Die Website hat kein Foto dieser Anzeige geliefert. Mach Screenshots und füge sie hinzu.",
+  "removeRepeated": "{n, plural, one {# Karte entfernen, die schon auf einem anderen Foto zu sehen ist} other {# Karten entfernen, die schon auf einem anderen Foto zu sehen sind}}"
 }

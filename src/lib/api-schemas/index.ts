@@ -8,6 +8,7 @@ export * from "./collection";
 export * from "./decks";
 export * from "./directory";
 export * from "./geo";
+export * from "./listing";
 export * from "./push";
 export * from "./sealed-openings";
 export * from "./share";

@@ -249,5 +249,12 @@
   "mail": {
     "resetSubject": "Choisir un nouveau mot de passe",
     "resetBody": "Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien dans les {minutes} minutes :\n\n{url}\n\nVous n’avez rien demandé ? Ignorez cet e-mail : votre mot de passe ne change pas."
+  },
+  "listing": {
+    "notFound": "Annonce introuvable : elle a peut-être été supprimée ou vendue.",
+    "refused": "Ce site refuse la lecture automatique de ses annonces. Faites des captures d’écran des photos, puis ajoutez-les avec le bouton des photos.",
+    "unreachable": "Impossible d’ouvrir cette annonce. Vérifiez le lien ou réessayez plus tard.",
+    "noPhoto": "Aucune photo trouvée à cette adresse. Vérifiez que le lien mène à une seule annonce, ou ajoutez des captures d’écran.",
+    "photoUnavailable": "Photo de l’annonce inaccessible."
   }
 }
