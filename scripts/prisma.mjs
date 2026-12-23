@@ -3,7 +3,7 @@
 // - sinon       -> Postgres (prisma/schema.prisma, utilisé par Vercel)
 // Usage : node scripts/prisma.mjs <commande prisma...>   ex. node scripts/prisma.mjs db push
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 
 if (!process.env.DATABASE_URL && existsSync(".env")) process.loadEnvFile(".env");
 
@@ -16,7 +16,14 @@ if (url.startsWith("file:")) {
   if (sqlite === source) throw new Error('provider = "postgresql" introuvable dans prisma/schema.prisma');
   schema = "prisma/schema.sqlite.prisma";
   const banner = "// GÉNÉRÉ par scripts/prisma.mjs depuis schema.prisma — ne pas modifier.\n";
-  writeFileSync(schema, banner + sqlite);
+  const generated = banner + sqlite;
+  // Les tests lancent ce script en parallèle : fichier remplacé d'un coup (renommage), et seulement s'il change,
+  // sinon un autre processus peut le lire vide.
+  if (!existsSync(schema) || readFileSync(schema, "utf8") !== generated) {
+    const temporary = `${schema}.${process.pid}.tmp`;
+    writeFileSync(temporary, generated);
+    renameSync(temporary, schema);
+  }
 }
 
 const result = spawnSync("npx", ["prisma", ...process.argv.slice(2), "--schema", schema], {
