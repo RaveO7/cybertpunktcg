@@ -84,8 +84,14 @@ export function quadCenter(quad: Quad): Point {
   return { x: quad.reduce((sum, p) => sum + p.x, 0) / 4, y: quad.reduce((sum, p) => sum + p.y, 0) / 4 };
 }
 
+/** Quarts de tour, de 0 à 3, qui remettent droite une carte photographiée couchée ou à l'envers. */
+export function quartersToUpright([topLeft, topRight]: Quad): number {
+  const quarters = Math.round(Math.atan2(topRight.y - topLeft.y, topRight.x - topLeft.x) / (Math.PI / 2));
+  return (4 - quarters) % 4;
+}
+
 /** Hauteur d'une carte pour une largeur de 1. */
-const CARD_HEIGHT = 1.4;
+export const CARD_HEIGHT = 1.4;
 
 /** Carte droite de largeur donnée autour d'un point : cadre d'une carte montrée à la main. */
 export function quadAround({ x, y }: Point, width: number): Quad {
@@ -125,4 +131,22 @@ export function insideQuad(quad: Quad, point: Point): boolean {
     const b = quad[(i + 1) % 4];
     return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
   });
+}
+
+/** Au-delà de ce recouvrement, une place est celle d'une carte déjà connue, ou mord sur elle. */
+export const MAX_OVERLAP = 0.25;
+const SPREAD = [0.1, 0.3, 0.5, 0.7, 0.9];
+
+/** Part de `quad` recouverte par une autre place, mesurée en quelques points. */
+export function overlap(quad: Quad, other: Quad): number {
+  const [topLeft, topRight, bottomRight, bottomLeft] = quad;
+  let covered = 0;
+  for (const v of SPREAD) {
+    for (const u of SPREAD) {
+      const top = { x: topLeft.x + (topRight.x - topLeft.x) * u, y: topLeft.y + (topRight.y - topLeft.y) * u };
+      const bottom = { x: bottomLeft.x + (bottomRight.x - bottomLeft.x) * u, y: bottomLeft.y + (bottomRight.y - bottomLeft.y) * u };
+      if (insideQuad(other, { x: top.x + (bottom.x - top.x) * v, y: top.y + (bottom.y - top.y) * v })) covered++;
+    }
+  }
+  return covered / SPREAD.length ** 2;
 }

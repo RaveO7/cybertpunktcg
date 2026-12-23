@@ -38,7 +38,9 @@ export function selectPrintings<Card extends DetectedCard>(cards: Card[], printi
     });
     return matches.length > 0 ? [{ card, matches }] : [];
   });
-  const language = lotLanguage(known.map(({ matches }) => matches[0].printing.language));
+  // Éditions à égalité (dessin seul reconnu) : la carte ne dit rien de la langue du lot.
+  const telling = known.filter(({ matches: [best, second] }) => !second || second.similarity < best.similarity);
+  const language = lotLanguage(telling.map(({ matches }) => matches[0].printing.language));
 
   return known.map(({ card, matches }) => {
     const close = matches

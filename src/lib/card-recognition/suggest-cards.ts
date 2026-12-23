@@ -1,7 +1,7 @@
 // Propositions pour une carte montrée du doigt : recherche par détails (précise, jusqu'au numéro) et petit réseau
-// (reconnaît encore le dessin d'une carte trop floue) réunis.
+// (reconnaît encore le dessin d'une carte trop floue ou en partie cachée) réunis.
 import { type BlurryCardNet, findLookalikes, type Lookalike } from "./blurry-card-net";
-import type { SuggestedImage } from "./recognize";
+import type { CardMatch, SuggestedImage } from "./recognize";
 
 /** Au-dessus, la recherche par détails ne se trompe presque jamais : elle passe devant (mesuré sur de vraies photos). */
 const SURE_SCORE = 0.01;
@@ -10,6 +10,23 @@ const MIN_SIMILARITY = 0.3;
 /** Avance demandée à une carte tournée : les cartes sont presque toujours droites. */
 const TURNED_PENALTY = 0.1;
 const MAX_LOOKALIKES = 5;
+/** Ressemblance qui suffit quand la recherche par détails donne le même dessin. */
+const AGREED_SIMILARITY = 0.4;
+/** Ressemblance et avance sur le deuxième dessin à partir desquelles le réseau, seul, ne s'est jamais trompé à l'examen. */
+const SURE_SIMILARITY = 0.5;
+const SURE_LEAD = 0.15;
+
+/**
+ * Carte signalée mais pas reconnue, vue de face : nommée si la recherche par détails et le réseau s'accordent, ou si le
+ * réseau est sûr de lui. Il ne lit que le dessin : toutes ses éditions sont renvoyées à égalité.
+ */
+export function identifyCard(net: BlurryCardNet, pixels: Uint8ClampedArray, details: SuggestedImage[]): CardMatch[] | null {
+  const [best, second] = findLookalikes(net, pixels);
+  const agreed = best.similarity >= AGREED_SIMILARITY && details.some(({ image }) => best.images.includes(image));
+  const sure = best.similarity >= SURE_SIMILARITY && best.similarity - second.similarity >= SURE_LEAD;
+  return agreed || sure ? best.images.map((image) => ({ image, similarity: 1 })) : null;
+}
+
 
 /** `turns` : la carte seule à la taille du réseau, droite, puis tournée d'un quart, d'un demi et de trois quarts de tour. */
 export function bestLookalikes(net: BlurryCardNet, turns: Uint8ClampedArray[]): Lookalike[] {

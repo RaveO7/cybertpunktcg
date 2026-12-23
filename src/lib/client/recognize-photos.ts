@@ -1,8 +1,9 @@
 import { BLURRY_CARD_NET_URL, NET_HEIGHT, NET_WIDTH } from "@/lib/card-recognition/blurry-card-net";
 import { photoRows, type RowRange } from "@/lib/card-recognition/crop";
-import { type Quad, quadBounds, quadCenter } from "@/lib/card-recognition/geometry";
+import { quartersToUpright, type Quad, quadBounds, quadCenter } from "@/lib/card-recognition/geometry";
 import { FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
-import type { DetectedCard } from "@/lib/card-recognition/recognize";
+import { inReadingOrder } from "@/lib/card-recognition/reading-order";
+import type { DetectedCard, MissedSpot } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
 import type { KnownCards, KnownCardsMessage, ReadyReply, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
 import { downloadResumable } from "@/lib/client/resumable-download";
@@ -171,8 +172,23 @@ function askWorker(worker: Worker, request: RecognitionRequest, signal: AbortSig
       else resolve(data);
     };
     worker.onerror = (event) => reject(new Error(event.message));
-    worker.postMessage(request, [request.image.data.buffer]);
+    worker.postMessage(request, request.kind === "identify" ? [] : [request.image.data.buffer]);
   });
+}
+
+/** Second regard sur les cartes ratées : le petit réseau en reconnaît une bonne part. */
+async function identifySpots(worker: Worker, photo: HTMLImageElement, missed: MissedSpot[], signal: AbortSignal) {
+  const identified: DetectedCard[] = [];
+  const unknown: Quad[] = [];
+  if (missed.length === 0) return { identified, unknown };
+  const spots = missed.map(({ quad, guesses }) => ({ guesses, pixels: drawForNet(photo, quad, quartersToUpright(quad)) }));
+  const reply = await askWorker(worker, { kind: "identify", spots }, signal);
+  missed.forEach(({ quad }, i) => {
+    const matches = reply.status === "identify" ? reply.matches[i] : null;
+    if (matches) identified.push({ quad, matches });
+    else unknown.push(quad);
+  });
+  return { identified, unknown };
 }
 
 async function analysePhoto(worker: Worker, photo: HTMLImageElement, target: number, signal: AbortSignal): Promise<PhotoResult> {
@@ -181,16 +197,13 @@ async function analysePhoto(worker: Worker, photo: HTMLImageElement, target: num
   const reply = await askWorker(worker, { kind: "cards", image: gray }, signal);
   const { cards: detected, missed } = reply.status === "cards" ? reply : { cards: [], missed: [] };
   const inPhoto = (quad: Quad) => quad.map(({ x, y }) => ({ x: x / ratio, y: y / ratio + rows.top })) as Quad;
+  const { identified, unknown: spots } = await identifySpots(worker, photo, missed.map((spot) => ({ ...spot, quad: inPhoto(spot.quad) })), signal);
   const cards: PhotoCard[] = [];
-  for (const card of detected) {
-    const quad = inPhoto(card.quad);
-    cards.push({ ...card, quad, crop: await cropCard(photo, quad) });
+  for (const card of inReadingOrder([...detected.map((found) => ({ ...found, quad: inPhoto(found.quad) })), ...identified])) {
+    cards.push({ ...card, crop: await cropCard(photo, card.quad) });
   }
   const unknown: { quad: Quad; crop: Blob }[] = [];
-  for (const spot of missed) {
-    const quad = inPhoto(spot);
-    unknown.push({ quad, crop: await cropCard(photo, quad) });
-  }
+  for (const quad of spots) unknown.push({ quad, crop: await cropCard(photo, quad) });
   return { status: "ok", preview, previewWidth, width, rows, cards, missed: unknown };
 }
 

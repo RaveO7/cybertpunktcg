@@ -1,6 +1,6 @@
 """Entraîne le réseau des cartes floues et écrit public/card-net.bin. Voir README.md.
 
-python reconnaissance/entrainer.py [--minutes 20] [--processus 2]
+python reconnaissance/entrainer.py [--minutes 20] [--processus 2] [--reprendre]
 """
 import argparse
 import os
@@ -57,6 +57,7 @@ def main():
     options = argparse.ArgumentParser(description=__doc__)
     options.add_argument("--minutes", type=float, default=20)
     options.add_argument("--processus", type=int, default=2, help="processus qui préparent les exemples")
+    options.add_argument("--reprendre", action="store_true", help="part du dernier entraînement (mêmes cartes seulement)")
     options = options.parse_args()
 
     # Un cœur laissé aux exemples : à égalité avec eux, le calcul va deux fois moins vite.
@@ -67,6 +68,8 @@ def main():
     print(f"{len(groupes)} dessins, {sum(map(len, groupes))} images, {len(corrections)} corrections (+ {len(examen)} pour l'examen), {appareil}", flush=True)
 
     reseau = Reseau(len(groupes)).to(appareil)
+    if options.reprendre:
+        reseau.load_state_dict(torch.load(POIDS, map_location=appareil))
     optimiseur = torch.optim.AdamW(reseau.parameters(), weight_decay=2e-2)
     debut, justes = time.time(), []
     for etape, (images, attendus) in enumerate(DataLoader(Exemples(groupes, corrections), batch_size=None, num_workers=options.processus, prefetch_factor=4)):
