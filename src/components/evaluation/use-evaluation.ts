@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
+import { type Quad, quadBounds, visibleShare } from "@/lib/card-recognition/geometry";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
 import { sendCorrection } from "@/lib/client/card-corrections";
 import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
+import { dropCutRepeats } from "./cut-repeats";
 import { dropRetried } from "./drop-retried";
 import { repeatedCards } from "./repeated-cards";
 
@@ -96,9 +97,10 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
   const cards = useMemo<EvaluatedCard[]>(() => {
     if (!catalog) return [];
     const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
-    const all = photos.flatMap((photo) => {
+    const recognized = photos.flatMap((photo) => {
       if (photo.status !== "ok") return [];
-      const found = selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain }, i) => ({
+      const frame = { left: 0, width: photo.width, ...photo.rows };
+      return selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain }, i) => ({
         id: `${photo.id}:${i}`,
         photoId: photo.id,
         printing,
@@ -106,7 +108,12 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
         uncertain,
         quad: card.quad,
         cropUrl: card.cropUrl,
+        visible: visibleShare(card.quad, frame),
       }));
+    });
+    const counted = dropCutRepeats(recognized);
+    const all = photos.flatMap((photo): Omit<EvaluatedCard, "number">[] => {
+      const found = counted.filter(({ photoId }) => photoId === photo.id).map(({ visible: _visible, ...card }) => card);
       const byHand = added.flatMap(({ id, photoId, printingId, quad, cropUrl }) => {
         const printing = photoId === photo.id ? printings.get(printingId) : undefined;
         return printing ? [{ id, photoId, printing, foundId: null, uncertain: false, quad, cropUrl }] : [];

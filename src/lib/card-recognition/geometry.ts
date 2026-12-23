@@ -126,3 +126,31 @@ export function insideQuad(quad: Quad, point: Point): boolean {
     return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
   });
 }
+
+function area(polygon: Point[]): number {
+  return Math.abs(polygon.reduce((sum, a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return sum + a.x * b.y - b.x * a.y;
+  }, 0)) / 2;
+}
+
+/** Part d'une carte (0 à 1) qui est dans le cadre de la photo ; le reste dépasse du bord. */
+export function visibleShare(quad: Quad, frame: { left: number; top: number; width: number; height: number }): number {
+  const { left, top } = frame;
+  const right = left + frame.width;
+  const bottom = top + frame.height;
+  // Distance signée à chaque bord, positive à l'intérieur : le quadrilatère est rogné un bord après l'autre.
+  const borders: ((point: Point) => number)[] = [({ x }) => x - left, ({ x }) => right - x, ({ y }) => y - top, ({ y }) => bottom - y];
+  const visible = borders.reduce<Point[]>(
+    (polygon, distance) =>
+      polygon.flatMap((a, i) => {
+        const b = polygon[(i + 1) % polygon.length];
+        const [from, to] = [distance(a), distance(b)];
+        const crossing = from / (from - to);
+        const cut = from >= 0 !== to >= 0 ? [{ x: a.x + crossing * (b.x - a.x), y: a.y + crossing * (b.y - a.y) }] : [];
+        return from >= 0 ? [a, ...cut] : cut;
+      }),
+    quad,
+  );
+  return area(visible) / area(quad);
+}
