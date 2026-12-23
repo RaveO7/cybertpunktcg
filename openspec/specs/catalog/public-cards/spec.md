@@ -6,22 +6,19 @@ Rendre le catalogue des cartes Cyberpunk TCG consultable sans compte, avec une p
 ## Requirements
 
 ### Requirement: Catalogue public
-Une page publique, consultable sans compte et rendue côté serveur, MUST lister toutes les cartes de jeu actives (hors produits scellés) avec leur image, leur nom dans la langue de la page et un lien vers leur fiche. Le contenu de la liste MUST être présent dans le HTML initial, sans dépendre de JavaScript.
+Une page publique, consultable sans compte et rendue côté serveur, MUST lister toutes les cartes de jeu actives (hors produits scellés), regroupées par type, avec leur image, leur nom dans la langue de la page et un lien vers leur fiche. Le contenu de la liste MUST être présent dans le HTML initial, sans dépendre de JavaScript. La liste MUST être accessible depuis le pied de page de toutes les pages et depuis le fil d'Ariane de chaque fiche.
 
 #### Scenario: Visiteur sans compte
-- **WHEN** un visiteur non connecté ouvre `/cartes`
-- **THEN** il voit toutes les cartes de jeu, sans écran de connexion
+- **WHEN** un visiteur non connecté ouvre `/fr/cartes`
+- **THEN** il voit toutes les cartes de jeu, regroupées par type, sans écran de connexion
 
 #### Scenario: Produit scellé
 - **WHEN** le catalogue est affiché
 - **THEN** aucun booster, display ni deck scellé n'y figure
 
-### Requirement: Filtres du catalogue
-Le catalogue MUST permettre de filtrer par couleur et par type de carte. Les filtres MUST être reflétés dans l'URL et MUST être utilisables avec des liens ordinaires.
-
-#### Scenario: Filtre par couleur
-- **WHEN** un visiteur choisit la couleur rouge
-- **THEN** seules les cartes rouges sont listées et l'URL contient le filtre
+#### Scenario: Fil d'Ariane d'une fiche
+- **WHEN** un visiteur est sur la fiche `/it/carte/v-streetkid`
+- **THEN** le fil d'Ariane « Home › Carte › V: Streetkid » renvoie vers `/it/carte`
 
 ### Requirement: Fiche publique d'une carte
 Chaque carte de jeu active MUST avoir une fiche publique à une adresse stable dérivée de son identifiant de carte, montrant : nom, image, type, couleur, coût, puissance, RAM, texte de règles, mots-clés, impressions (extension, numéro, rareté, illustrateur) et prix de marché indicatif le plus récent avec sa date.
@@ -35,11 +32,19 @@ Chaque carte de jeu active MUST avoir une fiche publique à une adresse stable d
 - **THEN** la fiche n'affiche pas de bloc de prix
 
 ### Requirement: Contenu traduit de la fiche
-La fiche française MUST utiliser le nom, le texte de règles et l'image de l'impression française quand elle existe, et l'anglais sinon. La fiche anglaise MUST utiliser le contenu anglais.
+La fiche française MUST utiliser le nom, le texte de règles et l'image de l'impression française quand elle existe, et l'anglais sinon. La fiche anglaise MUST utiliser le contenu anglais. Les fiches allemande, espagnole et italienne MUST utiliser le nom et l'image de l'impression anglaise, et le texte de règles traduit dans leur langue quand une traduction à jour existe, le texte anglais sinon ; dans ce cas la fiche MUST indiquer que le texte de la carte est en anglais.
 
 #### Scenario: Carte sans impression française
 - **WHEN** une carte n'a pas d'impression française
 - **THEN** sa fiche française affiche le nom et le texte anglais, avec l'interface en français
+
+#### Scenario: Fiche allemande traduite
+- **WHEN** un visiteur ouvre `/de/karten/v-streetkid`
+- **THEN** il voit le nom anglais « V: Streetkid », le texte de règles en allemand et l'interface en allemand
+
+#### Scenario: Fiche espagnole sans traduction
+- **WHEN** une carte n'a pas de traduction espagnole à jour de son texte de règles
+- **THEN** sa fiche espagnole affiche le texte anglais avec une mention indiquant qu'il est en anglais
 
 ### Requirement: Liens entre les fiches
 Chaque fiche de carte MUST proposer des liens vers les cartes précédente et suivante dans l'ordre du catalogue et vers au plus 6 autres cartes de la même couleur.
