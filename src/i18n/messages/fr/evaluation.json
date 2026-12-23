@@ -73,5 +73,6 @@
   "unpictured": "Cartes ajoutées sans photo",
   "notOwned": "{n, plural, =0 {Vous avez déjà toutes ces cartes} one {# carte que vous n’avez pas : {price}} other {# cartes que vous n’avez pas : {price}}}",
   "notOwnedBadge": "Vous ne l’avez pas",
-  "onlyNotOwned": "Voir seulement les cartes que je n’ai pas"
+  "onlyNotOwned": "Voir seulement les cartes que je n’ai pas",
+  "searchLot": "Chercher dans le lot"
 }

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
-import { marketAmount } from "@/lib/cards/sort";
 import { sendCorrection } from "@/lib/client/card-corrections";
 import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
@@ -125,12 +124,11 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     if (!catalog) return [];
     const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
     const pictured = new Set(cards.map(({ printing }) => printing.id));
-    return [...singles, ...[...fromSets].filter((id) => !pictured.has(id)).map((printingId) => ({ id: printingId, printingId }))]
-      .flatMap(({ id, printingId }) => {
-        const printing = printings.get(printingId);
-        return printing ? [{ id, printing }] : [];
-      })
-      .sort((a, b) => (marketAmount(b.printing) ?? 0) - (marketAmount(a.printing) ?? 0));
+    const setEntries = [...fromSets].filter((id) => !pictured.has(id)).map((printingId) => ({ id: printingId, printingId }));
+    return [...singles, ...setEntries].flatMap(({ id, printingId }) => {
+      const printing = printings.get(printingId);
+      return printing ? [{ id, printing }] : [];
+    });
   }, [catalog, cards, singles, fromSets]);
 
   // Une carte identifiée garde le cadre de la place où elle manquait.

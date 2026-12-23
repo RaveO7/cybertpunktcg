@@ -73,5 +73,6 @@
   "unpictured": "Ohne Foto hinzugefügte Karten",
   "notOwned": "{n, plural, =0 {Du besitzt schon alle diese Karten} one {# Karte, die du nicht besitzt: {price}} other {# Karten, die du nicht besitzt: {price}}}",
   "notOwnedBadge": "Du besitzt sie nicht",
-  "onlyNotOwned": "Nur Karten zeigen, die ich nicht besitze"
+  "onlyNotOwned": "Nur Karten zeigen, die ich nicht besitze",
+  "searchLot": "Im Lot suchen"
 }
