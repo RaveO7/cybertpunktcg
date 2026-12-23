@@ -57,5 +57,10 @@
   "provisional": "Vorläufig",
   "stillCounting": "Analyse läuft: Der Preis ändert sich noch.",
   "missedPhotos": "{n, plural, one {# Foto nicht analysiert, nicht mitgezählt} other {# Fotos nicht analysiert, nicht mitgezählt}}",
-  "unavailable": "„{name}“: Ihr Gerät hat das Lesen dieses Fotos nicht zugelassen. Wählen Sie es erneut aus."
+  "unavailable": "„{name}“: Ihr Gerät hat das Lesen dieses Fotos nicht zugelassen. Wählen Sie es erneut aus.",
+  "addLot": "{n, plural, one {Karte zu meiner Sammlung hinzufügen} other {# Karten zu meiner Sammlung hinzufügen}}",
+  "addingLot": "Wird hinzugefügt…",
+  "lotAdded": "{n, plural, one {# Karte zu deiner Sammlung hinzugefügt.} other {# Karten zu deiner Sammlung hinzugefügt.}}",
+  "addLotHint": "Im Zustand {condition} hinzugefügt (in den Einstellungen änderbar).",
+  "addLotUncertain": "{n, plural, one {# Version sollte vor dem Hinzufügen geprüft werden.} other {# Versionen sollten vor dem Hinzufügen geprüft werden.}}"
 }

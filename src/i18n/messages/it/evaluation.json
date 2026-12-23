@@ -57,5 +57,10 @@
   "provisional": "Provvisorio",
   "stillCounting": "Analisi in corso: il prezzo cambierà ancora.",
   "missedPhotos": "{n, plural, one {# foto non analizzata, non conteggiata} other {# foto non analizzate, non conteggiate}}",
-  "unavailable": "«{name}»: il dispositivo non ha permesso di leggere questa foto. Sceglila di nuovo."
+  "unavailable": "«{name}»: il dispositivo non ha permesso di leggere questa foto. Sceglila di nuovo.",
+  "addLot": "{n, plural, one {Aggiungi la carta alla mia collezione} other {Aggiungi le # carte alla mia collezione}}",
+  "addingLot": "Aggiunta in corso…",
+  "lotAdded": "{n, plural, one {# carta aggiunta alla tua collezione.} other {# carte aggiunte alla tua collezione.}}",
+  "addLotHint": "Aggiunte in condizione {condition} (modificabile nelle impostazioni).",
+  "addLotUncertain": "{n, plural, one {# versione da verificare prima di aggiungere.} other {# versioni da verificare prima di aggiungere.}}"
 }

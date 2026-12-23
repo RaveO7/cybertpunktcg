@@ -8,6 +8,7 @@ import { usePreferences } from "@/components/PreferencesProvider";
 import { OverlaySkeleton, ScreenError } from "@/components/site/ScreenSkeleton";
 import { Link } from "@/i18n/navigation";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
+import { AddLotButton } from "./AddLotButton";
 import { EvaluatedPhoto } from "./EvaluatedPhoto";
 import { EvaluationRow } from "./EvaluationRow";
 import { EvaluationTotal } from "./EvaluationTotal";
@@ -100,6 +101,7 @@ export function EvaluationScreen() {
           missedPhotos={waiting + photos.filter(({ status }) => status !== "ok").length}
         />
       ) : null}
+      {cards.length > 0 ? <AddLotButton cards={cards} disabled={progress !== null} /> : null}
 
       {catalog && cards.length > 0 ? (
         <section className="flex flex-col gap-3">
