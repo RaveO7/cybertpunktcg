@@ -4,27 +4,29 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
-import { lotLines } from "./lot-lines";
-import type { EvaluatedCard } from "./use-evaluation";
+import { cardsToAdd, lotLines } from "./lot-lines";
+import type { EvaluatedCard, UnpicturedCard } from "./use-evaluation";
 
 type Status = { step: "idle" } | { step: "saving" } | { step: "added"; count: number } | { step: "failed"; message: string };
 
 /** Ajoute tout le lot à la collection. Une carte déjà ajoutée ne l'est pas une seconde fois quand le lot s'agrandit. */
-export function AddLotButton({ cards, disabled }: { cards: EvaluatedCard[]; disabled: boolean }) {
+export function AddLotButton({ cards, disabled }: { cards: (EvaluatedCard | UnpicturedCard)[]; disabled: boolean }) {
   const t = useTranslations("evaluation");
   const { saveBatch } = useCollection();
   const { prefs } = usePreferences();
-  const [addedIds, setAddedIds] = useState<ReadonlySet<string>>(new Set());
+  /** Exemplaires déjà ajoutés, par impression. */
+  const [added, setAdded] = useState<ReadonlyMap<string, number>>(new Map());
   const [status, setStatus] = useState<Status>({ step: "idle" });
 
-  const remaining = cards.filter(({ id }) => !addedIds.has(id));
-  const uncertain = remaining.filter((card) => card.uncertain).length;
+  const remaining = cardsToAdd(cards, added);
+  const uncertain = remaining.filter((card) => "uncertain" in card && card.uncertain).length;
 
   async function addAll() {
     setStatus({ step: "saving" });
     try {
-      await saveBatch({ conditionCode: prefs.condition, lines: lotLines(remaining) });
-      setAddedIds((current) => new Set([...current, ...remaining.map(({ id }) => id)]));
+      const lines = lotLines(remaining);
+      await saveBatch({ conditionCode: prefs.condition, lines });
+      setAdded((current) => new Map([...current, ...lines.map(({ printingId, quantity }) => [printingId, (current.get(printingId) ?? 0) + quantity] as const)]));
       setStatus({ step: "added", count: remaining.length });
     } catch (error) {
       setStatus({ step: "failed", message: error instanceof Error ? error.message : String(error) });

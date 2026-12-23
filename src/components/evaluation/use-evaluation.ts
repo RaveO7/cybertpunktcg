@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
+import { marketAmount } from "@/lib/cards/sort";
 import { sendCorrection } from "@/lib/client/card-corrections";
 import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
@@ -39,6 +40,9 @@ export type EvaluatedCard = {
 /** Carte ratée par la reconnaissance, donnée par l'utilisateur. */
 type AddedCard = { id: string; photoId: string; printingId: string; quad: Quad | null; cropUrl: string | null };
 
+/** Carte du lot ajoutée sans photo. */
+export type UnpicturedCard = { id: string; printing: PrintingDTO };
+
 /** Carte vue sur une photo mais pas reconnue : à identifier. */
 export type MissedCard = { id: string; photoId: string; quad: Quad; cropUrl: string };
 
@@ -67,6 +71,10 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
   const [corrected, setCorrected] = useState<ReadonlyMap<string, string>>(new Map());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   const [added, setAdded] = useState<AddedCard[]>([]);
+  /** Cartes ajoutées une à une, sans photo : chacune compte pour un exemplaire de plus. */
+  const [singles, setSingles] = useState<{ id: string; printingId: string }[]>([]);
+  /** Tirages d'extensions entières : ceux déjà sur les photos ne sont pas comptés deux fois. */
+  const [fromSets, setFromSets] = useState<ReadonlySet<string>>(new Set());
   const abortRef = useRef<AbortController | null>(null);
   const recognizerRef = useRef<PhotoRecognizer | null>(null);
   /** Images affichées, par adresse. */
@@ -112,6 +120,18 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
         return { ...card, number: i + 1, ...(chosen ? { printing: chosen, uncertain: false } : {}) };
       });
   }, [catalog, photos, added, removed, corrected]);
+
+  const unpictured = useMemo<UnpicturedCard[]>(() => {
+    if (!catalog) return [];
+    const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
+    const pictured = new Set(cards.map(({ printing }) => printing.id));
+    return [...singles, ...[...fromSets].filter((id) => !pictured.has(id)).map((printingId) => ({ id: printingId, printingId }))]
+      .flatMap(({ id, printingId }) => {
+        const printing = printings.get(printingId);
+        return printing ? [{ id, printing }] : [];
+      })
+      .sort((a, b) => (marketAmount(b.printing) ?? 0) - (marketAmount(a.printing) ?? 0));
+  }, [catalog, cards, singles, fromSets]);
 
   // Une carte identifiée garde le cadre de la place où elle manquait.
   const identified = new Set(added.filter(({ id }) => !removed.has(id)).map(({ quad }) => quad));
@@ -198,6 +218,35 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     setDismissed(new Set());
     setRemoved(new Set());
     setCorrected(new Map());
+    setSingles([]);
+    setFromSets(new Set());
+  }
+
+  /** Met une partie d'extension dans le lot ; `excluded` en sort, pour corriger un ajout précédent. */
+  function addFromSet(included: PrintingDTO[], excluded: PrintingDTO[]) {
+    const alone = new Set(singles.map(({ printingId }) => printingId));
+    setFromSets((current) => {
+      const next = new Set(current);
+      for (const { id } of excluded) next.delete(id);
+      for (const { id } of included) if (!alone.has(id)) next.add(id);
+      return next;
+    });
+  }
+
+  function dropFromSets(printingId: string) {
+    setFromSets((current) => new Set([...current].filter((id) => id !== printingId)));
+  }
+
+  function removeUnpictured(id: string) {
+    setSingles((current) => current.filter((single) => single.id !== id));
+    dropFromSets(id);
+  }
+
+  /** Retire une carte d'une photo ; venue aussi d'une extension entière, elle ne doit pas revenir par là. */
+  function remove(id: string) {
+    setRemoved((current) => new Set(current).add(id));
+    const card = cards.find((entry) => entry.id === id);
+    if (card) dropFromSets(card.printing.id);
   }
 
   /** Tirages qui ressemblent à la carte d'un endroit de la photo ; cherchés une seule fois par cadre. */
@@ -256,7 +305,11 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     add,
     dropPhoto: (id: string) => setPhotos((current) => current.filter((photo) => photo.id !== id)),
     dismiss: (id: string) => setDismissed((current) => new Set(current).add(id)),
-    remove: (id: string) => setRemoved((current) => new Set(current).add(id)),
+    remove,
+    unpictured,
+    addFromSet,
+    addSingle: (printingId: string) => setSingles((current) => [...current, { id: crypto.randomUUID(), printingId }]),
+    removeUnpictured,
     choose,
   };
 }

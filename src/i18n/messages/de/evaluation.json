@@ -1,7 +1,7 @@
 {
   "title": "Bewertung",
   "back": "Zurück zu den Einstellungen",
-  "intro": "Wähle ein oder mehrere Fotos von Karten: Gesamtpreis des Lots, dann der Preis jeder Karte. Ganze Fotos bleiben auf deinem Gerät; von dir korrigierte Karten helfen, die Erkennung zu verbessern (in den Einstellungen abschaltbar).",
+  "intro": "Wähle Fotos, eine ganze Erweiterung oder eine einzelne Karte: Gesamtpreis des Lots, dann der Preis jeder Karte. Ganze Fotos bleiben auf deinem Gerät; von dir korrigierte Karten helfen, die Erkennung zu verbessern (in den Einstellungen abschaltbar).",
   "choose": "Fotos auswählen",
   "add": "Fotos hinzufügen",
   "tips": "Für ein gutes Ergebnis: Karten flach, gut beleuchtet, ohne Spiegelung auf dem Titel. Ein Screenshot einer Anzeige geht auch.",
@@ -62,5 +62,21 @@
   "addingLot": "Wird hinzugefügt…",
   "lotAdded": "{n, plural, one {# Karte zu deiner Sammlung hinzugefügt.} other {# Karten zu deiner Sammlung hinzugefügt.}}",
   "addLotHint": "Im Zustand {condition} hinzugefügt (in den Einstellungen änderbar).",
-  "addLotUncertain": "{n, plural, one {# Version sollte vor dem Hinzufügen geprüft werden.} other {# Versionen sollten vor dem Hinzufügen geprüft werden.}}"
+  "addLotUncertain": "{n, plural, one {# Version sollte vor dem Hinzufügen geprüft werden.} other {# Versionen sollten vor dem Hinzufügen geprüft werden.}}",
+  "addSet": "Ganze Erweiterung",
+  "addOne": "Einzelne Karte",
+  "set": "Erweiterung",
+  "rarities": "Seltenheiten (keine gewählt: alle)",
+  "allExcept": "Alle außer…",
+  "only": "Nur…",
+  "numbers": "Nummern",
+  "numbersHint": "Füge die Nachricht des Verkäufers ein, nur die Nummern zählen. Beispiel: 171 170 128 oder 141-158 für eine Reihe.",
+  "unknownNumbers": "In dieser Erweiterung nicht gefunden: {list}",
+  "excluded": "{n, plural, one {# Karte fehlt im Lot: {price}} other {# Karten fehlen im Lot: {price}}}",
+  "addToLot": "{n, plural, one {# Karte zum Lot hinzufügen · {price}} other {# Karten zum Lot hinzufügen · {price}}}",
+  "onceOnly": "Eine Karte, die schon auf deinen Fotos ist, zählt nur einmal.",
+  "unpictured": "Ohne Foto hinzugefügte Karten",
+  "notOwned": "{n, plural, =0 {Du besitzt schon alle diese Karten} one {# Karte, die du nicht besitzt: {price}} other {# Karten, die du nicht besitzt: {price}}}",
+  "notOwnedBadge": "Du besitzt sie nicht",
+  "onlyNotOwned": "Nur Karten zeigen, die ich nicht besitze"
 }

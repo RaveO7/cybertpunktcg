@@ -2,17 +2,21 @@
 
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { OverlaySkeleton, ScreenError } from "@/components/site/ScreenSkeleton";
 import { Link } from "@/i18n/navigation";
+import { preferredLanguage } from "@/lib/cards/default-printing";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
 import { AddLotButton } from "./AddLotButton";
+import { AddWithoutPhoto } from "./AddWithoutPhoto";
 import { EvaluatedPhoto } from "./EvaluatedPhoto";
 import { EvaluationRow } from "./EvaluationRow";
 import { EvaluationTotal } from "./EvaluationTotal";
+import { mainLanguage } from "./main-language";
 import { MissedRow } from "./MissedRow";
+import { UnpicturedRow } from "./UnpicturedRow";
 import { type MissedCard, useEvaluation } from "./use-evaluation";
 
 const PhotoDialog = dynamic(() => import("./PhotoDialog").then((module) => module.PhotoDialog), {
@@ -25,13 +29,27 @@ const CardModal = dynamic(() => import("./EvaluationCardModal").then((module) =>
 /** Évaluation d'un lot d'après des photos : prix total, puis chaque carte reconnue avec son prix. */
 export function EvaluationScreen() {
   const t = useTranslations("evaluation");
+  const locale = useLocale();
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
   const { prefs } = usePreferences();
-  const { photos, cards, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto } = useEvaluation(catalog, prefs.shareCorrections);
+  const {
+    photos, cards, unpictured, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto,
+    addFromSet, addSingle, removeUnpictured,
+  } = useEvaluation(catalog, prefs.shareCorrections);
   const fileInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);
 
+  const [onlyNotOwned, setOnlyNotOwned] = useState(false);
+  /** Change à chaque « Tout effacer » : le formulaire et le bouton d'ajout repartent à zéro. */
+  const [lotNumber, setLotNumber] = useState(0);
+
+  const lot = [...cards, ...unpictured].map(({ printing }) => printing);
+  const ownedIds = new Set(items.map((item) => item.printingId));
+  const notOwned = [...new Set(lot)].filter(({ id }) => !ownedIds.has(id));
+  const shown = ({ printing }: { printing: { id: string } }) => !onlyNotOwned || !ownedIds.has(printing.id);
+  const shownCards = cards.filter(shown);
+  const shownUnpictured = unpictured.filter(shown);
   const cardOf = new Map(catalog?.cards.map((card) => [card.id, card]));
   const opened = catalog?.printings.find((printing) => printing.id === openId);
   const openedCard = opened && cardOf.get(opened.cardId);
@@ -73,6 +91,18 @@ export function EvaluationScreen() {
         {photos.length > 0 ? t("add") : t("choose")}
       </button>
 
+      {catalog ? (
+        <AddWithoutPhoto
+          key={lotNumber}
+          catalog={catalog}
+          cardsById={cardOf}
+          ownedIds={ownedIds}
+          language={mainLanguage(cards) ?? preferredLanguage(items, catalog.printings, locale)}
+          onAddSet={addFromSet}
+          onAddCard={addSingle}
+        />
+      ) : null}
+
       {progress ? (
         <div role="status" className="flex flex-col gap-2 text-sm text-cyan">
           <p>
@@ -91,27 +121,36 @@ export function EvaluationScreen() {
           </button>
         </div>
       ) : null}
-      {photos.length === 0 && !progress && waiting === 0 ? <p className="text-sm text-muted">{catalog || error ? t("tips") : t("loading")}</p> : null}
+      {photos.length === 0 && lot.length === 0 && !progress && waiting === 0 ? <p className="text-sm text-muted">{catalog || error ? t("tips") : t("loading")}</p> : null}
 
-      {cards.length > 0 ? (
+      {lot.length > 0 ? (
         <EvaluationTotal
-          printings={cards.map(({ printing }) => printing)}
+          printings={lot}
+          notOwned={notOwned}
           analysing={progress !== null}
           missedCards={missed.length}
           missedPhotos={waiting + photos.filter(({ status }) => status !== "ok").length}
         />
       ) : null}
-      {cards.length > 0 ? <AddLotButton cards={cards} disabled={progress !== null} /> : null}
+      {lot.length > 0 ? <AddLotButton key={`ajout-${lotNumber}`} cards={[...cards, ...unpictured]} disabled={progress !== null} /> : null}
 
-      {catalog && cards.length > 0 ? (
+      {notOwned.length > 0 && notOwned.length < lot.length ? (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" checked={onlyNotOwned} onChange={(event) => setOnlyNotOwned(event.target.checked)} className="size-5 accent-cyan" />
+          {t("onlyNotOwned")}
+        </label>
+      ) : null}
+
+      {catalog && shownCards.length + missed.length > 0 ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("list")}</h2>
           <ul className="flex flex-col border border-line bg-panel">
-            {cards.map((card) => (
+            {shownCards.map((card) => (
               <EvaluationRow
                 key={card.id}
                 card={card}
                 title={printingTitle(cardOf.get(card.printing.cardId), card.printing)}
+                notOwned={!ownedIds.has(card.printing.id)}
                 onOpen={() => setOpenId(card.printing.id)}
                 onCompare={() => setViewer({ photoId: card.photoId, cardId: card.id, missed: null })}
                 onRemove={() => remove(card.id)}
@@ -142,8 +181,34 @@ export function EvaluationScreen() {
         />
       ))}
 
-      {photos.length > 0 && !progress ? (
-        <button type="button" onClick={clear} className="h-12 w-full border border-line text-sm text-muted hover:border-danger hover:text-danger">
+      {shownUnpictured.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("unpictured")}</h2>
+          <ul className="flex flex-col border border-line bg-panel">
+            {shownUnpictured.map(({ id, printing }) => (
+              <UnpicturedRow
+                key={id}
+                printing={printing}
+                title={printingTitle(cardOf.get(printing.cardId), printing)}
+                notOwned={!ownedIds.has(printing.id)}
+                onOpen={() => setOpenId(printing.id)}
+                onRemove={() => removeUnpictured(id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {photos.length + lot.length > 0 && !progress ? (
+        <button
+          type="button"
+          onClick={() => {
+            clear();
+            setOnlyNotOwned(false);
+            setLotNumber((current) => current + 1);
+          }}
+          className="h-12 w-full border border-line text-sm text-muted hover:border-danger hover:text-danger"
+        >
           {t("clear")}
         </button>
       ) : null}
@@ -174,7 +239,7 @@ export function EvaluationScreen() {
           siblings={siblingPrintings(catalog.printings, opened)}
           items={items.filter((item) => item.printingId === opened.id)}
           conditions={catalog.conditions}
-          ownedIds={new Set(items.map((item) => item.printingId))}
+          ownedIds={ownedIds}
           onOpen={setOpenId}
           onClose={() => setOpenId(null)}
           onSave={(input) => saveLine({ ...input, printingId: opened.id, mode: "add" })}

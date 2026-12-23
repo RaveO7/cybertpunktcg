@@ -1,7 +1,7 @@
 {
   "title": "Valuation",
   "back": "Back to settings",
-  "intro": "Choose one or more photos of cards: total price of the lot, then the price of each card. Whole photos stay on your device; the cards you correct help improve recognition (you can turn this off in settings).",
+  "intro": "Choose photos, a whole set or a single card: total price of the lot, then the price of each card. Whole photos stay on your device; the cards you correct help improve recognition (you can turn this off in settings).",
   "choose": "Choose photos",
   "add": "Add photos",
   "tips": "For good results: cards lying flat, well lit, no glare on the title. A screenshot of a listing also works.",
@@ -62,5 +62,21 @@
   "addingLot": "Adding…",
   "lotAdded": "{n, plural, one {# card added to your collection.} other {# cards added to your collection.}}",
   "addLotHint": "Added in {condition} condition (can be changed in the settings).",
-  "addLotUncertain": "{n, plural, one {# version should be checked before adding.} other {# versions should be checked before adding.}}"
+  "addLotUncertain": "{n, plural, one {# version should be checked before adding.} other {# versions should be checked before adding.}}",
+  "addSet": "Whole set",
+  "addOne": "Single card",
+  "set": "Set",
+  "rarities": "Rarities (none selected: all)",
+  "allExcept": "All except…",
+  "only": "Only…",
+  "numbers": "Numbers",
+  "numbersHint": "Paste the seller’s message, only the numbers count. Example: 171 170 128, or 141-158 for a range.",
+  "unknownNumbers": "Not found in this set: {list}",
+  "excluded": "{n, plural, one {# card missing from the lot: {price}} other {# cards missing from the lot: {price}}}",
+  "addToLot": "{n, plural, one {Add # card to the lot · {price}} other {Add # cards to the lot · {price}}}",
+  "onceOnly": "A card already on your photos is only counted once.",
+  "unpictured": "Cards added without a photo",
+  "notOwned": "{n, plural, =0 {You already own all these cards} one {# card you don’t own: {price}} other {# cards you don’t own: {price}}}",
+  "notOwnedBadge": "You don’t own it",
+  "onlyNotOwned": "Show only cards I don’t own"
 }

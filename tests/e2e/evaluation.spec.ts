@@ -63,6 +63,54 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
   expect(downloads).toEqual([]);
 });
 
+test("extension entière sauf quelques numéros, en plus des photos : prix du lot et cartes absentes de la collection", async ({ page, account }) => {
+  await page.goto("/fr/parametres/evaluation");
+  await page.getByRole("button", { name: "Extension entière" }).click();
+  await page.getByRole("combobox", { name: "Extension" }).selectOption({ label: "Welcome to Night City — Retail" });
+  await expect(page.getByRole("button", { name: /^Ajouter 172 cartes au lot/ })).toBeVisible();
+  await page.getByRole("textbox", { name: "Numéros" }).fill("je les ai toutes sauf la 171 170 145 140 139 128 et 900");
+  await expect(page.getByText("6 cartes manquent au lot")).toBeVisible();
+  await expect(page.getByText("Introuvables dans cette extension : 900")).toBeVisible();
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-extension");
+  await page.getByRole("button", { name: /^Ajouter 166 cartes au lot/ }).click();
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+  await expect(page.getByText("166 cartes que vous n’avez pas")).toBeVisible();
+
+  // Photo d'une carte de l'extension : comptée une seule fois ; retirée, elle ne revient pas par l'extension.
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Prix final")).toBeVisible();
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+  await snap(page, "evaluation-lot-complet");
+  await page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Comparer/ }) }).getByRole("button", { name: /^Retirer/ }).click();
+  await expect(page.getByText("165 cartes dans le lot")).toBeVisible();
+
+  // Numéro oublié : le formulaire est resté rempli.
+  await page.getByRole("button", { name: "Extension entière" }).click();
+  await page.getByRole("textbox", { name: "Numéros" }).fill("171 170 145 140 139 128 127");
+  await page.getByRole("button", { name: /^Ajouter 165 cartes au lot/ }).click();
+  await expect(page.getByText("165 cartes dans le lot")).toBeVisible();
+
+  // Carte ajoutée une à une : un exemplaire de plus.
+  await page.getByRole("button", { name: "Une carte" }).click();
+  await page.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Alt Cunningham");
+  await page.getByRole("button", { name: /^Choisir Alt Cunningham/ }).first().click();
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+
+  // Tout le lot, cartes sans photo comprises.
+  await page.getByRole("button", { name: "Ajouter les 166 cartes à ma collection" }).click();
+  await expect(page.getByText("166 cartes ajoutées à votre collection.")).toBeVisible();
+  const saved = await prisma.collectionItem.aggregate({ where: { userId: account.id }, _sum: { quantity: true } });
+  expect(saved._sum.quantity).toBe(166);
+  await expect(page.getByRole("button", { name: /à ma collection$/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Tout effacer" }).click();
+  await expect(page.getByText(/dans le lot/)).toHaveCount(0);
+});
+
 test("analyse en échec une première fois : réessayée toute seule", async ({ page, account }) => {
   void account;
   let requests = 0;

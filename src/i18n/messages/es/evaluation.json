@@ -1,7 +1,7 @@
 {
   "title": "Valoración",
   "back": "Volver a los ajustes",
-  "intro": "Elige una o varias fotos de cartas: precio total del lote y, después, precio de cada carta. Las fotos completas se quedan en tu dispositivo; las cartas que corriges ayudan a mejorar el reconocimiento (se puede desactivar en los ajustes).",
+  "intro": "Elige fotos, una expansión completa o una carta: precio total del lote y, después, precio de cada carta. Las fotos completas se quedan en tu dispositivo; las cartas que corriges ayudan a mejorar el reconocimiento (se puede desactivar en los ajustes).",
   "choose": "Elegir fotos",
   "add": "Añadir fotos",
   "tips": "Para un buen resultado: cartas planas, bien iluminadas y sin reflejos en el título. También sirve una captura de un anuncio.",
@@ -62,5 +62,21 @@
   "addingLot": "Añadiendo…",
   "lotAdded": "{n, plural, one {# carta añadida a tu colección.} other {# cartas añadidas a tu colección.}}",
   "addLotHint": "Se añaden en estado {condition} (se puede cambiar en los ajustes).",
-  "addLotUncertain": "{n, plural, one {Hay # versión por comprobar antes de añadir.} other {Hay # versiones por comprobar antes de añadir.}}"
+  "addLotUncertain": "{n, plural, one {Hay # versión por comprobar antes de añadir.} other {Hay # versiones por comprobar antes de añadir.}}",
+  "addSet": "Expansión completa",
+  "addOne": "Una carta",
+  "set": "Expansión",
+  "rarities": "Rarezas (ninguna elegida: todas)",
+  "allExcept": "Todas menos…",
+  "only": "Solo…",
+  "numbers": "Números",
+  "numbersHint": "Pega el mensaje del vendedor, solo cuentan los números. Ejemplo: 171 170 128, o 141-158 para una serie.",
+  "unknownNumbers": "No están en esta expansión: {list}",
+  "excluded": "{n, plural, one {Falta # carta en el lote: {price}} other {Faltan # cartas en el lote: {price}}}",
+  "addToLot": "{n, plural, one {Añadir # carta al lote · {price}} other {Añadir # cartas al lote · {price}}}",
+  "onceOnly": "Una carta que ya está en tus fotos solo se cuenta una vez.",
+  "unpictured": "Cartas añadidas sin foto",
+  "notOwned": "{n, plural, =0 {Ya tienes todas estas cartas} one {# carta que no tienes: {price}} other {# cartas que no tienes: {price}}}",
+  "notOwnedBadge": "No la tienes",
+  "onlyNotOwned": "Ver solo las cartas que no tengo"
 }
