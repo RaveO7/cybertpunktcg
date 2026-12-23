@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiMessage as m } from "../app-error";
+import { findLink } from "../listing/find-link";
 import { isFetchableUrl } from "../listing/public-fetch";
 import { normalized } from "./common";
 
@@ -10,11 +11,10 @@ function fetchableUrl(address: string): URL | null {
   return isFetchableUrl(url) ? url : null;
 }
 
-/** Lien d'une annonce ; le partage d'une application l'entoure de texte (« Regarde cette annonce : https://… »). */
+/** Lien d'une annonce, seul ou au milieu d'un texte partagé. */
 function listingUrl(value: unknown): URL | null {
   if (typeof value !== "string" || value.length > 4000) return null;
-  const link = /https?:\/\/[^\s<>"]+/i.exec(value)?.[0];
-  return fetchableUrl(link ?? `https://${value.trim()}`);
+  return fetchableUrl(findLink(value) ?? `https://${value.trim()}`);
 }
 
 export const listingSchema = z.object({ link: normalized(listingUrl, m("common.invalidLink")) });
