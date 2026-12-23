@@ -15,13 +15,33 @@ describe("marketplaceLinks", () => {
     const links = marketplaceLinks(card, printing, "fr", "EUR", {});
     const ebay = new URL(byId(links, "ebay")!.href);
     assert.equal(ebay.host, "www.ebay.fr");
-    assert.equal(ebay.searchParams.get("_nkw"), "Johnny Silverhand FR Cyberpunk TCG");
+    assert.equal(ebay.searchParams.get("_nkw"), "Johnny Silverhand Cyberpunk TCG");
     assert.equal(ebay.searchParams.get("campid"), null);
     const cardnexus = new URL(byId(links, "cardnexus")!.href);
     assert.equal(cardnexus.origin + cardnexus.pathname, "https://cardnexus.com/fr/search");
     assert.equal(cardnexus.searchParams.get("game"), "cyberpunk");
     assert.equal(cardnexus.searchParams.get("q"), "Johnny Silverhand");
     assert.ok(links.every((link) => !link.sponsored));
+  });
+
+  it("recherches au nom anglais : Cardmarket au format « Nom - Sous-titre », eBay sans tiret, revente au nom principal", () => {
+    const legend = { canonicalName: "Adam Smasher — Ender of Legends", name: "Adam Smasher — Ender of Legends" } as CardDTO;
+    const french = { ...printing, localizedName: "Adam Smasher — Acheveur De Légendes" };
+    const links = marketplaceLinks(legend, french, "fr", "EUR", {});
+    assert.equal(new URL(byId(links, "cardmarket")!.href).searchParams.get("searchString"), "Adam Smasher - Ender of Legends");
+    assert.equal(new URL(byId(links, "ebay")!.href).searchParams.get("_nkw"), "Adam Smasher Ender of Legends Cyberpunk TCG");
+    assert.equal(new URL(byId(links, "leboncoin")!.href).searchParams.get("text"), "Adam Smasher Cyberpunk TCG");
+    assert.equal(new URL(byId(links, "vinted")!.href).searchParams.get("search_text"), "Adam Smasher Cyberpunk TCG");
+  });
+
+  it("Vinted en anglais : site britannique (le site américain n'a presque aucune annonce)", () => {
+    assert.equal(new URL(byId(marketplaceLinks(card, printing, "en", "EUR", {}), "vinted")!.href).host, "www.vinted.co.uk");
+  });
+
+  it("produit scellé dont le nom contient déjà le jeu : pas de « Cyberpunk TCG » en double", () => {
+    const box = { canonicalName: "Cyberpunk TCG Booster Box", name: "Cyberpunk TCG Booster Box" } as CardDTO;
+    const links = marketplaceLinks(box, printing, "fr", "EUR", {});
+    assert.equal(new URL(byId(links, "vinted")!.href).searchParams.get("search_text"), "Cyberpunk TCG Booster Box");
   });
 
   it("eBay porte la campagne EPN et la rotation du site de la langue", () => {
