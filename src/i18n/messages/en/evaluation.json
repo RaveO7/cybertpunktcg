@@ -78,5 +78,6 @@
   "unpictured": "Cards added without a photo",
   "notOwned": "{n, plural, =0 {You already own all these cards} one {# card you don’t own: {price}} other {# cards you don’t own: {price}}}",
   "notOwnedBadge": "You don’t own it",
-  "onlyNotOwned": "Show only cards I don’t own"
+  "onlyNotOwned": "Show only cards I don’t own",
+  "searchLot": "Search the lot"
 }

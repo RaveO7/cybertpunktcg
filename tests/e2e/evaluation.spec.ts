@@ -78,6 +78,21 @@ test("extension entière sauf quelques numéros, en plus des photos : prix du lo
   await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
   await expect(page.getByText("166 cartes que vous n’avez pas")).toBeVisible();
 
+  // Tri et recherche dans la liste ; le total reste celui du lot entier.
+  const listed = page.getByRole("button", { name: /^Voir .* courbe/ });
+  await page.getByRole("combobox", { name: "Tri" }).selectOption({ label: "Numéro" });
+  await expect(listed.first()).toContainText("#169");
+  await page.getByRole("button", { name: /^Inverser l’ordre/ }).click();
+  await expect(listed.first()).toContainText("#001");
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-tri");
+  await page.getByRole("searchbox", { name: "Chercher dans le lot" }).fill("161");
+  await expect(listed).toHaveCount(1);
+  await expect(listed).toContainText("#161");
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Chercher dans le lot" }).fill("");
+
   // Photo d'une carte de l'extension : comptée une seule fois ; retirée, elle ne revient pas par l'extension.
   const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
   await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });

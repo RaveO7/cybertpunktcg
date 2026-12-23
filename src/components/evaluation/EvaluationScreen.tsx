@@ -7,6 +7,7 @@ import { useCollection } from "@/components/CollectionProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { OverlaySkeleton, ScreenError } from "@/components/site/ScreenSkeleton";
 import { Link } from "@/i18n/navigation";
+import { aggregateCollection } from "@/lib/cards/collection-stats";
 import { preferredLanguage } from "@/lib/cards/default-printing";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
 import { AddLotButton } from "./AddLotButton";
@@ -15,6 +16,8 @@ import { EvaluatedPhoto } from "./EvaluatedPhoto";
 import { EvaluationRow } from "./EvaluationRow";
 import { EvaluationTotal } from "./EvaluationTotal";
 import { mainLanguage } from "./main-language";
+import { DEFAULT_LOT_VIEW, viewLot } from "./lot-view";
+import { LotFilters } from "./LotFilters";
 import { MissedRow } from "./MissedRow";
 import { UnpicturedRow } from "./UnpicturedRow";
 import { type MissedCard, useEvaluation } from "./use-evaluation";
@@ -40,17 +43,17 @@ export function EvaluationScreen() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);
 
-  const [onlyNotOwned, setOnlyNotOwned] = useState(false);
+  const [view, setView] = useState(DEFAULT_LOT_VIEW);
   /** Change à chaque « Tout effacer » : le formulaire et le bouton d'ajout repartent à zéro. */
   const [lotNumber, setLotNumber] = useState(0);
 
   const lot = [...cards, ...unpictured].map(({ printing }) => printing);
-  const ownedIds = new Set(items.map((item) => item.printingId));
+  const owned = aggregateCollection(items);
+  const ownedIds = new Set(owned.keys());
   const notOwned = [...new Set(lot)].filter(({ id }) => !ownedIds.has(id));
-  const shown = ({ printing }: { printing: { id: string } }) => !onlyNotOwned || !ownedIds.has(printing.id);
-  const shownCards = cards.filter(shown);
-  const shownUnpictured = unpictured.filter(shown);
   const cardOf = new Map(catalog?.cards.map((card) => [card.id, card]));
+  const shownCards = catalog ? viewLot(cards, view, catalog, cardOf, owned) : [];
+  const shownUnpictured = catalog ? viewLot(unpictured, view, catalog, cardOf, owned) : [];
   const opened = catalog?.printings.find((printing) => printing.id === openId);
   const openedCard = opened && cardOf.get(opened.cardId);
   const viewedIndex = photos.findIndex(({ id }) => id === viewer?.photoId);
@@ -134,12 +137,10 @@ export function EvaluationScreen() {
       ) : null}
       {lot.length > 0 ? <AddLotButton key={`ajout-${lotNumber}`} cards={[...cards, ...unpictured]} disabled={progress !== null} /> : null}
 
-      {notOwned.length > 0 && notOwned.length < lot.length ? (
-        <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" checked={onlyNotOwned} onChange={(event) => setOnlyNotOwned(event.target.checked)} className="size-5 accent-cyan" />
-          {t("onlyNotOwned")}
-        </label>
+      {lot.length > 1 ? (
+        <LotFilters view={view} canHideOwned={view.onlyNotOwned || (notOwned.length > 0 && notOwned.length < lot.length)} onChange={setView} />
       ) : null}
+      {lot.length > 0 && shownCards.length + shownUnpictured.length === 0 ? <p className="text-sm text-muted">{t("noResult")}</p> : null}
 
       {catalog && shownCards.length + missed.length > 0 ? (
         <section className="flex flex-col gap-3">
@@ -204,7 +205,7 @@ export function EvaluationScreen() {
           type="button"
           onClick={() => {
             clear();
-            setOnlyNotOwned(false);
+            setView(DEFAULT_LOT_VIEW);
             setLotNumber((current) => current + 1);
           }}
           className="h-12 w-full border border-line text-sm text-muted hover:border-danger hover:text-danger"
