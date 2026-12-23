@@ -3,6 +3,7 @@
 // « Open in deck builder » (`deck=cb-<carte>:<quantité>,…`, puis `sideboard=…`). Aucun pseudo de joueur n'est extrait.
 
 import { z } from "zod";
+import { decodeEntities } from "../html-entities";
 import type { SourceResult } from "./source";
 
 /** Type de rapport ; « ljd » : classement « Méta classée » de lesjoueursdudimanche.fr (cf. ljd-parse). */
@@ -34,15 +35,6 @@ const deckEntrySchema = z
     const [code, quantity] = entry.split(":");
     return { code, quantity: Number(quantity) };
   });
-
-const decodeEntities = (value: string) =>
-  value
-    .replace(/&#0*39;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .trim();
 
 /**
  * Date d'un rapport : la dernière date de l'en-tête (« Nov 22–Nov 28 », « Nov 23, 2026 »,

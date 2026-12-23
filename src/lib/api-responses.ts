@@ -647,3 +647,10 @@ export const commandResultSchema = z.object({
   data: z.optional(z.record(z.string(), z.unknown())),
   replayed: z.optional(z.boolean()),
 });
+
+// --- Annonce à évaluer ---
+
+export const listingSchema = z.object({ title: z.string(), photos: z.array(z.string()) });
+
+/** Photo d'une annonce, en base64. */
+export const listingPhotoSchema = z.object({ type: z.string(), data: z.string() });

@@ -17,10 +17,13 @@ import { EvaluationRow } from "./EvaluationRow";
 import { EvaluationTotal } from "./EvaluationTotal";
 import { mainLanguage } from "./main-language";
 import { DEFAULT_LOT_VIEW, viewLot } from "./lot-view";
+import { ListingForm } from "./ListingForm";
 import { LotFilters } from "./LotFilters";
 import { MissedRow } from "./MissedRow";
+import { repeatedCards } from "./repeated-cards";
 import { UnpicturedRow } from "./UnpicturedRow";
 import { type MissedCard, useEvaluation } from "./use-evaluation";
+import { useListing } from "./use-listing";
 
 const PhotoDialog = dynamic(() => import("./PhotoDialog").then((module) => module.PhotoDialog), {
   loading: () => <OverlaySkeleton />,
@@ -37,8 +40,11 @@ export function EvaluationScreen() {
   const { prefs } = usePreferences();
   const {
     photos, cards, unpictured, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto,
-    addFromSet, addSingle, removeUnpictured,
+    addFromSet, addSingle, removeUnpictured, removeRepeated,
   } = useEvaluation(catalog, prefs.shareCorrections);
+  const listing = useListing(analyse);
+  /** Une seule analyse à la fois, photos d'une annonce comprises. */
+  const busy = progress !== null || listing.state.status === "loading";
   const fileInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);
@@ -51,6 +57,7 @@ export function EvaluationScreen() {
   const owned = aggregateCollection(items);
   const ownedIds = new Set(owned.keys());
   const notOwned = [...new Set(lot)].filter(({ id }) => !ownedIds.has(id));
+  const repeated = repeatedCards(cards).length;
   const cardOf = new Map(catalog?.cards.map((card) => [card.id, card]));
   const shownCards = catalog ? viewLot(cards, view, catalog, cardOf, owned) : [];
   const shownUnpictured = catalog ? viewLot(unpictured, view, catalog, cardOf, owned) : [];
@@ -87,12 +94,13 @@ export function EvaluationScreen() {
       />
       <button
         type="button"
-        disabled={!catalog || progress !== null}
+        disabled={!catalog || busy}
         onClick={() => fileInput.current?.click()}
         className="h-12 w-full bg-yellow text-sm font-semibold text-black hover:brightness-110 disabled:opacity-60"
       >
         {photos.length > 0 ? t("add") : t("choose")}
       </button>
+      <ListingForm listing={listing} disabled={!catalog || busy} />
 
       {catalog ? (
         <AddWithoutPhoto
@@ -119,7 +127,7 @@ export function EvaluationScreen() {
       {waiting > 0 ? (
         <div role="alert" className="flex flex-col gap-3 border border-danger/50 p-3 text-sm text-danger">
           <p>{t("offline", { n: waiting })}</p>
-          <button type="button" onClick={() => void retryPhotos()} className="h-11 border border-cyan text-cyan hover:bg-cyan/10">
+          <button type="button" disabled={busy} onClick={() => void retryPhotos()} className="h-11 border border-cyan text-cyan hover:bg-cyan/10">
             {t("retry")}
           </button>
         </div>
@@ -130,12 +138,22 @@ export function EvaluationScreen() {
         <EvaluationTotal
           printings={lot}
           notOwned={notOwned}
-          analysing={progress !== null}
+          analysing={busy}
           missedCards={missed.length}
-          missedPhotos={waiting + photos.filter(({ status }) => status !== "ok").length}
+          missedPhotos={waiting + listing.lost + photos.filter(({ status }) => status !== "ok").length}
         />
       ) : null}
-      {lot.length > 0 ? <AddLotButton key={`ajout-${lotNumber}`} cards={[...cards, ...unpictured]} disabled={progress !== null} /> : null}
+      {repeated > 0 ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={removeRepeated}
+          className="min-h-12 w-full border border-cyan px-4 py-2 text-sm font-semibold text-cyan hover:bg-cyan/10 disabled:opacity-60"
+        >
+          {t("removeRepeated", { n: repeated })}
+        </button>
+      ) : null}
+      {lot.length > 0 ? <AddLotButton key={`ajout-${lotNumber}`} cards={[...cards, ...unpictured]} disabled={busy} /> : null}
 
       {lot.length > 1 ? (
         <LotFilters view={view} canHideOwned={view.onlyNotOwned || (notOwned.length > 0 && notOwned.length < lot.length)} onChange={setView} />
@@ -200,11 +218,12 @@ export function EvaluationScreen() {
         </section>
       ) : null}
 
-      {photos.length + lot.length > 0 && !progress ? (
+      {photos.length + lot.length > 0 && !busy ? (
         <button
           type="button"
           onClick={() => {
             clear();
+            listing.reset();
             setView(DEFAULT_LOT_VIEW);
             setLotNumber((current) => current + 1);
           }}

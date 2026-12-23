@@ -146,6 +146,32 @@ const mutations: { name: string; file: string; edits: { from: string; to: string
     file: "src/lib/sealed-opening/repository.ts",
     edits: [{ from: "where: { userId },\n    select: openingSelect,", to: "where: {},\n    select: openingSelect," }],
   },
+  {
+    name: "un visiteur sans compte fait lire des annonces au serveur",
+    file: "src/app/api/listing-photos/route.ts",
+    edits: [
+      { from: "  if (!user) return sessionRequired(request);\n", to: "" },
+      { from: "user.id", to: "\"visiteur\"" },
+    ],
+  },
+  {
+    name: "un visiteur sans compte fait lire des photos au serveur",
+    file: "src/app/api/listing-photos/photo/route.ts",
+    edits: [
+      { from: "  if (!user) return sessionRequired(request);\n", to: "" },
+      { from: "user.id", to: "\"visiteur\"" },
+    ],
+  },
+  {
+    name: "un lien d'annonce atteint une machine interne par son nom de domaine",
+    file: "src/lib/listing/public-fetch.ts",
+    edits: [{ from: "if (!addresses.every(({ address }) => isPublicAddress(address)))", to: "if (addresses.length === 0)" }],
+  },
+  {
+    name: "un lien d'annonce atteint une adresse IP écrite telle quelle",
+    file: "src/lib/listing/public-fetch.ts",
+    edits: [{ from: " && isIP(url.hostname.replace(/^\\[|\\]$/g, \"\")) === 0", to: "" }],
+  },
 ];
 
 function read(file: string) {
@@ -157,7 +183,7 @@ function write(file: string, contents: string) {
 }
 
 function runTests() {
-  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts", "tests/db/password-reset.test.ts", "tests/db/oauth.test.ts", "tests/db/auth.test.ts"], {
+  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts", "tests/db/password-reset.test.ts", "tests/db/oauth.test.ts", "tests/db/auth.test.ts", "tests/db/listing-photos.test.ts", "tests/unit/listing-public-fetch.test.ts"], {
     cwd: root,
     encoding: "utf8",
     shell: true,

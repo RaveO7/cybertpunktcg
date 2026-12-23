@@ -8,6 +8,7 @@ import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 import { dropRetried } from "./drop-retried";
+import { repeatedCards } from "./repeated-cards";
 
 type Recognized = Extract<PhotoResult, { status: "ok" }>;
 type CardWithUrl = PhotoCard & { cropUrl: string };
@@ -247,6 +248,11 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     if (card) dropFromSets(card.printing.id);
   }
 
+  /** Retire les cartes déjà comptées sur une autre photo. */
+  function removeRepeated() {
+    setRemoved((current) => new Set([...current, ...repeatedCards(cards)]));
+  }
+
   /** Tirages qui ressemblent à la carte d'un endroit de la photo ; cherchés une seule fois par cadre. */
   function suggest(photo: AnalysedPhoto, quad: Quad): Promise<SpotSuggestion> {
     const known = suggestionsRef.current.get(quad);
@@ -304,6 +310,7 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     dropPhoto: (id: string) => setPhotos((current) => current.filter((photo) => photo.id !== id)),
     dismiss: (id: string) => setDismissed((current) => new Set(current).add(id)),
     remove,
+    removeRepeated,
     unpictured,
     addFromSet,
     addSingle: (printingId: string) => setSingles((current) => [...current, { id: crypto.randomUUID(), printingId }]),
