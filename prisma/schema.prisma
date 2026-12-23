@@ -26,6 +26,7 @@ model User {
   items         CollectionItem[]
   shops         Shop[]
   sessions      Session[]
+  passwordReset PasswordReset?
   oauthAccounts OAuthAccount[]
   collectionShare CollectionShare?
   portfolioHistory PortfolioHistoryCache[]
@@ -59,6 +60,17 @@ model OAuthAccount {
 
   @@unique([provider, providerUserId])
   @@index([userId])
+}
+
+/// Lien « mot de passe oublié » envoyé par e-mail. Seule l'empreinte du jeton est stockée ; un seul lien valable
+/// par compte, supprimé dès qu'il sert.
+model PasswordReset {
+  userId    String   @id
+  tokenHash String   @unique
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 /// Jeton de session. Seul son empreinte est stockée. Le cookie dure 400 jours

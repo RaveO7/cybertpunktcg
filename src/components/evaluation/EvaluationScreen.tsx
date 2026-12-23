@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { aggregateCollection } from "@/lib/cards/collection-stats";
 import { preferredLanguage } from "@/lib/cards/default-printing";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
+import { AddLotButton } from "./AddLotButton";
 import { AddWithoutPhoto } from "./AddWithoutPhoto";
 import { EvaluatedPhoto } from "./EvaluatedPhoto";
 import { EvaluationRow } from "./EvaluationRow";
@@ -43,7 +44,7 @@ export function EvaluationScreen() {
   const [viewer, setViewer] = useState<{ photoId: string; cardId: string | null; missed: MissedCard | null } | null>(null);
 
   const [view, setView] = useState(DEFAULT_LOT_VIEW);
-  /** Change à chaque « Tout effacer » : le formulaire d'ajout repart à vide. */
+  /** Change à chaque « Tout effacer » : le formulaire et le bouton d'ajout repartent à zéro. */
   const [lotNumber, setLotNumber] = useState(0);
 
   const lot = [...cards, ...unpictured].map(({ printing }) => printing);
@@ -134,6 +135,7 @@ export function EvaluationScreen() {
           missedPhotos={waiting + photos.filter(({ status }) => status !== "ok").length}
         />
       ) : null}
+      {lot.length > 0 ? <AddLotButton key={`ajout-${lotNumber}`} cards={[...cards, ...unpictured]} disabled={progress !== null} /> : null}
 
       {lot.length > 1 ? (
         <LotFilters view={view} canHideOwned={view.onlyNotOwned || (notOwned.length > 0 && notOwned.length < lot.length)} onChange={setView} />

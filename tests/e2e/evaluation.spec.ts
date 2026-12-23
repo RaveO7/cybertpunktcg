@@ -2,6 +2,7 @@ import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
+import { prisma } from "@/lib/prisma";
 import { cardPhoto } from "../helpers/card-photo";
 import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures";
 
@@ -63,7 +64,6 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
 });
 
 test("extension entière sauf quelques numéros, en plus des photos : prix du lot et cartes absentes de la collection", async ({ page, account }) => {
-  void account;
   await page.goto("/fr/parametres/evaluation");
   await page.getByRole("button", { name: "Extension entière" }).click();
   await page.getByRole("combobox", { name: "Extension" }).selectOption({ label: "Welcome to Night City — Retail" });
@@ -114,6 +114,13 @@ test("extension entière sauf quelques numéros, en plus des photos : prix du lo
   await page.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Alt Cunningham");
   await page.getByRole("button", { name: /^Choisir Alt Cunningham/ }).first().click();
   await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+
+  // Tout le lot, cartes sans photo comprises.
+  await page.getByRole("button", { name: "Ajouter les 166 cartes à ma collection" }).click();
+  await expect(page.getByText("166 cartes ajoutées à votre collection.")).toBeVisible();
+  const saved = await prisma.collectionItem.aggregate({ where: { userId: account.id }, _sum: { quantity: true } });
+  expect(saved._sum.quantity).toBe(166);
+  await expect(page.getByRole("button", { name: /à ma collection$/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Tout effacer" }).click();
   await expect(page.getByText(/dans le lot/)).toHaveCount(0);
@@ -186,7 +193,6 @@ test("photo en grand : comparer une carte, la corriger, puis donner celle qui a 
 });
 
 test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un double compte deux fois", async ({ page, account }) => {
-  void account;
   await page.goto("/fr/parametres/evaluation");
   await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
   // Carte en miroir : autant de détails que les autres, mais impossible à reconnaître.
@@ -222,6 +228,13 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
   await expect(page.getByText("4 cartes dans le lot")).toBeVisible();
   await expect(page.getByText("Prix final")).toBeVisible();
   await expect(page.getByText(/non reconnue/)).toHaveCount(0);
+
+  // Tout le lot en un geste ; le bouton disparaît pour ne pas l'ajouter deux fois.
+  await page.getByRole("button", { name: "Ajouter les 4 cartes à ma collection" }).click();
+  await expect(page.getByText("4 cartes ajoutées à votre collection.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /à ma collection$/ })).toHaveCount(0);
+  const saved = await prisma.collectionItem.aggregate({ where: { userId: account.id }, _sum: { quantity: true } });
+  expect(saved._sum.quantity).toBe(4);
 });
 
 test("photo touchée par le téléphone après le choix : analysée quand même ; refusée dès le choix : signalée", async ({ page, account }) => {

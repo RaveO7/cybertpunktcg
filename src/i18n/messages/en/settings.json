@@ -102,5 +102,16 @@
   "pushDenied": "Notifications are blocked for this site. Allow them in your browser settings (icon left of the address), then try again.",
   "pushUnsupported": "This browser does not support push notifications.",
   "pushInstallIos": "On iPhone and iPad, first add the app to your Home Screen (Share → Add to Home Screen), then open it from its icon to turn on notifications.",
-  "pushFailed": "Could not change notifications. Please try again."
+  "pushFailed": "Could not change notifications. Please try again.",
+  "security": {
+    "title": "Account sign-in",
+    "current": "Current password",
+    "next": "New password (at least 8 characters)",
+    "change": "Change password",
+    "changed": "Password changed. Your other devices have been signed out.",
+    "changeFailed": "Could not change the password.",
+    "link": "Link my {provider} account",
+    "linked": "{provider} account linked: you can use it to sign in.",
+    "linkFailed": "Could not link the account."
+  }
 }

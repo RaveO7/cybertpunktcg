@@ -3,7 +3,7 @@
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDisplayFormat } from "@/components/pricing/use-display-currency";
-import { getPathname, useRouter } from "@/i18n/navigation";
+import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import { useBrowseSelection } from "@/components/BrowseSelection";
 import { useCollection } from "@/components/CollectionProvider";
 import { whenIdle } from "@/lib/client/when-idle";
@@ -232,6 +232,9 @@ export function Dashboard() {
                 />
               </label>
             </form>
+            <Link href="/parametres/evaluation" className="inline-flex min-h-11 items-center self-start text-sm text-cyan hover:underline">
+              {t("settings.evaluationOpen")} →
+            </Link>
           </div>
         </div>
         <div className="grid grid-cols-2 border-t border-line/60 xl:grid-cols-4">

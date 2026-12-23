@@ -29,7 +29,10 @@
     "registerFailed": "Création du compte impossible.",
     "unknownProvider": "Fournisseur inconnu.",
     "providerNotConfigured": "Connexion {provider} non configurée.",
-    "oauthIncomplete": "Configuration OAuth incomplète (secret de state manquant)."
+    "oauthIncomplete": "Configuration OAuth incomplète (secret de state manquant).",
+    "wrongPassword": "Mot de passe actuel incorrect.",
+    "resetUnavailable": "La réinitialisation par e-mail n’est pas disponible pour le moment.",
+    "resetLinkInvalid": "Ce lien n’est plus valable. Demandez-en un nouveau."
   },
   "collection": {
     "invalidQuantity": "Quantité invalide.",
@@ -242,5 +245,9 @@
     "cardNotFound": "Une carte du contenu est introuvable.",
     "tooManyCards": "Trop de cartes dans le contenu.",
     "failed": "L’ouverture n’a pas pu être enregistrée."
+  },
+  "mail": {
+    "resetSubject": "Choisir un nouveau mot de passe",
+    "resetBody": "Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien dans les {minutes} minutes :\n\n{url}\n\nVous n’avez rien demandé ? Ignorez cet e-mail : votre mot de passe ne change pas."
   }
 }

@@ -104,6 +104,7 @@ export const pathnames = {
   "/comment-jouer": "/comment-jouer",
   "/compte/boutique": "/compte/boutique",
   "/connexion": "/connexion",
+  "/connexion/mot-de-passe": "/connexion/mot-de-passe",
   "/deck/[token]": "/deck/[token]",
   "/decks": "/decks",
   "/decks/meta": "/decks/meta",
