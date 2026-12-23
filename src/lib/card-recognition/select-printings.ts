@@ -9,6 +9,8 @@ export type SelectedPrinting<Card extends DetectedCard> = {
   printing: PrintingDTO;
   /** Un autre tirage se ressemble autant sur la photo et n'a pas le même prix : à vérifier à l'œil. */
   uncertain: boolean;
+  /** Tirages de la même carte que la photo ne départage pas, celui choisi compris. */
+  lookalikes: ReadonlySet<string>;
 };
 
 /** Ressemblance à partir de laquelle la photo ne départage plus deux tirages. */
@@ -46,6 +48,6 @@ export function selectPrintings<Card extends DetectedCard>(cards: Card[], printi
       .map(({ printing }) => printing);
     const sameLanguage = close.filter((printing) => printing.language === language);
     const [printing] = (sameLanguage.length > 0 ? sameLanguage : close).sort((a, b) => setRank(a) - setRank(b));
-    return { card, printing, uncertain: close.some((other) => marketAmount(other) !== marketAmount(printing)) };
+    return { card, printing, uncertain: close.some((other) => marketAmount(other) !== marketAmount(printing)), lookalikes: new Set(close.map(({ id }) => id)) };
   });
 }

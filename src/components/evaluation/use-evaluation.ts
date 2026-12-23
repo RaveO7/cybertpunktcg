@@ -9,7 +9,7 @@ import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type Photo
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 import { CUT_SHARE, dropCutRepeats } from "./cut-repeats";
 import { dropRetried } from "./drop-retried";
-import { repeatedCards } from "./repeated-cards";
+import { repeatedCopies } from "./same-copies";
 
 type Recognized = Extract<PhotoResult, { status: "ok" }>;
 type CardWithUrl = PhotoCard & { cropUrl: string };
@@ -32,6 +32,8 @@ export type EvaluatedCard = {
   source: string;
   /** Carte déjà comptée sur une autre photo : celle qui compte, dont elle porte le numéro. */
   repeatOf: string | null;
+  /** Tirages que la photo ne départage pas de celui choisi. */
+  lookalikes: ReadonlySet<string>;
   /** Numéro affiché sur la photo et dans la liste. */
   number: number;
   printing: PrintingDTO;
@@ -60,8 +62,17 @@ export type SpotSuggestion = { cropUrl: string; printings: PrintingDTO[] };
 /** Téléchargement des cartes connues (`share` : part reçue), puis analyse des photos. */
 type Progress = { step: "download"; share: number } | { step: "photos"; done: number; total: number };
 
+/**
+ * Cartes vues sur plusieurs photos : « auto » reconnaît un même exemplaire, « each » les compte à chaque photo,
+ * « once » une seule fois.
+ */
+type RepeatMode = "auto" | "each" | "once";
+
 /** Cadre de la partie analysée, dans le repère des coins des cartes. */
 const frameOf = ({ width, rows }: AnalysedPhoto) => ({ left: 0, width, ...rows });
+
+const framesOf = (photos: EvaluatedPhotoState[]) =>
+  new Map(photos.flatMap((photo) => (photo.status === "ok" ? [[photo.id, frameOf(photo)] as const] : [])));
 
 /** Largeur du cadre d'une carte montrée du doigt : celle des cartes voisines, sinon un cinquième de la photo. */
 export function usualCardWidth(photo: AnalysedPhoto): number {
@@ -78,8 +89,7 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
   const [progress, setProgress] = useState<Progress | null>(null);
   /** Photos choisies, gardées quand la connexion a empêché leur analyse. */
   const [waiting, setWaiting] = useState<{ file: File; source: string }[]>([]);
-  /** Lots où une carte vue sur plusieurs photos compte une fois : les annonces, et les autres à la demande. */
-  const [countedOnce, setCountedOnce] = useState<ReadonlySet<string>>(new Set());
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>("auto");
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [corrected, setCorrected] = useState<ReadonlyMap<string, string>>(new Map());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
@@ -111,13 +121,14 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
     const recognized = photos.flatMap((photo) => {
       if (photo.status !== "ok") return [];
-      return selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain }, i) => ({
+      return selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain, lookalikes }, i) => ({
         id: `${photo.id}:${i}`,
         photoId: photo.id,
         source: photo.source,
         printing,
         foundId: printing.id,
         uncertain,
+        lookalikes,
         quad: card.quad,
         cropUrl: card.cropUrl,
         visible: visibleShare(card.quad, frameOf(photo)),
@@ -130,7 +141,7 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
       const found = counted.filter(({ photoId }) => photoId === photo.id).map(({ visible: _visible, ...card }) => card);
       const byHand = added.flatMap(({ id, photoId, printingId, quad, cropUrl }) => {
         const printing = photoId === photo.id ? printings.get(printingId) : undefined;
-        return printing ? [{ id, photoId, source, printing, foundId: null, uncertain: false, quad, cropUrl }] : [];
+        return printing ? [{ id, photoId, source, printing, foundId: null, uncertain: false, lookalikes: new Set<string>(), quad, cropUrl }] : [];
       });
       return [...found, ...byHand];
     });
@@ -138,17 +149,21 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
       .filter((card) => !removed.has(card.id))
       .map((card) => {
         const chosen = printings.get(corrected.get(card.id) ?? "");
-        return chosen ? { ...card, printing: chosen, uncertain: false } : card;
+        return chosen ? { ...card, printing: chosen, uncertain: false, lookalikes: new Set<string>() } : card;
       });
-    const repeats = repeatedCards(shown.filter(({ source }) => countedOnce.has(source)));
-    const numbers = new Map(shown.filter(({ id }) => !repeats.has(id)).map(({ id }, i) => [id, i + 1]));
+    const repeats = repeatMode === "each" ? new Map<string, string>() : repeatedCopies(shown, framesOf(photos), repeatMode === "once");
+    // Numérotées dans l'ordre où on les voit, même si c'est une autre photo qui compte.
+    const numbered = [...new Set(shown.map(({ id }) => repeats.get(id) ?? id))];
+    const numbers = new Map(numbered.map((id, i) => [id, i + 1]));
     return shown.map((card) => {
       const repeatOf = repeats.get(card.id) ?? null;
       return { ...card, repeatOf, number: numbers.get(repeatOf ?? card.id)! };
     });
-  }, [catalog, photos, added, removed, corrected, countedOnce]);
+  }, [catalog, photos, added, removed, corrected, repeatMode]);
   /** Cartes comptées ; les autres de `pictured` ne servent qu'à les montrer sur leur photo. */
   const cards = useMemo(() => pictured.filter(({ repeatOf }) => repeatOf === null), [pictured]);
+  /** Cartes en moins si l'utilisateur dit que toutes les photos montrent les mêmes. */
+  const repeats = useMemo(() => repeatedCopies(cards, framesOf(photos), true).size, [cards, photos]);
 
   const unpictured = useMemo<UnpicturedCard[]>(() => {
     if (!catalog) return [];
@@ -184,7 +199,6 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
   /** Analyse des photos ; `listing` : identifiant de l'annonce d'où elles viennent, qui forme un seul lot. */
   async function analyse(chosen: File[], listing?: string) {
     const source = listing ?? OWN_PHOTOS;
-    if (listing) setCountedOnce((current) => new Set(current).add(listing));
     const controller = (abortRef.current ??= new AbortController());
     setProgress({ step: "download", share: 0 });
     const copies = await copyPhotos(chosen);
@@ -257,7 +271,7 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     setCorrected(new Map());
     setSingles([]);
     setFromSets(new Set());
-    setCountedOnce(new Set());
+    setRepeatMode("auto");
   }
 
   /** Met une partie d'extension dans le lot ; `excluded` en sort, pour corriger un ajout précédent. */
@@ -293,9 +307,10 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     if (card) dropFromSets(card.printing.id);
   }
 
-  /** Compte une seule fois, ou à chaque fois, les cartes vues sur plusieurs photos d'un même lot. */
-  function countRepeatsOnce(once: boolean) {
-    setCountedOnce(new Set(once ? analysedPhotos.map(({ source }) => source) : []));
+  /** Compte moins de doubles : d'abord ceux que l'application reconnaît, puis tous ceux des autres photos. */
+  function countRepeatsOnce() {
+    const found = repeatMode === "each" && repeatedCopies(pictured, framesOf(photos), false).size > 0;
+    setRepeatMode(found ? "auto" : "once");
   }
 
   /** Tirages qui ressemblent à la carte d'un endroit de la photo ; cherchés une seule fois par cadre. */
@@ -345,8 +360,7 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     photos,
     cards,
     pictured,
-    /** Cartes de trop si l'on compte une fois celles vues sur plusieurs photos. */
-    repeats: repeatedCards(cards).size,
+    repeats,
     missed,
     progress,
     waiting: waiting.length,
@@ -359,6 +373,7 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     dismiss: (id: string) => setDismissed((current) => new Set(current).add(id)),
     remove,
     countRepeatsOnce,
+    countEachPhoto: () => setRepeatMode("each"),
     unpictured,
     addFromSet,
     addSingle: (printingId: string) => setSingles((current) => [...current, { id: crypto.randomUUID(), printingId }]),

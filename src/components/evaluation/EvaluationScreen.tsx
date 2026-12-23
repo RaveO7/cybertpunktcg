@@ -39,7 +39,7 @@ export function EvaluationScreen() {
   const { prefs } = usePreferences();
   const {
     photos, cards, pictured, repeats, unpictured, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto,
-    addFromSet, addSingle, removeUnpictured, countRepeatsOnce,
+    addFromSet, addSingle, removeUnpictured, countRepeatsOnce, countEachPhoto,
   } = useEvaluation(catalog, prefs.shareCorrections);
   const listing = useListing(analyse);
   /** Une seule analyse à la fois, photos d'une annonce comprises. */
@@ -145,7 +145,7 @@ export function EvaluationScreen() {
       {merged > 0 ? (
         <div className="flex flex-col gap-1 text-sm">
           <p className="text-muted">{t("countedOnce", { n: merged })}</p>
-          <button type="button" disabled={busy} onClick={() => countRepeatsOnce(false)} className="min-h-11 self-start text-cyan hover:underline disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={countEachPhoto} className="min-h-11 self-start text-cyan hover:underline disabled:opacity-60">
             {t("countEach")}
           </button>
         </div>
@@ -154,7 +154,7 @@ export function EvaluationScreen() {
         <button
           type="button"
           disabled={busy}
-          onClick={() => countRepeatsOnce(true)}
+          onClick={countRepeatsOnce}
           className="min-h-12 w-full border border-cyan px-4 py-2 text-sm font-semibold text-cyan hover:bg-cyan/10 disabled:opacity-60"
         >
           {t("countOnce", { n: repeats })}

@@ -57,7 +57,10 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
   });
   await page.getByRole("button", { name: "Ajouter des photos" }).click({ trial: true });
   await page.locator('input[type="file"]').setInputFiles({ name: "suite.jpg", mimeType: "image/jpeg", buffer: photo });
-  await expect(page.getByText("5 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  // Mêmes cartes à la même place : les mêmes exemplaires, à moins que l'utilisateur dise le contraire.
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Compter chaque photo séparément" }).click();
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Voir la photo \d en grand$/ })).toHaveCount(2);
   expect(await amount(await total.textContent())).toBeGreaterThan(after);
   expect(downloads).toEqual([]);
@@ -166,6 +169,23 @@ test("annonce avec le lot entier puis le détail : chaque carte comptée une foi
   await expect(rows.filter({ hasText: "Rogue" })).toHaveCount(0);
   await rows.filter({ hasText: "Placide" }).getByRole("button", { name: /^Retirer/ }).click();
   await expect(page.getByText("1 carte dans le lot")).toBeVisible();
+});
+
+test("annonce : même carte photographiée à part au milieu d'autres cartes, comptée comme un deuxième exemplaire", async ({ page, account }) => {
+  void account;
+  const row = (files: string[]) => cardPhoto(1160, 480, files.map((file, i) => ({ file, left: 30 + i * 380, top: 40, width: 280 })));
+  const photos = [await row([ALT, ROGUE, "089df0e6-0000-4e6c-b6d3-d9119466b624.webp"]), await row(["317331e6-55bd-4c4d-9f50-700601f53db2.webp", ALT, "4b5dc479-0db1-46dd-859f-e7dc34d50f03.webp"])];
+  await page.route("**/api/listing-photos", (route) => route.fulfill({ json: { title: "Lot", photos: ["https://img.example.com/0", "https://img.example.com/1"] } }));
+  await page.route("**/api/listing-photos/photo", (route) =>
+    route.fulfill({ json: { type: "image/jpeg", data: photos[Number(route.request().postDataJSON().url.at(-1))].toString("base64") } }),
+  );
+  await page.goto("/fr/parametres/evaluation");
+  await page.getByRole("textbox", { name: "Lien d’une annonce" }).fill("https://www.vinted.fr/items/1");
+  await page.getByRole("button", { name: "Récupérer" }).click();
+  await expect(page.getByText("6 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  // L'utilisateur garde le dernier mot.
+  await page.getByRole("button", { name: "Ne pas recompter 1 carte déjà vue sur une autre photo" }).click();
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible();
 });
 
 test("extension entière sauf quelques numéros, en plus des photos : prix du lot et cartes absentes de la collection", async ({ page, account }) => {
