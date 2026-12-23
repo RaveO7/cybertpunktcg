@@ -1,6 +1,8 @@
 // Annonce partagée depuis une autre application (« Partager » d'Android, `share_target` du manifeste). Le service
 // worker (public/sw.js) reçoit le partage, range les photos dans un cache et ouvre l'Évaluation.
 
+import { findLink } from "@/lib/listing/find-link";
+
 /** Photos partagées, en attente de l'Évaluation. Même nom dans public/sw.js. */
 export const SHARED_PHOTOS_CACHE = "cptcg-shared-v1";
 
@@ -11,9 +13,9 @@ export type SharedListing = { link: string | null; photos: boolean };
 export function takeSharedListing(): SharedListing {
   const params = new URLSearchParams(window.location.search);
   // Android met le lien dans `text`, souvent au milieu d'une phrase ; `url` n'est rempli que par certaines applications.
-  const shared = { link: params.get("url") || params.get("text"), photos: params.has("photos") };
-  if (shared.link || shared.photos) window.history.replaceState(window.history.state, "", window.location.pathname);
-  return shared;
+  const text = params.get("url") || params.get("text");
+  if (text || params.has("photos")) window.history.replaceState(window.history.state, "", window.location.pathname);
+  return { link: text && (findLink(text) ?? text), photos: params.has("photos") };
 }
 
 /** Photos partagées, dans l'ordre du partage, effacées de l'appareil une fois lues ; vide si le partage s'est perdu. */

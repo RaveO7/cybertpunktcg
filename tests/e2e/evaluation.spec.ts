@@ -126,19 +126,23 @@ test("lien partagé depuis une autre application : rempli et analysé tout seul,
   });
   await page.route("**/api/listing-photos/photo", (route) => route.fulfill({ json: { type: "image/jpeg", data: photo.toString("base64") } }));
 
-  const text = "Regarde cette annonce : https://www.leboncoin.fr/ad/jeux_jouets/1";
+  const link = "https://www.leboncoin.fr/ad/jeux_jouets/1";
+  const text = `J'ai trouvé une annonce qui devrait t'intéresser : ${link}`;
   // Adresse ouverte par le service worker (public/sw.js) après un partage.
   const shared = `/fr/parametres/evaluation?${new URLSearchParams({ text })}`;
 
-  // Site qui refuse : le lien reste dans le champ.
+  // Site qui refuse : le lien reste dans le champ, sans la phrase qui l'entourait.
   await page.goto(shared);
   await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue(text);
+  await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue(link);
+  // Même texte collé à la main.
+  await page.getByRole("textbox", { name: "Lien d’une annonce" }).fill(text);
+  await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue(link);
 
   refused = false;
   await page.goto(shared);
   await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
-  expect(links).toEqual([text, text]);
+  expect(links).toEqual([link, link]);
 
   await expect(page).toHaveURL(/\/fr\/parametres\/evaluation$/);
   await page.reload();

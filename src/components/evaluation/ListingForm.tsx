@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 import { takeSharedListing } from "@/lib/client/shared-listing";
+import { findLink } from "@/lib/listing/find-link";
 import type { useListing } from "./use-listing";
 
 type Props = {
@@ -50,7 +51,7 @@ export function ListingForm({ listing, ready, busy }: Props) {
         {t("listingLabel")}
       </label>
       <div className="flex gap-3">
-        {/* Pas de type « url » : le partage d'une application colle le lien au milieu d'un texte. */}
+        {/* Pas de type « url » : le texte copié depuis une application entoure le lien d'une phrase, retirée ici. */}
         <input
           id="listing-link"
           inputMode="url"
@@ -58,7 +59,7 @@ export function ListingForm({ listing, ready, busy }: Props) {
           required
           maxLength={4000}
           value={link}
-          onChange={(event) => setLink(event.target.value)}
+          onChange={(event) => setLink(findLink(event.target.value) ?? event.target.value)}
           placeholder={t("listingPlaceholder")}
           aria-describedby="listing-hint"
           className="h-12 min-w-0 flex-1 border border-line bg-panel px-3 text-base"
