@@ -10,5 +10,12 @@
   "marketHint": "{n} exemplaire(s) avec prix marché.",
   "notFoundTitle": "Lien introuvable",
   "notFoundBody": "Ce lien a été révoqué ou n’existe pas.",
-  "loadFailed": "Impossible de charger ce classeur."
+  "loadFailed": "Impossible de charger ce classeur.",
+  "trade": {
+    "title": "Échanges possibles",
+    "hint": "D’après vos deux collections. À confirmer ensemble : un double n’est pas forcément à échanger.",
+    "theirs": "{n, plural, =0 {Rien pour vous chez {name}} one {# carte de {name} pour vous} other {# cartes de {name} pour vous}}",
+    "mine": "{n, plural, =0 {Aucun de vos doubles ne manque à {name}} one {# de vos doubles manque à {name}} other {# de vos doubles manquent à {name}}}",
+    "wished": "Dans vos souhaits"
+  }
 }
