@@ -32,7 +32,6 @@ const fullInclude = {
 } satisfies Prisma.TournamentInclude;
 
 export type FullTournament = Prisma.TournamentGetPayload<{ include: typeof fullInclude }>;
-export type TournamentRow = FullTournament;
 export type RoundRow = FullTournament["rounds"][number];
 export type MatchRow = RoundRow["matches"][number];
 export type PlayerRow = FullTournament["players"][number];

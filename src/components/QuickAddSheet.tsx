@@ -6,6 +6,7 @@ import { CardImage } from "@/components/CardImage";
 import { nameParts } from "@/components/CardTile";
 import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
 import { useModal } from "@/components/use-modal";
+import { useLanguageLabels } from "@/lib/client/use-language-labels";
 import { conditionOptionLabel } from "@/lib/condition-label";
 import { CURRENCIES } from "@/lib/parse";
 import type { CardDTO, ConditionDTO, PrintingDTO } from "@/lib/types";
@@ -60,13 +61,7 @@ export function QuickAddSheet({
 
   const current = printings.find((item) => item.id === printingId) ?? initial;
   const { name } = nameParts(card, current);
-  const languageLabels: Record<string, string> = {
-    en: t("common.english"),
-    fr: t("common.french"),
-    de: t("common.german"),
-    es: t("common.spanish"),
-    it: t("common.italian"),
-  };
+  const languageLabels = useLanguageLabels();
   const languages = useMemo(() => {
     const found = [...new Set(printings.map((item) => item.language))];
     const rank = (language: string) => {
