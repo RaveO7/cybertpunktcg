@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
-import { usePreferences } from "@/components/PreferencesProvider";
 import { OverlaySkeleton, ScreenError } from "@/components/site/ScreenSkeleton";
 import { Link } from "@/i18n/navigation";
 import { aggregateCollection } from "@/lib/cards/collection-stats";
@@ -36,11 +35,10 @@ export function EvaluationScreen() {
   const t = useTranslations("evaluation");
   const locale = useLocale();
   const { catalog, error, retry, items, saveLine, patchLine, deleteLine, pendingIds } = useCollection();
-  const { prefs } = usePreferences();
   const {
     photos, cards, pictured, repeats, unpictured, missed, progress, waiting, analyse, retry: retryPhotos, clear, suggest, dismiss, add, remove, choose, dropPhoto,
     addFromSet, addSingle, removeUnpictured, countRepeatsOnce, countEachPhoto,
-  } = useEvaluation(catalog, prefs.shareCorrections);
+  } = useEvaluation(catalog);
   const listing = useListing(analyse, catalog !== null);
   /** Une seule analyse à la fois, photos d'une annonce comprises. */
   const busy = progress !== null || listing.state.status === "loading";

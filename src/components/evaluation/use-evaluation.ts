@@ -81,10 +81,10 @@ export function usualCardWidth(photo: AnalysedPhoto): number {
 }
 
 /**
- * Photos analysées et cartes trouvées, gardées dans la page seulement. Avec `shareCorrections`, le morceau de photo
- * d'une carte corrigée est envoyé, sans compte, pour améliorer la reconnaissance.
+ * Photos analysées et cartes trouvées, gardées dans la page seulement. Le morceau de photo d'une carte corrigée est
+ * envoyé, sans compte, pour améliorer la reconnaissance.
  */
-export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: boolean) {
+export function useEvaluation(catalog: CatalogDTO | null) {
   const [photos, setPhotos] = useState<EvaluatedPhotoState[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
   /** Photos choisies, gardées quand la connexion a empêché leur analyse. */
@@ -335,10 +335,10 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     return { cropUrl: keepUrl(crop), printings: images.flatMap((image) => byImage.get(image) ?? []) };
   }
 
-  /** Envoie la bonne réponse d'une carte montrée sur la photo, si le membre l'accepte. */
+  /** Envoie la bonne réponse d'une carte montrée sur la photo, pour améliorer la reconnaissance. */
   function share(id: string, foundPrintingId: string | null, correctPrintingId: string, cropUrl: string | null) {
     const crop = cropUrl ? imagesRef.current.get(cropUrl) : undefined;
-    if (shareCorrections && crop) sendCorrection({ id, foundPrintingId, correctPrintingId }, crop);
+    if (crop) sendCorrection({ id, foundPrintingId, correctPrintingId }, crop);
   }
 
   /** Remplace une carte mal reconnue. */

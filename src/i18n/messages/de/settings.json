@@ -20,8 +20,6 @@
   "extensionStep2": "Öffne die Seite chrome://extensions und aktiviere den „Entwicklermodus“ (oben rechts).",
   "extensionStep3": "Klicke auf „Entpackte Erweiterung laden“ und wähle den entpackten Ordner.",
   "extensionAfter": "Öffne dann eine Anzeige bei Leboncoin, Vinted oder eBay und klicke auf das Symbol der Erweiterung.",
-  "shareCorrections": "Erkennung mit meinen Korrekturen verbessern",
-  "shareCorrectionsHint": "Wenn Sie eine Karte korrigieren, werden der Fotoausschnitt dieser Karte und die richtige Antwort ohne Ihr Konto gesendet. Das ganze Foto wird nie gesendet. Die Einstellung gilt für dieses Gerät.",
   "shareTitle": "Meine Mappe teilen",
   "shareHint": "Erstellen Sie einen geheimen Link: Freunde sehen Ihre Sammlung nur lesend (ohne Kaufpreise oder Notizen). Sie können nichts ändern.",
   "shareLink": "Freigabelink",

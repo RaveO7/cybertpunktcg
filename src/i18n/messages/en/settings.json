@@ -20,8 +20,6 @@
   "extensionStep2": "Open the chrome://extensions page, then turn on “Developer mode” (top right).",
   "extensionStep3": "Click “Load unpacked” and choose the unzipped folder.",
   "extensionAfter": "Then open a Leboncoin, Vinted or eBay listing and click the extension’s icon.",
-  "shareCorrections": "Improve recognition with my corrections",
-  "shareCorrectionsHint": "When you correct a card, the part of the photo showing that card and the right answer are sent, without your account. The whole photo is never sent. This setting applies to this device.",
   "shareTitle": "Share my binder",
   "shareHint": "Create a secret link: friends can view your collection read-only (no purchase prices or notes). They cannot edit anything.",
   "shareLink": "Share link",
