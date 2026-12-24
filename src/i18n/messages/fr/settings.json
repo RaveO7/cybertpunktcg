@@ -20,8 +20,6 @@
   "extensionStep2": "Ouvre la page chrome://extensions, puis active le « Mode développeur » (en haut à droite).",
   "extensionStep3": "Clique sur « Charger l’extension non empaquetée » et choisis le dossier décompressé.",
   "extensionAfter": "Ouvre ensuite une annonce Leboncoin, Vinted ou eBay et clique sur l’icône de l’extension.",
-  "shareCorrections": "Améliorer la reconnaissance avec mes corrections",
-  "shareCorrectionsHint": "Quand vous corrigez une carte, le morceau de photo de cette carte et la bonne réponse sont envoyés, sans votre compte. La photo entière n’est jamais envoyée. Réglage propre à cet appareil.",
   "shareTitle": "Partager mon classeur",
   "shareHint": "Créez un lien secret : vos amis voient votre collection en lecture seule (sans prix d’achat ni notes). Ils ne peuvent rien modifier.",
   "shareLink": "Lien de partage",

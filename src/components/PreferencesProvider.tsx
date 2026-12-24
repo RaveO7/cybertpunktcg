@@ -35,8 +35,7 @@ function preferencesEqual(a: UserPreferences, b: UserPreferences) {
     a.collection === b.collection &&
     a.filtersPanel === b.filtersPanel &&
     a.playLanguages[0] === b.playLanguages[0] &&
-    a.playLanguages[1] === b.playLanguages[1] &&
-    a.shareCorrections === b.shareCorrections
+    a.playLanguages[1] === b.playLanguages[1]
   );
 }
 
@@ -83,8 +82,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }
 
   function resetPrefs() {
-    // Un refus d'envoi n'est pas une préférence d'affichage : seul son propre bouton le lève.
-    const next = { ...DEFAULT_PREFERENCES, shareCorrections: clientSnapshot.shareCorrections };
+    const next = { ...DEFAULT_PREFERENCES };
     clientSnapshot = next;
     writeStoredPreferences(next);
     applyTheme(next.theme);

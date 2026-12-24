@@ -20,8 +20,6 @@
   "extensionStep2": "Abre la página chrome://extensions y activa el «Modo de desarrollador» (arriba a la derecha).",
   "extensionStep3": "Haz clic en «Cargar extensión sin empaquetar» y elige la carpeta descomprimida.",
   "extensionAfter": "Luego abre un anuncio de Leboncoin, Vinted o eBay y haz clic en el icono de la extensión.",
-  "shareCorrections": "Mejorar el reconocimiento con mis correcciones",
-  "shareCorrectionsHint": "Cuando corriges una carta, se envían el trozo de foto de esa carta y la respuesta correcta, sin tu cuenta. La foto completa nunca se envía. El ajuste se aplica a este dispositivo.",
   "shareTitle": "Compartir mi álbum",
   "shareHint": "Crea un enlace secreto: tus amigos ven tu colección en solo lectura (sin precios de compra ni notas). No pueden modificar nada.",
   "shareLink": "Enlace para compartir",
