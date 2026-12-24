@@ -6,11 +6,14 @@ import type { PrintingDTO } from "@/lib/types";
 /** Prix du lot ; « final » seulement quand toutes les photos sont analysées et toutes les cartes identifiées. */
 export function EvaluationTotal({
   printings,
+  notOwned,
   analysing,
   missedCards,
   missedPhotos,
 }: {
   printings: PrintingDTO[];
+  /** Tirages du lot absents de la collection, un exemplaire chacun. */
+  notOwned: PrintingDTO[];
   analysing: boolean;
   /** Cartes vues mais pas encore identifiées. */
   missedCards: number;
@@ -31,6 +34,7 @@ export function EvaluationTotal({
       </div>
       <p className="mt-1 text-4xl text-yellow tabular-nums">{fmt.money(total)}</p>
       <p className="mt-1 text-sm">{t("count", { n: printings.length })}</p>
+      <p className="text-sm text-cyan">{t("notOwned", { n: notOwned.length, price: fmt.money(printingsPriceTotal(notOwned).total) })}</p>
       {analysing ? <p className="text-sm text-yellow">{t("stillCounting")}</p> : null}
       {missedCards > 0 ? <p className="text-sm text-danger">{t("missed", { n: missedCards })}</p> : null}
       {missedPhotos > 0 ? <p className="text-sm text-danger">{t("missedPhotos", { n: missedPhotos })}</p> : null}

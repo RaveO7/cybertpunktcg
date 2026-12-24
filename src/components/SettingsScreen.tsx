@@ -6,6 +6,7 @@ import { useCollection } from "@/components/CollectionProvider";
 import { OfflineSection } from "@/components/OfflineSection";
 import { usePreferences } from "@/components/PreferencesProvider";
 import { PushSettingsSection } from "@/components/PushNotifications";
+import { AccountAccessSection } from "@/components/settings/AccountAccessSection";
 import { DataSection } from "@/components/settings/DataSection";
 import { DefaultsSection } from "@/components/settings/DefaultsSection";
 import { DeleteAccountSection } from "@/components/settings/DeleteAccountSection";
@@ -157,6 +158,8 @@ export function SettingsScreen() {
       <OfflineSection catalog={catalog} />
 
       <DataSection />
+
+      {user ? <AccountAccessSection /> : null}
 
       {error ? (
         <p className="mt-6 text-sm text-danger" role="alert">

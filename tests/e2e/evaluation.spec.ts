@@ -2,6 +2,7 @@ import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
+import { prisma } from "@/lib/prisma";
 import { cardPhoto } from "../helpers/card-photo";
 import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures";
 
@@ -56,10 +57,256 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
   });
   await page.getByRole("button", { name: "Ajouter des photos" }).click({ trial: true });
   await page.locator('input[type="file"]').setInputFiles({ name: "suite.jpg", mimeType: "image/jpeg", buffer: photo });
-  await expect(page.getByText("5 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  // Mêmes cartes à la même place : les mêmes exemplaires, à moins que l'utilisateur dise le contraire.
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Compter chaque photo séparément" }).click();
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Voir la photo \d en grand$/ })).toHaveCount(2);
   expect(await amount(await total.textContent())).toBeGreaterThan(after);
   expect(downloads).toEqual([]);
+});
+
+test("lien d'annonce : photos récupérées puis analysées ; site qui refuse et photo manquante signalés", async ({ page, account }) => {
+  void account;
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  let refused = true;
+  await page.route("**/api/listing-photos", (route) =>
+    refused
+      ? route.fulfill({ status: 422, json: { error: "Ce site refuse la lecture automatique de ses annonces." } })
+      : route.fulfill({ json: { title: "Lot Arasaka", photos: ["https://img.example.com/1", "https://img.example.com/2"] } }),
+  );
+  await page.route("**/api/listing-photos/photo", (route) =>
+    route.request().postDataJSON().url.endsWith("/1")
+      ? route.fulfill({ json: { type: "image/jpeg", data: photo.toString("base64") } })
+      : route.fulfill({ status: 422, json: { error: "Photo de l’annonce inaccessible." } }),
+  );
+  await page.goto("/fr/parametres/evaluation");
+  const submit = page.getByRole("button", { name: "Récupérer" });
+  await expect(submit).toBeEnabled();
+  const link = page.getByRole("textbox", { name: "Lien d’une annonce" });
+  await link.fill("https://www.leboncoin.fr/ad/jeux_jouets/1");
+  await submit.click();
+  await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
+  await expect(link).toHaveValue("https://www.leboncoin.fr/ad/jeux_jouets/1");
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-lien-refuse");
+
+  refused = false;
+  await submit.click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(link).toHaveValue("");
+  await expect(page.getByText("Ce site refuse")).toHaveCount(0);
+  await expect(page.getByText("1 photo non analysée, non comptée")).toBeVisible();
+  await expect(page.getByText("Provisoire")).toBeVisible();
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-lien");
+
+  // Autre annonce avec la même carte : un exemplaire de plus.
+  await link.fill("https://www.leboncoin.fr/ad/jeux_jouets/1");
+  await submit.click();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("1 carte vue sur plusieurs photos n’est comptée qu’une fois.")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Tout effacer" }).click();
+  await expect(page.getByText(/dans le lot/)).toHaveCount(0);
+});
+
+test("lien partagé depuis une autre application : rempli et analysé tout seul, une seule fois", async ({ page, account }) => {
+  void account;
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  const links: string[] = [];
+  let refused = true;
+  await page.route("**/api/listing-photos", (route) => {
+    links.push(route.request().postDataJSON().link);
+    return refused
+      ? route.fulfill({ status: 422, json: { error: "Ce site refuse la lecture automatique de ses annonces." } })
+      : route.fulfill({ json: { title: "Lot Arasaka", photos: ["https://img.example.com/1"] } });
+  });
+  await page.route("**/api/listing-photos/photo", (route) => route.fulfill({ json: { type: "image/jpeg", data: photo.toString("base64") } }));
+
+  const link = "https://www.leboncoin.fr/ad/jeux_jouets/1";
+  const text = `J'ai trouvé une annonce qui devrait t'intéresser : ${link}`;
+  // Adresse ouverte par le service worker (public/sw.js) après un partage.
+  const shared = `/fr/parametres/evaluation?${new URLSearchParams({ text })}`;
+
+  // Site qui refuse : le lien reste dans le champ, sans la phrase qui l'entourait.
+  await page.goto(shared);
+  await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue(link);
+  // Même texte collé à la main.
+  await page.getByRole("textbox", { name: "Lien d’une annonce" }).fill(text);
+  await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue(link);
+
+  refused = false;
+  await page.goto(shared);
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  expect(links).toEqual([link, link]);
+
+  await expect(page).toHaveURL(/\/fr\/parametres\/evaluation$/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Récupérer" })).toBeEnabled();
+  await settle(page);
+  expect(links).toHaveLength(2);
+});
+
+test("annonce envoyée par l'extension de navigateur : photos analysées, photo manquante signalée", async ({ page, account }) => {
+  void account;
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  // Tient la place du script de l'extension (extension/src/content.ts) : répond une fois, quand la page est prête.
+  await page.addInitScript((data) => {
+    let sent = false;
+    window.addEventListener("message", (event) => {
+      if (event.data?.type !== "cptcg:evaluation-ready" || sent) return;
+      sent = true;
+      window.postMessage({ type: "cptcg:listing-loading" }, location.origin);
+      const photos = [{ type: "image/jpeg", data }, null];
+      setTimeout(() => window.postMessage({ type: "cptcg:listing-photos", title: "Lot Arasaka", photos }, location.origin), 1500);
+    });
+  }, photo.toString("base64"));
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByText("Récupération des photos de l’annonce…")).toBeVisible();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("1 photo non analysée, non comptée")).toBeVisible();
+});
+
+test("carte coupée par le bord d'une photo : comptée seule, plus comptée si une autre photo la montre mieux", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  // Alt Cunningham dépasse par le haut : un peu plus du tiers est visible.
+  const cut = await cardPhoto(800, 520, [
+    { file: ALT, left: 40, top: -255, width: 290 },
+    { file: ROGUE, left: 440, top: 60, width: 290 },
+  ]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "coupee.jpg", mimeType: "image/jpeg", buffer: cut });
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  const whole = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "entiere.jpg", mimeType: "image/jpeg", buffer: whole });
+  await expect(page.getByRole("button", { name: "Voir la photo 2 en grand" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toHaveCount(1);
+});
+
+test("annonce avec le lot entier puis le détail : chaque carte comptée une fois, corrigée et retirée partout", async ({ page, account }) => {
+  void account;
+  const photos = [
+    await cardPhoto(800, 520, [{ file: ALT, left: 40, top: 40, width: 290 }, { file: ROGUE, left: 440, top: 40, width: 290 }]),
+    await cardPhoto(400, 520, [{ file: ROGUE, left: 50, top: 40, width: 290 }]),
+  ];
+  await page.route("**/api/listing-photos", (route) => route.fulfill({ json: { title: "Lot", photos: ["https://img.example.com/0", "https://img.example.com/1"] } }));
+  await page.route("**/api/listing-photos/photo", (route) =>
+    route.fulfill({ json: { type: "image/jpeg", data: photos[Number(route.request().postDataJSON().url.at(-1))].toString("base64") } }),
+  );
+  await page.goto("/fr/parametres/evaluation");
+  await page.getByRole("textbox", { name: "Lien d’une annonce" }).fill("https://www.vinted.fr/items/1");
+  await page.getByRole("button", { name: "Récupérer" }).click();
+  await expect(page.getByText("Prix final")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  await expect(page.getByText("1 carte vue sur plusieurs photos n’est comptée qu’une fois.")).toBeVisible();
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-annonce");
+
+  await page.getByRole("button", { name: "Compter chaque photo séparément" }).click();
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible();
+  await page.getByRole("button", { name: "Ne pas recompter 1 carte déjà vue sur une autre photo" }).click();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+
+  // Corrigée sur la photo de détail : la même carte de la photo d'ensemble suit.
+  await page.getByRole("button", { name: "Voir la photo 2 en grand" }).click();
+  const dialog = page.getByRole("dialog", { name: "Photo 2" });
+  await dialog.getByRole("button", { name: /^Comparer Rogue Amendiares/ }).click();
+  await dialog.getByRole("button", { name: "Changer de carte" }).click();
+  await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Placide");
+  await dialog.getByRole("button", { name: /^Choisir Placide/ }).first().click();
+  await dialog.getByRole("button", { name: "Fermer" }).click();
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  const rows = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Comparer/ }) });
+  await expect(rows.filter({ hasText: "Rogue" })).toHaveCount(0);
+  await rows.filter({ hasText: "Placide" }).getByRole("button", { name: /^Retirer/ }).click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible();
+});
+
+test("annonce : même carte photographiée à part au milieu d'autres cartes, comptée comme un deuxième exemplaire", async ({ page, account }) => {
+  void account;
+  const row = (files: string[]) => cardPhoto(1160, 480, files.map((file, i) => ({ file, left: 30 + i * 380, top: 40, width: 280 })));
+  const photos = [await row([ALT, ROGUE, "089df0e6-0000-4e6c-b6d3-d9119466b624.webp"]), await row(["317331e6-55bd-4c4d-9f50-700601f53db2.webp", ALT, "4b5dc479-0db1-46dd-859f-e7dc34d50f03.webp"])];
+  await page.route("**/api/listing-photos", (route) => route.fulfill({ json: { title: "Lot", photos: ["https://img.example.com/0", "https://img.example.com/1"] } }));
+  await page.route("**/api/listing-photos/photo", (route) =>
+    route.fulfill({ json: { type: "image/jpeg", data: photos[Number(route.request().postDataJSON().url.at(-1))].toString("base64") } }),
+  );
+  await page.goto("/fr/parametres/evaluation");
+  await page.getByRole("textbox", { name: "Lien d’une annonce" }).fill("https://www.vinted.fr/items/1");
+  await page.getByRole("button", { name: "Récupérer" }).click();
+  await expect(page.getByText("6 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  // L'utilisateur garde le dernier mot.
+  await page.getByRole("button", { name: "Ne pas recompter 1 carte déjà vue sur une autre photo" }).click();
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible();
+});
+
+test("extension entière sauf quelques numéros, en plus des photos : prix du lot et cartes absentes de la collection", async ({ page, account }) => {
+  await page.goto("/fr/parametres/evaluation");
+  await page.getByRole("button", { name: "Extension entière" }).click();
+  await page.getByRole("combobox", { name: "Extension" }).selectOption({ label: "Welcome to Night City — Retail" });
+  await expect(page.getByRole("button", { name: /^Ajouter 172 cartes au lot/ })).toBeVisible();
+  await page.getByRole("textbox", { name: "Numéros" }).fill("je les ai toutes sauf la 171 170 145 140 139 128 et 900");
+  await expect(page.getByText("6 cartes manquent au lot")).toBeVisible();
+  await expect(page.getByText("Introuvables dans cette extension : 900")).toBeVisible();
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-extension");
+  await page.getByRole("button", { name: /^Ajouter 166 cartes au lot/ }).click();
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+  await expect(page.getByText("166 cartes que vous n’avez pas")).toBeVisible();
+
+  // Tri et recherche dans la liste ; le total reste celui du lot entier.
+  const listed = page.getByRole("button", { name: /^Voir .* courbe/ });
+  await page.getByRole("combobox", { name: "Tri" }).selectOption({ label: "Numéro" });
+  await expect(listed.first()).toContainText("#001");
+  await page.getByRole("button", { name: /^Inverser l’ordre/ }).click();
+  await expect(listed.first()).toContainText("#169");
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-tri");
+  await page.getByRole("searchbox", { name: "Chercher dans le lot" }).fill("161");
+  await expect(listed).toHaveCount(1);
+  await expect(listed).toContainText("#161");
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Chercher dans le lot" }).fill("");
+
+  // Photo d'une carte de l'extension : comptée une seule fois ; retirée, elle ne revient pas par l'extension.
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Prix final")).toBeVisible();
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+  await snap(page, "evaluation-lot-complet");
+  await page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Comparer/ }) }).getByRole("button", { name: /^Retirer/ }).click();
+  await expect(page.getByText("165 cartes dans le lot")).toBeVisible();
+
+  // Numéro oublié : le formulaire est resté rempli.
+  await page.getByRole("button", { name: "Extension entière" }).click();
+  await page.getByRole("textbox", { name: "Numéros" }).fill("171 170 145 140 139 128 127");
+  await page.getByRole("button", { name: /^Ajouter 165 cartes au lot/ }).click();
+  await expect(page.getByText("165 cartes dans le lot")).toBeVisible();
+
+  // Carte ajoutée une à une : un exemplaire de plus.
+  await page.getByRole("button", { name: "Une carte" }).click();
+  await page.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Alt Cunningham");
+  await page.getByRole("button", { name: /^Choisir Alt Cunningham/ }).first().click();
+  await expect(page.getByText("166 cartes dans le lot")).toBeVisible();
+
+  // Tout le lot, cartes sans photo comprises.
+  await page.getByRole("button", { name: "Ajouter les 166 cartes à ma collection" }).click();
+  await expect(page.getByText("166 cartes ajoutées à votre collection.")).toBeVisible();
+  const saved = await prisma.collectionItem.aggregate({ where: { userId: account.id }, _sum: { quantity: true } });
+  expect(saved._sum.quantity).toBe(166);
+  await expect(page.getByRole("button", { name: /à ma collection$/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Tout effacer" }).click();
+  await expect(page.getByText(/dans le lot/)).toHaveCount(0);
 });
 
 test("analyse en échec une première fois : réessayée toute seule", async ({ page, account }) => {
@@ -129,7 +376,6 @@ test("photo en grand : comparer une carte, la corriger, puis donner celle qui a 
 });
 
 test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un double compte deux fois", async ({ page, account }) => {
-  void account;
   await page.goto("/fr/parametres/evaluation");
   await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
   // Carte en miroir : autant de détails que les autres, mais impossible à reconnaître.
@@ -165,6 +411,13 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
   await expect(page.getByText("4 cartes dans le lot")).toBeVisible();
   await expect(page.getByText("Prix final")).toBeVisible();
   await expect(page.getByText(/non reconnue/)).toHaveCount(0);
+
+  // Tout le lot en un geste ; le bouton disparaît pour ne pas l'ajouter deux fois.
+  await page.getByRole("button", { name: "Ajouter les 4 cartes à ma collection" }).click();
+  await expect(page.getByText("4 cartes ajoutées à votre collection.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /à ma collection$/ })).toHaveCount(0);
+  const saved = await prisma.collectionItem.aggregate({ where: { userId: account.id }, _sum: { quantity: true } });
+  expect(saved._sum.quantity).toBe(4);
 });
 
 test("photo touchée par le téléphone après le choix : analysée quand même ; refusée dès le choix : signalée", async ({ page, account }) => {
@@ -298,8 +551,69 @@ test("carte corrigée : envoyée sans la photo entière, sauf refus dans les par
   expect(sent).toHaveLength(1);
 });
 
+test("partage arrivé avant l'installation du service worker : demande de partager de nouveau", async ({ page, account }) => {
+  void account;
+  const response = await page.request.post("/api/share-target?lang=fr", { multipart: { text: "lot" }, maxRedirects: 0 });
+  expect(response.status()).toBe(303);
+  await page.goto(response.headers().location);
+  await expect(page.getByText("Les photos partagées ne sont pas arrivées.")).toBeVisible();
+  await expect(page).toHaveURL(/\/fr\/parametres\/evaluation$/);
+});
+
 test.describe("app installée (service worker actif)", () => {
   test.use({ serviceWorkers: "allow" });
+
+  test("captures d'écran ou lien partagés depuis une autre application : reçus par le service worker, analysés une fois", async ({ page, account }) => {
+    void account;
+    const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+    const other = await cardPhoto(400, 520, [{ file: ROGUE, left: 50, top: 40, width: 290 }]);
+    const links: string[] = [];
+    await page.route("**/api/listing-photos", (route) => {
+      links.push(route.request().postDataJSON().link);
+      return route.fulfill({ status: 422, json: { error: "Ce site refuse la lecture automatique de ses annonces." } });
+    });
+    await page.goto("/fr/parametres/evaluation");
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await settle(page);
+
+    // Même envoi qu'Android : le formulaire décrit par le manifeste.
+    const share = (text: string, images: string[]) =>
+      page.evaluate(
+        async ([text, images]) => {
+          const { share_target: target } = await (await fetch("/fr/manifest.webmanifest")).json();
+          const form = document.createElement("form");
+          Object.assign(form, { action: target.action, method: target.method, enctype: target.enctype });
+          const field = (name: string, type: string) => {
+            const input = Object.assign(document.createElement("input"), { name, type });
+            form.append(input);
+            return input;
+          };
+          field(target.params.text, "text").value = text;
+          const files = new DataTransfer();
+          for (const [i, data] of images.entries()) {
+            files.items.add(new File([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], `capture é ${i}.jpg`, { type: "image/jpeg" }));
+          }
+          const photos = field(target.params.files[0].name, "file");
+          photos.multiple = true;
+          photos.files = files.files;
+          document.body.append(form);
+          form.submit();
+        },
+        [text, images] as const,
+      );
+
+    await share("https://www.leboncoin.fr/ad/jeux/1", [photo.toString("base64"), other.toString("base64")]);
+    await expect(page.getByText("2 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+    await expect(page).toHaveURL(/\/fr\/parametres\/evaluation$/);
+    // Lien prêt mais pas demandé : les photos partagées suffisent.
+    await expect(page.getByRole("textbox", { name: "Lien d’une annonce" })).toHaveValue("https://www.leboncoin.fr/ad/jeux/1");
+    expect(links).toEqual([]);
+    expect(await page.evaluate(() => caches.has("cptcg-shared-v1"))).toBe(false);
+
+    await share("https://www.leboncoin.fr/ad/jeux/2", []);
+    await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
+    expect(links).toEqual(["https://www.leboncoin.fr/ad/jeux/2"]);
+  });
 
   test("après une mise à jour du site, l'analyse lance la nouvelle version et non celle gardée en cache", async ({ page, account }) => {
     void account;

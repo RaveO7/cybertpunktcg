@@ -118,6 +118,20 @@ describe("rapports méta", () => {
     assert.equal(report?.previousArchetypes, null);
   });
 
+  it("fiche d'une carte : decks classés qui la jouent, les plus récents, sideboard non compté", async () => {
+    const { cardMetaDecks } = await import("../../src/lib/meta-decks/card-decks");
+    const placed = await prisma.metaDeck.count({ where: { appearances: { some: {} } } });
+    const meta = await cardMetaDecks(prisma, other.id);
+    assert.deepEqual([meta.count, meta.total, meta.decks.length], [6, placed, 3]);
+    assert.deepEqual(meta.decks[0], {
+      id: deckIds.at(-1),
+      quantity: 3,
+      legends: legends.slice(0, 3).map((legend) => legend.name),
+      event: "Rapport w3",
+      placement: 1,
+    });
+  });
+
   it("slug inconnu ou rapport LJD : null", async () => {
     assert.equal(await reports.getMetaReport(prisma, `inconnu-${stamp}`, "en"), null);
     assert.equal(await reports.getMetaReport(prisma, ljd, "en"), null);

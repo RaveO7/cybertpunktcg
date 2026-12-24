@@ -37,6 +37,16 @@ const mutations: { name: string; file: string; edits: { from: string; to: string
     edits: [{ from: "if (!user?.passwordHash || !user.email || !ok) return null;", to: "if (!user?.passwordHash || !user.email) return null;" }],
   },
   {
+    name: "un ancien mot de passe en clair le reste après la connexion",
+    file: "src/lib/auth.ts",
+    edits: [{ from: "if (!isHashed(user.passwordHash)) {", to: "if (false) {" }],
+  },
+  {
+    name: "le mot de passe est stocké en clair",
+    file: "src/lib/password.ts",
+    edits: [{ from: "return `${HASH_PREFIX}${salt}$${key.toString(\"base64url\")}`;", to: "return key ? password : salt;" }],
+  },
+  {
     name: "une session périmée reste acceptée",
     file: "src/lib/auth.ts",
     edits: [{ from: "if (session.expiresAt.getTime() <= Date.now()) {\n    await dropSession(session.id);\n    return null;\n  }", to: "if (false && session.expiresAt.getTime() <= Date.now()) {\n    await dropSession(session.id);\n    return null;\n  }" }],
@@ -74,12 +84,32 @@ const mutations: { name: string; file: string; edits: { from: string; to: string
   {
     name: "la limite par e-mail dépend de l'IP",
     file: "src/app/api/auth/login/route.ts",
-    edits: [{ from: "const failureKey = `login-fail:${createHash(\"sha256\").update(email).digest(\"hex\").slice(0, 32)}`;", to: "const failureKey = clientKey(request, `login-fail:${createHash(\"sha256\").update(email).digest(\"hex\").slice(0, 32)}`);" }],
+    edits: [{ from: "const failureKey = loginFailureKey(email);", to: "const failureKey = clientKey(request, loginFailureKey(email));" }],
   },
   {
     name: "une connexion réussie consomme la limite par e-mail",
     file: "src/app/api/auth/login/route.ts",
     edits: [{ from: "const user = await authenticate(email, password);\n  if (!user) {\n    await rateLimit(failureKey, EMAIL_FAILURE_LIMIT, EMAIL_FAILURE_WINDOW_MS);\n", to: "await rateLimit(failureKey, EMAIL_FAILURE_LIMIT, EMAIL_FAILURE_WINDOW_MS);\n  const user = await authenticate(email, password);\n  if (!user) {\n" }],
+  },
+  {
+    name: "un lien de réinitialisation expiré reste valable",
+    file: "src/lib/password-reset.ts",
+    edits: [{ from: "if (!reset?.user.email || reset.expiresAt <= new Date()) return null;", to: "if (!reset?.user.email) return null;" }],
+  },
+  {
+    name: "la réinitialisation laisse les sessions ouvertes",
+    file: "src/lib/password-reset.ts",
+    edits: [{ from: "    await tx.session.deleteMany({ where: { userId: reset.userId } });\n", to: "" }],
+  },
+  {
+    name: "le mot de passe change sans vérifier l'actuel",
+    file: "src/lib/auth.ts",
+    edits: [{ from: "if (!user.passwordHash || !(await verifyPassword(current, user.passwordHash))) return false;", to: "void current;" }],
+  },
+  {
+    name: "une identité OAuth déjà liée à un autre compte est acceptée",
+    file: "src/lib/oauth.ts",
+    edits: [{ from: "return link.userId === userId;", to: "return true;" }],
   },
   {
     name: "OAuth rattache silencieusement un compte existant",
@@ -116,6 +146,32 @@ const mutations: { name: string; file: string; edits: { from: string; to: string
     file: "src/lib/sealed-opening/repository.ts",
     edits: [{ from: "where: { userId },\n    select: openingSelect,", to: "where: {},\n    select: openingSelect," }],
   },
+  {
+    name: "un visiteur sans compte fait lire des annonces au serveur",
+    file: "src/app/api/listing-photos/route.ts",
+    edits: [
+      { from: "  if (!user) return sessionRequired(request);\n", to: "" },
+      { from: "user.id", to: "\"visiteur\"" },
+    ],
+  },
+  {
+    name: "un visiteur sans compte fait lire des photos au serveur",
+    file: "src/app/api/listing-photos/photo/route.ts",
+    edits: [
+      { from: "  if (!user) return sessionRequired(request);\n", to: "" },
+      { from: "user.id", to: "\"visiteur\"" },
+    ],
+  },
+  {
+    name: "un lien d'annonce atteint une machine interne par son nom de domaine",
+    file: "src/lib/listing/public-fetch.ts",
+    edits: [{ from: "if (!addresses.every(({ address }) => isPublicAddress(address)))", to: "if (addresses.length === 0)" }],
+  },
+  {
+    name: "un lien d'annonce atteint une adresse IP écrite telle quelle",
+    file: "src/lib/listing/public-fetch.ts",
+    edits: [{ from: " && isIP(url.hostname.replace(/^\\[|\\]$/g, \"\")) === 0", to: "" }],
+  },
 ];
 
 function read(file: string) {
@@ -127,7 +183,7 @@ function write(file: string, contents: string) {
 }
 
 function runTests() {
-  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts"], {
+  return spawnSync("npx", ["vitest", "run", "tests/db/account.test.ts", "tests/db/security.test.ts", "tests/db/sealed-openings.test.ts", "tests/db/password-reset.test.ts", "tests/db/oauth.test.ts", "tests/db/auth.test.ts", "tests/db/listing-photos.test.ts", "tests/unit/listing-public-fetch.test.ts"], {
     cwd: root,
     encoding: "utf8",
     shell: true,

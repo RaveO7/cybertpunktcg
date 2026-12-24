@@ -29,7 +29,10 @@
     "registerFailed": "No se pudo crear la cuenta.",
     "unknownProvider": "Proveedor desconocido.",
     "providerNotConfigured": "El inicio de sesión con {provider} no está configurado.",
-    "oauthIncomplete": "Configuración OAuth incompleta (falta el secreto de state)."
+    "oauthIncomplete": "Configuración OAuth incompleta (falta el secreto de state).",
+    "wrongPassword": "La contraseña actual es incorrecta.",
+    "resetUnavailable": "El restablecimiento por correo no está disponible por el momento.",
+    "resetLinkInvalid": "Este enlace ya no es válido. Solicita uno nuevo."
   },
   "collection": {
     "invalidQuantity": "Cantidad no válida.",
@@ -242,5 +245,16 @@
     "cardNotFound": "No se encontró una carta del contenido.",
     "tooManyCards": "Demasiadas cartas en el contenido.",
     "failed": "No se pudo guardar la apertura."
+  },
+  "mail": {
+    "resetSubject": "Elige una nueva contraseña",
+    "resetBody": "Hola:\n\nPara elegir una nueva contraseña, abre este enlace en los próximos {minutes} minutos:\n\n{url}\n\n¿No lo has pedido tú? Ignora este correo: tu contraseña no cambia."
+  },
+  "listing": {
+    "notFound": "Anuncio no encontrado: puede que se haya eliminado o vendido.",
+    "refused": "Este sitio no permite leer sus anuncios automáticamente. Haz capturas de pantalla de las fotos y añádelas con el botón de fotos.",
+    "unreachable": "No se puede abrir este anuncio. Comprueba el enlace o inténtalo más tarde.",
+    "noPhoto": "No se ha encontrado ninguna foto en esta dirección. Comprueba que el enlace lleve a un solo anuncio o añade capturas de pantalla.",
+    "photoUnavailable": "Foto del anuncio no disponible."
   }
 }

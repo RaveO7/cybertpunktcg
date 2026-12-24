@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { useLanguageLabels } from "@/lib/client/use-language-labels";
 import { extensionValue } from "@/lib/cards/printings";
 import { sealedBrowseFilters } from "@/lib/cards/filters";
 import {
@@ -37,13 +38,7 @@ export function FilterPanel({
   onClose?: () => void;
 }) {
   const t = useTranslations();
-  const languageLabels: Record<string, string> = {
-    en: t("common.english"),
-    fr: t("common.french"),
-    de: t("common.german"),
-    es: t("common.spanish"),
-    it: t("common.italian"),
-  };
+  const languageLabels = useLanguageLabels();
   const collectionHelp: Record<Filters["collection"], string> = {
     all: t("filters.helpAll"),
     owned: t("filters.helpOwned"),

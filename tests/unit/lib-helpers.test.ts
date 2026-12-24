@@ -35,7 +35,7 @@ import {
   readStoredPreferences,
   writeStoredPreferences,
 } from "../../src/lib/preferences";
-import { dummyPasswordHash, hashPassword, verifyPassword } from "../../src/lib/password";
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from "../../src/lib/password";
 import {
   displaySetName,
   extensionsFor,
@@ -310,11 +310,15 @@ describe("preferences", () => {
 });
 
 describe("password (partie pure)", () => {
-  it("stockage en clair : le « hash » est le mot de passe", async () => {
-    assert.equal(await hashPassword("s3cret pass"), "s3cret pass");
+  it("hache avec un sel différent à chaque fois, sans garder le mot de passe", async () => {
+    const [first, second] = [await hashPassword("s3cret pass"), await hashPassword("s3cret pass")];
+    assert.match(first, /^scrypt\$[\w-]{22}\$[\w-]{86}$/);
+    assert.notEqual(first, second);
+    assert.equal(await verifyPassword("s3cret pass", first), true);
+    assert.equal(await verifyPassword("s3cret Pass", first), false);
   });
 
-  it("vérifie un mot de passe en clair, sensible à la casse et à la longueur", async () => {
+  it("vérifie un ancien mot de passe en clair, sensible à la casse et à la longueur", async () => {
     assert.equal(await verifyPassword("abcdefgh", "abcdefgh"), true);
     assert.equal(await verifyPassword("abcdefgH", "abcdefgh"), false);
     assert.equal(await verifyPassword("abcdefg", "abcdefgh"), false);
@@ -342,10 +346,8 @@ describe("password (partie pure)", () => {
   });
 
   it("le hash factice ne correspond à aucun mot de passe saisissable usuel", async () => {
-    const dummy = await dummyPasswordHash();
-    assert.equal(dummy.startsWith("scrypt$"), false);
-    assert.equal(await verifyPassword("", dummy), false);
-    assert.equal(await verifyPassword("dummy-password-not-used", dummy), false);
+    assert.equal(await verifyPassword("", DUMMY_PASSWORD_HASH), false);
+    assert.equal(await verifyPassword("inconnu", DUMMY_PASSWORD_HASH), false);
   });
 });
 

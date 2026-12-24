@@ -29,7 +29,10 @@
     "registerFailed": "Konto konnte nicht erstellt werden.",
     "unknownProvider": "Unbekannter Anbieter.",
     "providerNotConfigured": "Anmeldung mit {provider} ist nicht eingerichtet.",
-    "oauthIncomplete": "Unvollständige OAuth-Konfiguration (State-Secret fehlt)."
+    "oauthIncomplete": "Unvollständige OAuth-Konfiguration (State-Secret fehlt).",
+    "wrongPassword": "Aktuelles Passwort ist falsch.",
+    "resetUnavailable": "Das Zurücksetzen per E-Mail ist derzeit nicht verfügbar.",
+    "resetLinkInvalid": "Dieser Link ist nicht mehr gültig. Fordere einen neuen an."
   },
   "collection": {
     "invalidQuantity": "Ungültige Anzahl.",
@@ -242,5 +245,16 @@
     "cardNotFound": "Eine Karte des Inhalts wurde nicht gefunden.",
     "tooManyCards": "Zu viele Karten im Inhalt.",
     "failed": "Die Öffnung konnte nicht gespeichert werden."
+  },
+  "mail": {
+    "resetSubject": "Neues Passwort wählen",
+    "resetBody": "Hallo,\n\num ein neues Passwort zu wählen, öffne diesen Link innerhalb von {minutes} Minuten:\n\n{url}\n\nDu hast nichts angefordert? Ignoriere diese E-Mail: Dein Passwort bleibt unverändert."
+  },
+  "listing": {
+    "notFound": "Anzeige nicht gefunden: Sie wurde vielleicht gelöscht oder verkauft.",
+    "refused": "Diese Website erlaubt kein automatisches Lesen ihrer Anzeigen. Mach Screenshots der Fotos und füge sie über die Foto-Schaltfläche hinzu.",
+    "unreachable": "Diese Anzeige lässt sich nicht öffnen. Prüfe den Link oder versuche es später erneut.",
+    "noPhoto": "Unter dieser Adresse wurde kein Foto gefunden. Prüfe, ob der Link zu einer einzelnen Anzeige führt, oder füge Screenshots hinzu.",
+    "photoUnavailable": "Foto der Anzeige nicht verfügbar."
   }
 }

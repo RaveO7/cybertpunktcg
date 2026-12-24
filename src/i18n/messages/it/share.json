@@ -10,5 +10,12 @@
   "marketHint": "{n} esemplare/i con prezzo di mercato.",
   "notFoundTitle": "Link non trovato",
   "notFoundBody": "Questo link è stato revocato o non esiste.",
-  "loadFailed": "Impossibile caricare questo album."
+  "loadFailed": "Impossibile caricare questo album.",
+  "trade": {
+    "title": "Scambi possibili",
+    "hint": "In base alle vostre due collezioni. Da confermare insieme: un doppione non è sempre da scambiare.",
+    "theirs": "{n, plural, =0 {Niente per te da {name}} one {# carta di {name} per te} other {# carte di {name} per te}}",
+    "mine": "{n, plural, =0 {A {name} non manca nessuno dei tuoi doppioni} one {A {name} manca # dei tuoi doppioni} other {A {name} mancano # dei tuoi doppioni}}",
+    "wished": "Nella tua lista dei desideri"
+  }
 }

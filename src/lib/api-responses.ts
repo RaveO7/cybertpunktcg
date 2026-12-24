@@ -95,7 +95,19 @@ export const sharedBinderSchema = z.object({
   items: z.array(collectionItemSchema),
 });
 
-export const oauthProvidersSchema = z.object({ google: z.boolean(), apple: z.boolean() });
+export const oauthProvidersSchema = z.object({ google: z.boolean(), apple: z.boolean(), passwordReset: z.boolean() });
+
+/** Moyens de connexion du compte : mot de passe, et fournisseurs proposés (déjà liés ou non). */
+export const accountAccessSchema = z.object({
+  hasPassword: z.boolean(),
+  providers: z.array(z.object({ provider: z.enum(["google", "apple"]), linked: z.boolean() })),
+});
+
+/** Adresse du fournisseur où continuer pour lier son compte. */
+export const oauthLinkSchema = z.object({ url: z.string() });
+
+/** Mot de passe réinitialisé : adresse du compte, pour s'y connecter aussitôt. */
+export const passwordResetSchema = z.object({ email: z.string() });
 
 /** Lien de partage (classeur ou deck). */
 export const shareInfoSchema = z.discriminatedUnion("active", [
@@ -127,9 +139,6 @@ export const wishlistBulkSchema = z.object({
   alreadyPresent: z.number(),
   items: z.array(wishlistItemSchema),
 });
-
-/** Suppression (souhait, deck) : id supprimé, null s'il n'existait plus. */
-export const deletedSchema = z.object({ deletedId: z.nullable(z.string()) });
 
 // --- Decks ---
 
@@ -635,3 +644,13 @@ export const commandResultSchema = z.object({
   data: z.optional(z.record(z.string(), z.unknown())),
   replayed: z.optional(z.boolean()),
 });
+
+// --- Annonce à évaluer ---
+
+export const listingSchema = z.object({ title: z.string(), photos: z.array(z.string()) });
+
+/** Photo d'une annonce, en base64. */
+export const listingPhotoSchema = z.object({ type: z.string(), data: z.string() });
+
+/** Annonce déposée par l'extension de navigateur ; null : photo que le site n'a pas donnée. */
+export const extensionListingSchema = z.object({ title: z.string(), photos: z.array(z.nullable(listingPhotoSchema)) });

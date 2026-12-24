@@ -18,6 +18,18 @@ Les boutons apparaissent seulement si les variables d'environnement correspondan
 - `APP_URL` : origine publique de l'app (`http://localhost:3000` en local), utilisée pour construire les redirections OAuth.
 - `OAUTH_STATE_SECRET` (recommandé) : secret pour signer le paramètre `state` OAuth.
 
+Un compte existant lie Google ou Apple depuis ses paramètres (« Connexion au compte »).
+
+### Mot de passe oublié
+
+Le lien « Mot de passe oublié ? » apparaît quand ces trois variables sont définies (envoi par [Resend](https://resend.com)) :
+
+- `RESEND_API_KEY` : clé d'API, à garder secrète.
+- `EMAIL_FROM` : expéditeur, sur un domaine vérifié chez Resend (`TCG Tracker <compte@votre-domaine>`). Une adresse `*.vercel.app` ne peut pas être vérifiée.
+- `APP_URL` : adresse publique du site, utilisée dans le lien envoyé.
+
+Le lien vaut 60 minutes, une seule fois, et ferme toutes les sessions du compte. Avant de l'activer, citer Resend parmi les prestataires de la page Confidentialité.
+
 ### Robustesse et suivi des erreurs
 
 - **Limiteur de débit** (connexion, inscription) : compteurs stockés en base (table `RateLimit`), donc partagés entre toutes les instances Vercel. L'IP vient de `x-real-ip` / `x-forwarded-for`, lus automatiquement sur Vercel ; derrière un autre proxy, définir `TRUST_PROXY=1`. Les compteurs expirés sont purgés par le cron quotidien.
@@ -28,6 +40,10 @@ Les boutons apparaissent seulement si les variables d'environnement correspondan
 Après avoir modifié le schéma Prisma, arrêtez le serveur de dev puis lancez `npx prisma generate` (le fichier moteur Prisma est parfois verrouillé tant que Node tourne).
 
 Aucun prix de marché n'est inventé. Un prix d'achat peut être saisi sur une ligne de collection. La valeur marché reste vide tant que le guide Cardmarket n'est pas importé.
+
+## Extension de navigateur
+
+Un clic depuis une annonce Leboncoin, Vinted ou eBay envoie ses photos vers la page Évaluation : construction (`npm run extension`) et installation dans [extension/README.md](extension/README.md).
 
 ## Prix Cardmarket
 

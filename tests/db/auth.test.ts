@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import {
   authenticate,
   createSession,
+  hashClearPasswords,
   refreshSession,
   registerAccount,
   SESSION_COOKIE,
@@ -28,9 +29,9 @@ afterAll(async () => {
 });
 
 describe("mots de passe", () => {
-  it("stocke le mot de passe tel quel et le vérifie", async () => {
+  it("ne stocke pas le mot de passe et le vérifie", async () => {
     const roundtrip = await hashPassword(password);
-    assert.equal(roundtrip, password, "password stored in clear");
+    assert.ok(!roundtrip.includes(password), "password stored in clear");
     assert.ok(await verifyPassword(password, roundtrip));
     assert.equal(await verifyPassword("autre-mot", roundtrip), false, "password mismatch accepted");
   });
@@ -76,11 +77,34 @@ describe("inscription et connexion", () => {
     assert.equal(await authenticate(`absent-${stamp}@example.com`, password), null, "unknown accepted");
   });
 
-  it("remplace un ancien hachage à la connexion", async () => {
-    await prisma.user.update({ where: { id: accountId }, data: { passwordHash: legacyHash(password) } });
+  const storedPassword = async () => (await prisma.user.findUniqueOrThrow({ where: { id: accountId } })).passwordHash;
+
+  it("garde un ancien hachage à la connexion", async () => {
+    const legacy = legacyHash(password);
+    await prisma.user.update({ where: { id: accountId }, data: { passwordHash: legacy } });
     assert.equal((await authenticate(email, password))?.id, accountId, "legacy login");
-    const upgraded = await prisma.user.findUnique({ where: { id: accountId } });
-    assert.equal(upgraded?.passwordHash, password, "legacy hash not replaced by clear password");
+    assert.equal(await storedPassword(), legacy);
+  });
+
+  it("hache un ancien mot de passe en clair à la connexion", async () => {
+    await prisma.user.update({ where: { id: accountId }, data: { passwordHash: password } });
+    assert.equal(await authenticate(email, "mauvaisxx"), null);
+    assert.equal(await storedPassword(), password, "un mauvais mot de passe ne change rien");
+    assert.equal((await authenticate(email, password))?.id, accountId);
+    assert.match((await storedPassword()) ?? "", /^scrypt\$/);
+    assert.equal((await authenticate(email, password))?.id, accountId, "connexion suivante");
+  });
+
+  it("tâche quotidienne : hache les mots de passe en clair, laisse les autres comptes intacts", async () => {
+    const hashed = legacyHash("autre");
+    const other = await prisma.user.create({ data: { displayName: "Haché", passwordHash: hashed } });
+    createdUserIds.push(other.id);
+    await prisma.user.update({ where: { id: accountId }, data: { passwordHash: password } });
+    await hashClearPasswords();
+    assert.match((await storedPassword()) ?? "", /^scrypt\$/);
+    assert.equal((await authenticate(email, password))?.id, accountId);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: other.id } })).passwordHash, hashed);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: localId } })).passwordHash, null);
   });
 });
 

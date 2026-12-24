@@ -11,12 +11,15 @@ import type { EvaluatedCard } from "./use-evaluation";
 export function EvaluationRow({
   card: { number, printing, uncertain, cropUrl },
   title,
+  notOwned,
   onOpen,
   onCompare,
   onRemove,
 }: {
   card: EvaluatedCard;
   title: string;
+  /** Tirage absent de la collection. */
+  notOwned: boolean;
   onOpen: () => void;
   onCompare: () => void;
   onRemove: () => void;
@@ -46,7 +49,8 @@ export function EvaluationRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start gap-2">
           <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left hover:text-cyan">
-            <span className="font-mono text-xs text-cyan">{number}. </span>
+            {/* Même pastille que sur la photo : ce n'est pas un rang dans la liste, qui peut être triée autrement. */}
+            <span className="mr-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-black px-1 font-mono text-xs text-white">{number}</span>
             {title}
           </button>
           <span className="shrink-0 text-right font-mono text-base tabular-nums">
@@ -59,6 +63,7 @@ export function EvaluationRow({
           </span>
         </div>
         <p className="font-mono text-xs text-muted">{printingLabel(printing)}</p>
+        {notOwned ? <p className="text-xs text-cyan">{t("notOwnedBadge")}</p> : null}
         {uncertain ? <p className="text-xs text-yellow">{t("check")}</p> : null}
         <div className="flex items-center justify-between gap-2">
           <button type="button" onClick={onCompare} aria-label={t("compare", { name: title })} className="min-h-11 text-sm text-cyan hover:underline">

@@ -1,18 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type Quad, quadBounds } from "@/lib/card-recognition/geometry";
+import { type Quad, quadBounds, visibleShare } from "@/lib/card-recognition/geometry";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
 import { sendCorrection } from "@/lib/client/card-corrections";
 import { copyPhotos } from "@/lib/client/copy-photos";
 import { createPhotoRecognizer, type PhotoCard, type PhotoRecognizer, type PhotoResult } from "@/lib/client/recognize-photos";
 import type { CatalogDTO, PrintingDTO } from "@/lib/types";
+import { CUT_SHARE, dropCutRepeats } from "./cut-repeats";
 import { dropRetried } from "./drop-retried";
+import { repeatedCopies } from "./same-copies";
 
 type Recognized = Extract<PhotoResult, { status: "ok" }>;
 type CardWithUrl = PhotoCard & { cropUrl: string };
 
-export type AnalysedPhoto = { id: string; name: string } & Omit<Recognized, "cards" | "missed"> & {
+/** Photos choisies par l'utilisateur ; celles d'une annonce portent l'identifiant de l'annonce. */
+const OWN_PHOTOS = "";
+
+export type AnalysedPhoto = { id: string; name: string; source: string } & Omit<Recognized, "cards" | "missed"> & {
     url: string;
     cards: CardWithUrl[];
     missed: { quad: Quad; cropUrl: string }[];
@@ -23,6 +28,12 @@ export type EvaluatedPhotoState = AnalysedPhoto | RejectedPhoto;
 export type EvaluatedCard = {
   id: string;
   photoId: string;
+  /** Annonce de la photo, ou `OWN_PHOTOS`. */
+  source: string;
+  /** Carte déjà comptée sur une autre photo : celle qui compte, dont elle porte le numéro. */
+  repeatOf: string | null;
+  /** Tirages que la photo ne départage pas de celui choisi. */
+  lookalikes: ReadonlySet<string>;
   /** Numéro affiché sur la photo et dans la liste. */
   number: number;
   printing: PrintingDTO;
@@ -39,6 +50,9 @@ export type EvaluatedCard = {
 /** Carte ratée par la reconnaissance, donnée par l'utilisateur. */
 type AddedCard = { id: string; photoId: string; printingId: string; quad: Quad | null; cropUrl: string | null };
 
+/** Carte du lot ajoutée sans photo. */
+export type UnpicturedCard = { id: string; printing: PrintingDTO };
+
 /** Carte vue sur une photo mais pas reconnue : à identifier. */
 export type MissedCard = { id: string; photoId: string; quad: Quad; cropUrl: string };
 
@@ -47,6 +61,18 @@ export type SpotSuggestion = { cropUrl: string; printings: PrintingDTO[] };
 
 /** Téléchargement des cartes connues (`share` : part reçue), puis analyse des photos. */
 type Progress = { step: "download"; share: number } | { step: "photos"; done: number; total: number };
+
+/**
+ * Cartes vues sur plusieurs photos : « auto » reconnaît un même exemplaire, « each » les compte à chaque photo,
+ * « once » une seule fois.
+ */
+type RepeatMode = "auto" | "each" | "once";
+
+/** Cadre de la partie analysée, dans le repère des coins des cartes. */
+const frameOf = ({ width, rows }: AnalysedPhoto) => ({ left: 0, width, ...rows });
+
+const framesOf = (photos: EvaluatedPhotoState[]) =>
+  new Map(photos.flatMap((photo) => (photo.status === "ok" ? [[photo.id, frameOf(photo)] as const] : [])));
 
 /** Largeur du cadre d'une carte montrée du doigt : celle des cartes voisines, sinon un cinquième de la photo. */
 export function usualCardWidth(photo: AnalysedPhoto): number {
@@ -62,11 +88,16 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
   const [photos, setPhotos] = useState<EvaluatedPhotoState[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
   /** Photos choisies, gardées quand la connexion a empêché leur analyse. */
-  const [waiting, setWaiting] = useState<File[]>([]);
+  const [waiting, setWaiting] = useState<{ file: File; source: string }[]>([]);
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>("auto");
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [corrected, setCorrected] = useState<ReadonlyMap<string, string>>(new Map());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   const [added, setAdded] = useState<AddedCard[]>([]);
+  /** Cartes ajoutées une à une, sans photo : chacune compte pour un exemplaire de plus. */
+  const [singles, setSingles] = useState<{ id: string; printingId: string }[]>([]);
+  /** Tirages d'extensions entières : ceux déjà sur les photos ne sont pas comptés deux fois. */
+  const [fromSets, setFromSets] = useState<ReadonlySet<string>>(new Set());
   const abortRef = useRef<AbortController | null>(null);
   const recognizerRef = useRef<PhotoRecognizer | null>(null);
   /** Images affichées, par adresse. */
@@ -85,41 +116,77 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     [],
   );
 
-  const cards = useMemo<EvaluatedCard[]>(() => {
+  const pictured = useMemo<EvaluatedCard[]>(() => {
     if (!catalog) return [];
     const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
-    const all = photos.flatMap((photo) => {
+    const recognized = photos.flatMap((photo) => {
       if (photo.status !== "ok") return [];
-      const found = selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain }, i) => ({
+      return selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain, lookalikes }, i) => ({
         id: `${photo.id}:${i}`,
         photoId: photo.id,
+        source: photo.source,
         printing,
         foundId: printing.id,
         uncertain,
+        lookalikes,
         quad: card.quad,
         cropUrl: card.cropUrl,
+        visible: visibleShare(card.quad, frameOf(photo)),
       }));
+    });
+    const counted = dropCutRepeats(recognized);
+    const all = photos.flatMap((photo): Omit<EvaluatedCard, "number" | "repeatOf">[] => {
+      if (photo.status !== "ok") return [];
+      const { source } = photo;
+      const found = counted.filter(({ photoId }) => photoId === photo.id).map(({ visible: _visible, ...card }) => card);
       const byHand = added.flatMap(({ id, photoId, printingId, quad, cropUrl }) => {
         const printing = photoId === photo.id ? printings.get(printingId) : undefined;
-        return printing ? [{ id, photoId, printing, foundId: null, uncertain: false, quad, cropUrl }] : [];
+        return printing ? [{ id, photoId, source, printing, foundId: null, uncertain: false, lookalikes: new Set<string>(), quad, cropUrl }] : [];
       });
       return [...found, ...byHand];
     });
-    return all
+    const shown = all
       .filter((card) => !removed.has(card.id))
-      .map((card, i) => {
+      .map((card) => {
         const chosen = printings.get(corrected.get(card.id) ?? "");
-        return { ...card, number: i + 1, ...(chosen ? { printing: chosen, uncertain: false } : {}) };
+        return chosen ? { ...card, printing: chosen, uncertain: false, lookalikes: new Set<string>() } : card;
       });
-  }, [catalog, photos, added, removed, corrected]);
+    const repeats = repeatMode === "each" ? new Map<string, string>() : repeatedCopies(shown, framesOf(photos), repeatMode === "once");
+    // Numérotées dans l'ordre où on les voit, même si c'est une autre photo qui compte.
+    const numbered = [...new Set(shown.map(({ id }) => repeats.get(id) ?? id))];
+    const numbers = new Map(numbered.map((id, i) => [id, i + 1]));
+    return shown.map((card) => {
+      const repeatOf = repeats.get(card.id) ?? null;
+      return { ...card, repeatOf, number: numbers.get(repeatOf ?? card.id)! };
+    });
+  }, [catalog, photos, added, removed, corrected, repeatMode]);
+  /** Cartes comptées ; les autres de `pictured` ne servent qu'à les montrer sur leur photo. */
+  const cards = useMemo(() => pictured.filter(({ repeatOf }) => repeatOf === null), [pictured]);
+  /** Cartes en moins si l'utilisateur dit que toutes les photos montrent les mêmes. */
+  const repeats = useMemo(() => repeatedCopies(cards, framesOf(photos), true).size, [cards, photos]);
+
+  const unpictured = useMemo<UnpicturedCard[]>(() => {
+    if (!catalog) return [];
+    const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
+    const onPhotos = new Set(cards.map(({ printing }) => printing.id));
+    const setEntries = [...fromSets].filter((id) => !onPhotos.has(id)).map((printingId) => ({ id: printingId, printingId }));
+    return [...singles, ...setEntries].flatMap(({ id, printingId }) => {
+      const printing = printings.get(printingId);
+      return printing ? [{ id, printing }] : [];
+    });
+  }, [catalog, cards, singles, fromSets]);
 
   // Une carte identifiée garde le cadre de la place où elle manquait.
   const identified = new Set(added.filter(({ id }) => !removed.has(id)).map(({ quad }) => quad));
+  const analysedPhotos = photos.filter((photo) => photo.status === "ok");
+  // Un bout de carte au bord d'une photo est illisible, et la carte est presque toujours entière sur une autre.
+  const isCutScrap = (photo: AnalysedPhoto, quad: Quad) =>
+    visibleShare(quad, frameOf(photo)) < CUT_SHARE && analysedPhotos.some(({ id, source }) => source === photo.source && id !== photo.id);
   const missed = photos.flatMap((photo): MissedCard[] =>
     photo.status === "ok"
       ? photo.missed
           .map((spot, i) => ({ id: `${photo.id}:missed:${i}`, photoId: photo.id, ...spot }))
-          .filter(({ id, quad }) => !dismissed.has(id) && !identified.has(quad))
+          .filter(({ id, quad }) => !dismissed.has(id) && !identified.has(quad) && !isCutScrap(photo, quad))
       : [],
   );
 
@@ -129,7 +196,9 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     return url;
   }
 
-  async function analyse(chosen: File[]) {
+  /** Analyse des photos ; `listing` : identifiant de l'annonce d'où elles viennent, qui forme un seul lot. */
+  async function analyse(chosen: File[], listing?: string) {
+    const source = listing ?? OWN_PHOTOS;
     const controller = (abortRef.current ??= new AbortController());
     setProgress({ step: "download", share: 0 });
     const copies = await copyPhotos(chosen);
@@ -138,7 +207,7 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     // Une photo en échec choisie de nouveau remplace son échec, qui sinon resterait compté.
     const names = chosen.map(({ name }) => name);
     setPhotos((current) => [...dropRetried(current, names), ...lost]);
-    const files = [...waiting, ...copies.flatMap((copy) => (copy.status === "ok" ? [copy.file] : []))];
+    const files = [...waiting, ...copies.flatMap((copy) => (copy.status === "ok" ? [{ file: copy.file, source }] : []))];
     if (files.length === 0) {
       setProgress(null);
       return;
@@ -157,13 +226,15 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
         return;
       }
       setProgress({ step: "photos", done: 0, total: files.length });
-      await recognizer.recognize(files, controller.signal, (file, result) => {
+      const sources = new Map(files.map((entry) => [entry.file, entry.source]));
+      await recognizer.recognize([...sources.keys()], controller.signal, (file, result) => {
         const base = { id: crypto.randomUUID(), name: file.name };
         const photo: EvaluatedPhotoState =
           result.status === "ok"
             ? {
                 ...base,
                 ...result,
+                source: sources.get(file)!,
                 url: keepUrl(result.preview),
                 cards: result.cards.map((card) => ({ ...card, cropUrl: keepUrl(card.crop) })),
                 missed: result.missed.map(({ quad, crop }) => ({ quad, cropUrl: keepUrl(crop) })),
@@ -198,6 +269,48 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     setDismissed(new Set());
     setRemoved(new Set());
     setCorrected(new Map());
+    setSingles([]);
+    setFromSets(new Set());
+    setRepeatMode("auto");
+  }
+
+  /** Met une partie d'extension dans le lot ; `excluded` en sort, pour corriger un ajout précédent. */
+  function addFromSet(included: PrintingDTO[], excluded: PrintingDTO[]) {
+    const alone = new Set(singles.map(({ printingId }) => printingId));
+    setFromSets((current) => {
+      const next = new Set(current);
+      for (const { id } of excluded) next.delete(id);
+      for (const { id } of included) if (!alone.has(id)) next.add(id);
+      return next;
+    });
+  }
+
+  function dropFromSets(printingId: string) {
+    setFromSets((current) => new Set([...current].filter((id) => id !== printingId)));
+  }
+
+  function removeUnpictured(id: string) {
+    setSingles((current) => current.filter((single) => single.id !== id));
+    dropFromSets(id);
+  }
+
+  /** La carte et ses autres apparitions déjà comptées avec elle : une seule vraie carte, corrigée ou retirée partout. */
+  function sameCard(id: string): string[] {
+    const counted = pictured.find((card) => card.id === id)?.repeatOf ?? id;
+    return [counted, ...pictured.filter(({ repeatOf }) => repeatOf === counted).map((card) => card.id)];
+  }
+
+  /** Retire une carte d'une photo ; venue aussi d'une extension entière, elle ne doit pas revenir par là. */
+  function remove(id: string) {
+    setRemoved((current) => new Set([...current, ...sameCard(id)]));
+    const card = pictured.find((entry) => entry.id === id);
+    if (card) dropFromSets(card.printing.id);
+  }
+
+  /** Compte moins de doubles : d'abord ceux que l'application reconnaît, puis tous ceux des autres photos. */
+  function countRepeatsOnce() {
+    const found = repeatMode === "each" && repeatedCopies(pictured, framesOf(photos), false).size > 0;
+    setRepeatMode(found ? "auto" : "once");
   }
 
   /** Tirages qui ressemblent à la carte d'un endroit de la photo ; cherchés une seule fois par cadre. */
@@ -230,8 +343,8 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
 
   /** Remplace une carte mal reconnue. */
   function choose(id: string, printingId: string) {
-    setCorrected((current) => new Map(current).set(id, printingId));
-    const card = cards.find((entry) => entry.id === id);
+    setCorrected((current) => new Map([...current, ...sameCard(id).map((same) => [same, printingId] as const)]));
+    const card = pictured.find((entry) => entry.id === id);
     if (card) share(id, card.foundId, printingId, card.cropUrl);
   }
 
@@ -246,6 +359,8 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
   return {
     photos,
     cards,
+    pictured,
+    repeats,
     missed,
     progress,
     waiting: waiting.length,
@@ -256,7 +371,13 @@ export function useEvaluation(catalog: CatalogDTO | null, shareCorrections: bool
     add,
     dropPhoto: (id: string) => setPhotos((current) => current.filter((photo) => photo.id !== id)),
     dismiss: (id: string) => setDismissed((current) => new Set(current).add(id)),
-    remove: (id: string) => setRemoved((current) => new Set(current).add(id)),
+    remove,
+    countRepeatsOnce,
+    countEachPhoto: () => setRepeatMode("each"),
+    unpictured,
+    addFromSet,
+    addSingle: (printingId: string) => setSingles((current) => [...current, { id: crypto.randomUUID(), printingId }]),
+    removeUnpictured,
     choose,
   };
 }

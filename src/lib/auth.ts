@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import type { NextResponse } from "next/server";
 import { reportError } from "@/lib/monitoring";
 import { prisma } from "@/lib/prisma";
-import { dummyPasswordHash, hashPassword, verifyPassword } from "@/lib/password";
+import { DUMMY_PASSWORD_HASH, HASH_PREFIX, hashPassword, isHashed, verifyPassword } from "@/lib/password";
 import { isCurrency, type CurrencyCode } from "@/lib/parse";
 import type { AuthUser } from "@/lib/types";
 
@@ -68,7 +68,8 @@ export function normalizeDisplayName(value: unknown) {
   return name;
 }
 
-function hashToken(token: string) {
+/** Empreinte d'un jeton secret (session, lien de réinitialisation) : seule elle est stockée. */
+export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -246,13 +247,47 @@ export async function registerAccount(input: {
   }
 }
 
+/** Compteur des échecs de connexion d'une adresse, sans l'écrire en clair. */
+export function loginFailureKey(email: string) {
+  return `login-fail:${hashToken(email).slice(0, 32)}`;
+}
+
+/** Change le mot de passe et ferme les autres sessions du compte ; faux si le mot de passe actuel est incorrect. */
+export async function changePassword(request: Request, userId: string, current: string, next: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } });
+  if (!user.passwordHash || !(await verifyPassword(current, user.passwordHash))) return false;
+  const passwordHash = await hashPassword(next);
+  const token = readSessionToken(request);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+    prisma.session.deleteMany({ where: { userId, ...(token ? { NOT: { tokenHash: hashToken(token) } } : {}) } }),
+    prisma.passwordReset.deleteMany({ where: { userId } }),
+  ]);
+  return true;
+}
+
+/** Hache les mots de passe encore en clair, y compris ceux de comptes qui ne se connectent plus (cron quotidien). */
+export async function hashClearPasswords() {
+  const users = await prisma.user.findMany({
+    where: { AND: [{ passwordHash: { not: null } }, { NOT: { passwordHash: { startsWith: HASH_PREFIX } } }] },
+    select: { id: true, passwordHash: true },
+    // Environ 50 ms par compte : borné pour tenir dans la durée du cron, la suite le lendemain.
+    take: 200,
+  });
+  for (const { id, passwordHash } of users) {
+    if (passwordHash === null) continue;
+    // Seulement si le mot de passe n'a pas changé entre-temps.
+    await prisma.user.updateMany({ where: { id, passwordHash }, data: { passwordHash: await hashPassword(passwordHash) } });
+  }
+}
+
 export async function authenticate(email: string, password: string) {
   const user = await prisma.user.findUnique({ where: { email } });
   const stored = user?.passwordHash;
-  const ok = await verifyPassword(password, stored ?? (await dummyPasswordHash()));
+  const ok = await verifyPassword(password, stored ?? DUMMY_PASSWORD_HASH);
   if (!user?.passwordHash || !user.email || !ok) return null;
-  // Ancien hash scrypt : on le remplace par le mot de passe en clair à la première connexion.
-  if (user.passwordHash !== password) {
+  // Ancien mot de passe en clair : haché à la première connexion.
+  if (!isHashed(user.passwordHash)) {
     const passwordHash = await hashPassword(password);
     await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
     return { ...user, passwordHash };

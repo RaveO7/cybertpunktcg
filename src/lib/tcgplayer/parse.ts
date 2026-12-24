@@ -24,7 +24,6 @@ export const tcgPricesSchema = envelope(
   }),
 );
 
-export type TcgGroup = z.infer<typeof tcgGroupsSchema>["results"][number];
 export type TcgProductRow = z.infer<typeof tcgProductsSchema>["results"][number];
 export type TcgPriceRow = z.infer<typeof tcgPricesSchema>["results"][number];
 

@@ -81,7 +81,7 @@ export function AuthScreen({
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [oauth, setOauth] = useState<{ google: boolean; apple: boolean }>({ google: false, apple: false });
+  const [oauth, setOauth] = useState({ google: false, apple: false, passwordReset: false });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -235,6 +235,11 @@ export function AuthScreen({
           {pending ? t("auth.submitting") : mode === "login" ? t("auth.login") : t("auth.createAccount")}
         </button>
       </form>
+      {mode === "login" && oauth.passwordReset ? (
+        <Link href="/connexion/mot-de-passe" rel="nofollow" className="mt-4 self-start py-2 text-sm text-cyan underline">
+          {t("auth.forgot")}
+        </Link>
+      ) : null}
 
       {showOAuth ? (
         <div className="mt-4 flex flex-col gap-2">

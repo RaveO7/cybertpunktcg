@@ -29,7 +29,7 @@ describe("validation des données OAuth externes", () => {
 
   it("accepte un state valide et refuse un autre fournisseur", () => {
     const state = createOAuthState("google", null);
-    expect(verifyOAuthState(state, "google")).toEqual({ provider: "google", localUserId: null });
+    expect(verifyOAuthState(state, "google")).toEqual({ provider: "google", localUserId: null, linkUserId: null });
     expect(verifyOAuthState(state, "apple")).toBeNull();
   });
 

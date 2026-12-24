@@ -27,7 +27,6 @@ export function identifyCard(net: BlurryCardNet, pixels: Uint8ClampedArray, deta
   return agreed || sure ? best.images.map((image) => ({ image, similarity: 1 })) : null;
 }
 
-
 /** `turns` : la carte seule à la taille du réseau, droite, puis tournée d'un quart, d'un demi et de trois quarts de tour. */
 export function bestLookalikes(net: BlurryCardNet, turns: Uint8ClampedArray[]): Lookalike[] {
   const [upright, ...turned] = turns.map((pixels) => findLookalikes(net, pixels));

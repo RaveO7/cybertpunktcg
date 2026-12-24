@@ -10,5 +10,12 @@
   "marketHint": "{n} ejemplar(es) con precio de mercado.",
   "notFoundTitle": "Enlace no encontrado",
   "notFoundBody": "Este enlace fue revocado o no existe.",
-  "loadFailed": "No se pudo cargar este álbum."
+  "loadFailed": "No se pudo cargar este álbum.",
+  "trade": {
+    "title": "Intercambios posibles",
+    "hint": "Según vuestras dos colecciones. Confirmadlo juntos: un duplicado no siempre se quiere cambiar.",
+    "theirs": "{n, plural, =0 {{name} no tiene nada para ti} one {# carta de {name} para ti} other {# cartas de {name} para ti}}",
+    "mine": "{n, plural, =0 {A {name} no le falta ninguno de tus duplicados} one {A {name} le falta # de tus duplicados} other {A {name} le faltan # de tus duplicados}}",
+    "wished": "En tu lista de deseos"
+  }
 }

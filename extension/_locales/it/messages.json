@@ -1,0 +1,20 @@
+{
+  "name": {
+    "message": "Valuta un annuncio — Cyberpunk TCG"
+  },
+  "description": {
+    "message": "Invia le foto di un annuncio Leboncoin, Vinted o eBay alla pagina Valutazione del sito."
+  },
+  "sending": {
+    "message": "Lettura dell’annuncio…"
+  },
+  "errorNotListing": {
+    "message": "Apri prima un annuncio Leboncoin, Vinted o eBay, poi fai di nuovo clic sull’estensione."
+  },
+  "errorUnreadable": {
+    "message": "Impossibile leggere l’annuncio. Ricarica la pagina e riprova."
+  },
+  "errorNoPhoto": {
+    "message": "Nessuna foto trovata in questo annuncio. Ricarica la pagina e riprova."
+  }
+}
