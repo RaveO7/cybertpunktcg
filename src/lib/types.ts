@@ -48,6 +48,8 @@ export type PrintingDTO = {
   previousTcgplayerPrice: string | null;
   /** Produit TCGplayer (lien direct vers sa fiche). */
   tcgplayerProductId: number | null;
+  /** Annonce CardNexus la moins chère dans la langue de l'impression, en €, et son jour (absent sans annonce). */
+  cardnexusPrice?: { amount: string; day: string };
   /**
    * Posés côté client par `toDisplayCatalog`, qui exprime alors `marketPrice`, `previousMarketPrice` et
    * `priceGuide` dans la monnaie d'affichage : prix venu d'une autre source convertie, et prix Cardmarket

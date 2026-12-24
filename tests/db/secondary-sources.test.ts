@@ -1,9 +1,10 @@
 /**
- * Import des sources complémentaires (taux BCE, prix TCGplayer via TCGCSV) écrit en base.
+ * Import des sources complémentaires (taux BCE, prix TCGplayer via TCGCSV, prix CardNexus) écrit en base.
  * Travaille sur une COPIE de la base SQLite (tests/helpers/db-copy.ts) ; le réseau est simulé
- * (fetch remplacé), aucun appel réel à la BCE ni à TCGCSV.
+ * (fetch remplacé), aucun appel réel à la BCE, à TCGCSV ni à CardNexus.
  */
 import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, it, vi } from "vitest";
 import { openDatabaseCopy } from "../helpers/db-copy";
 
@@ -79,6 +80,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 afterAll(async () => {
@@ -135,5 +137,98 @@ describe("prix TCGplayer", () => {
     assert.equal(result.exchangeRates.status, "imported");
     const after = await tcgPrice();
     assert.equal(Number(after?.amount), Number(before?.amount));
+  });
+});
+
+describe("prix CardNexus", () => {
+  const API_KEY = "cle-de-test";
+  const CARDMARKET_ID = 812345;
+  const FILE_HOST = "https://fichiers.example.com";
+
+  /** Simule l'API CardNexus ; `low` = prix EU des annonces anglaises, null = aucune annonce. */
+  function stubCardnexus({ low, status = 200, cardmarketId = CARDMARKET_ID }: { low: number | null; status?: number; cardmarketId?: number }) {
+    const calls: { url: string; authorization: string | null }[] = [];
+    const file = (records: unknown[]) => new Response(gzipSync(records.map((record) => JSON.stringify(record)).join("\n")));
+    vi.stubEnv("CARDNEXUS_API_KEY", API_KEY);
+    vi.stubGlobal("fetch", async (input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, authorization: new Headers(init?.headers).get("authorization") });
+      const feed = (name: string) => Response.json({ url: `${FILE_HOST}/${name}?signature=secrete`, lastRefreshedAt: "2026-12-20T03:00:00.000Z" });
+      if (url.startsWith("https://public-api.cardnexus.com/") && status !== 200) return new Response("", { status });
+      if (url.endsWith("/v1/games")) return Response.json({ data: [{ id: "mtg", name: "Magic" }, { id: "cp", name: "Cyberpunk TCG" }] });
+      if (url.endsWith("/v1/feeds/cp/catalog")) return feed("catalog");
+      if (url.endsWith("/v1/feeds/cp/prices")) return feed("prices");
+      if (url.startsWith(`${FILE_HOST}/catalog`)) {
+        return file([{ id: 1, externalIds: { cardmarket: [{ finish: "Standard", id: cardmarketId }] } }, { id: 2, externalIds: null }]);
+      }
+      if (url.startsWith(`${FILE_HOST}/prices`)) {
+        const byCondition = { NM: { byLanguage: { en: { low } } } };
+        return file(low == null ? [] : [{ productId: 1, pricesByFinish: { Standard: { cardnexus: { regions: { eu: { byCondition } } } } } }]);
+      }
+      return new Response("", { status: 404 });
+    });
+    return calls;
+  }
+
+  let frenchPrintingId: string;
+
+  const cardnexusRows = () => prisma.price.findMany({ where: { source: { code: "cardnexus" } } });
+
+  beforeAll(async () => {
+    const { cardId, setId } = await prisma.printing.update({ where: { id: printingId }, data: { cardmarketProductId: CARDMARKET_ID } });
+    const french = await prisma.printing.create({
+      data: { externalId: `tcg-${stamp}-fr`, cardId, setId, collectorNumber: "007", language: "fr", cardmarketProductId: CARDMARKET_ID },
+    });
+    frenchPrintingId = french.id;
+  });
+
+  it("enregistre le prix de la langue de l'impression, daté du fichier, et l'expose dans le catalogue", async () => {
+    stubCardnexus({ low: 1.2 });
+    const result = await importSecondarySources(prisma);
+    assert.deepEqual(result.cardnexus, { status: "imported", report: { productsRead: 2, printingsLinked: 2, printingsPriced: 1 } });
+    const rows = await cardnexusRows();
+    assert.deepEqual(rows.map((row) => [row.printingId, Number(row.amount), row.currency]), [[printingId, 1.2, "EUR"]]);
+
+    const { loadCatalog } = await import("../../src/lib/catalog");
+    const { printings } = await loadCatalog();
+    assert.deepEqual(printings.find((printing) => printing.id === printingId)?.cardnexusPrice, { amount: "1.2", day: "2026-12-20" });
+    assert.equal(printings.find((printing) => printing.id === frenchPrintingId)?.cardnexusPrice, undefined);
+  });
+
+  it("n'envoie la clé qu'à l'API CardNexus", async () => {
+    const calls = stubCardnexus({ low: 1.2 });
+    await importSecondarySources(prisma);
+    const withKey = calls.filter((call) => call.authorization?.includes(API_KEY));
+    assert.equal(withKey.length, 3);
+    assert.ok(withKey.every((call) => call.url.startsWith("https://public-api.cardnexus.com/v1/")));
+  });
+
+  it("garde les derniers prix connus si l'API refuse ou si aucun produit n'est relié, sans écrire la clé dans les journaux", async () => {
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...args) => void logged.push(args.map(String).join(" ")));
+    try {
+      stubCardnexus({ low: 9, status: 403 });
+      assert.equal((await importSecondarySources(prisma)).cardnexus.status, "error");
+      stubCardnexus({ low: 9, cardmarketId: 1 });
+      assert.equal((await importSecondarySources(prisma)).cardnexus.status, "error");
+    } finally {
+      spy.mockRestore();
+    }
+    assert.deepEqual((await cardnexusRows()).map((row) => Number(row.amount)), [1.2]);
+    assert.ok(logged.some((line) => line.includes("import-cardnexus")));
+    assert.ok(logged.every((line) => !line.includes(API_KEY) && !line.includes("signature=")));
+  });
+
+  it("retire le prix d'une carte qui n'a plus d'annonce", async () => {
+    stubCardnexus({ low: null });
+    assert.equal((await importSecondarySources(prisma)).cardnexus.status, "imported");
+    assert.equal((await cardnexusRows()).length, 0);
+  });
+
+  it("ignore CardNexus sans clé, sans l'appeler", async () => {
+    const calls = stubCardnexus({ low: 1.2 });
+    vi.stubEnv("CARDNEXUS_API_KEY", "");
+    assert.deepEqual((await importSecondarySources(prisma)).cardnexus, { status: "skipped" });
+    assert.ok(calls.every((call) => !call.url.includes("cardnexus")));
   });
 });

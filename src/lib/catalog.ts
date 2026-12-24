@@ -4,6 +4,8 @@ import { prisma } from "./prisma";
 import { CARD_BACK_IMAGE } from "./card-image";
 import { GUIDE_DETAIL_KINDS, type GuideDetailKind } from "./cardmarket/parse";
 import { lineDate } from "./collection-line";
+import { utcDayKey } from "./price-history";
+import { CARDNEXUS_KIND, CARDNEXUS_SOURCE } from "./price-import/cardnexus";
 import { TCGPLAYER_KIND, TCGPLAYER_SOURCE } from "./price-import/tcgplayer";
 import { loadExchangeRates } from "./pricing/rates";
 import type { CardDTO, CatalogDTO, CollectionItemDTO, ConditionDTO, PrintingDTO, PriceGuideDTO, SetDTO } from "./types";
@@ -15,7 +17,7 @@ function decimalToString(value: { toString(): string } | null) {
 }
 
 export async function loadCatalog(): Promise<CatalogDTO> {
-  const [sets, conditions, cards, printings, prices, guidePrices, tcgplayerPrices, rates] = await Promise.all([
+  const [sets, conditions, cards, printings, prices, guidePrices, tcgplayerPrices, cardnexusPrices, rates] = await Promise.all([
     prisma.set.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.condition.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.card.findMany({
@@ -38,9 +40,16 @@ export async function loadCatalog(): Promise<CatalogDTO> {
       where: { kind: TCGPLAYER_KIND, source: { code: TCGPLAYER_SOURCE } },
       select: { printingId: true, amount: true, previousAmount: true },
     }),
+    prisma.price.findMany({
+      where: { kind: CARDNEXUS_KIND, source: { code: CARDNEXUS_SOURCE } },
+      select: { printingId: true, amount: true, updatedAt: true },
+    }),
     loadExchangeRates(),
   ]);
   const tcgplayerByPrinting = new Map(tcgplayerPrices.map((price) => [price.printingId, price]));
+  const cardnexusByPrinting = new Map(
+    cardnexusPrices.map((price) => [price.printingId, { amount: price.amount.toString(), day: utcDayKey(price.updatedAt) }]),
+  );
   const marketPriceByPrinting = new Map(prices.map((price) => [price.printingId, decimalToString(price.amount)]));
   const previousMarketPriceByPrinting = new Map(
     prices.map((price) => [price.printingId, decimalToString(price.previousAmount)]),
@@ -92,6 +101,7 @@ export async function loadCatalog(): Promise<CatalogDTO> {
     tcgplayerPrice: decimalToString(tcgplayerByPrinting.get(printing.id)?.amount ?? null),
     previousTcgplayerPrice: decimalToString(tcgplayerByPrinting.get(printing.id)?.previousAmount ?? null),
     tcgplayerProductId: printing.tcgplayerProductId,
+    ...(cardnexusByPrinting.has(printing.id) ? { cardnexusPrice: cardnexusByPrinting.get(printing.id) } : {}),
     ...(priceGuideByPrinting.has(printing.id) ? { priceGuide: priceGuideByPrinting.get(printing.id) } : {}),
   }));
 
