@@ -10,6 +10,23 @@ import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures
 const ALT = "7b20d318-5d0c-41fd-8a50-2b53b944e9bc.webp";
 const ROGUE = "9f251692-ea15-45d9-8fa3-5833453502c6.webp";
 
+test("paramètres : téléchargement de l'extension sous le bouton d'évaluation (étapes d'installation)", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres");
+  await expect(page.getByRole("link", { name: "Évaluer un lot de cartes" })).toBeVisible();
+
+  // Bloc replié par défaut, déplié quand un site refuse la lecture du lien.
+  await page.getByText("Un site bloque la lecture du lien").click();
+  const download = page.getByRole("link", { name: /Télécharger l.extension/ });
+  await expect(download).toBeVisible();
+  await expect(download).toHaveAttribute("href", /extension-cyberpunk-tcg\.zip$/);
+  await expect(page.getByText("Décompresse le fichier téléchargé.")).toBeVisible();
+
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "parametres-extension");
+});
+
 test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par carte et courbe", async ({ page, account }) => {
   void account;
   await page.goto("/fr/parametres");

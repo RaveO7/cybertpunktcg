@@ -29,6 +29,8 @@
 
 # extension de navigateur construite (npm run extension)
 /extension/dist
+# archive téléchargeable de l'extension, reconstruite à chaque build (scripts/build-extension.ts)
+/public/extension-cyberpunk-tcg.zip
 
 # misc
 .DS_Store

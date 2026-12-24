@@ -15,6 +15,7 @@ import { SkeletonBlock } from "@/components/site/ScreenSkeleton";
 import { LANGUAGES, type Locale } from "@/i18n/config";
 import { chooseLocale } from "@/i18n/choose-locale";
 import { Link } from "@/i18n/navigation";
+import { EXTENSION_DOWNLOAD_PATH } from "@/lib/listing/extension-download";
 
 export function SettingsScreen() {
   const { user, logout, catalog, pendingCount } = useCollection();
@@ -74,6 +75,25 @@ export function SettingsScreen() {
         >
           {t("settings.evaluationOpen")}
         </Link>
+        <details className="mt-4 border border-line bg-panel/40 text-sm">
+          <summary className="cursor-pointer px-3 py-2 font-semibold">{t("settings.extensionSummary")}</summary>
+          <div className="flex flex-col gap-3 px-3 pb-3">
+            <p className="text-muted">{t("settings.extensionIntro")}</p>
+            <a
+              href={EXTENSION_DOWNLOAD_PATH}
+              download
+              className="self-start border border-cyan px-4 py-2 font-semibold text-cyan hover:bg-cyan/10"
+            >
+              {t("settings.extensionDownload")}
+            </a>
+            <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted">
+              <li>{t("settings.extensionStep1")}</li>
+              <li>{t("settings.extensionStep2")}</li>
+              <li>{t("settings.extensionStep3")}</li>
+            </ol>
+            <p className="text-muted">{t("settings.extensionAfter")}</p>
+          </div>
+        </details>
         <label className="mt-4 flex min-h-11 items-start gap-3 text-sm">
           <input
             type="checkbox"
