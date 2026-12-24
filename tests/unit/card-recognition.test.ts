@@ -147,6 +147,11 @@ describe("selectPrintings", () => {
     expect(ids([detected(["a-beta", 1], ["a-en", 0.95])])).toEqual(["a-en"]);
   });
 
+  it("ne déduit pas la langue du lot d'une carte dont seul le dessin est reconnu", () => {
+    const byLook = detected(["a-en", 1], ["a-beta", 1], ["a-fr", 1]);
+    expect(ids([detected(["b-fr", 1]), byLook, byLook])).toEqual(["b-fr", "a-fr", "a-fr"]);
+  });
+
   it("garde un tirage nettement plus ressemblant, même d'une autre langue", () => {
     expect(ids([detected(["b-fr", 1]), detected(["b-fr", 1]), detected(["a-beta", 1], ["a-fr", 0.5])])).toEqual(["b-fr", "b-fr", "a-beta"]);
   });

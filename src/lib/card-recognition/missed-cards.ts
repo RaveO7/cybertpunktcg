@@ -1,7 +1,7 @@
 // Cartes ratées d'un classeur ou d'un étalage : les cartes trouvées dessinent une grille, dont une case contrastée
 // mais sans carte reconnue est montrée à l'utilisateur.
 import type { GrayImage } from "./sift";
-import { insideQuad, type Point, type Quad, quadBounds, quadCenter } from "./geometry";
+import { insideQuad, MAX_OVERLAP, overlap, type Point, type Quad, quadBounds, quadCenter } from "./geometry";
 
 type Placed = { quad: Quad; center: Point; width: number; height: number };
 
@@ -9,10 +9,10 @@ type Placed = { quad: Quad; center: Point; width: number; height: number };
 const MIN_CONTRAST = 0.65;
 /** Écart mesuré tous les N pixels : bien assez pour un contraste. */
 const CONTRAST_STEP = 6;
+/** Partie centrale d'un cadre, en fraction de sa taille. */
+const INNER = 0.85;
 /** Débord permis hors des cartes trouvées, en fraction de carte. */
 const OUTSIDE = 0.4;
-/** Plus près d'une carte trouvée, en largeurs, la case visée mord sur elle. */
-const MIN_GAP = 0.8;
 /** Pas de la grille cherchés jusqu'à cette distance, en largeurs de carte : la perspective les change plus loin. */
 const NEARBY = 3;
 
@@ -43,8 +43,10 @@ function gridSteps(cards: Placed[]): { from: Point; step: Point }[] {
   );
 }
 
-/** Écart type de la lumière dans un cadre. */
-function contrast(image: GrayImage, quad: Quad): number {
+/** Écart type de la lumière dans un cadre, sans ses bords : un cadre un peu décalé mord sur la carte d'à côté. */
+function contrast(image: GrayImage, whole: Quad): number {
+  const center = quadCenter(whole);
+  const quad = whole.map(({ x, y }) => ({ x: center.x + (x - center.x) * INNER, y: center.y + (y - center.y) * INNER })) as Quad;
   const { left, top, width, height } = quadBounds(quad);
   const lights: number[] = [];
   for (let y = Math.max(0, Math.floor(top)); y < Math.min(image.height, top + height); y += CONTRAST_STEP) {
@@ -69,6 +71,13 @@ function insideGrid(cards: Placed[], { center: { x, y }, width, height }: Placed
   );
 }
 
+/** Reconnaît une pochette vide, bien moins contrastée que les cartes trouvées sur la même photo. */
+export function emptyPlaces(image: GrayImage, found: Quad[]): (quad: Quad) => boolean {
+  const contrasts = found.map((quad) => contrast(image, quad)).sort((a, b) => a - b);
+  const usual = contrasts[contrasts.length >> 1];
+  return (quad) => contrast(image, quad) < MIN_CONTRAST * usual;
+}
+
 /** Cases de la grille où une carte semble présente. */
 export function findMissedCards(found: Quad[], image: GrayImage): Quad[] {
   const cards = found.map(place);
@@ -87,11 +96,10 @@ export function findMissedCards(found: Quad[], image: GrayImage): Quad[] {
       }
     }
   }
-  const contrasts = cards.map(({ quad }) => contrast(image, quad)).sort((a, b) => a - b);
-  const usual = contrasts[contrasts.length >> 1];
+  const looksEmpty = emptyPlaces(image, found);
   return spots
     .map((aims) => place(average(aims)))
-    .filter((spot) => insideGrid(cards, spot) && !cards.some((card) => gap(card.center, spot.center) < MIN_GAP * card.width))
+    .filter((spot) => insideGrid(cards, spot) && !cards.some((card) => overlap(spot.quad, card.quad) > MAX_OVERLAP))
     .map(({ quad }) => quad)
-    .filter((quad) => contrast(image, quad) >= MIN_CONTRAST * usual);
+    .filter((quad) => !looksEmpty(quad));
 }

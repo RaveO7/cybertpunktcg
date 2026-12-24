@@ -3,7 +3,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { BLURRY_CARD_NET_URL, decodeBlurryCardNet, findLookalikes, NET_HEIGHT, NET_WIDTH } from "@/lib/card-recognition/blurry-card-net";
-import { bestLookalikes, mergeSuggestions } from "@/lib/card-recognition/suggest-cards";
+import { bestLookalikes, identifyCard, mergeSuggestions } from "@/lib/card-recognition/suggest-cards";
 import catalog from "../fixtures/catalog.json";
 
 const net = decodeBlurryCardNet(new Uint8Array(readFileSync(path.join(process.cwd(), "public", BLURRY_CARD_NET_URL))).buffer);
@@ -39,6 +39,20 @@ describe("réseau des cartes floues", () => {
   it.each([1, 2, 3])("reconnaît une carte tournée de %i quart(s) de tour", async (quarters) => {
     const image = imageOf("Mox Inciters");
     expect(bestLookalikes(net, await photographed(image, quarters))[0].images).toContain(image);
+  });
+});
+
+describe("identifyCard", () => {
+  it("nomme une carte dont le réseau est sûr, toutes éditions à égalité", async () => {
+    const image = imageOf("Mox Inciters");
+    const [upright] = await photographed(image);
+    const matches = identifyCard(net, upright, []);
+    expect(matches?.map((match) => match.image)).toContain(image);
+    expect(new Set(matches?.map(({ similarity }) => similarity))).toEqual(new Set([1]));
+  });
+
+  it("ne nomme pas une surface unie", () => {
+    expect(identifyCard(net, new Uint8ClampedArray(4 * NET_WIDTH * NET_HEIGHT).fill(90), [])).toBeNull();
   });
 });
 

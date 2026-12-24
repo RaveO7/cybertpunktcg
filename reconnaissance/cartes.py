@@ -144,9 +144,39 @@ def _photographier(image, largeur, r):
     return petit
 
 
+def _couleur(r):
+    return tuple(int(v) for v in r.integers(0, 256, 3))
+
+
+def _cacher(carte, r):
+    """Carte en partie cachée : pastille ou étiquette de prix, cadre dessiné autour, doigt ou coin d'une autre carte."""
+    h, w = carte.shape[:2]
+    carte = carte.copy()
+    if r.random() < 0.6:  # Pastille près du centre, le plus souvent avec un numéro.
+        x, y = (int(v) for v in np.array([w, h]) * (0.5 + r.normal(0, 0.06, 2)))
+        rayon = int(w * r.uniform(0.12, 0.27))
+        fond = (0, 0, 0) if r.random() < 0.6 else _couleur(r)
+        cv2.circle(carte, (x, y), rayon, fond, -1, cv2.LINE_AA)
+        encre = (255, 255, 255) if sum(fond) < 380 else (0, 0, 0)
+        cv2.putText(carte, str(r.integers(1, 60)), (x - rayon // 2, y + rayon // 3), cv2.FONT_HERSHEY_SIMPLEX, rayon / 30, encre, max(1, rayon // 12), cv2.LINE_AA)
+    if r.random() < 0.6:  # Cadre de couleur vive, à peu près sur le bord.
+        teinte = np.uint8([[[r.integers(0, 180), r.integers(150, 256), r.integers(180, 256)]]])
+        couleur = tuple(int(v) for v in cv2.cvtColor(teinte, cv2.COLOR_HSV2BGR)[0, 0])
+        coins = np.array([[0, 0], [w, 0], [w, h], [0, h]]) + r.normal(0, 0.03, (4, 2)) * w
+        cv2.polylines(carte, [coins.astype(np.int32)], True, couleur, int(w * r.uniform(0.02, 0.09)), cv2.LINE_AA)
+    if r.random() < 0.3:  # Doigt, étiquette ou autre carte, depuis un bord.
+        angle = r.uniform(0, 2 * np.pi)
+        centre = np.array([w, h]) * (0.5 + 0.5 * np.array([np.cos(angle), np.sin(angle)]))
+        boite = (tuple(float(v) for v in centre), tuple(float(v) for v in r.uniform(0.2, 0.7, 2) * w), float(r.uniform(0, 180)))
+        cv2.fillPoly(carte, [cv2.boxPoints(boite).astype(np.int32)], _couleur(r), cv2.LINE_AA)
+    return carte
+
+
 def abimer_carte(carte, voisines, r):
     """Carte du catalogue comme sur une photo de classeur : voisine, perspective, cadrage approximatif, lumière, flou."""
     h, w = carte.shape[:2]
+    if r.random() < 0.45:
+        carte = _cacher(carte, r)
     L, H = 300, 400
     fond = np.full((H, L, 3), r.integers(5, 70), np.uint8)
     if r.random() < 0.6:

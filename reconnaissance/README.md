@@ -1,7 +1,7 @@
 # Petit réseau des cartes floues
 
 Reconnaît le dessin d'une carte trop petite ou trop floue pour la recherche par détails
-(`src/lib/card-recognition/recognize.ts`). Sert seulement aux propositions d'une carte non reconnue, page Évaluation.
+(`src/lib/card-recognition/recognize.ts`). Page Évaluation : nomme les cartes que cette recherche a ratées quand il est sûr de lui, sinon propose.
 Tourne dans le navigateur (`src/lib/card-recognition/blurry-card-net.ts`) : aucune photo n'est envoyée pour l'utiliser.
 
 ## Réentraîner
@@ -12,13 +12,13 @@ Tourne dans le navigateur (`src/lib/card-recognition/blurry-card-net.ts`) : aucu
 2. Corrections des membres (facultatif) : `npx tsx scripts/export-corrections.ts` les écrit dans `data/corrections/`.
    **Les relire** et supprimer de `corrections.json` celles qui sont fausses.
 3. `python reconnaissance/entrainer.py` : ≈ 20 min sur processeur ; `--minutes 5` suffit sans doute avec une carte NVIDIA.
-   Écrit `public/card-net.bin`.
+   Écrit `public/card-net.bin`. `--reprendre` : part du dernier entraînement (mêmes cartes seulement).
 4. `npx vitest run tests/unit/blurry-card-net.test.ts`, puis livraison habituelle.
 
 ## Fonctionnement
 
 - `cartes.py` : images du catalogue regroupées par dessin (langues et éditions confondues : une photo floue ne les
-  distingue pas), puis abîmées au hasard : angle, perspective, reflets, brillance arc-en-ciel, pochette, flou, taille,
+  distingue pas), puis abîmées au hasard : angle, perspective, reflets, brillance arc-en-ciel, pochette, flou, taille, carte en partie cachée,
   JPEG. Une correction sur cinq est gardée pour l'examen, jamais montrée à l'entraînement.
 - `reseau.py` : réseau de ≈ 0,6 million de poids, et son export en octets.
 - `entrainer.py` : entraînement, examen sur les corrections gardées, export.
