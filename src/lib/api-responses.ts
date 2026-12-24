@@ -140,9 +140,6 @@ export const wishlistBulkSchema = z.object({
   items: z.array(wishlistItemSchema),
 });
 
-/** Suppression (souhait, deck) : id supprimé, null s'il n'existait plus. */
-export const deletedSchema = z.object({ deletedId: z.nullable(z.string()) });
-
 // --- Decks ---
 
 export const deckSchema = z.object({
