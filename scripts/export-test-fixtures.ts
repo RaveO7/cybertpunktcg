@@ -26,7 +26,9 @@ async function main() {
     prisma.cardTag.findMany({ orderBy: [{ cardId: "asc" }, { tag: "asc" }] }),
     prisma.cardKeyword.findMany({ orderBy: [{ cardId: "asc" }, { keyword: "asc" }] }),
     prisma.printing.findMany({ orderBy: { externalId: "asc" } }),
+    // Cardmarket seulement : une base neuve (prisma/seed.ts) ne connaît pas encore les autres sources.
     prisma.price.findMany({
+      where: { source: { code: "cardmarket" } },
       include: { source: { select: { code: true } }, condition: { select: { code: true } } },
       orderBy: { id: "asc" },
     }),
