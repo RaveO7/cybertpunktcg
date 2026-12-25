@@ -3,9 +3,10 @@ import { photoRows, type RowRange } from "@/lib/card-recognition/crop";
 import { quartersToUpright, type Quad, quadBounds, quadCenter } from "@/lib/card-recognition/geometry";
 import { FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import { inReadingOrder } from "@/lib/card-recognition/reading-order";
-import type { DetectedCard, MissedSpot } from "@/lib/card-recognition/recognize";
+import { NUMBER_NET_URL, STAMP_NET_URL } from "@/lib/card-recognition/read-edition";
+import type { DetectedCard } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
-import type { KnownCards, KnownCardsMessage, ReadyReply, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
+import type { KnownCards, KnownCardsMessage, ReadSpot, ReadyReply, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
 import { downloadResumable } from "@/lib/client/resumable-download";
 import { OFFLINE_STATIC_CACHE } from "@/lib/offline";
 
@@ -177,7 +178,7 @@ function askWorker(worker: Worker, request: RecognitionRequest, signal: AbortSig
 }
 
 /** Second regard sur les cartes ratées : le petit réseau en reconnaît une bonne part. */
-async function identifySpots(worker: Worker, photo: HTMLImageElement, missed: MissedSpot[], signal: AbortSignal) {
+async function identifySpots(worker: Worker, photo: HTMLImageElement, missed: ReadSpot[], signal: AbortSignal) {
   const identified: DetectedCard[] = [];
   const unknown: Quad[] = [];
   if (missed.length === 0) return { identified, unknown };
@@ -305,12 +306,14 @@ export function createPhotoRecognizer(): PhotoRecognizer {
   return {
     async load(signal, onProgress) {
       if (!knownCards) {
-        // Progression du seul gros fichier : l'autre pèse dix fois moins.
-        const [fingerprints, net] = await Promise.all([
+        // Progression du seul gros fichier : les autres pèsent dix fois moins.
+        const [fingerprints, net, ...editionNets] = await Promise.all([
           downloadResumable(FINGERPRINTS_URL, signal, onProgress),
           downloadResumable(BLURRY_CARD_NET_URL, signal, () => undefined),
+          downloadResumable(STAMP_NET_URL, signal, () => undefined),
+          downloadResumable(NUMBER_NET_URL, signal, () => undefined),
         ]);
-        knownCards = { fingerprints, net };
+        knownCards = { fingerprints, net, editionNets };
       }
       await inTurn(async () => {
         try {
