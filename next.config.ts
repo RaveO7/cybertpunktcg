@@ -79,7 +79,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Empreintes des cartes et petit réseau (page Évaluation, ≈ 8 Mo) : même règle que les images dont ils viennent.
-        source: "/:file(card-fingerprints.bin|card-net.bin)",
+        source: "/:file(card-fingerprints.bin|card-net.bin|card-net-stamp.bin|card-net-number.bin)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
       {

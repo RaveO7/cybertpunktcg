@@ -83,6 +83,27 @@ test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par 
   expect(downloads).toEqual([]);
 });
 
+test("même dessin, éditions différentes : tampon et numéro lus sur la photo", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  const photo = await cardPhoto(1500, 560, [
+    { file: "7ffa8ba4-f187-4ba0-a719-fa8ebf45a03b.webp", left: 30, top: 40, width: 330 },
+    { file: "84278f23-7323-47d2-b639-23edd76f87ae.webp", left: 400, top: 40, width: 330 },
+    { file: "2ec85468-7593-4af5-b0d9-aecc1bc82366.webp", left: 770, top: 40, width: 330, angle: 180 },
+    { file: "317331e6-55bd-4c4d-9f50-700601f53db2.webp", left: 1140, top: 40, width: 330 },
+  ]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "editions.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("4 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  for (const label of ["#025 · Welcome to Night City — Retail", "#β025 · Welcome to Night City — Beta", "#011 · Pre-Release Beta", "#033 · Night City Brawl S 1"]) {
+    await expect(page.getByText(`EN · ${label}`)).toBeVisible();
+  }
+  await expect(page.getByText("Version à vérifier")).toHaveCount(0);
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-editions");
+});
+
 test("lien d'annonce : photos récupérées puis analysées ; site qui refuse et photo manquante signalés", async ({ page, account }) => {
   void account;
   const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);

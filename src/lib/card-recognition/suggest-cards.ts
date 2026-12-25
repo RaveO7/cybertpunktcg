@@ -34,7 +34,7 @@ export function bestLookalikes(net: BlurryCardNet, turns: Uint8ClampedArray[]): 
 }
 
 /** Images possibles, la plus probable d'abord. */
-export function mergeSuggestions(details: SuggestedImage[], lookalikes: Lookalike[]): string[] {
+export function mergeSuggestions(details: Pick<SuggestedImage, "image" | "score">[], lookalikes: Lookalike[]): string[] {
   const byDetails = details.map(({ image }) => image);
   const byLook = lookalikes
     .filter(({ similarity }) => similarity >= MIN_SIMILARITY)

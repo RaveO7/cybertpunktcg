@@ -156,6 +156,17 @@ describe("selectPrintings", () => {
     expect(ids([detected(["b-fr", 1]), detected(["b-fr", 1]), detected(["a-beta", 1], ["a-fr", 0.5])])).toEqual(["b-fr", "b-fr", "a-beta"]);
   });
 
+  it("suit le tampon et le numéro lus sur la photo, plutôt que l'extension la plus courante", () => {
+    const read = detected(["a-en", 1], ["a-beta", 0.95]);
+    const [unsure, sure] = [Math.log(0.4), Math.log(0.001)].map((evidence) => ({
+      ...read,
+      matches: [{ ...read.matches[0], evidence }, { ...read.matches[1], evidence: Math.log(0.6) }],
+    }));
+    const [doubt, clear] = selectPrintings([unsure, sure], catalog);
+    expect([doubt.printing.id, doubt.uncertain]).toEqual(["a-en", true]);
+    expect([clear.printing.id, clear.uncertain]).toEqual(["a-beta", false]);
+  });
+
   it("signale un doute seulement quand le prix en dépend, et ignore une image hors catalogue", () => {
     const [doubt, sure] = selectPrintings([detected(["a-en", 1], ["a-beta", 0.95]), detected(["b-en", 1], ["b-fr", 0.95]), detected(["zz", 1])], catalog);
     expect([doubt.uncertain, sure.uncertain]).toEqual([true, false]);

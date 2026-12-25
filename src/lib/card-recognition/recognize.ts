@@ -24,10 +24,12 @@ export type CardMatch = {
   image: string;
   /** Ressemblance avec la meilleure image trouvée au même endroit (1 = elle-même). */
   similarity: number;
+  /** Ce que le tampon et le numéro lus sur la photo disent de cette image (logarithme de probabilité) ; absent : non lus. */
+  evidence?: number;
 };
 
 /** Image possible pour une carte montrée du doigt ; `score` : part de ses détails retrouvés sur la photo. */
-export type SuggestedImage = { image: string; score: number };
+export type SuggestedImage = { image: string; score: number; /** Coins de la carte selon cette image. */ quad: Quad };
 
 export type DetectedCard = {
   /** Coins dans la photo, en pixels. */
@@ -321,7 +323,7 @@ function searchPhoto(image: GrayImage, index: FingerprintIndex) {
 /** Images possibles d'une même place, la plus ressemblante d'abord ; la même image trouvée deux fois : la meilleure. */
 function rankImages(candidates: Candidate[], score: (candidate: Candidate) => number, index: FingerprintIndex): SuggestedImage[] {
   const ranked = candidates
-    .map((candidate) => ({ image: index.images[candidate.image].name, score: score(candidate) }))
+    .map((candidate) => ({ image: index.images[candidate.image].name, score: score(candidate), quad: candidate.quad }))
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score);
   return ranked.filter(({ image }, i) => ranked.findIndex((other) => other.image === image) === i);
