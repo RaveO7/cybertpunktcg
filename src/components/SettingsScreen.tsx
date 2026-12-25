@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { OfflineSection } from "@/components/OfflineSection";
@@ -16,6 +16,32 @@ import { LANGUAGES, type Locale } from "@/i18n/config";
 import { chooseLocale } from "@/i18n/choose-locale";
 import { Link } from "@/i18n/navigation";
 import { EXTENSION_DOWNLOAD_PATH } from "@/lib/listing/extension-download";
+
+// Un lien vers une adresse chrome:// ne peut pas être ouvert depuis une page web (le navigateur le bloque) :
+// on affiche l'adresse comme un bouton qui la copie, à coller dans la barre d'adresse.
+function CopyExtensionAddress({ children }: { children: ReactNode }) {
+  const t = useTranslations("settings");
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      title={t("extensionCopyHint")}
+      onClick={() => {
+        void navigator.clipboard.writeText("chrome://extensions").then(
+          () => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          },
+          // Copie indisponible (contexte non sécurisé) : l'adresse reste affichée et sélectionnable à la main.
+          () => {},
+        );
+      }}
+      className="font-mono text-cyan underline decoration-dotted underline-offset-2 hover:text-cyan/80"
+    >
+      {copied ? t("extensionCopied") : children}
+    </button>
+  );
+}
 
 export function SettingsScreen() {
   const { user, logout, catalog, pendingCount } = useCollection();
@@ -88,7 +114,15 @@ export function SettingsScreen() {
             </a>
             <ol className="flex list-decimal flex-col gap-1 pl-5 text-muted">
               <li>{t("settings.extensionStep1")}</li>
-              <li>{t("settings.extensionStep2")}</li>
+              <li>
+                {t.rich("settings.extensionStepOpen", {
+                  addr: (chunks) => <CopyExtensionAddress>{chunks}</CopyExtensionAddress>,
+                })}
+              </li>
+              <li>
+                {t("settings.extensionStepDev")}{" "}
+                <span className="text-yellow">{t("settings.extensionStepDevWarning")}</span>
+              </li>
               <li>{t("settings.extensionStep3")}</li>
             </ol>
             <p className="text-muted">{t("settings.extensionAfter")}</p>
