@@ -25,13 +25,15 @@ Tourne dans le navigateur (`src/lib/card-recognition/blurry-card-net.ts`) : aucu
 
 Les cartes à l'envers ou sur le côté sont essayées par la page, dans les quatre sens.
 
-# Lecture de l'édition (tampon et numéro)
+# Lecture de l'édition (tampon, numéro et langue)
 
-Deux tirages d'une même carte ont le même dessin. Seuls deux endroits les distinguent, chacun lu par son petit réseau
+Deux tirages d'une même carte ont le même dessin. Seuls trois endroits les distinguent, chacun lu par son petit réseau
 (`src/lib/card-recognition/read-edition.ts`) une fois la carte localisée :
 
 - le **tampon**, sous la RAM : aucun, β, WTNC 2026, Brawl Champ, Judge, Showdown Champ, Edgerunner (Regional, Finalist, Champion) ;
-- le **numéro**, étiquette jaune en bas à gauche : `025` retail, `B025` beta, `α019` alpha.
+- le **numéro**, étiquette jaune en bas à gauche : `025` retail, `B025` beta, `α019` alpha ;
+- la **langue**, sur le titre et le texte : anglais ou français. Le réseau retient surtout les cartes du catalogue
+  (98 % sur elles, ≈ 70 % sur des cartes jamais montrées) : le réentraîner à chaque ajout de cartes.
 
 Tampon et édition sont lus séparément : la beta ordinaire n'a pas de tampon, le gros β est celui de l'avant-première.
 Ce que lisent les réseaux pèse ensuite sur le choix du tirage (`select-printings.ts`) ; illisible, il ne change rien.
@@ -42,7 +44,9 @@ Ce que lisent les réseaux pèse ensuite sur le choix du tirage (`select-printin
 
 1. `npx tsx --env-file=.env scripts/export-test-fixtures.ts` : le catalogue d'entraînement est `tests/fixtures/catalog.json`.
 2. Nouveau tampon, ou nouvelle extension tamponnée : le déclarer dans `TAMPONS` et `_tampon` de `editions.py`.
-3. `python reconnaissance/entrainer_editions.py --zones stamp --minutes 10`, puis `--zones number --minutes 40`.
+3. `python reconnaissance/entrainer_editions.py --zones stamp --minutes 10`, `--zones number --minutes 40`,
+   `--zones language --minutes 20` (carte NVIDIA utilisée si PyTorch la trouve). Sauvegarde chaque minute dans
+   `data/entrainement/` : après un arrêt, relancer la même commande reprend où il en était.
    `--examen` : mesure sur une carte sur huit jamais montrée, sans rien écrire.
 
 Photos d'annonces (Vinted…) : pas de collecte automatique, leurs conditions l'interdisent.

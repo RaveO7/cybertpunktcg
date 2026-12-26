@@ -1,38 +1,59 @@
-"""Entraîne la lecture du tampon et du numéro : écrit public/card-net-stamp.bin et public/card-net-number.bin. Voir README.md.
+"""Entraîne la lecture du tampon, du numéro et de la langue : écrit public/card-net-<zone>.bin. Voir README.md.
 
-python reconnaissance/entrainer_editions.py [--zones stamp number] [--minutes 30] [--processus 10] [--examen]
+python reconnaissance/entrainer_editions.py [--zones stamp number language] [--minutes 30] [--processus 10] [--examen]
+Interrompu, il reprend à la dernière sauvegarde (une par minute) quand on relance la même commande.
 """
 import argparse
+import multiprocessing
 import os
 import time
 import zlib
 
 import cv2
 import numpy as np
-import torch
-import torch.nn.functional as F
-from torch.utils.data import DataLoader, IterableDataset, get_worker_info
 
 import cartes
 import editions
-from reseau import ReseauZone, exporter_zone
+
+# Sous Windows, chaque processus qui prépare des exemples relit ce fichier : y charger PyTorch (plusieurs Go réservés
+# par processus) épuise la mémoire, et il ne leur sert à rien.
+if __name__ != "__mp_main__":
+    import torch
+    import torch.nn.functional as F
+
+    from reseau import ReseauZone, exporter_zone
+
+    APPAREIL = "cuda" if torch.cuda.is_available() else "cpu"
 
 LOT = 128
 # Une carte sur huit, toutes éditions comprises, n'est jamais montrée quand on mesure (--examen).
 PART_EXAMEN = 8
 TRANCHES = [(110, 160), (160, 230), (230, 330), (330, 480), (480, 701)]
 cv2.setNumThreads(1)
+SAUVEGARDES = cartes.RACINE / "data" / "entrainement"
 
 
-class Exemples(IterableDataset):
-    def __init__(self, liste, zone, masques):
-        self.tirage = editions.Tirage(liste, zone, masques)
+def preparer(liste, zone, masques, graine, file):
+    tirage = editions.Tirage(liste, zone, masques)
+    r = np.random.default_rng(graine)
+    while True:
+        images, reponses = zip(*(tirage.exemple(r) for _ in range(LOT)))
+        file.put((np.stack(images), np.array(reponses, dtype=np.int64)))
 
-    def __iter__(self):
-        r = np.random.default_rng(get_worker_info().seed)
+
+def lots(liste, zone, masques, processus):
+    """Lots d'exemples sans fin. Un délai dépassé (processus morts) arrête l'entraînement au lieu de le laisser bloqué."""
+    file = multiprocessing.Queue(processus * 2)
+    ouvriers = [multiprocessing.Process(target=preparer, args=(liste, zone, masques, graine, file), daemon=True) for graine in np.random.SeedSequence().spawn(processus)]
+    for ouvrier in ouvriers:
+        ouvrier.start()
+    try:
         while True:
-            images, reponses = zip(*(self.tirage.exemple(r) for _ in range(LOT)))
-            yield torch.from_numpy(editions.normaliser(np.stack(images))), torch.tensor(reponses)
+            images, reponses = file.get(timeout=180)
+            yield torch.from_numpy(editions.normaliser(images)), torch.from_numpy(reponses)
+    finally:
+        for ouvrier in ouvriers:
+            ouvrier.terminate()
 
 
 def decouper(notes, zone):
@@ -61,27 +82,65 @@ def examiner(reseau, liste, zone):
         print(f"  cartes tamponnées : {tout[poses].mean():.1%} ; sans tampon : {tout[~poses].mean():.1%}")
 
 
+def chemin_sauvegarde(zone, options):
+    return SAUVEGARDES / f"{zone}{'-examen' if options.examen else ''}.pt"
+
+
+def empreinte(liste, options):
+    """Ce qui doit être identique pour reprendre : images, durée, et code qui fabrique les exemples et le réseau."""
+    code = b"".join((cartes.RACINE / "reconnaissance" / f).read_bytes() for f in ("editions.py", "reseau.py"))
+    return f"{zlib.crc32(code)} {zlib.crc32(repr([t['image'] for t in liste]).encode())} {options.minutes}"
+
+
+def sauvegarder(chemin, etat):
+    # Écrit à côté puis renommé : un arrêt pendant l'écriture laisse la sauvegarde précédente intacte.
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(etat, chemin.with_suffix(".tmp"))
+    os.replace(chemin.with_suffix(".tmp"), chemin)
+
+
 def entrainer(liste, zone, masques, options):
     questions = editions.QUESTIONS[zone]
-    reseau = ReseauZone(editions.ZONES[zone]["pixels"], sum(map(len, questions)))
+    reseau = ReseauZone(editions.ZONES[zone]["pixels"], sum(map(len, questions))).to(APPAREIL)
     optimiseur = torch.optim.AdamW(reseau.parameters(), weight_decay=2e-2)
-    debut, justes = time.time(), []
-    for etape, (images, attendus) in enumerate(DataLoader(Exemples(liste, zone, masques), batch_size=None, num_workers=options.processus, prefetch_factor=4)):
+    chemin, signature = chemin_sauvegarde(zone, options), empreinte(liste, options)
+    ecoule, depart, justes = 0.0, 0, []
+    if chemin.exists():
+        etat = torch.load(chemin, map_location=APPAREIL)
+        if etat["signature"] == signature:
+            reseau.load_state_dict(etat["reseau"])
+            optimiseur.load_state_dict(etat["optimiseur"])
+            ecoule, depart = etat["ecoule"], etat["etape"]
+            print(f"{zone} : reprise à {ecoule / 60:.1f} min, étape {depart}", flush=True)
+        else:
+            print(f"{zone} : images, durée ou code changés depuis la sauvegarde, on repart du début", flush=True)
+    if ecoule / 60 >= options.minutes:
+        return reseau.cpu().eval()
+    debut = derniere = None
+    for etape, (images, attendus) in enumerate(lots(liste, zone, masques, options.processus), depart):
+        # Le temps compte à partir du premier lot : le démarrage des processus n'est pas de l'entraînement.
+        debut = debut or time.time() - ecoule
+        derniere = derniere or time.time()
         avancement = (time.time() - debut) / 60 / options.minutes
+        if avancement >= 1 or time.time() - derniere > 60:
+            derniere = time.time()
+            etat = {"signature": signature, "reseau": reseau.state_dict(), "optimiseur": optimiseur.state_dict(), "ecoule": derniere - debut, "etape": etape}
+            sauvegarder(chemin, etat)
         if avancement >= 1:
             break
         for groupe in optimiseur.param_groups:
-            groupe["lr"] = 3e-3 * min(1, (etape + 1) / 200) * (0.5 + 0.5 * np.cos(np.pi * avancement)) + 1e-5
+            groupe["lr"] = float(3e-3 * min(1, (etape + 1) / 200) * (0.5 + 0.5 * np.cos(np.pi * avancement)) + 1e-5)
+        images, attendus = images.to(APPAREIL), attendus.to(APPAREIL)
         notes = decouper(reseau(images), zone)
         # Aucune marge ici : la sûreté du réseau doit rester une vraie probabilité, elle est comparée à d'autres indices.
         perte = sum(F.cross_entropy(n, attendus[:, i]) for i, n in enumerate(notes))
         optimiseur.zero_grad()
         perte.backward()
         optimiseur.step()
-        justes.append(torch.stack([n.argmax(1) == attendus[:, i] for i, n in enumerate(notes)]).all(0).float().mean().item())
+        justes.append(torch.stack([n.argmax(1) == attendus[:, i] for i, n in enumerate(notes)]).all(0).float().mean())
         if etape % 200 == 199:
-            print(f"{zone} {(time.time() - debut) / 60:.1f} min, étape {etape + 1} : {np.mean(justes[-200:]):.1%}", flush=True)
-    return reseau.eval()
+            print(f"{zone} {(time.time() - debut) / 60:.1f} min, étape {etape + 1} : {torch.stack(justes[-200:]).mean():.1%}", flush=True)
+    return reseau.cpu().eval()
 
 
 def main():
@@ -97,7 +156,7 @@ def main():
     masques = editions.calques(liste)
     jamais_vus = [t for t in liste if zlib.crc32(t["carte"].encode()) % PART_EXAMEN == 0]
     vus = [t for t in liste if t not in jamais_vus] if options.examen else liste
-    print(f"{len(vus)} images montrées, {len(jamais_vus) if options.examen else 0} gardées pour l'examen", flush=True)
+    print(f"{len(vus)} images montrées, {len(jamais_vus) if options.examen else 0} gardées pour l'examen, {APPAREIL}", flush=True)
     for zone in options.zones:
         reseau = entrainer(vus, zone, masques, options)
         if options.examen:
@@ -111,6 +170,9 @@ def main():
         sortie = cartes.RACINE / "public" / f"card-net-{zone}.bin"
         exporter_zone(reseau, entete, sortie)
         print(f"{sortie} écrit ({sortie.stat().st_size / 1e6:.2f} Mo).", flush=True)
+    # Seulement quand toutes les zones sont finies : un arrêt pendant la deuxième ne refait pas la première.
+    for zone in options.zones:
+        chemin_sauvegarde(zone, options).unlink()
 
 
 if __name__ == "__main__":

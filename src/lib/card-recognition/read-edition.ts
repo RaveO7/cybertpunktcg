@@ -1,4 +1,4 @@
-// Lit l'édition d'une carte reconnue : tampon (β, Brawl Champ, Judge…) et numéro (B025, α019…), seuls endroits qui
+// Lit l'édition d'une carte reconnue : tampon (β, Brawl Champ, Judge…), numéro (B025, α019…) et langue, seuls endroits qui
 // distinguent deux tirages d'un même dessin. Un petit réseau par endroit, entraîné par reconnaissance/entrainer_editions.py.
 import { z } from "zod/mini";
 import { fitHomography, project, type Quad } from "./geometry";
@@ -8,6 +8,7 @@ import { decodeSmallNet, describeImage, type Maps, netHeaderSchema, normalize, s
 
 export const STAMP_NET_URL = "/card-net-stamp.bin";
 export const NUMBER_NET_URL = "/card-net-number.bin";
+export const LANGUAGE_NET_URL = "/card-net-language.bin";
 
 const headerSchema = z.extend(netHeaderSchema, {
   /** Rectangle à lire sur la carte : centre et taille en largeurs de carte, angle en degrés, taille de l'image lue par le réseau. */
@@ -19,7 +20,7 @@ const headerSchema = z.extend(netHeaderSchema, {
     angle: z.number(),
     pixels: z.tuple([z.number(), z.number()]),
   }),
-  /** Réponses possibles à chaque question (tampon ; ou préfixe, trois chiffres et suffixe). */
+  /** Réponses possibles à chaque question (tampon ; préfixe, trois chiffres et suffixe ; langue). */
   questions: z.array(z.array(z.string())),
   /** Bonnes réponses de chaque image de public/card-images/, par leur rang. */
   answers: z.record(z.string(), z.array(z.number())),
@@ -95,7 +96,7 @@ export function readEdition(image: GrayImage, quad: Quad, nets: EditionNet[]): E
 }
 
 /**
- * Ajoute à chaque image possible ce que le tampon et le numéro lus disent d'elle. Rien n'est ajouté si l'une d'elles est
+ * Ajoute à chaque image possible ce que le tampon, le numéro et la langue lus disent d'elle. Rien n'est ajouté si l'une d'elles est
  * inconnue des réseaux (carte ajoutée depuis l'entraînement) : la comparaison serait faussée.
  */
 export function weighMatches(matches: CardMatch[], reading: EditionReading | null, nets: EditionNet[]): CardMatch[] {

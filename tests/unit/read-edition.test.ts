@@ -3,7 +3,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { decodeFingerprints, FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
-import { decodeEditionNet, NUMBER_NET_URL, readEdition, STAMP_NET_URL, weighMatches } from "@/lib/card-recognition/read-edition";
+import { decodeEditionNet, LANGUAGE_NET_URL, NUMBER_NET_URL, readEdition, STAMP_NET_URL, weighMatches } from "@/lib/card-recognition/read-edition";
 import { recognizeCards } from "@/lib/card-recognition/recognize";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
 import { CARD_BACK_IMAGE } from "@/lib/card-image";
@@ -13,7 +13,7 @@ import { cardPhoto } from "../helpers/card-photo";
 
 const open = (url: string) => new Uint8Array(readFileSync(path.join(process.cwd(), "public", url))).buffer;
 const index = decodeFingerprints(open(FINGERPRINTS_URL));
-const nets = [STAMP_NET_URL, NUMBER_NET_URL].map((url) => decodeEditionNet(open(url)));
+const nets = [STAMP_NET_URL, NUMBER_NET_URL, LANGUAGE_NET_URL].map((url) => decodeEditionNet(open(url)));
 
 const setCodes = new Map(catalog.sets.map(({ id, code }) => [id, code]));
 const printings = catalog.printings
@@ -41,6 +41,7 @@ describe("readEdition", () => {
   // Même dessin à chaque fois : seuls le tampon ou le numéro changent.
   it.each([
     ["Mantis Blades retail", "welcometonightcityretail", "025"],
+    ["Lames Mantis, retail française", "welcometonightcityretail-fr", "025"],
     ["Mantis Blades beta", "welcometonightcitybeta", "β025"],
     ["Mantis Blades beta d'avant-première, gros β", "prereleasebeta", "011"],
     ["Mantis Blades alpha", "alphakit", "A019"],

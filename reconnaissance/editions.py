@@ -1,6 +1,6 @@
-"""Exemples pour lire l'édition d'une carte : son tampon (sous la RAM) et son numéro (étiquette jaune, en bas à gauche).
+"""Exemples pour lire l'édition d'une carte : tampon (sous la RAM), numéro (étiquette jaune, en bas à gauche) et langue (titre et texte).
 
-Deux tirages d'une même carte ont le même dessin : seuls ces deux endroits les distinguent.
+Deux tirages d'une même carte ont le même dessin : seuls ces endroits les distinguent.
 """
 import json
 import re
@@ -17,16 +17,19 @@ CARTE_L, CARTE_H = 733, 1023
 ZONES = {
     "stamp": {"x": 0.7935, "y": 0.4245, "width": 0.413, "height": 0.413, "angle": 0, "pixels": (64, 64)},
     "number": {"x": 0.082, "y": 1.2995, "width": 0.196, "height": 0.098, "angle": 45, "pixels": (128, 64)},
+    "language": {"x": 0.46, "y": 1.1, "width": 0.8, "height": 0.44, "angle": 0, "pixels": (176, 96)},
 }
 # Marge gardée autour : la carte n'est jamais localisée au pixel près.
 MARGE = 0.06
 
 TAMPONS = ["none", "beta", "wtnc-2026", "brawl-champ", "judge", "showdown-champ", "edgerunner-regional", "edgerunner-finalist", "edgerunner-champion"]
 CHIFFRES = list("0123456789")
+LANGUES = ["en", "fr"]
 # Une question par ligne ; le réseau répond à toutes celles de sa zone.
 QUESTIONS = {
     "stamp": [TAMPONS],
     "number": [["", "β", "A", "N"], CHIFFRES, CHIFFRES, CHIFFRES, ["", "a", "b"]],
+    "language": [LANGUES],
 }
 # Numéro imprimé différent de celui du catalogue : numéro provisoire, ou image d'une autre édition (904914).
 NUMEROS_IMPRIMES = {"10": "010", "904914": "004a", "904978": "A032", "904980": "A033", "904982": "A034"}
@@ -57,7 +60,7 @@ def _tampon(code, numero):
 
 
 def tirages():
-    """Tirages du catalogue : image, carte, tampon et réponses attendues pour le numéro."""
+    """Tirages du catalogue : image, carte et réponses attendues pour chaque zone."""
     catalogue = json.loads(cartes.CATALOGUE.read_text(encoding="utf-8"))
     codes = {s["id"]: s["code"] for s in catalogue["sets"]}
     resultat = []
@@ -75,6 +78,7 @@ def tirages():
                 "carte": tirage["cardId"],
                 "stamp": [TAMPONS.index(_tampon(code, numero))],
                 "number": [reponses.index(r) for reponses, r in zip(QUESTIONS["number"], lu.groups())],
+                "language": [LANGUES.index(tirage["language"])],
             }
         )
     return resultat
@@ -100,7 +104,7 @@ def _decouper(carte, zone):
     grand = cv2.copyMakeBorder(carte, demi, demi, demi, demi, cv2.BORDER_CONSTANT, value=(12, 12, 12))
     morceau = grand[y : y + 2 * demi, x : x + 2 * demi]
     # Le double de ce que le réseau en verra suffit, et les exemples se préparent bien plus vite.
-    utile = min(morceau.shape[0], max(ZONES[zone]["pixels"]) * 3)
+    utile = min(morceau.shape[0], max(ZONES[zone]["pixels"]) * 3, 400)
     return cv2.resize(morceau, (utile, utile), interpolation=cv2.INTER_AREA)
 
 
@@ -177,7 +181,7 @@ class Tirage:
         for tirage in liste:
             self.par_reponse.setdefault(tirage[zone][0], []).append(tirage)
         self.vierges = [t for t in liste if t["stamp"] == [0]]
-        poids = {"stamp": [0.4] + [0.075] * 8, "number": [0.45, 0.35, 0.18, 0.02]}[zone]
+        poids = {"stamp": [0.4] + [0.075] * 8, "number": [0.45, 0.35, 0.18, 0.02], "language": [0.5, 0.5]}[zone]
         self.reponses = [i for i in range(len(poids)) if i in self.par_reponse or zone == "stamp"]
         self.poids = np.array([poids[i] for i in self.reponses]) / sum(poids[i] for i in self.reponses)
 

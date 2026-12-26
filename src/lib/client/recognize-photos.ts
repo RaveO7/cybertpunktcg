@@ -3,7 +3,7 @@ import { photoRows, type RowRange } from "@/lib/card-recognition/crop";
 import { quartersToUpright, type Quad, quadBounds, quadCenter } from "@/lib/card-recognition/geometry";
 import { FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import { inReadingOrder } from "@/lib/card-recognition/reading-order";
-import { NUMBER_NET_URL, STAMP_NET_URL } from "@/lib/card-recognition/read-edition";
+import { LANGUAGE_NET_URL, NUMBER_NET_URL, STAMP_NET_URL } from "@/lib/card-recognition/read-edition";
 import type { DetectedCard } from "@/lib/card-recognition/recognize";
 import type { GrayImage } from "@/lib/card-recognition/sift";
 import type { KnownCards, KnownCardsMessage, ReadSpot, ReadyReply, RecognitionReply, RecognitionRequest } from "@/lib/client/recognition-worker";
@@ -312,6 +312,7 @@ export function createPhotoRecognizer(): PhotoRecognizer {
           downloadResumable(BLURRY_CARD_NET_URL, signal, () => undefined),
           downloadResumable(STAMP_NET_URL, signal, () => undefined),
           downloadResumable(NUMBER_NET_URL, signal, () => undefined),
+          downloadResumable(LANGUAGE_NET_URL, signal, () => undefined),
         ]);
         knownCards = { fingerprints, net, editionNets };
       }
