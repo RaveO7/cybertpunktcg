@@ -52,6 +52,14 @@ describe("recognizeCards", () => {
     expect(found[0].x).toBeCloseTo(40, -1);
   });
 
+  it("ne voit pas une seconde carte dans les détails de la première", async () => {
+    const delamainCab = "e15c07b6-f563-4825-aad4-6b3068c1ab85.webp";
+    for (const width of [560, 700]) {
+      const cards = await recognize(await cardPhoto(1000, 1200, [{ file: delamainCab, left: 140, top: 100, width }]));
+      expect(cards).toHaveLength(1);
+    }
+  });
+
   it("ne voit aucune carte dans un décor", async () => {
     const noise = await sharp({ create: { width: 900, height: 600, channels: 3, background: "#777", noise: { type: "gaussian", mean: 128, sigma: 60 } } })
       .blur(1.5)
