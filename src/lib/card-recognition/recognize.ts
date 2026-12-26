@@ -48,7 +48,8 @@ export type Recognition = {
 };
 
 type Vote = { photo: number; reference: number; cx: number; cy: number; size: number; turn: number };
-type Candidate = { image: number; homography: Homography; quad: Quad; inliers: number };
+/** `details` : détails de la photo sur lesquels la carte s'appuie ; `inliers` : leur nombre. */
+type Candidate = { image: number; homography: Homography; quad: Quad; inliers: number; details: ReadonlySet<string> };
 
 const PHOTO_POINTS = 12_000;
 /** Exigence de la recherche : sévère sur une photo entière, souple là où l'on sait qu'il y a une carte. */
@@ -64,6 +65,8 @@ const WHOLE_PHOTO: Demand = { probedCells: 4, neighbours: 16, maxDistance: 6_500
 const ONE_CARD: Demand = { probedCells: 8, neighbours: 32, maxDistance: 9_000, minVotes: 4, minInliers: 5 };
 /** Détails concordants à partir desquels une carte ne peut plus être un hasard. */
 const SURE_INLIERS = 12;
+/** Deux vraies cartes voisines ne partagent aucun détail ; une carte imaginée en reprend au moins 40 %. */
+const MAX_REUSED_DETAILS = 0.25;
 const MIN_CARD_SIZE = 50;
 /** En dessous, le décor a voté par hasard : une carte minuscule et floue obtient déjà le double. */
 const MIN_RESEMBLANCE = 0.015;
@@ -239,10 +242,10 @@ function locateCard(image: number, cluster: Vote[], photo: Features, index: Fing
     [best, homography] = [found, refined];
   }
   // Un même détail compté plusieurs fois (directions multiples) ne vaut qu'une preuve.
-  const inliers = new Set(best.map(({ to }) => `${Math.round(to.x)}:${Math.round(to.y)}`)).size;
+  const details = new Set(best.map(({ to }) => `${Math.round(to.x)}:${Math.round(to.y)}`));
   const { aspect } = index.images[image];
   const quad = projectCard(homography, aspect);
-  return inliers >= minInliers && isPlausibleCard(quad, aspect) ? { image, homography, quad, inliers } : null;
+  return details.size >= minInliers && isPlausibleCard(quad, aspect) ? { image, homography, quad, inliers: details.size, details } : null;
 }
 
 /** Points de la photo rangés par carreau, pour ne comparer que ceux proches d'une position attendue. */
@@ -340,6 +343,12 @@ export function suggestImages(image: GrayImage, index: FingerprintIndex): Sugges
   return rankImages(candidates, (candidate) => search.score(candidate, ONE_CARD), index);
 }
 
+/** Carte imaginée à côté d'une vraie à partir des mêmes détails de la photo : un détail n'appartient qu'à une carte. */
+function reusesDetails({ details }: Candidate, stronger: Candidate[]): boolean {
+  const reused = [...details].filter((detail) => stronger.some((other) => other.details.has(detail)));
+  return reused.length > MAX_REUSED_DETAILS * details.size;
+}
+
 export function recognizeCards(image: GrayImage, index: FingerprintIndex): Recognition {
   const search = searchPhoto(image, index);
   const candidates = search.everywhere(WHOLE_PHOTO).sort((a, b) => b.inliers - a.inliers);
@@ -350,7 +359,7 @@ export function recognizeCards(image: GrayImage, index: FingerprintIndex): Recog
     const center = quadCenter(candidate.quad);
     const place = places.find(([best]) => insideQuad(best.quad, center) || insideQuad(candidate.quad, quadCenter(best.quad)));
     if (place) place.push(candidate);
-    else places.push([candidate]);
+    else if (!reusesDetails(candidate, places.flat())) places.push([candidate]);
   }
 
   const recognized = places.flatMap((place) => {
