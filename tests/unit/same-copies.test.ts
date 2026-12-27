@@ -47,6 +47,21 @@ describe("repeatedCopies", () => {
     expect(Object.keys(repeats([photo("A", ROW), photo("B", shuffled)]))).toHaveLength(4);
   });
 
+  describe("photo dont toutes les cartes sont réparties sur plusieurs autres, disposées autrement", () => {
+    // Chaque photo de détail partage une seule carte avec la première : insuffisant pour les rapprocher deux à deux.
+    const details = (options: { source?: string }) =>
+      ["a", "b", "c", "d"].map((card, i) => photo(`D${i}`, [[`x${i}`, 0, 0], [card, 1, 0], [`y${i}`, 2, 0], [`z${i}`, 3, 0]], options));
+
+    it("annonce : c'est le lot entier, chaque carte est comptée une fois", () => {
+      expect(Object.keys(repeats([photo("A", ROW), ...details({})]))).toHaveLength(4);
+    });
+
+    it("photos choisies à la main : ce sont peut-être des doubles, tous comptés", () => {
+      const own = { source: "" };
+      expect(repeats([photo("A", ROW, own), ...details(own)])).toEqual({});
+    });
+  });
+
   it("deux exemplaires côte à côte restent deux, revus ou non de près", () => {
     const pair: Spot[] = [["a", 0, 0], ["a", 1, 0], ["b", 2, 0]];
     expect(repeats([photo("A", pair), photo("B", [["a", 0, 0]], { zoom: 2 })])).toEqual({ B0: "A0" });
@@ -62,10 +77,19 @@ describe("repeatedCopies", () => {
     expect(repeats([photo("A", ROW), photo("B", ROW, { source: "autre" })])).toEqual({});
   });
 
-  it("photos choisies à la main : une carte seule est un exemplaire de plus, le même lot non", () => {
+  it("photos choisies à la main : lot entier puis gros plans, chaque carte comptée une fois", () => {
     const own = { source: "" };
-    expect(repeats([photo("A", ROW, own), photo("B", [["b", 0, 0]], own)])).toEqual({});
+    const closeUps = [photo("B", [["b", 0, 0]], { ...own, zoom: 2 }), photo("C", [["d", 0, 0]], { ...own, zoom: 2 })];
+    expect(repeats([photo("A", ROW, own), ...closeUps])).toEqual({ A1: "B0", A3: "C0" });
+    // Gros plans choisis avant la photo du lot : même résultat.
+    expect(repeats([...closeUps, photo("A", ROW, own)])).toEqual({ A1: "B0", A3: "C0" });
     expect(Object.keys(repeats([photo("A", ROW, own), photo("B", ROW, { ...own, zoom: 1.2 })]))).toHaveLength(4);
-    expect(Object.keys(repeats([photo("A", ROW, own), photo("B", [["b", 0, 0]], own)], true))).toHaveLength(1);
+  });
+
+  it("photos choisies à la main, une carte par photo : chaque photo est un exemplaire", () => {
+    const own = { source: "" };
+    const singles = [photo("A", [["b", 0, 0]], own), photo("B", [["b", 0, 0]], own)];
+    expect(repeats(singles)).toEqual({});
+    expect(Object.keys(repeats(singles, true))).toHaveLength(1);
   });
 });

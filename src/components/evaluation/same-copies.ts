@@ -20,6 +20,8 @@ const PLACE_TOLERANCE = 0.3;
 const NEIGHBOUR_REACH = 3;
 /** Part des cartes d'une photo revues sur une autre, disposées autrement, à partir de laquelle c'est le même lot. */
 const SAME_LOT_SHARE = 0.4;
+/** Part des cartes d'une photo revues sur l'ensemble des autres, à partir de laquelle elle montre le lot entier. */
+const OVERVIEW_SHARE = 0.8;
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -62,14 +64,19 @@ function neighbours(from: PicturedCopy, fromPhoto: PicturedCopy[], to: PicturedC
   return moved ? "moved" : "unknown";
 }
 
-/** Même lot étalé autrement : une bonne partie des cartes de la plus petite photo se retrouve sur l'autre. */
-function sameLot(a: PicturedCopy[], b: PicturedCopy[]): boolean {
+/** Nombre de cartes de `a` retrouvées dans `b`, exemplaire par exemplaire. */
+function sharedCards(a: PicturedCopy[], b: PicturedCopy[]): number {
   const left = b.map(({ printing }) => printing.cardId);
-  const shared = a.filter(({ printing }) => {
+  return a.filter(({ printing }) => {
     const at = left.indexOf(printing.cardId);
     if (at >= 0) left.splice(at, 1);
     return at >= 0;
   }).length;
+}
+
+/** Même lot étalé autrement : une bonne partie des cartes de la plus petite photo se retrouve sur l'autre. */
+function sameLot(a: PicturedCopy[], b: PicturedCopy[]): boolean {
+  const shared = sharedCards(a, b);
   const smaller = Math.min(a.length, b.length);
   return shared === smaller || (shared >= 2 && shared >= SAME_LOT_SHARE * smaller);
 }
@@ -81,15 +88,23 @@ function sameLot(a: PicturedCopy[], b: PicturedCopy[]): boolean {
  */
 export function repeatedCopies(cards: PicturedCopy[], frames: ReadonlyMap<string, Frame>, everywhere: boolean): Map<string, string> {
   const onPhoto = (id: string) => cards.filter(({ photoId }) => photoId === id);
+  /**
+   * Photo du lot entier, détaillé sur plusieurs autres photos : chacune n'en montre qu'une petite partie. Annonces
+   * seulement : la même photo prise par l'utilisateur peut être celle de ses doubles.
+   */
+  const isOverview = (photo: PicturedCopy[]) => {
+    const others = cards.filter(({ source, photoId }) => source === photo[0].source && photoId !== photo[0].photoId);
+    return photo[0].source !== "" && sharedCards(photo, others) >= OVERVIEW_SHARE * photo.length;
+  };
   const sameCopy = (a: PicturedCopy, b: PicturedCopy): boolean => {
     if (a.photoId === b.photoId || everywhere) return true;
     if (a.source !== b.source) return false;
     const [photoA, photoB] = [onPhoto(a.photoId), onPhoto(b.photoId)];
     const seen = [neighbours(a, photoA, b, photoB, frames.get(b.photoId)!), neighbours(b, photoB, a, photoA, frames.get(a.photoId)!)];
     if (seen.includes("same")) return true;
-    // Gros plan sans voisine : un vendeur remontre sa carte ; l'utilisateur, lui, photographie plutôt ses cartes une à une.
-    if (a.source === "" && Math.min(photoA.length, photoB.length) < 2) return false;
-    return (a.source !== "" && !seen.includes("moved")) || sameLot(photoA, photoB);
+    // Une carte par photo : un vendeur remontre la sienne ; l'utilisateur, lui, photographie ses cartes une à une.
+    if (a.source === "" && Math.max(photoA.length, photoB.length) < 2) return false;
+    return (a.source !== "" && !seen.includes("moved")) || sameLot(photoA, photoB) || isOverview(photoA) || isOverview(photoB);
   };
   /** Part de la photo occupée par la carte, en largeur. */
   const size = ({ quad, photoId }: PicturedCopy) => (quad ? distance(quad[0], quad[1]) / frames.get(photoId)!.width : 0);
