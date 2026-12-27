@@ -119,19 +119,20 @@ export function useEvaluation(catalog: CatalogDTO | null) {
   const pictured = useMemo<EvaluatedCard[]>(() => {
     if (!catalog) return [];
     const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
-    const recognized = photos.flatMap((photo) => {
-      if (photo.status !== "ok") return [];
-      return selectPrintings(photo.cards, catalog.printings).map(({ card, printing, uncertain, lookalikes }, i) => ({
-        id: `${photo.id}:${i}`,
+    // Par lot et non par photo : les cartes bien lues d'une photo renseignent sur l'extension de celles d'une autre.
+    const seen = photos.flatMap((photo) => (photo.status === "ok" ? photo.cards.map((card, i) => ({ ...card, id: `${photo.id}:${i}`, photo })) : []));
+    const recognized = [...new Set(seen.map(({ photo }) => photo.source))].flatMap((lot) => {
+      return selectPrintings(seen.filter(({ photo }) => photo.source === lot),catalog.printings).map(({ card: { id, photo, quad, cropUrl }, printing, uncertain, lookalikes }) => ({
+        id,
         photoId: photo.id,
         source: photo.source,
         printing,
         foundId: printing.id,
         uncertain,
         lookalikes,
-        quad: card.quad,
-        cropUrl: card.cropUrl,
-        visible: visibleShare(card.quad, frameOf(photo)),
+        quad,
+        cropUrl,
+        visible: visibleShare(quad, frameOf(photo)),
       }));
     });
     const counted = dropCutRepeats(recognized);
