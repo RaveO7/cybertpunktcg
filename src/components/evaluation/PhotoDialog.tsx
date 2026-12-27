@@ -9,6 +9,7 @@ import { printingTitle } from "@/lib/cards/printings";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 import { PhotoFrames } from "./PhotoFrames";
 import { printingLabel } from "./printing-label";
+import { FrameEditor } from "./FrameEditor";
 import { mainLanguage } from "./main-language";
 import { PrintingSearch } from "./PrintingSearch";
 import { type SpotState, SpotSuggestions } from "./SpotSuggestions";
@@ -55,7 +56,7 @@ export function PhotoDialog({
   onDismiss: (missedId: string) => void;
   onSuggest: (quad: Quad) => Promise<SpotSuggestion>;
   /** Renvoie l'identifiant de la carte ajoutée. */
-  onAdd: (printingId: string, quad: Quad | null, cropUrl: string | null) => string;
+  onAdd: (printingId: string, quad: Quad | null, cropUrl: string | null, missedId: string | null) => string;
   onClose: () => void;
 }) {
   const t = useTranslations("evaluation");
@@ -65,16 +66,22 @@ export function PhotoDialog({
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
+  const frameRef = useRef<HTMLButtonElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const pictureRef = useRef<HTMLDivElement>(null);
   useModal(overlayRef, { onClose, initialFocus: closeRef });
 
   const selected = panel.kind === "compare" || panel.kind === "replace" ? cards.find(({ id }) => id === panel.id) : undefined;
   const selectedId = selected?.id;
   const spot = panel.kind === "add" ? panel.spot : null;
+  const framed = spot !== null;
+  const missedId = spot?.missedId;
   const language = mainLanguage(lot);
-  // La carte choisie reste visible quand le zoom change ou que le panneau du bas réduit la photo.
+  // La carte choisie reste visible quand le zoom change ou que le panneau du bas réduit la photo ; un cadre qu'on
+  // ajuste, lui, ne fait pas bouger la photo.
   useEffect(() => {
-    selectedRef.current?.scrollIntoView({ block: "center", inline: "center" });
-  }, [selectedId, spot, zoom]);
+    (selectedRef.current ?? frameRef.current)?.scrollIntoView({ block: "center", inline: "center" });
+  }, [selectedId, framed, missedId, zoom]);
   useEffect(() => {
     if (initialMissed) identify(initialMissed.quad, initialMissed.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'ouverture seulement
@@ -104,6 +111,19 @@ export function PhotoDialog({
     identify(quadAround(point, usualCardWidth(photo)), null);
   }
 
+  /** Pose un cadre au milieu de la partie visible de la photo, à mettre sur une carte sans cadre ou cachée par d'autres. */
+  function addFrame() {
+    if (!viewRef.current || !pictureRef.current) return;
+    const view = viewRef.current.getBoundingClientRect();
+    const box = pictureRef.current.getBoundingClientRect();
+    const middle = (low: number, high: number, start: number, size: number) => ((Math.max(low, start) + Math.min(high, start + size)) / 2 - start) / size;
+    const center = {
+      x: middle(view.left, view.right, box.left, box.width) * photo.width,
+      y: photo.rows.top + middle(view.top, view.bottom, box.top, box.height) * photo.rows.height,
+    };
+    setPanel({ kind: "add", spot: { quad: quadAround(center, usualCardWidth(photo)), missedId: null, state: { status: "unplaced" } } });
+  }
+
   /** Propose les cartes qui ressemblent à celle d'un endroit de la photo. */
   function identify(quad: Quad, missedId: string | null) {
     setPanel({ kind: "add", spot: { quad, missedId, state: { status: "searching" } } });
@@ -125,8 +145,10 @@ export function PhotoDialog({
       onChoose(panel.id, printingId);
       setPanel({ kind: "compare", id: panel.id });
     } else if (panel.kind === "add") {
-      const cropUrl = panel.spot?.state.status === "found" ? panel.spot.state.cropUrl : null;
-      setPanel({ kind: "compare", id: onAdd(printingId, panel.spot?.quad ?? null, cropUrl) });
+      // Cadre jamais mis sur la carte : il n'en montre pas la place.
+      const placed = panel.spot?.state.status === "unplaced" ? null : panel.spot;
+      const cropUrl = placed?.state.status === "found" ? placed.state.cropUrl : null;
+      setPanel({ kind: "compare", id: onAdd(printingId, placed?.quad ?? null, cropUrl, placed?.missedId ?? null) });
     }
   }
 
@@ -150,21 +172,10 @@ export function PhotoDialog({
         </button>
       </div>
 
-      <div className="scrollbar-hud min-h-0 flex-1 overflow-auto overscroll-contain">
-        <div className="relative mx-auto" style={{ width: `${zoom * 100}%`, maxWidth: `${zoom * 64}rem` }}>
-          <PhotoFrames photo={photo} cards={cards} missed={missed} alt={t("photoAlt")} selectedId={selectedId} spot={spot?.quad} />
+      <div ref={viewRef} className="scrollbar-hud min-h-0 flex-1 overflow-auto overscroll-contain">
+        <div ref={pictureRef} className="relative mx-auto" style={{ width: `${zoom * 100}%`, maxWidth: `${zoom * 64}rem` }}>
+          <PhotoFrames photo={photo} cards={cards} missed={missed.filter(({ id }) => id !== missedId)} alt={t("photoAlt")} selectedId={selectedId} />
           <button type="button" aria-label={t("addHere")} onClick={addAt} className="absolute inset-0 cursor-crosshair" />
-          {missed.map(({ id, quad }, i) => (
-            <button
-              key={id}
-              ref={id === spot?.missedId ? selectedRef : undefined}
-              type="button"
-              aria-label={t("identify", { n: i + 1 })}
-              onClick={() => identify(quad, id)}
-              className="absolute"
-              style={placeOf(quad)}
-            />
-          ))}
           {cards.map((card) =>
             card.quad ? (
               <button
@@ -178,6 +189,20 @@ export function PhotoDialog({
               />
             ) : null,
           )}
+          {/* Au-dessus des cartes : leur cadre mord souvent sur la voisine. */}
+          {missed.map(({ id, quad }, i) =>
+            id === missedId ? null : (
+              <button
+                key={id}
+                type="button"
+                aria-label={t("identify", { n: i + 1 })}
+                onClick={() => identify(quad, id)}
+                className="absolute"
+                style={placeOf(quad)}
+              />
+            ),
+          )}
+          {spot ? <FrameEditor photo={photo} quad={spot.quad} frameRef={frameRef} onChange={(quad) => identify(quad, spot.missedId)} /> : null}
         </div>
       </div>
 
@@ -221,12 +246,16 @@ export function PhotoDialog({
                   {t("removeShort")}
                 </button>
               </div>
+              <button type="button" onClick={addFrame} className="h-11 border border-line text-sm hover:border-cyan">
+                {t("addCard")}
+              </button>
             </>
           ) : panel.kind === "replace" || panel.kind === "add" ? (
             <>
+              {spot ? <p className="text-sm text-muted">{t("frameHint")}</p> : null}
               {spot ? <SpotSuggestions state={spot.state} language={language} cardsById={cardsById} onPick={pick} /> : null}
               <PrintingSearch
-                key={spot ? `${spot.quad[0].x}:${spot.quad[0].y}` : panel.kind}
+                key={missedId ?? panel.kind}
                 printings={printings}
                 cardsById={cardsById}
                 language={language}
@@ -249,7 +278,7 @@ export function PhotoDialog({
           ) : (
             <>
               <p className="text-sm text-muted">{t("hint")}</p>
-              <button type="button" onClick={() => setPanel({ kind: "add", spot: null })} className="h-11 border border-line text-sm hover:border-cyan">
+              <button type="button" onClick={addFrame} className="h-11 border border-line text-sm hover:border-cyan">
                 {t("addCard")}
               </button>
             </>
