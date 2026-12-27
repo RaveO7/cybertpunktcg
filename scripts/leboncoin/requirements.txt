@@ -1,0 +1,4 @@
+# Lecture des annonces Leboncoin (leboncoin.py). Depuis la racine du projet :
+#   python -m venv scripts/leboncoin/.venv
+#   scripts/leboncoin/.venv/Scripts/python -m pip install -r scripts/leboncoin/requirements.txt
+curl_cffi>=0.13
