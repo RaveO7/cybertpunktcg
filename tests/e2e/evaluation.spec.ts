@@ -227,7 +227,26 @@ test("carte coupée par le bord d'une photo : comptée seule, plus comptée si u
   await expect(page.getByRole("button", { name: /^Comparer Alt Cunningham/ })).toHaveCount(1);
 });
 
-test("annonce avec le lot entier puis le détail : chaque carte comptée une fois, corrigée et retirée partout", async ({ page, account }) => {
+test("photos choisies : lot entier puis gros plan d'une carte, comptée une fois sauf demande contraire", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  const lot = await cardPhoto(760, 520, [
+    { file: ALT, left: 40, top: 40, width: 290 },
+    { file: ROGUE, left: 400, top: 40, width: 290 },
+  ]);
+  const closeUp = await cardPhoto(560, 760, [{ file: ROGUE, left: 30, top: 30, width: 490 }]);
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: "lot.jpg", mimeType: "image/jpeg", buffer: lot },
+    { name: "gros-plan.jpg", mimeType: "image/jpeg", buffer: closeUp },
+  ]);
+  await expect(page.getByRole("button", { name: /^Voir la photo \d en grand$/ })).toHaveCount(2, { timeout: 60_000 });
+  await expect(page.getByText("2 cartes dans le lot")).toBeVisible();
+  await page.getByRole("button", { name: "Compter chaque photo séparément" }).click();
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible();
+});
+
+test("annonce avec le lot entier puis le détail :chaque carte comptée une fois, corrigée et retirée partout", async ({ page, account }) => {
   void account;
   const photos = [
     await cardPhoto(800, 520, [{ file: ALT, left: 40, top: 40, width: 290 }, { file: ROGUE, left: 440, top: 40, width: 290 }]),
