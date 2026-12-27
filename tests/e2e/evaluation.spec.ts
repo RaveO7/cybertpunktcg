@@ -458,7 +458,7 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
   expect(saved._sum.quantity).toBe(4);
 });
 
-test("cadre d'une carte non reconnue redimensionné, et carte cachée par une autre ajoutée : morceaux de photo envoyés", async ({ page, account }) => {
+test("cadre d'une carte non reconnue redimensionné, et carte cachée par une autre ajoutée : morceaux de photo envoyés", async ({ page, account, browserName, isMobile }) => {
   void account;
   const crops: { foundPrintingId: string | null; crop: string }[] = [];
   await page.route("**/api/card-corrections", (route) => {
@@ -491,11 +491,21 @@ test("cadre d'une carte non reconnue redimensionné, et carte cachée par une au
     if (!box) throw new Error("Cadre sans dimensions.");
     return box;
   };
-  /** Tire le centre d'une poignée ; la souris fait plusieurs pas, comme un vrai geste. */
+  // Vrai geste du doigt sur téléphone (Chrome seul sait le simuler) : la souris ne voit pas un défilement qui coupe le geste.
+  const cdp = isMobile && browserName === "chromium" ? await page.context().newCDPSession(page) : null;
+  /** Tire le centre d'une poignée, en plusieurs pas comme un vrai geste. */
   const drag = async (name: string, x: number, y: number) => {
     const box = await dialog.getByRole("button", { name }).boundingBox();
     if (!box) throw new Error(`${name} : sans dimensions.`);
     const [startX, startY] = [box.x + box.width / 2, box.y + box.height / 2];
+    if (cdp) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y: startY }] });
+      for (let step = 1; step <= 5; step++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: startX + (x * step) / 5, y: startY + (y * step) / 5 }] });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      return;
+    }
     await page.mouse.move(startX, startY);
     await page.mouse.down();
     await page.mouse.move(startX + x, startY + y, { steps: 5 });

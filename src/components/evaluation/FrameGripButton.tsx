@@ -43,8 +43,10 @@ export function FrameGripButton({
       ref={ref}
       type="button"
       aria-label={label}
-      className={`pointer-events-auto absolute touch-none ${className}`}
-      style={style}
+      className={`pointer-events-auto absolute ${className}`}
+      // En ligne : la règle globale des boutons (`touch-action: manipulation`) l'emporte sur la classe `touch-none`, et le
+      // navigateur ferait défiler la photo au lieu de laisser tirer le cadre.
+      style={{ ...style, touchAction: "none" }}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         start.current = { x: event.clientX, y: event.clientY };
