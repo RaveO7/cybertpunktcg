@@ -39,6 +39,11 @@ export function nameParts(card: CardDTO | undefined, printing: PrintingDTO) {
   };
 }
 
+export function printingTitle(card: CardDTO | undefined, printing: PrintingDTO) {
+  const { name, subname } = nameParts(card, printing);
+  return subname ? `${name} — ${subname}` : name;
+}
+
 export function CardTile({
   printing,
   card,
@@ -53,6 +58,7 @@ export function CardTile({
   favorite = false,
   favoriteReady = false,
   onToggleFavorite,
+  onStep,
   tabIndex,
   pressed,
   priority = false,
@@ -72,6 +78,8 @@ export function CardTile({
   favorite?: boolean;
   favoriteReady?: boolean;
   onToggleFavorite?: () => void;
+  /** Hors mode ajout, − et + modifient tout de suite la collection. Absent : pas de boutons (lecture seule, ouverture). */
+  onStep?: (amount: 1 | -1) => void;
   /** Tabindex mobile de la grille : une seule carte atteinte par Tab. */
   tabIndex?: number;
   /** Mode sélection : la carte est un bouton à bascule (cochée ou non). */
@@ -88,8 +96,10 @@ export function CardTile({
 }) {
   const t = useTranslations();
   const { name, subname } = nameParts(card, printing);
-  const title = subname ? `${name} — ${subname}` : name;
+  const title = printingTitle(card, printing);
   const accent = active ? "hud-panel-active" : queued > 0 || ownedQty > 0 ? "hud-panel-owned" : "";
+  // Grille de sa propre collection : les cartes qu'on n'a pas ressortent nettement moins.
+  const dimmed = onStep ? "opacity-55" : "opacity-80";
   const chip = chipColor(card?.color);
   // Bouton prix en bas à droite, hors mode ajout (ses boutons ♥ et +1 occupent déjà ce coin).
   const showPrice = !addMode && (toAmount(printing.marketPrice) != null || printing.priceGuide != null);
@@ -119,7 +129,7 @@ export function CardTile({
         <button type="button" onClick={onClick} tabIndex={tabIndex} aria-pressed={pressed} className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan">
           <div
             className={`relative aspect-card overflow-hidden bg-overlay scanlines scanbeam ${
-              ownedQty > 0 || queued > 0 ? "" : "opacity-80"
+              ownedQty > 0 || queued > 0 ? "" : dimmed
             }`}
           >
             {printing.imagePath ? (
@@ -153,7 +163,7 @@ export function CardTile({
               </div>
             ) : null}
             {/* Place du bouton prix : la ligne passe à la ligne au lieu de glisser dessous. */}
-            <div className={`mt-auto flex flex-wrap gap-x-2 gap-y-1 pt-2 md:gap-x-3 ${showPrice ? "pr-10" : ""}`}>
+            <div className={`mt-auto flex flex-wrap gap-x-2 gap-y-1 pt-2 md:gap-x-3 ${showPrice && !onStep ? "pr-10" : ""}`}>
               {card?.cost != null ? (
                 <span className="inline-flex items-center gap-1 hud-label">
                   <span className="opacity-80">COST</span>
@@ -176,7 +186,17 @@ export function CardTile({
             </div>
           </div>
         </button>
-        {showPrice ? (
+        {onStep ? (
+          // Même hauteur en mode ajout (ses boutons ♥ et +1 s'y posent) : la grille ne bouge pas en changeant de mode.
+          <div className="relative z-20 mx-2 mb-2 flex h-11 items-center justify-between gap-1 sm:mx-2.5 sm:mb-2.5 md:mx-3 md:mb-3">
+            {addMode ? null : (
+              <>
+                {showPrice ? <PriceHint printing={printing} title={title} tabIndex={tabIndex} /> : null}
+                <TileQuantity quantity={ownedQty} title={title} tabIndex={tabIndex} onStep={onStep} />
+              </>
+            )}
+          </div>
+        ) : showPrice ? (
           // Barre sur toute la largeur, bouton calé à droite : l'info-bulle s'y ancre au-dessus, sans sortir de la tuile.
           <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex justify-end sm:inset-x-2.5 sm:bottom-2.5 md:inset-x-3 md:bottom-3">
             <PriceHint printing={printing} title={title} tabIndex={tabIndex} />
@@ -264,6 +284,46 @@ export function CardTile({
           </div>
         ) : null}
       </article>
+    </div>
+  );
+}
+
+/** − quantité + de la tuile. À 0, le − reste en place (inactif) : il garde le focus du clavier et l'alignement. */
+function TileQuantity({
+  quantity,
+  title,
+  tabIndex,
+  onStep,
+}: {
+  quantity: number;
+  title: string;
+  tabIndex?: number;
+  onStep: (amount: 1 | -1) => void;
+}) {
+  const t = useTranslations("cards");
+  const buttonClass =
+    "h-full min-w-8 flex-1 text-lg hover:text-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-yellow";
+  const empty = quantity <= 0;
+  return (
+    <div className="ml-auto flex h-full min-w-0 max-w-32 flex-1 items-center border border-line bg-background/80">
+      <button
+        type="button"
+        tabIndex={tabIndex}
+        aria-label={t("unqueueCopy", { title })}
+        aria-disabled={empty}
+        className={`${buttonClass} ${empty ? "pointer-events-none text-muted/40" : ""}`}
+        onClick={() => {
+          if (!empty) onStep(-1);
+        }}
+      >
+        −
+      </button>
+      <span aria-hidden="true" className={`min-w-6 text-center font-mono text-sm ${empty ? "text-muted" : "text-cyan"}`}>
+        {quantity}
+      </span>
+      <button type="button" tabIndex={tabIndex} aria-label={t("queueCopy", { title })} className={buttonClass} onClick={() => onStep(1)}>
+        +
+      </button>
     </div>
   );
 }

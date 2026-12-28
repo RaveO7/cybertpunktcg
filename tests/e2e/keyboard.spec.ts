@@ -111,7 +111,7 @@ test("sélection au clavier : Espace puis Maj+Flèche droite sélectionnent 3 ca
   const first = page.locator("[data-card-id] > button").first();
   await first.focus();
   await page.keyboard.press("s");
-  const addMode = page.getByRole("button", { name: "Mode ajout", exact: true });
+  const addMode = page.getByRole("button", { name: "Sélectionner", exact: true });
   await expect(addMode).toHaveAttribute("aria-pressed", "true");
   await expect(first).toBeFocused();
 
@@ -129,7 +129,7 @@ test("mode ajout : Échap quitte, et demande confirmation avec une sélection", 
   test.skip(isMobile, "clavier physique : ordinateur seulement");
   await page.goto("/fr/cards");
   await settle(page);
-  const addMode = page.getByRole("button", { name: "Mode ajout", exact: true });
+  const addMode = page.getByRole("button", { name: "Sélectionner", exact: true });
 
   // Sans sélection : Échap sort tout de suite.
   await addMode.click();

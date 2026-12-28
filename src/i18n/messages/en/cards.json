@@ -3,7 +3,7 @@
   "searchPlaceholder": "Name, number, text, set",
   "sort": "Sort",
   "ownedCount": "{n, plural, one {# copy owned} other {# copies owned}}",
-  "addMode": "Add mode",
+  "addMode": "Select",
   "selectedCount": "{n, plural, =0 {No cards selected} one {# card selected} other {# cards selected}}",
   "addModeHelp": "Click: choose quantity, condition, language and version, then add. Card + button: +1 to the selection. Right-click: remove the card. Ctrl+drag toggles the cards it covers: unselected ones are selected, selected ones are removed. The page scrolls at the screen edge. Ctrl+A: select all. Alt+click one card, then click or Alt+click another: selects every number between them, e.g. #001 to #005a without taking #005b.",
   "addModeHelpTouch": "Tap a card to choose the quantity, condition, language and version. The card’s + button adds one copy to the selection; “Select all” takes every card shown.",
@@ -21,7 +21,7 @@
   "cardCount": "{count} {noun}",
   "noMatch": "No cards match these filters.",
   "leaveTitle": "Unsaved selection",
-  "leaveBody": "{count} {noun} {n, plural, one {has} other {have}} not been added to the collection. Leaving add mode clears this selection.",
+  "leaveBody": "{count} {noun} {n, plural, one {has} other {have}} not been added to the collection. Leaving clears this selection.",
   "stay": "Stay",
   "saveAndLeave": "Save and leave",
   "leave": "Leave without saving",
@@ -87,5 +87,8 @@
     "file": "Import a file",
     "fileHint": "CSV or Cardmarket export",
     "close": "Close"
-  }
+  },
+  "quickAdded": "{n, plural, one {# copy added} other {# copies added}}: {title}",
+  "quickRemoved": "{n, plural, one {# copy removed} other {# copies removed}}: {title}",
+  "undo": "Undo"
 }

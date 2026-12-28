@@ -84,3 +84,84 @@ test("paramètres : liste puis page d'un sujet, retour à la liste", async ({ pa
   await page.locator("main").getByRole("link", { name: "Paramètres" }).click();
   await expect(page).toHaveURL(/\/fr\/parametres$/);
 });
+
+test("− et + sur une carte : enregistrés sans mode, annulables, fiche ouverte si l'achat est à choisir", async ({ page, account }) => {
+  // Latence d'un vrai réseau : la quantité affichée ne doit pas l'attendre.
+  await page.route("**/api/collection**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  await page.goto("/fr/cards");
+  await settle(page);
+  const tile = page.locator("[data-card-id]").first();
+  const printingId = (await tile.getAttribute("data-card-id"))!;
+  const plus = tile.getByRole("button", { name: /^Ajouter un exemplaire de/ });
+  const minus = tile.getByRole("button", { name: /^Retirer un exemplaire de/ });
+  const quantity = async () => (await prisma.collectionItem.aggregate({ where: { userId: account.id, printingId }, _sum: { quantity: true } }))._sum.quantity ?? 0;
+  const status = page.getByRole("status");
+
+  await expect(minus).toHaveAttribute("aria-disabled", "true");
+  await plus.click();
+  await plus.click();
+  await plus.click();
+  await expect(tile.getByRole("button", { name: /\b3 exemplaires/ })).toBeVisible({ timeout: 400 });
+  await expect(status.filter({ hasText: "3 exemplaires ajoutés" })).toBeVisible();
+  await expect.poll(quantity).toBe(3);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "cartes-moins-plus");
+
+  await minus.click();
+  await expect(tile.getByRole("button", { name: /\b2 exemplaires/ })).toBeVisible();
+  await expect(status.filter({ hasText: "1 exemplaire retiré" })).toBeVisible();
+  await expect.poll(quantity).toBe(2);
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(tile.getByRole("button", { name: /\b3 exemplaires/ })).toBeVisible();
+  await expect.poll(quantity).toBe(3);
+
+  // Deux achats à des prix différents : − ouvre la fiche au lieu de choisir à la place de l'utilisateur.
+  const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
+  await prisma.collectionItem.deleteMany({ where: { userId: account.id } });
+  await prisma.collectionItem.createMany({
+    data: ["5.00", "9.00"].map((purchasePrice) => ({ userId: account.id, printingId, conditionId: condition.id, quantity: 1, purchasePrice, purchaseCurrency: "EUR" })),
+  });
+  await page.reload();
+  await settle(page);
+  await minus.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await quantity()).toBe(2);
+});
+
+test("sélection multiple : plusieurs cartes ajoutées d'un coup, sans que la grille bouge", async ({ page, account }) => {
+  await page.goto("/fr/cards");
+  await settle(page);
+  const height = async () => (await page.locator("[data-card-id]").nth(1).boundingBox())!.height;
+  const before = await height();
+  await page.getByRole("button", { name: "Sélectionner", exact: true }).click();
+  expect(Math.abs((await height()) - before)).toBeLessThanOrEqual(1);
+  for (const index of [0, 1, 2]) {
+    await page.locator("[data-card-id]").nth(index).getByRole("button", { name: /^Ajouter un exemplaire de/ }).first().click();
+  }
+  await snap(page, "cartes-selection");
+  await page.getByRole("button", { name: "Ajouter la sélection" }).click();
+  await expect.poll(() => prisma.collectionItem.count({ where: { userId: account.id } })).toBe(3);
+  await expect(page.locator("[data-card-id]").first().getByRole("button", { name: /^Retirer un exemplaire de/ })).toHaveAttribute("aria-disabled", "false");
+});
+
+test("menu Ajouter : la page ouverte par un lien reste ouverte, même préchargée", async ({ page, account }) => {
+  void account;
+  await page.goto("/fr/cards");
+  await settle(page);
+  // La première ouverture précharge la page ; les suivantes l'affichent avant la fermeture de la feuille.
+  for (let visit = 0; visit < 3; visit += 1) {
+    await page.getByRole("banner").getByRole("button", { name: "Ajouter" }).click();
+    await page.getByRole("dialog", { name: "Ajouter des cartes" }).getByRole("link", { name: /^Importer un fichier/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Données");
+    // Un « retour » lancé par la fermeture arriverait dans ce délai.
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/fr\/parametres\/donnees$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/fr\/cards/);
+    await settle(page);
+  }
+});

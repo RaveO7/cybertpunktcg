@@ -15,6 +15,8 @@ import { useHoverCapable } from "@/lib/client/use-hover-capable";
 import type { CardDTO, PrintingDTO } from "@/lib/types";
 
 const META_HEIGHT = 120;
+/** Ligne − quantité + sous la carte (hauteur et marge). */
+const STEPPER_HEIGHT = 52;
 const OVERSCAN_PX = 3000;
 
 /**
@@ -178,6 +180,7 @@ export function VirtualCardGrid({
   isFavorite,
   favoritesReady = false,
   onToggleFavorite,
+  onStep,
   focusIndex = 0,
   focusRequest = 0,
   selecting = false,
@@ -200,6 +203,8 @@ export function VirtualCardGrid({
   isFavorite?: (printingId: string) => boolean;
   favoritesReady?: boolean;
   onToggleFavorite?: (printingId: string) => void;
+  /** − et + sur chaque carte ; absent : pas de boutons. */
+  onStep?: (printingId: string, amount: 1 | -1) => void;
   /** Seule carte atteinte par Tab (tabindex mobile). */
   focusIndex?: number;
   /** Change quand le clavier déplace le focus : la carte est amenée à l'écran et focalisée. */
@@ -217,7 +222,8 @@ export function VirtualCardGrid({
 
   const { cols, gap, gapY } = layoutFor(width || 640, filtersCollapsed);
   const colWidth = width > 0 ? (width - gap * (cols - 1)) / cols : 200;
-  const rowHeight = Math.ceil(colWidth * (3.5 / 2.5) + META_HEIGHT + gapY);
+  const metaHeight = META_HEIGHT + (onStep ? STEPPER_HEIGHT : 0);
+  const rowHeight = Math.ceil(colWidth * (3.5 / 2.5) + metaHeight + gapY);
   const rowCount = Math.ceil(items.length / cols) || 0;
   // Image de la tuile : largeur de colonne moins la bordure de .hud-panel (1 px de chaque côté).
   const imageSizes = `${Math.ceil(colWidth) - 2}px`;
@@ -236,7 +242,7 @@ export function VirtualCardGrid({
       const next = layoutFor(node.clientWidth || 640, filtersCollapsed);
       const nextColWidth =
         node.clientWidth > 0 ? (node.clientWidth - next.gap * (next.cols - 1)) / next.cols : 200;
-      const nextRowHeight = Math.ceil(nextColWidth * (3.5 / 2.5) + META_HEIGHT + next.gapY);
+      const nextRowHeight = Math.ceil(nextColWidth * (3.5 / 2.5) + metaHeight + next.gapY);
       // Viewport coords so marquee hit-testing stays aligned while main scrolls.
       layoutRef.current = {
         cols: next.cols,
@@ -270,7 +276,7 @@ export function VirtualCardGrid({
       observer.disconnect();
       window.removeEventListener("resize", updateSize);
     };
-  }, [filtersCollapsed, items.length, layoutRef]);
+  }, [filtersCollapsed, items.length, layoutRef, metaHeight]);
 
   const virtualizer = useVirtualizer({
     count: rowCount,
@@ -370,6 +376,7 @@ export function VirtualCardGrid({
                 favorite={isFavorite?.(printing.id) ?? false}
                 favoriteReady={favoritesReady}
                 onToggleFavorite={onToggleFavorite ? () => onToggleFavorite(printing.id) : undefined}
+                onStep={onStep ? (amount) => onStep(printing.id, amount) : undefined}
                 tabIndex={start + column === tabbable ? 0 : -1}
                 pressed={selecting ? (draft[printing.id] ?? 0) > 0 : undefined}
                 imageSizes={imageSizes}

@@ -3,7 +3,7 @@
   "searchPlaceholder": "Nombre, número, texto, expansión",
   "sort": "Orden",
   "ownedCount": "{n, plural, one {# copia en tu colección} other {# copias en tu colección}}",
-  "addMode": "Modo añadir",
+  "addMode": "Seleccionar",
   "selectedCount": "{n, plural, =0 {Ninguna carta seleccionada} one {# carta seleccionada} other {# cartas seleccionadas}}",
   "addModeHelp": "Clic: elige cantidad, estado, idioma y versión, y añade. Botón + de la carta: +1 a la selección. Clic derecho: quitar la carta. Ctrl+arrastrar invierte las cartas cubiertas: selecciona las que no lo están y quita las seleccionadas. La página se desplaza al borde de la pantalla. Ctrl+A: seleccionar todo. Alt+clic en una carta y luego clic o Alt+clic en otra: selecciona todos los números entre ambas, p. ej. de #001 a #005a sin #005b.",
   "addModeHelpTouch": "Toca una carta para elegir la cantidad, el estado, el idioma y la versión. El botón + de la carta añade un ejemplar a la selección; «Seleccionar todo» toma todas las cartas mostradas.",
@@ -21,7 +21,7 @@
   "cardCount": "{count} {noun}",
   "noMatch": "Ninguna carta coincide con estos filtros.",
   "leaveTitle": "Selección no guardada",
-  "leaveBody": "{count} {noun} no se {n, plural, one {ha añadido} other {han añadido}} a la colección. Salir del modo añadir borra esta selección.",
+  "leaveBody": "{count} {noun} no se {n, plural, one {ha añadido} other {han añadido}} a la colección. Salir borra esta selección.",
   "stay": "Quedarse",
   "saveAndLeave": "Guardar y salir",
   "leave": "Salir sin guardar",
@@ -87,5 +87,8 @@
     "file": "Importar un archivo",
     "fileHint": "CSV o exportación de Cardmarket",
     "close": "Cerrar"
-  }
+  },
+  "quickAdded": "{n, plural, one {# ejemplar añadido} other {# ejemplares añadidos}}: {title}",
+  "quickRemoved": "{n, plural, one {# ejemplar quitado} other {# ejemplares quitados}}: {title}",
+  "undo": "Deshacer"
 }

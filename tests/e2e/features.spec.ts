@@ -40,7 +40,7 @@ test("collection : ajout depuis la fiche, puis par sélection multiple", async (
   await dialog.getByRole("button", { name: "Fermer" }).click();
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Mode ajout" }).click();
+  await page.getByRole("button", { name: "Sélectionner", exact: true }).click();
   // Mode ajout : le clic sur la carte ouvre l'ajout rapide ; le bouton + de la carte la met dans la sélection.
   await page.getByRole("button", { name: /^Ajouter un exemplaire de Dexter DeShawn/ }).click();
   await page.getByRole("button", { name: /^Ajouter un exemplaire de Royce/ }).first().click();
@@ -49,7 +49,7 @@ test("collection : ajout depuis la fiche, puis par sélection multiple", async (
   await expect.poll(() => prisma.collectionItem.aggregate({ where: { userId: account.id }, _sum: { quantity: true } }).then((r) => r._sum.quantity)).toBe(4);
 
   // Recherche et tableau de bord.
-  await page.getByRole("button", { name: "Mode ajout" }).click();
+  await page.getByRole("button", { name: "Sélectionner", exact: true }).click();
   await page.getByRole("searchbox", { name: "Rechercher" }).fill("Royce");
   await expect(page.getByRole("button", { name: /^Royce/ }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Adam Smasher/ })).toHaveCount(0);

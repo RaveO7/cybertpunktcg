@@ -29,7 +29,7 @@
   "displayCurrencyHint": "Moneda de los precios mostrados y de las nuevas compras. Automática: según tu país (€ en Europa con Cardmarket, £ en el Reino Unido, $ en el resto con TCGplayer).",
   "currencyAuto": "Automática ({currency})",
   "defaultCondition": "Estado por defecto",
-  "defaultConditionHint": "Usado en el modo de añadido rápido y al añadir desde la ficha.",
+  "defaultConditionHint": "Usado por el botón + de las cartas, la selección y al añadir desde la ficha.",
   "defaultSort": "Orden por defecto",
   "defaultSortHint": "Orden inicial de la cuadrícula de Cartas.",
   "defaultCollection": "Filtro de colección",
