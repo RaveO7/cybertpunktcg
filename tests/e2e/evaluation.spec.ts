@@ -209,6 +209,38 @@ test("annonce envoyée par l'extension de navigateur : photos analysées, photo 
   await expect(page.getByText("1 photo non analysée, non comptée")).toBeVisible();
 });
 
+test("lien refusé au serveur : lu par l'extension de navigateur, sinon refus affiché", async ({ page, account }) => {
+  void account;
+  const photo = await cardPhoto(400, 520, [{ file: ALT, left: 50, top: 40, width: 290 }]);
+  await page.route("**/api/listing-photos", (route) => route.fulfill({ status: 422, json: { error: "Ce site refuse la lecture automatique de ses annonces." } }));
+  // Tient la place du script de l'extension : première annonce illisible, deuxième lue.
+  await page.addInitScript((data) => {
+    let asked = 0;
+    window.addEventListener("message", (event) => {
+      if (event.data?.type !== "cptcg:listing-link") return;
+      asked += 1;
+      const answer =
+        asked === 1 ? { type: "cptcg:listing-failed" } : { type: "cptcg:listing-photos", title: "Lot Arasaka", photos: [{ type: "image/jpeg", data }] };
+      window.postMessage({ type: "cptcg:listing-reading" }, location.origin);
+      // Plus long que l'attente d'une extension absente.
+      setTimeout(() => window.postMessage(answer, location.origin), 1500);
+    });
+  }, photo.toString("base64"));
+  await page.goto("/fr/parametres/evaluation");
+  const submit = page.getByRole("button", { name: "Récupérer" });
+  await expect(submit).toBeEnabled();
+  const link = page.getByRole("textbox", { name: "Lien d’une annonce" });
+  await link.fill("https://www.leboncoin.fr/ad/jeux_jouets/1");
+  await submit.click();
+  await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /extension/ })).toHaveAttribute("href", "/fr/parametres");
+
+  await submit.click();
+  await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });
+  await expect(link).toHaveValue("");
+  await expect(page.getByText("Ce site refuse")).toHaveCount(0);
+});
+
 test("carte coupée par le bord d'une photo : comptée seule, plus comptée si une autre photo la montre mieux", async ({ page, account }) => {
   void account;
   await page.goto("/fr/parametres/evaluation");
