@@ -27,6 +27,8 @@ if __name__ != "__mp_main__":
     APPAREIL = "cuda" if torch.cuda.is_available() else "cpu"
 
 LOT = 128
+# Secondes comptées au plus pour une étape.
+ETAPE_MAX = 10
 # Une carte sur huit, toutes éditions comprises, n'est jamais montrée quand on mesure (--examen).
 PART_EXAMEN = 8
 TRANCHES = [(110, 160), (160, 230), (230, 330), (330, 480), (480, 701)]
@@ -127,15 +129,18 @@ def entrainer(liste, zone, masques, options):
             print(f"{zone} : images, durée ou code changés depuis la sauvegarde, on repart du début", flush=True)
     if ecoule / 60 >= options.minutes:
         return reseau.cpu().eval()
-    debut = derniere = None
+    precedent = derniere = None
     for etape, (images, attendus) in enumerate(lots(liste, zone, masques, options.processus), depart):
         # Le temps compte à partir du premier lot : le démarrage des processus n'est pas de l'entraînement.
-        debut = debut or time.time() - ecoule
-        derniere = derniere or time.time()
-        avancement = (time.time() - debut) / 60 / options.minutes
-        if avancement >= 1 or time.time() - derniere > 60:
-            derniere = time.time()
-            etat = {"signature": signature, "reseau": reseau.state_dict(), "optimiseur": optimiseur.state_dict(), "ecoule": derniere - debut, "etape": etape}
+        maintenant = time.time()
+        derniere = derniere or maintenant
+        # Une étape dure moins d'une seconde : un long trou est une mise en veille du PC, pas de l'entraînement.
+        ecoule += min(maintenant - (precedent or maintenant), ETAPE_MAX)
+        precedent = maintenant
+        avancement = ecoule / 60 / options.minutes
+        if avancement >= 1 or maintenant - derniere > 60:
+            derniere = maintenant
+            etat = {"signature": signature, "reseau": reseau.state_dict(), "optimiseur": optimiseur.state_dict(), "ecoule": ecoule, "etape": etape}
             sauvegarder(chemin, etat)
         if avancement >= 1:
             break
@@ -150,7 +155,7 @@ def entrainer(liste, zone, masques, options):
         optimiseur.step()
         justes.append(torch.stack([n.argmax(1) == attendus[:, i] for i, n in enumerate(notes)]).all(0).float().mean())
         if etape % 200 == 199:
-            print(f"{zone} {(time.time() - debut) / 60:.1f} min, étape {etape + 1} : {torch.stack(justes[-200:]).mean():.1%}", flush=True)
+            print(f"{zone} {ecoule / 60:.1f} min, étape {etape + 1} : {torch.stack(justes[-200:]).mean():.1%}", flush=True)
     return reseau.cpu().eval()
 
 

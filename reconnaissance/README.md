@@ -53,4 +53,8 @@ Essai sans gain (décembre 2026) pour les petites cartes du numéro : moitié de
 trois fois, 60 min. Beta et retail de 90 à 160 px : 81 % → 82 % ; cartes jamais montrées de plus de 480 px, après 20 min :
 numéro entier 69 % → 45 %. Non gardé.
 
+Essai sans gain (décembre 2026) pour les alpha : 32 % des exemples au lieu de 18 %, étiquette posée huit fois sur dix sur une
+autre carte, 20 min. Neuf alpha jamais montrées, 110 à 160 px : préfixe 89 % → 92 % ; mais retail 93 % → 91 %, et rien de mieux
+au-dessus de 230 px. Seule A030 (illustrée) y échoue vraiment sans avoir été apprise. Non gardé.
+
 Photos d'annonces (Vinted…) : pas de collecte automatique, leurs conditions l'interdisent.
