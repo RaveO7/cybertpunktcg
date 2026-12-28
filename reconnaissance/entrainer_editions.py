@@ -8,6 +8,7 @@ import multiprocessing
 import os
 import time
 import zlib
+from multiprocessing import shared_memory
 
 import cv2
 import numpy as np
@@ -33,7 +34,10 @@ cv2.setNumThreads(1)
 SAUVEGARDES = cartes.RACINE / "data" / "entrainement"
 
 
-def preparer(liste, zone, masques, graine, file):
+def preparer(fiches, nom, forme, zone, masques, graine, file):
+    partage = shared_memory.SharedMemory(name=nom)
+    images_nettes = np.ndarray(forme, np.uint8, partage.buf)
+    liste = [{**fiche, "zones": {zone: pixels}} for fiche, pixels in zip(fiches, images_nettes)]
     tirage = editions.Tirage(liste, zone, masques)
     r = np.random.default_rng(graine)
     while True:
@@ -43,8 +47,13 @@ def preparer(liste, zone, masques, graine, file):
 
 def lots(liste, zone, masques, processus):
     """Lots d'exemples sans fin. Un délai dépassé (processus morts) arrête l'entraînement au lieu de le laisser bloqué."""
+    # Une seule copie des images pour tous les processus : une chacun épuisait la mémoire.
+    pixels = np.stack([tirage["zones"][zone] for tirage in liste])
+    partage = shared_memory.SharedMemory(create=True, size=pixels.nbytes)
+    np.ndarray(pixels.shape, pixels.dtype, partage.buf)[:] = pixels
+    fiches = [{cle: valeur for cle, valeur in tirage.items() if cle != "zones"} for tirage in liste]
     file = multiprocessing.Queue(processus * 2)
-    ouvriers = [multiprocessing.Process(target=preparer, args=(liste, zone, masques, graine, file), daemon=True) for graine in np.random.SeedSequence().spawn(processus)]
+    ouvriers = [multiprocessing.Process(target=preparer, args=(fiches, partage.name, pixels.shape, zone, masques, graine, file), daemon=True) for graine in np.random.SeedSequence().spawn(processus)]
     for ouvrier in ouvriers:
         ouvrier.start()
     try:
@@ -54,6 +63,8 @@ def lots(liste, zone, masques, processus):
     finally:
         for ouvrier in ouvriers:
             ouvrier.terminate()
+        partage.close()
+        partage.unlink()
 
 
 def decouper(notes, zone):

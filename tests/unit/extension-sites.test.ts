@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "vitest";
 import { buildManifest } from "../../extension/manifest";
-import { isListingPage, isPhotoUrl } from "../../extension/src/sites";
+import { isListingPage, isPhotoUrl, isReadableLink } from "../../extension/src/sites";
 import { LOCALES } from "../../src/i18n/config";
 
 describe("isListingPage", () => {
@@ -39,6 +39,21 @@ describe("isPhotoUrl", () => {
       assert.ok(isPhotoUrl(url), url);
     for (const url of ["http://img.leboncoin.fr/a", "https://ebayimg.com.example.com/a", "https://fauxvinted.net/a", "https://127.0.0.1/a", "pas une adresse"])
       assert.ok(!isPhotoUrl(url), url);
+  });
+});
+
+describe("isReadableLink", () => {
+  it("n'ouvre qu'une annonce d'un site couvert par les autorisations", () => {
+    assert.ok(isReadableLink("https://www.leboncoin.fr/ad/jeux_jouets/123"));
+    assert.ok(isReadableLink("https://leboncoin.fr/ad/jeux_jouets/123"));
+    for (const url of [
+      "https://www.leboncoin.fr/compte",
+      "http://www.leboncoin.fr/ad/jeux_jouets/123",
+      "https://fauxleboncoin.fr/ad/jeux_jouets/123",
+      "https://www.vinted.fr/items/123",
+      "pas une adresse",
+    ])
+      assert.ok(!isReadableLink(url), url);
   });
 });
 

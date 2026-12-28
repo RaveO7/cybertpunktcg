@@ -27,6 +27,11 @@ export function listingFiles(title: string, photos: (ListingPhoto | null)[]): Do
   return { files, lost: photos.length - files.length, edition: announcedEdition(title) };
 }
 
+/** Le serveur n'a pas pu lire l'annonce (site qui refuse, illisible ou sans photo) : le navigateur du membre le peut peut-être. */
+export function isUnreadableListing(error: unknown): boolean {
+  return error instanceof ApiError && error.kind === "server" && error.status === 422;
+}
+
 /** Photos d'une annonce lue par le serveur du site. */
 export async function downloadListing(link: string, signal: AbortSignal): Promise<DownloadedListing> {
   const { title, photos } = await api("/api/listing-photos", { body: { link }, schema: "listingSchema", signal });

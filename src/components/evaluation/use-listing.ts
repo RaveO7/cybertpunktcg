@@ -2,15 +2,27 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Edition } from "@/lib/card-recognition/select-printings";
 import { isAbort } from "@/lib/client/api";
-import { announceEvaluation, receiveExtensionListing } from "@/lib/client/extension-listing";
-import { type DownloadedListing, downloadListing } from "@/lib/client/listing-photos";
+import { announceEvaluation, readWithExtension, receiveExtensionListing } from "@/lib/client/extension-listing";
+import { type DownloadedListing, downloadListing, isUnreadableListing } from "@/lib/client/listing-photos";
 import { takeSharedPhotos } from "@/lib/client/shared-listing";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 
 /** Photos d'un même lot. `source` : identifiant de l'annonce ; `edition` : celle que son titre annonce. */
 export type Lot = { source: string; edition: Edition | null };
 
-type ListingState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string };
+/** `extension` : l'extension de navigateur pourrait lire cette annonce. */
+type ListingState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string; extension: boolean };
+
+/** Lecture par le serveur, sinon par l'extension si elle est installée. */
+async function readLink(link: string, signal: AbortSignal): Promise<DownloadedListing> {
+  try {
+    return await downloadListing(link, signal);
+  } catch (error) {
+    const listing = isUnreadableListing(error) ? await readWithExtension(link, signal) : null;
+    if (!listing) throw error;
+    return listing;
+  }
+}
 
 /**
  * Photos d'une annonce, récupérées depuis son lien, envoyées par l'extension de navigateur ou partagées depuis une
@@ -43,7 +55,7 @@ export function useListing(analyse: (files: File[], listing: Lot) => Promise<voi
     try {
       const listing = await download(controller.signal);
       if (listing.files.length === 0) {
-        setState({ status: "error", message: messages.empty });
+        setState({ status: "error", message: messages.empty, extension: false });
         return false;
       }
       setLost((current) => current + listing.lost);
@@ -51,7 +63,7 @@ export function useListing(analyse: (files: File[], listing: Lot) => Promise<voi
       void analyse(listing.files, { source: crypto.randomUUID(), edition: listing.edition });
       return true;
     } catch (error) {
-      if (!isAbort(error)) setState({ status: "error", message: errorMessage(error, messages.failed) });
+      if (!isAbort(error)) setState({ status: "error", message: errorMessage(error, messages.failed), extension: isUnreadableListing(error) });
       return false;
     }
   }
@@ -74,5 +86,5 @@ export function useListing(analyse: (files: File[], listing: Lot) => Promise<voi
     setState({ status: "idle" });
   }
 
-  return { state, lost, loadLink: (link: string) => load((signal) => downloadListing(link, signal)), loadShared, reset };
+  return { state, lost, loadLink: (link: string) => load((signal) => readLink(link, signal)), loadShared, reset };
 }

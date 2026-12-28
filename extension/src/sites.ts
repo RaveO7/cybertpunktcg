@@ -19,6 +19,13 @@ export function isListingPage(url: URL): boolean {
   return url.protocol === "https:" && SITES.some(({ host, path }) => host.test(url.hostname) && path.test(url.pathname));
 }
 
+/** Annonce que l'extension peut ouvrir et lire sans clic : ses autorisations de photos couvrent aussi le site (Leboncoin). */
+export function isReadableLink(address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const url = new URL(address);
+  return isListingPage(url) && SITES.some(({ photoDomain }) => `.${url.hostname}`.endsWith(`.${photoDomain}`));
+}
+
 /** Seules adresses que l'extension télécharge : jamais une adresse quelconque donnée par une page. */
 export function isPhotoUrl(address: string): boolean {
   if (!URL.canParse(address)) return false;
