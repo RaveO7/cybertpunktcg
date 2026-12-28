@@ -48,7 +48,15 @@ export type EvaluatedCard = {
 };
 
 /** Carte ratée par la reconnaissance, donnée par l'utilisateur. */
-type AddedCard = { id: string; photoId: string; printingId: string; quad: Quad | null; cropUrl: string | null };
+type AddedCard = {
+  id: string;
+  photoId: string;
+  printingId: string;
+  quad: Quad | null;
+  cropUrl: string | null;
+  /** Carte non reconnue qu'elle remplace, même si son cadre a été redimensionné. */
+  missedId: string | null;
+};
 
 /** Carte du lot ajoutée sans photo. */
 export type UnpicturedCard = { id: string; printing: PrintingDTO };
@@ -177,8 +185,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     });
   }, [catalog, cards, singles, fromSets]);
 
-  // Une carte identifiée garde le cadre de la place où elle manquait.
-  const identified = new Set(added.filter(({ id }) => !removed.has(id)).map(({ quad }) => quad));
+  const identified = new Set(added.filter(({ id }) => !removed.has(id)).map(({ missedId }) => missedId));
   const analysedPhotos = photos.filter((photo) => photo.status === "ok");
   // Un bout de carte au bord d'une photo est illisible, et la carte est presque toujours entière sur une autre.
   const isCutScrap = (photo: AnalysedPhoto, quad: Quad) =>
@@ -187,7 +194,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     photo.status === "ok"
       ? photo.missed
           .map((spot, i) => ({ id: `${photo.id}:missed:${i}`, photoId: photo.id, ...spot }))
-          .filter(({ id, quad }) => !dismissed.has(id) && !identified.has(quad) && !isCutScrap(photo, quad))
+          .filter(({ id, quad }) => !dismissed.has(id) && !identified.has(id) && !isCutScrap(photo, quad))
       : [],
   );
 
@@ -350,10 +357,17 @@ export function useEvaluation(catalog: CatalogDTO | null) {
   }
 
   /** Ajoute une carte ratée ; renvoie son identifiant. */
-  function add(photo: AnalysedPhoto, printingId: string, quad: Quad | null, cropUrl: string | null): string {
+  function add(photo: AnalysedPhoto, printingId: string, quad: Quad | null, cropUrl: string | null, missedId: string | null): string {
     const id = crypto.randomUUID();
-    setAdded((current) => [...current, { id, photoId: photo.id, printingId, quad, cropUrl }]);
+    setAdded((current) => [...current, { id, photoId: photo.id, printingId, quad, cropUrl, missedId }]);
     share(id, null, printingId, cropUrl);
+    // Choisie par son nom avant la fin de la recherche : son morceau de photo arrive ensuite.
+    if (quad && !cropUrl) {
+      suggest(photo, quad).then((late) => {
+        setAdded((current) => current.map((card) => (card.id === id ? { ...card, cropUrl: late.cropUrl } : card)));
+        share(id, null, printingId, late.cropUrl);
+      }, reportError);
+    }
     return id;
   }
 
