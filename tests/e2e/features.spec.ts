@@ -169,7 +169,7 @@ test("tournoi : créer, inscrire des joueurs, jouer une ronde, rejoindre par cod
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tournoi E2E");
     for (const p of ["Alice", "Bob", "Chloé"]) {
       await page.getByRole("textbox", { name: "Pseudo" }).fill(p);
-      await press(page, page.getByRole("button", { name: "Ajouter", exact: true }));
+      await press(page, page.getByRole("main").getByRole("button", { name: "Ajouter", exact: true }));
       await expect(page.getByText(p, { exact: true })).toBeVisible();
     }
 

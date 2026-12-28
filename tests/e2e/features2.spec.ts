@@ -315,7 +315,7 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", { 
     await expect(page.getByText("Chargement…")).toHaveCount(0, { timeout: 30_000 });
     // Joueur sans appli + QR personnel.
     await page.getByRole("textbox", { name: "Pseudo" }).fill("Alice");
-    await press(page, page.getByRole("button", { name: "Ajouter", exact: true }));
+    await press(page, page.getByRole("main").getByRole("button", { name: "Ajouter", exact: true }));
     await page.getByText("Alice", { exact: true }).click();
     await page.getByRole("button", { name: "QR personnel" }).click();
     await expect(page.getByRole("img", { name: "QR personnel" })).toBeVisible();
