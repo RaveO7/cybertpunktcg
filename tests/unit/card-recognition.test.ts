@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import { BLURRY_CARD_NET_URL, decodeBlurryCardNet } from "@/lib/card-recognition/blurry-card-net";
 import { photoRows } from "@/lib/card-recognition/crop";
 import { decodeFingerprints, encodeFingerprints, FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import { fitHomography, isPlausibleCard, project, type Quad, quadAround, quadBounds } from "@/lib/card-recognition/geometry";
@@ -14,13 +15,14 @@ import { cardPhoto } from "../helpers/card-photo";
 
 const file = readFileSync(path.join(process.cwd(), "public", FINGERPRINTS_URL));
 const index = decodeFingerprints(new Uint8Array(file).buffer);
+const { artworks } = decodeBlurryCardNet(new Uint8Array(readFileSync(path.join(process.cwd(), "public", BLURRY_CARD_NET_URL))).buffer);
 
 async function toGray(photo: Buffer) {
   const { data, info } = await sharp(photo).grayscale().raw().toBuffer({ resolveWithObject: true });
   return { width: info.width, height: info.height, data: Float32Array.from(data, (value) => value / 255) };
 }
 
-const recognize = async (photo: Buffer) => recognizeCards(await toGray(photo), index).cards;
+const recognize = async (photo: Buffer) => recognizeCards(await toGray(photo), index, artworks).cards;
 
 describe("index des empreintes", () => {
   it("couvre toutes les images de cartes (sinon : npm run fingerprints)", () => {
@@ -58,6 +60,22 @@ describe("recognizeCards", () => {
       const cards = await recognize(await cardPhoto(1000, 1200, [{ file: delamainCab, left: 140, top: 100, width }]));
       expect(cards).toHaveLength(1);
     }
+  });
+
+  it("ne confond pas deux dessins qui partagent leur texte de règle", async () => {
+    // Dessin brouillé, texte lisible : le texte, commun aux deux dessins de The Relic, ne prouve rien.
+    const otherRelic = "38d14168-c182-4a34-a3b2-1b8380ab6635.webp";
+    const [width, height] = [120, 168];
+    const card = await sharp(path.join(process.cwd(), "public", "card-images", otherRelic)).resize({ width, height, fit: "fill" }).blur(1.2).png().toBuffer();
+    const art = await sharp(card).extract({ left: 0, top: 0, width, height: 92 }).blur(9).toBuffer();
+    const small = await sharp({ create: { width: 240, height: 280, channels: 3, background: "#2b2622" } })
+      .composite([card, art].map((input) => ({ input, left: 45, top: 40 })))
+      .png()
+      .toBuffer();
+    const cards = await recognize(await sharp(small).resize({ width: 576, kernel: "linear" }).toBuffer());
+    expect(cards.map(({ matches }) => artworks.find((images) => images.includes(matches[0].image)))).toEqual([
+      artworks.find((images) => images.includes(otherRelic)),
+    ]);
   });
 
   it("ne voit aucune carte dans un décor", async () => {

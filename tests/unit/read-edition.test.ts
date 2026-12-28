@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import { BLURRY_CARD_NET_URL, decodeBlurryCardNet } from "@/lib/card-recognition/blurry-card-net";
 import { decodeFingerprints, FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import { decodeEditionNet, LANGUAGE_NET_URL, NUMBER_NET_URL, readEdition, STAMP_NET_URL, weighMatches } from "@/lib/card-recognition/read-edition";
 import { recognizeCards } from "@/lib/card-recognition/recognize";
@@ -13,6 +14,7 @@ import { cardPhoto } from "../helpers/card-photo";
 
 const open = (url: string) => new Uint8Array(readFileSync(path.join(process.cwd(), "public", url))).buffer;
 const index = decodeFingerprints(open(FINGERPRINTS_URL));
+const { artworks } = decodeBlurryCardNet(open(BLURRY_CARD_NET_URL));
 const nets = [STAMP_NET_URL, NUMBER_NET_URL, LANGUAGE_NET_URL].map((url) => decodeEditionNet(open(url)));
 
 const setCodes = new Map(catalog.sets.map(({ id, code }) => [id, code]));
@@ -57,7 +59,7 @@ describe("readEdition", () => {
     const photo = await cardPhoto(620, 760, [{ file, left: 80, top: 60, width: 440, angle: 4 }]);
     const { data, info } = await sharp(photo).grayscale().raw().toBuffer({ resolveWithObject: true });
     const image = { width: info.width, height: info.height, data: Float32Array.from(data, (value) => value / 255) };
-    const cards = recognizeCards(image, index).cards.map((card) => ({ ...card, matches: weighMatches(card.matches, readEdition(image, card.quad, nets), nets) }));
+    const cards = recognizeCards(image, index, artworks).cards.map((card) => ({ ...card, matches: weighMatches(card.matches, readEdition(image, card.quad, nets), nets) }));
     expect(selectPrintings(cards, printings).map(({ printing }) => printing.id)).toEqual([id]);
   });
 
