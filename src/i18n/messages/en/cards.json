@@ -71,5 +71,21 @@
   "priceAvg": "Average",
   "priceAvg7": "Avg. 7d",
   "priceAvg30": "Avg. 30d",
-  "priceTrend": "Trend"
+  "priceTrend": "Trend",
+  "add": {
+    "button": "Add",
+    "title": "Add cards",
+    "search": "Search for a card",
+    "searchPlaceholder": "Name or number",
+    "searchSubmit": "Search",
+    "photo": "Recognize from a photo",
+    "photoHint": "Recognized cards and lot price",
+    "listing": "Paste a listing link",
+    "listingHint": "Leboncoin, Vinted, eBay…",
+    "sealed": "Add a sealed product",
+    "sealedHint": "Booster, display, starter… then record its contents",
+    "file": "Import a file",
+    "fileHint": "CSV or Cardmarket export",
+    "close": "Close"
+  }
 }

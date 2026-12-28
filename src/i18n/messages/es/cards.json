@@ -71,5 +71,21 @@
   "priceAvg": "Medio",
   "priceAvg7": "Media 7 d",
   "priceAvg30": "Media 30 d",
-  "priceTrend": "Tendencia"
+  "priceTrend": "Tendencia",
+  "add": {
+    "button": "Añadir",
+    "title": "Añadir cartas",
+    "search": "Buscar una carta",
+    "searchPlaceholder": "Nombre o número",
+    "searchSubmit": "Buscar",
+    "photo": "Reconocer con una foto",
+    "photoHint": "Cartas reconocidas y precio del lote",
+    "listing": "Pegar el enlace de un anuncio",
+    "listingHint": "Leboncoin, Vinted, eBay…",
+    "sealed": "Añadir un producto sellado",
+    "sealedHint": "Sobre, display, starter… y luego anotar su contenido",
+    "file": "Importar un archivo",
+    "fileHint": "CSV o exportación de Cardmarket",
+    "close": "Cerrar"
+  }
 }

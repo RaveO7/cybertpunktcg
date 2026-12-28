@@ -1,6 +1,5 @@
 {
   "title": "Évaluation",
-  "back": "Retour aux paramètres",
   "intro": "Choisissez des photos, le lien d’une annonce, une extension entière ou une carte : prix total du lot, puis prix de chaque carte. Les photos entières restent sur votre appareil ; les cartes que vous corrigez servent à améliorer la reconnaissance (réglable dans les paramètres).",
   "choose": "Choisir des photos",
   "add": "Ajouter des photos",
@@ -94,5 +93,16 @@
   "sharedLost": "Les photos partagées ne sont pas arrivées. Partagez-les de nouveau, ou ajoutez-les avec le bouton des photos.",
   "countOnce": "{n, plural, one {Ne pas recompter # carte déjà vue sur une autre photo} other {Ne pas recompter # cartes déjà vues sur une autre photo}}",
   "countedOnce": "{n, plural, one {# carte vue sur plusieurs photos n’est comptée qu’une fois.} other {# cartes revues sur d’autres photos ne sont pas recomptées.}}",
-  "countEach": "Compter chaque photo séparément"
+  "countEach": "Compter chaque photo séparément",
+  "extensionSummary": "Un site bloque la lecture du lien ? Installe l’extension (ordinateur)",
+  "extensionIntro": "Sur ordinateur (Chrome, Edge, Brave), l’extension lit l’annonce déjà ouverte dans ton navigateur, même quand le site refuse la lecture automatique.",
+  "extensionDownload": "Télécharger l’extension",
+  "extensionStep1": "Décompresse le fichier téléchargé.",
+  "extensionStepOpen": "Ouvre la page <addr>chrome://extensions</addr> (copie-la dans la barre d’adresse).",
+  "extensionStepDev": "Active le « Mode développeur » (interrupteur en haut à droite).",
+  "extensionStepDevWarning": "Obligatoire : sans ça, le bouton « Charger l’extension non empaquetée » n’apparaît pas.",
+  "extensionCopyHint": "Copier l’adresse",
+  "extensionCopied": "Copié ✓",
+  "extensionStep3": "Clique sur « Charger l’extension non empaquetée » et choisis le dossier décompressé.",
+  "extensionAfter": "Ouvre ensuite une annonce Leboncoin, Vinted ou eBay et clique sur l’icône de l’extension. Pour Leboncoin, tu peux aussi coller le lien dans l’Évaluation : l’extension ouvre l’annonce et récupère les photos."
 }

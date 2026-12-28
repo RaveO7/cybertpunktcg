@@ -1,12 +1,10 @@
 {
   "title": "Tournaments",
-  "subtitle": "Run a Swiss-round tournament from your phone, or join one with its code.",
   "joinTitle": "Join a tournament",
   "joinHint": "Enter the 6-character code given by the organizer, or scan their QR code with your camera.",
   "codeLabel": "Tournament code",
   "invalidCode": "Invalid code: 6 letters or digits.",
   "joinButton": "Join",
-  "createTitle": "Create a tournament",
   "name": "Tournament name",
   "defaultName": "Tournament",
   "formatLabel": "Format",
@@ -233,5 +231,9 @@
     "champion": "Tournament over: you won the tournament!",
     "cancelled": "The organizer cancelled the tournament."
   },
-  "pushPrompt": "Get notified on this device of each round (table and opponent) and of the results?"
+  "pushPrompt": "Get notified on this device of each round (table and opponent) and of the results?",
+  "organize": "Run a tournament",
+  "learnTitle": "Learn to play",
+  "learnPath": "Beginner path",
+  "learnRules": "Detailed rules"
 }

@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCollection } from "@/components/CollectionProvider";
 import { OverlaySkeleton, ScreenError } from "@/components/site/ScreenSkeleton";
-import { Link } from "@/i18n/navigation";
 import { aggregateCollection } from "@/lib/cards/collection-stats";
 import { preferredLanguage } from "@/lib/cards/default-printing";
 import { printingTitle, siblingPrintings } from "@/lib/cards/printings";
@@ -14,6 +13,7 @@ import { AddWithoutPhoto } from "./AddWithoutPhoto";
 import { EvaluatedPhoto } from "./EvaluatedPhoto";
 import { EvaluationRow } from "./EvaluationRow";
 import { EvaluationTotal } from "./EvaluationTotal";
+import { ExtensionHelp } from "./ExtensionHelp";
 import { mainLanguage } from "./main-language";
 import { DEFAULT_LOT_VIEW, viewLot } from "./lot-view";
 import { ListingForm } from "./ListingForm";
@@ -66,10 +66,7 @@ export function EvaluationScreen() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5 px-4 py-8">
       <div>
-        <Link href="/parametres" className="text-sm text-cyan hover:underline">
-          ← {t("back")}
-        </Link>
-        <h1 className="mt-2 text-3xl text-yellow">{t("title")}</h1>
+        <h1 className="text-3xl text-yellow">{t("title")}</h1>
         <p className="mt-2 text-sm text-muted">{t("intro")}</p>
       </div>
 
@@ -98,6 +95,8 @@ export function EvaluationScreen() {
         {photos.length > 0 ? t("add") : t("choose")}
       </button>
       <ListingForm listing={listing} ready={catalog !== null} busy={busy} />
+
+      <ExtensionHelp />
 
       {catalog ? (
         <AddWithoutPhoto

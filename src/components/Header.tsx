@@ -3,12 +3,14 @@
 import NextLink from "next/link";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { AddCardsButton } from "@/components/add-cards/AddCardsButton";
 import { NavBadge } from "@/components/header/NavBadge";
 import { SettingsIcon } from "@/components/header/SettingsIcon";
 import { SyncErrors } from "@/components/header/SyncErrors";
 import { SyncStatus } from "@/components/header/SyncStatus";
 import { useNavigation } from "@/components/header/use-navigation";
 import { VisitorNav } from "@/components/header/VisitorNav";
+import { EVALUATION_PATH } from "@/lib/listing/extension-messages";
 
 export function Header({ privatePage }: { privatePage: boolean }) {
   const { pathname, user, session, t, isSharedView, shareToken, showNav, links, activeMatch, markPending } = useNavigation();
@@ -19,7 +21,7 @@ export function Header({ privatePage }: { privatePage: boolean }) {
   const showVisitorNav = !user && !isSharedView && !showNav && !awaitingSession && pathname !== "/connexion";
   // Page d'où l'on a ouvert les paramètres (URL complète, dans sa langue) : un second clic y ramène.
   const [settingsReturn, setSettingsReturn] = useState<string | null>(null);
-  const inSettings = pathname === "/parametres";
+  const inSettings = pathname === "/parametres" || (pathname.startsWith("/parametres/") && pathname !== EVALUATION_PATH);
 
   const actionClass =
     "inline-flex size-10 shrink-0 items-center justify-center border border-line text-muted hover:border-cyan hover:text-foreground";
@@ -57,11 +59,12 @@ export function Header({ privatePage }: { privatePage: boolean }) {
           <VisitorNav />
         ) : null}
         {user && !isSharedView ? <SyncStatus /> : null}
+        {user && !isSharedView ? <AddCardsButton /> : null}
         {user && !isSharedView ? (
           inSettings && settingsReturn ? (
             <NextLink
               href={settingsReturn}
-              className={`${actionClass} ml-auto border-yellow bg-yellow text-black hover:border-yellow hover:text-black sm:ml-0`}
+              className={`${actionClass} border-yellow bg-yellow text-black hover:border-yellow hover:text-black`}
               aria-label={t("common.settings")}
               title={t("common.settings")}
               aria-current="page"
@@ -74,7 +77,7 @@ export function Header({ privatePage }: { privatePage: boolean }) {
               onClick={() => {
                 if (!inSettings) setSettingsReturn(window.location.pathname + window.location.search);
               }}
-              className={`${actionClass} ml-auto sm:ml-0 ${inSettings ? "border-yellow bg-yellow text-black hover:border-yellow hover:text-black" : ""}`}
+              className={`${actionClass} ${inSettings ? "border-yellow bg-yellow text-black hover:border-yellow hover:text-black" : ""}`}
               aria-label={t("common.settings")}
               title={t("common.settings")}
               aria-current={inSettings ? "page" : undefined}

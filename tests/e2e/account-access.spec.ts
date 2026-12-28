@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures";
 
 test("paramètres : le mot de passe se change, l'ancien est exigé", async ({ page, account }) => {
-  await page.goto("/fr/parametres");
+  await page.goto("/fr/parametres/compte");
   const next = "nouveau-mot-de-passe";
   await page.getByLabel("Mot de passe actuel").fill("faux");
   await page.getByLabel(/^Nouveau mot de passe/).fill(next);

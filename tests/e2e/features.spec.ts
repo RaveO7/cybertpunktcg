@@ -101,7 +101,7 @@ test("paramètres : partage du classeur, export, langue, déconnexion", async ({
   const condition = await prisma.condition.findFirst({ where: { code: "NM" } });
   await prisma.collectionItem.create({ data: { userId: account.id, printingId: printing!.id, conditionId: condition!.id, quantity: 1 } });
 
-  await ready(page, "/fr/parametres");
+  await ready(page, "/fr/parametres/partage");
   await page.getByRole("button", { name: "Créer un lien de partage" }).click();
   const link = page.getByRole("textbox", { name: "Lien de partage" });
   await expect(link).toHaveValue(/\/classeur\//);
@@ -122,14 +122,6 @@ test("paramètres : partage du classeur, export, langue, déconnexion", async ({
     await expectNoHorizontalScroll(g);
     await snap(g, "f-classeur-cartes");
 
-    // Exports.
-    const csv = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Exporter en CSV" }).click();
-    expect((await csv).suggestedFilename()).toMatch(/\.csv$/);
-    const json = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Exporter en JSON" }).click();
-    expect((await json).suggestedFilename()).toMatch(/\.json$/);
-
     // Révocation : le lien ne répond plus.
     page.once("dialog", (d) => void d.accept());
     await page.getByRole("button", { name: "Révoquer le lien" }).click();
@@ -141,13 +133,24 @@ test("paramètres : partage du classeur, export, langue, déconnexion", async ({
     await guest.close();
   }
 
+  // Exports.
+  await ready(page, "/fr/parametres/donnees");
+  const csv = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exporter en CSV" }).click();
+  expect((await csv).suggestedFilename()).toMatch(/\.csv$/);
+  const json = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exporter en JSON" }).click();
+  expect((await json).suggestedFilename()).toMatch(/\.json$/);
+
   // Langue : passage en anglais puis retour.
+  await ready(page, "/fr/parametres/affichage");
   await page.getByRole("combobox", { name: "Langue du site" }).selectOption("en");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Display");
   await expect(page).toHaveURL(/\/en\//);
   await page.getByRole("combobox", { name: "Site language" }).selectOption("fr");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Affichage");
 
+  await ready(page, "/fr/parametres/compte");
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(page.getByRole("button", { name: "Se connecter" }).or(page.getByRole("link", { name: /Connexion/i })).first()).toBeVisible();
   await expect.poll(() => prisma.session.count({ where: { userId: account.id } })).toBe(0);
@@ -156,6 +159,7 @@ test("paramètres : partage du classeur, export, langue, déconnexion", async ({
 test("tournoi : créer, inscrire des joueurs, jouer une ronde, rejoindre par code", async ({ page, account, browser, baseURL }) => {
   page.on("dialog", (d) => void d.accept());
   await ready(page, "/fr/tournois");
+  await page.getByText("Organiser un tournoi").click();
   await page.getByRole("textbox", { name: "Nom du tournoi" }).fill("Tournoi E2E");
   await press(page, page.getByRole("button", { name: "Créer", exact: true }));
   await page.waitForURL(/\/tournois\/c/);

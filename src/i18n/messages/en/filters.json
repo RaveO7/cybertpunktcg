@@ -34,5 +34,8 @@
   "helpAll": "No ownership filter.",
   "helpOwned": "At least one copy.",
   "helpMissing": "No copies recorded.",
-  "helpDuplicates": "Total quantity greater than 1."
+  "helpDuplicates": "Total quantity greater than 1.",
+  "quickOwned": "Have",
+  "quickMissing": "Missing",
+  "quickDuplicates": "Doubles"
 }

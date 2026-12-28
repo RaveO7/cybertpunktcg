@@ -13,6 +13,7 @@ import { AddModeHelp } from "@/components/cards-explorer/AddModeHelp";
 import { FiltersDrawer } from "@/components/cards-explorer/FiltersDrawer";
 import { LeaveAddModeDialog } from "@/components/cards-explorer/LeaveAddModeDialog";
 import { isWideLayout, resolveOpenedPrinting } from "@/components/cards-explorer/list-helpers";
+import { OwnershipTabs } from "@/components/cards-explorer/OwnershipTabs";
 import { ResultSummary } from "@/components/cards-explorer/ResultSummary";
 import { SelectionBar } from "@/components/cards-explorer/SelectionBar";
 import { ExplorerToolbar } from "@/components/cards-explorer/ExplorerToolbar";
@@ -303,6 +304,9 @@ export function CardsExplorer({
           onOpenFilters={openFilters}
           onChange={update}
         />
+        {readOnly || isOpening ? null : (
+          <OwnershipTabs value={activeFilters.collection} onChange={(collection) => update({ collection, page: 1 })} />
+        )}
         <p className="sr-only" aria-live="polite">
           {keyboard.selecting ? t("cards.selectedCount", { n: draftCards }) : ""}
         </p>

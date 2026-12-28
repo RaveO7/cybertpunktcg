@@ -512,13 +512,13 @@ describe("liaison à un compte connecté", () => {
     const [owner, intruder] = [await member("lien"), await member("lien-autre")];
     const sub = `lien-${stamp}`;
     const target = await link(owner.cookie, sub);
-    assert.equal(target.pathname, "/fr/parametres");
+    assert.equal(target.pathname, "/fr/parametres/compte");
     assert.equal(target.searchParams.get("authError"), null);
     const access = await (await accountRoute(new Request("http://127.0.0.1/api/auth/account", { headers: { cookie: owner.cookie } }))).json();
     assert.deepEqual(access, { hasPassword: true, providers: [{ provider: "google", linked: true }, { provider: "apple", linked: false }] });
 
     const refused = await link(intruder.cookie, sub);
-    assert.equal(refused.pathname, "/fr/parametres");
+    assert.equal(refused.pathname, "/fr/parametres/compte");
     assert.equal(refused.searchParams.get("authError"), "alreadyLinked");
     const links = await prisma.oAuthAccount.findMany({ where: { providerUserId: sub } });
     assert.deepEqual(links.map((entry) => entry.userId), [owner.id]);
@@ -527,7 +527,7 @@ describe("liaison à un compte connecté", () => {
   it("annulée chez Google : retour aux paramètres", async () => {
     const { id } = await member("lien-annule");
     const target = location(await callback("google", { error: "access_denied", state: createOAuthState("google", null, id) }));
-    assert.equal(target.pathname, "/fr/parametres");
+    assert.equal(target.pathname, "/fr/parametres/compte");
     assert.equal(target.searchParams.get("authError"), "cancelled");
   });
 });

@@ -64,6 +64,7 @@ test("hors ligne : indicateur des modifications en attente, confirmation de déc
   // Déconnexion avec des modifications en attente : confirmation, refusée ici.
   await page.getByRole("link", { name: "Paramètres" }).click();
   await expect(page).toHaveURL(/\/fr\/parametres/);
+  await page.getByRole("link", { name: /^Compte/ }).click();
   const logout = page.getByRole("button", { name: "Se déconnecter" });
   await expect(logout).toBeVisible();
   let message = "";

@@ -71,5 +71,21 @@
   "priceAvg": "Mittel",
   "priceAvg7": "Ø 7 T.",
   "priceAvg30": "Ø 30 T.",
-  "priceTrend": "Trend"
+  "priceTrend": "Trend",
+  "add": {
+    "button": "Hinzufügen",
+    "title": "Karten hinzufügen",
+    "search": "Karte suchen",
+    "searchPlaceholder": "Name oder Nummer",
+    "searchSubmit": "Suchen",
+    "photo": "Per Foto erkennen",
+    "photoHint": "Erkannte Karten und Preis des Lots",
+    "listing": "Link einer Anzeige einfügen",
+    "listingHint": "Leboncoin, Vinted, eBay…",
+    "sealed": "Versiegeltes Produkt hinzufügen",
+    "sealedHint": "Booster, Display, Starter… dann den Inhalt erfassen",
+    "file": "Datei importieren",
+    "fileHint": "CSV oder Cardmarket-Export",
+    "close": "Schließen"
+  }
 }

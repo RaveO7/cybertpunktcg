@@ -7,6 +7,7 @@ test("tap sur Créer juste après avoir saisi le nom du tournoi", async ({ page,
   await page.goto("/fr/tournois");
   await settle(page);
   await expect(page.getByText("Chargement…")).toHaveCount(0);
+  await page.getByText("Organiser un tournoi").tap();
   await page.getByRole("textbox", { name: "Nom du tournoi" }).tap();
   await page.getByRole("textbox", { name: "Nom du tournoi" }).fill("Clavier E2E");
   const btn = page.getByRole("button", { name: "Créer", exact: true });

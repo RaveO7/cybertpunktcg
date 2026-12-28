@@ -34,5 +34,8 @@
   "helpAll": "Sin filtro de posesión.",
   "helpOwned": "Al menos un ejemplar.",
   "helpMissing": "Ningún ejemplar registrado.",
-  "helpDuplicates": "Cantidad total superior a 1."
+  "helpDuplicates": "Cantidad total superior a 1.",
+  "quickOwned": "Tengo",
+  "quickMissing": "Me faltan",
+  "quickDuplicates": "Repetidas"
 }

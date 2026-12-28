@@ -147,5 +147,6 @@
   "officialSource": "Official tournaments: official game website and Melee, updated on {date}.",
   "officialSourcePending": "Official tournaments: official game website and Melee.",
   "showMore": "{n, plural, one {Show more (# left)} other {Show more (# left)}}",
-  "mapMore": "{n, plural, one {+ # more tournament} other {+ # more tournaments}}"
+  "mapMore": "{n, plural, one {+ # more tournament} other {+ # more tournaments}}",
+  "nearTitle": "Find a tournament"
 }

@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { takeSharedListing } from "@/lib/client/shared-listing";
 import { findLink } from "@/lib/listing/find-link";
+import { EXTENSION_HELP_ID, openExtensionHelp } from "./ExtensionHelp";
 import type { useListing } from "./use-listing";
 
 type Props = {
@@ -19,6 +19,7 @@ type Props = {
 export function ListingForm({ listing, ready, busy }: Props) {
   const t = useTranslations("evaluation");
   const [link, setLink] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
   const { state } = listing;
 
   async function submit(address: string) {
@@ -32,6 +33,11 @@ export function ListingForm({ listing, ready, busy }: Props) {
     if (photos) void listing.loadShared();
     else if (shared) void submit(shared);
   });
+
+  // « Coller le lien d'une annonce » du menu Ajouter : le champ est prêt à recevoir le lien.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("annonce")) inputRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -54,6 +60,7 @@ export function ListingForm({ listing, ready, busy }: Props) {
       <div className="flex gap-3">
         {/* Pas de type « url » : le texte copié depuis une application entoure le lien d'une phrase, retirée ici. */}
         <input
+          ref={inputRef}
           id="listing-link"
           inputMode="url"
           autoComplete="off"
@@ -85,9 +92,9 @@ export function ListingForm({ listing, ready, busy }: Props) {
         <div role="alert" className="border border-danger/50 p-3 text-sm text-danger">
           <p>{state.message}</p>
           {state.extension ? (
-            <Link href="/parametres" className="mt-2 inline-block text-cyan underline">
+            <a href={`#${EXTENSION_HELP_ID}`} className="mt-2 inline-block text-cyan underline" onClick={openExtensionHelp}>
               {t("listingExtension")}
-            </Link>
+            </a>
           ) : null}
         </div>
       ) : null}

@@ -42,7 +42,7 @@ async function finish(
     const profile = await exchangeOAuthCode(providerRaw, params.code, request, params.appleUser);
     if (stored.linkUserId) {
       if (!(await linkOAuthAccount(profile, stored.linkUserId))) return fail("alreadyLinked");
-      return NextResponse.redirect(new URL(formatRoute("/parametres", requestLocale(request)), origin));
+      return NextResponse.redirect(new URL(formatRoute("/parametres/[section]", requestLocale(request), { section: "compte" }), origin));
     }
     const user = await loginWithOAuth(profile, stored.localUserId);
     const session = await createSession(user.id);

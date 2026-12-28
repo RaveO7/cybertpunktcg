@@ -101,10 +101,10 @@ export function PublicDirectory({
 
   return (
     <div className={`mx-auto flex w-full min-w-0 max-w-[1100px] flex-col px-3 sm:px-4 ${embedded ? "gap-6 py-8 sm:gap-8 sm:py-10" : "gap-4 py-4 sm:gap-5 sm:py-6"}`}>
-      {/* Intégré à l'accueil : l'onglet tient lieu de titre. */}
+      {/* Intégré à l'accueil : l'onglet tient lieu de titre. Page Tournois : le h1 est au-dessus (TournamentsScreen). */}
       {embedded ? null : (
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl text-yellow sm:text-4xl">{t("tournaments.title")}</h1>
+          <h2 className="text-xl text-cyan">{t("publicTournaments.nearTitle")}</h2>
           <p className="max-w-2xl text-sm text-muted">{t("publicTournaments.subtitle")}</p>
         </div>
       )}
