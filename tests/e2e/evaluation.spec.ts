@@ -477,6 +477,101 @@ test("carte non reconnue au milieu des autres : signalée, puis identifiée ; un
   expect(saved._sum.quantity).toBe(4);
 });
 
+test("cadre d'une carte non reconnue redimensionné, et carte cachée par une autre ajoutée : morceaux de photo envoyés", async ({ page, account, browserName, isMobile }) => {
+  void account;
+  const crops: { foundPrintingId: string | null; crop: string }[] = [];
+  await page.route("**/api/card-corrections", (route) => {
+    crops.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+  const cropSize = async (index: number) => {
+    await expect.poll(() => crops.length, { timeout: 30_000 }).toBeGreaterThan(index);
+    const { width, height } = await sharp(Buffer.from(crops[index].crop, "base64")).metadata();
+    return width / height;
+  };
+  await page.goto("/fr/parametres/evaluation");
+  await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
+  // Rogue en miroir : vue mais pas reconnue. Dernière carte : une bande d'Alt dépasse à gauche d'une autre Alt.
+  const photo = await cardPhoto(1300, 480, [
+    { file: ALT, left: 30, top: 30, width: 280 },
+    { file: ROGUE, left: 330, top: 30, width: 280, mirrored: true },
+    { file: ROGUE, left: 630, top: 30, width: 280 },
+    { file: ALT, left: 930, top: 30, width: 280 },
+    { file: ALT, left: 1000, top: 30, width: 280 },
+  ]);
+  await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Voir la photo 1 en grand" }).click();
+  const dialog = page.getByRole("dialog", { name: "Photo 1" });
+
+  const frame = dialog.getByRole("button", { name: "Déplacer le cadre" });
+  const place = async () => {
+    const box = await frame.boundingBox();
+    if (!box) throw new Error("Cadre sans dimensions.");
+    return box;
+  };
+  // Vrai geste du doigt sur téléphone (Chrome seul sait le simuler) : la souris ne voit pas un défilement qui coupe le geste.
+  const cdp = isMobile && browserName === "chromium" ? await page.context().newCDPSession(page) : null;
+  /** Tire le centre d'une poignée, en plusieurs pas comme un vrai geste. */
+  const drag = async (name: string, x: number, y: number) => {
+    const box = await dialog.getByRole("button", { name }).boundingBox();
+    if (!box) throw new Error(`${name} : sans dimensions.`);
+    const [startX, startY] = [box.x + box.width / 2, box.y + box.height / 2];
+    if (cdp) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: startX, y: startY }] });
+      for (let step = 1; step <= 5; step++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: startX + (x * step) / 5, y: startY + (y * step) / 5 }] });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      return;
+    }
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + x, startY + y, { steps: 5 });
+    await page.mouse.up();
+  };
+
+  // Carte non reconnue : cadre réduit de moitié par la droite, puis nommée.
+  await dialog.getByRole("button", { name: "Identifier la carte non reconnue 1" }).click();
+  const before = await place();
+  await drag("Redimensionner le cadre par le coin 3", -before.width / 2, 0);
+  await expect.poll(async () => (await place()).width / before.width).toBeCloseTo(0.5, 1);
+  expect((await place()).height).toBeCloseTo(before.height, 0);
+  // Au clavier aussi.
+  const narrow = await place();
+  await dialog.getByRole("button", { name: "Redimensionner le cadre par le coin 3" }).press("ArrowRight");
+  await expect.poll(async () => (await place()).width).toBeGreaterThan(narrow.width);
+  await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Placide");
+  await dialog.getByRole("button", { name: /^Choisir Placide/ }).first().click();
+  // Choisie avant la fin de la recherche ou après : son morceau de photo part dans les deux cas.
+  expect(await cropSize(0)).toBeLessThan(0.5);
+  await expect(dialog.getByRole("button", { name: /^Identifier la carte non reconnue/ })).toHaveCount(0);
+
+  // Carte cachée : le bouton pose un cadre, resserré sur la bande visible.
+  await dialog.getByRole("button", { name: "Ajouter une carte" }).click();
+  await expect(frame).toBeVisible();
+  const picture = await dialog.getByRole("img", { name: "Photo analysée, cartes reconnues numérotées" }).boundingBox();
+  if (!picture) throw new Error("Photo sans dimensions.");
+  const unit = picture.width / 1300;
+  const start = await place();
+  await drag("Déplacer le cadre", picture.x + 930 * unit - start.x, picture.y + 30 * unit - start.y);
+  const moved = await place();
+  await drag("Redimensionner le cadre par le coin 3", 70 * unit - moved.width, 0);
+  await expect.poll(async () => (await place()).width / unit).toBeLessThan(80);
+  await expect(dialog.getByRole("img", { name: "Sur la photo" })).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, "evaluation-cadre");
+  await dialog.getByRole("searchbox", { name: "Quelle est cette carte ?" }).fill("Alt Cunningham");
+  await dialog.getByRole("button", { name: /^Choisir Alt Cunningham/ }).last().click();
+  expect(await cropSize(1)).toBeLessThan(0.25);
+  expect(crops.every(({ foundPrintingId }) => foundPrintingId === null)).toBe(true);
+
+  await dialog.getByRole("button", { name: "Fermer" }).click();
+  await expect(page.getByText("5 cartes dans le lot")).toBeVisible();
+  await expect(page.getByText("Prix final")).toBeVisible();
+});
+
 test("photo touchée par le téléphone après le choix : analysée quand même ; refusée dès le choix : signalée", async ({ page, account }) => {
   void account;
   // Hors du dossier du test : son nom accentué rend le fichier introuvable pour Chrome sur une machine sans locale.
