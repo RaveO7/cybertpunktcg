@@ -175,6 +175,30 @@ describe("selectPrintings", () => {
     expect([clear.printing.id, clear.uncertain]).toEqual(["a-beta", false]);
   });
 
+  describe("extension déduite du reste du lot", () => {
+    const names = ["a", "b", "c", "d"];
+    const sets = [["main", "welcometonightcityretail"], ["starter", "theheistretailstarterdeck"], ["beta", "welcometonightcitybeta"]];
+    const printings = names.flatMap((card) => sets.map(([set, code]) => printing(`${card}-${set}`, card, code, "en", "1")));
+    const chosen = (cards: DetectedCard[]) => selectPrintings(cards, printings).map((entry) => entry.printing.id);
+    const doubtful = (card: string) => detected([`${card}-main`, 1], [`${card}-starter`, 1], [`${card}-beta`, 1]);
+
+    it("une carte illisible suit l'extension des cartes bien lues", () => {
+      expect(chosen([detected(["a-starter", 1]), detected(["b-starter", 1]), doubtful("c")])).toEqual(["a-starter", "b-starter", "c-starter"]);
+      expect(chosen([detected(["a-beta", 1]), detected(["b-beta", 1]), doubtful("c")])).toEqual(["a-beta", "b-beta", "c-beta"]);
+    });
+
+    it("sans autre indice, l'extension principale ; une carte en double ne se confirme pas elle-même", () => {
+      expect(chosen([doubtful("a"), doubtful("b")])).toEqual(["a-main", "b-main"]);
+      const leaning = detected(["a-beta", 1], ["a-main", 0.95]);
+      expect(chosen([leaning, leaning, leaning])).toEqual(["a-main", "a-main", "a-main"]);
+    });
+
+    it("une carte bien lue garde son extension au milieu d'un autre lot", () => {
+      const others = ["a", "b", "c"].map((card) => detected([`${card}-beta`, 1]));
+      expect(chosen([...others, detected(["d-main", 1], ["d-beta", 0.6])])).toEqual(["a-beta", "b-beta", "c-beta", "d-main"]);
+    });
+  });
+
   it("signale un doute seulement quand le prix en dépend, et ignore une image hors catalogue", () => {
     const [doubt, sure] = selectPrintings([detected(["a-en", 1], ["a-beta", 0.95]), detected(["b-en", 1], ["b-fr", 0.95]), detected(["zz", 1])], catalog);
     expect([doubt.uncertain, sure.uncertain]).toEqual([true, false]);

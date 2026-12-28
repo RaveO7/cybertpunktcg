@@ -10,15 +10,12 @@ export function PhotoFrames({
   missed,
   alt,
   selectedId,
-  spot,
 }: {
   photo: AnalysedPhoto;
   cards: EvaluatedCard[];
   missed: MissedCard[];
   alt: string;
   selectedId?: string;
-  /** Endroit touché, pas encore ajouté. */
-  spot?: Quad;
 }) {
   const unit = photo.width / 100;
   return (
@@ -59,7 +56,6 @@ export function PhotoFrames({
             </g>
           );
         })}
-        {spot ? <polygon points={corners(spot)} className="fill-none stroke-yellow" strokeWidth={unit * 0.9} strokeDasharray={unit * 2} /> : null}
       </svg>
     </>
   );

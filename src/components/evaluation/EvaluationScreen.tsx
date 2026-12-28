@@ -253,7 +253,7 @@ export function EvaluationScreen() {
           onRemove={remove}
           onDismiss={dismiss}
           onSuggest={(quad) => suggest(viewed, quad)}
-          onAdd={(printingId, quad, cropUrl) => add(viewed, printingId, quad, cropUrl)}
+          onAdd={(printingId, quad, cropUrl, missedId) => add(viewed, printingId, quad, cropUrl, missedId)}
           onClose={() => setViewer(null)}
         />
       ) : null}

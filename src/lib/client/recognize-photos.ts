@@ -1,6 +1,6 @@
 import { BLURRY_CARD_NET_URL, NET_HEIGHT, NET_WIDTH } from "@/lib/card-recognition/blurry-card-net";
 import { photoRows, type RowRange } from "@/lib/card-recognition/crop";
-import { quartersToUpright, type Quad, quadBounds, quadCenter } from "@/lib/card-recognition/geometry";
+import { CARD_HEIGHT, quartersToUpright, type Quad, quadBounds, quadCenter } from "@/lib/card-recognition/geometry";
 import { FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import { inReadingOrder } from "@/lib/card-recognition/reading-order";
 import { LANGUAGE_NET_URL, NUMBER_NET_URL, STAMP_NET_URL } from "@/lib/card-recognition/read-edition";
@@ -218,15 +218,19 @@ const SPOT_MARGIN = 1.6;
 
 /** Morceau de photo autour du cadre supposé ; hors de la photo, il reste noir. */
 function drawSpot(photo: HTMLImageElement, quad: Quad): HTMLCanvasElement {
-  const { left, top, width, height } = quadBounds(quad);
+  const bounds = quadBounds(quad);
+  const center = quadCenter(quad);
+  // Bande visible d'une carte cachée : la taille de la carte se déduit du grand côté.
+  const width = Math.max(bounds.width, bounds.height / CARD_HEIGHT);
+  const height = Math.max(bounds.height, bounds.width / CARD_HEIGHT);
   const ratio = SPOT_CARD_WIDTH / width;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * SPOT_MARGIN * ratio);
   canvas.height = Math.round(height * SPOT_MARGIN * ratio);
   const context = contextOf(canvas);
   context.imageSmoothingQuality = "high";
-  const x = left - (width * (SPOT_MARGIN - 1)) / 2;
-  const y = top - (height * (SPOT_MARGIN - 1)) / 2;
+  const x = center.x - (width * SPOT_MARGIN) / 2;
+  const y = center.y - (height * SPOT_MARGIN) / 2;
   context.drawImage(photo, -x * ratio, -y * ratio, photo.naturalWidth * ratio, photo.naturalHeight * ratio);
   return canvas;
 }

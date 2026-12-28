@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { takeSharedListing } from "@/lib/client/shared-listing";
 import { findLink } from "@/lib/listing/find-link";
 import type { useListing } from "./use-listing";
@@ -81,9 +82,14 @@ export function ListingForm({ listing, ready, busy }: Props) {
         </p>
       ) : null}
       {state.status === "error" ? (
-        <p role="alert" className="border border-danger/50 p-3 text-sm text-danger">
-          {state.message}
-        </p>
+        <div role="alert" className="border border-danger/50 p-3 text-sm text-danger">
+          <p>{state.message}</p>
+          {state.extension ? (
+            <Link href="/parametres" className="mt-2 inline-block text-cyan underline">
+              {t("listingExtension")}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
     </form>
   );

@@ -7,7 +7,8 @@ import { PrintingList } from "./PrintingList";
 import { rankSuggestions } from "./rank-suggestions";
 import type { SpotSuggestion } from "./use-evaluation";
 
-export type SpotState = { status: "searching" } | ({ status: "found" } & SpotSuggestion) | { status: "failed" };
+/** « unplaced » : cadre posé par le bouton d'ajout, pas encore mis sur une carte. */
+export type SpotState = { status: "unplaced" } | { status: "searching" } | ({ status: "found" } & SpotSuggestion) | { status: "failed" };
 
 /** Carte touchée sur la photo, en gros, à côté de la carte la plus probable ; les autres possibilités dessous. */
 export function SpotSuggestions({
@@ -23,7 +24,7 @@ export function SpotSuggestions({
   onPick: (printingId: string) => void;
 }) {
   const t = useTranslations("evaluation");
-  if (state.status === "failed") return null;
+  if (state.status === "failed" || state.status === "unplaced") return null;
   if (state.status === "searching") {
     return (
       <p role="status" className="text-sm text-cyan">
