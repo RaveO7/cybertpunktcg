@@ -23,8 +23,8 @@ export function Header({ privatePage }: { privatePage: boolean }) {
   const [settingsReturn, setSettingsReturn] = useState<string | null>(null);
   const inSettings = pathname === "/parametres" || (pathname.startsWith("/parametres/") && pathname !== EVALUATION_PATH);
 
-  const actionClass =
-    "inline-flex size-10 shrink-0 items-center justify-center border border-line text-muted hover:border-cyan hover:text-foreground";
+  const actionClass = "inline-flex size-10 shrink-0 items-center justify-center border";
+  const activeClass = "border-yellow bg-yellow text-black";
 
   return (
     <header className="pt-safe px-safe relative z-30 shrink-0 border-b border-line bg-background">
@@ -64,7 +64,7 @@ export function Header({ privatePage }: { privatePage: boolean }) {
           inSettings && settingsReturn ? (
             <NextLink
               href={settingsReturn}
-              className={`${actionClass} border-yellow bg-yellow text-black hover:border-yellow hover:text-black`}
+              className={`${actionClass} ${activeClass}`}
               aria-label={t("common.settings")}
               title={t("common.settings")}
               aria-current="page"
@@ -77,7 +77,7 @@ export function Header({ privatePage }: { privatePage: boolean }) {
               onClick={() => {
                 if (!inSettings) setSettingsReturn(window.location.pathname + window.location.search);
               }}
-              className={`${actionClass} ${inSettings ? "border-yellow bg-yellow text-black hover:border-yellow hover:text-black" : ""}`}
+              className={`${actionClass} ${inSettings ? activeClass : "border-line text-muted hover:border-cyan hover:text-foreground"}`}
               aria-label={t("common.settings")}
               title={t("common.settings")}
               aria-current={inSettings ? "page" : undefined}
