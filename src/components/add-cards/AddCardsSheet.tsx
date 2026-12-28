@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
-import { useModal } from "@/components/use-modal";
+import { leaveModalByNavigation, useModal } from "@/components/use-modal";
 import { Link, useRouter } from "@/i18n/navigation";
 import { EVALUATION_PATH } from "@/lib/listing/extension-messages";
 import { ALL_SETS_ID } from "@/lib/reference-data";
@@ -24,10 +24,15 @@ export function AddCardsSheet({ onClose }: { onClose: () => void }) {
   // Focus sur la feuille elle-même : un champ focalisé ouvrirait le clavier du téléphone.
   useModal(overlayRef, { onClose, initialFocus: dialogRef });
 
+  function leave() {
+    leaveModalByNavigation();
+    onClose();
+  }
+
   function search(event: React.FormEvent) {
     event.preventDefault();
-    router.push({ pathname: "/cards", query: { set: ALL_SETS_ID, collection: "all", q: query.trim() } });
-    onClose();
+    leave();
+    router.replace({ pathname: "/cards", query: { set: ALL_SETS_ID, collection: "all", q: query.trim() } });
   }
 
   return (
@@ -72,7 +77,7 @@ export function AddCardsSheet({ onClose }: { onClose: () => void }) {
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {OPTIONS.map(({ key, href }) => (
             <li key={key}>
-              <Link href={href} onClick={onClose} className="flex min-h-14 items-center gap-3 py-2 hover:text-cyan">
+              <Link href={href} replace onClick={leave} className="flex min-h-14 items-center gap-3 py-2 hover:text-cyan">
                 <span className="min-w-0 flex-1">
                   <span className="block text-base">{t(key)}</span>
                   <span className="block text-sm text-muted">{t(`${key}Hint`)}</span>
