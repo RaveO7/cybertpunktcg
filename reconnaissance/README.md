@@ -49,4 +49,8 @@ Ce que lisent les réseaux pèse ensuite sur le choix du tirage (`select-printin
    `data/entrainement/` : après un arrêt, relancer la même commande reprend où il en était.
    `--examen` : mesure sur une carte sur huit jamais montrée, sans rien écrire.
 
+Essai sans gain (décembre 2026) pour les petites cartes du numéro : moitié des exemples entre 85 et 230 px, préfixe compté
+trois fois, 60 min. Beta et retail de 90 à 160 px : 81 % → 82 % ; cartes jamais montrées de plus de 480 px, après 20 min :
+numéro entier 69 % → 45 %. Non gardé.
+
 Photos d'annonces (Vinted…) : pas de collecte automatique, leurs conditions l'interdisent.
