@@ -115,6 +115,7 @@ export const pathnames = {
   "/ouverture/[lineId]": "/ouverture/[lineId]",
   "/parametres": "/parametres",
   "/parametres/evaluation": "/parametres/evaluation",
+  "/parametres/[section]": "/parametres/[section]",
   "/souhaits": "/souhaits",
   "/t/[code]": "/t/[code]",
   "/t/claim/[token]": "/t/claim/[token]",

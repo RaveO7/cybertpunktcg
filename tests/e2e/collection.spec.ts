@@ -77,7 +77,7 @@ test("mode ajout : la tuile affiche le nombre d'exemplaires déjà possédés", 
   await settle(page);
   const owned = page.locator(`[data-card-id="${printingId}"]`).getByText("×3", { exact: true });
   await expect(owned).toHaveCount(0);
-  await page.getByRole("button", { name: "Mode ajout", exact: true }).first().click();
+  await page.getByRole("button", { name: "Sélectionner", exact: true }).first().click();
   await expect(owned).toBeVisible();
   // +1 à la sélection : le badge compte déjà l'exemplaire en attente.
   await page.locator(`[data-card-id="${printingId}"]`).getByRole("button", { name: /^Ajouter un exemplaire/ }).first().click();

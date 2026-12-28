@@ -43,9 +43,8 @@ export function DataSection() {
   }
 
   return (
-    <section className="mt-8 border-t border-line pt-6">
-      <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("settings.data")}</h2>
-      <p className="mt-2 text-sm text-muted">{t("settings.dataHint")}</p>
+    <section>
+      <p className="text-sm text-muted">{t("settings.dataHint")}</p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button
           type="button"

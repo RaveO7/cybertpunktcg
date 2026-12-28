@@ -1,6 +1,5 @@
 {
   "title": "Bewertung",
-  "back": "Zurück zu den Einstellungen",
   "intro": "Wähle Fotos, den Link einer Anzeige, eine ganze Erweiterung oder eine einzelne Karte: Gesamtpreis des Lots, dann der Preis jeder Karte. Ganze Fotos bleiben auf deinem Gerät; von dir korrigierte Karten helfen, die Erkennung zu verbessern (in den Einstellungen abschaltbar).",
   "choose": "Fotos auswählen",
   "add": "Fotos hinzufügen",
@@ -94,5 +93,16 @@
   "sharedLost": "Die geteilten Fotos sind nicht angekommen. Teile sie erneut oder füge sie über die Foto-Schaltfläche hinzu.",
   "countOnce": "{n, plural, one {# Karte nicht doppelt zählen, die schon auf einem anderen Foto zu sehen ist} other {# Karten nicht doppelt zählen, die schon auf einem anderen Foto zu sehen sind}}",
   "countedOnce": "{n, plural, one {# Karte, die auf mehreren Fotos zu sehen ist, wird nur einmal gezählt.} other {# Karten, die auf weiteren Fotos zu sehen sind, werden nicht erneut gezählt.}}",
-  "countEach": "Jedes Foto einzeln zählen"
+  "countEach": "Jedes Foto einzeln zählen",
+  "extensionSummary": "Eine Website blockiert das Lesen des Links? Installiere die Erweiterung (Computer)",
+  "extensionIntro": "Am Computer (Chrome, Edge, Brave) liest die Erweiterung die bereits in deinem Browser geöffnete Anzeige, auch wenn die Website das automatische Lesen verweigert.",
+  "extensionDownload": "Erweiterung herunterladen",
+  "extensionStep1": "Entpacke die heruntergeladene Datei.",
+  "extensionStepOpen": "Öffne die Seite <addr>chrome://extensions</addr> (kopiere sie in die Adressleiste).",
+  "extensionStepDev": "Aktiviere den „Entwicklermodus“ (Schalter oben rechts).",
+  "extensionStepDevWarning": "Erforderlich: Ohne ihn erscheint die Schaltfläche „Entpackte Erweiterung laden“ nicht.",
+  "extensionCopyHint": "Adresse kopieren",
+  "extensionCopied": "Kopiert ✓",
+  "extensionStep3": "Klicke auf „Entpackte Erweiterung laden“ und wähle den entpackten Ordner.",
+  "extensionAfter": "Öffne dann eine Anzeige bei Leboncoin, Vinted oder eBay und klicke auf das Symbol der Erweiterung. Bei Leboncoin kannst du auch den Link auf der Bewertungsseite einfügen: Die Erweiterung öffnet die Anzeige und holt die Fotos."
 }

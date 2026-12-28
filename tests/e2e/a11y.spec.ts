@@ -34,7 +34,7 @@ test.describe("connecté", () => {
     await settle(page);
     await expect(page.getByRole("status").filter({ hasText: /\d+ cartes?/ }).first()).toBeVisible();
 
-    const addMode = page.getByRole("button", { name: "Mode ajout", exact: true });
+    const addMode = page.getByRole("button", { name: "Sélectionner", exact: true });
     await addMode.click();
     await page.getByRole("button", { name: /^Ajouter un exemplaire de Dexter DeShawn/ }).click();
     await expect(page.getByText("1 exemplaire à ajouter")).toBeAttached();

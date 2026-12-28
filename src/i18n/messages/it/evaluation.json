@@ -1,6 +1,5 @@
 {
   "title": "Valutazione",
-  "back": "Torna alle impostazioni",
   "intro": "Scegli delle foto, il link di un annuncio, un’espansione intera o una carta: prezzo totale del lotto, poi il prezzo di ogni carta. Le foto intere restano sul tuo dispositivo; le carte che correggi aiutano a migliorare il riconoscimento (disattivabile nelle impostazioni).",
   "choose": "Scegli foto",
   "add": "Aggiungi foto",
@@ -94,5 +93,16 @@
   "sharedLost": "Le foto condivise non sono arrivate. Condividile di nuovo o aggiungile con il pulsante delle foto.",
   "countOnce": "{n, plural, one {Non ricontare # carta già vista in un’altra foto} other {Non ricontare # carte già viste in un’altra foto}}",
   "countedOnce": "{n, plural, one {# carta vista in più foto viene contata una sola volta.} other {# carte riviste in altre foto non vengono ricontate.}}",
-  "countEach": "Contare ogni foto separatamente"
+  "countEach": "Contare ogni foto separatamente",
+  "extensionSummary": "Un sito blocca la lettura del link? Installa l’estensione (computer)",
+  "extensionIntro": "Su computer (Chrome, Edge, Brave), l’estensione legge l’annuncio già aperto nel tuo browser, anche quando il sito rifiuta la lettura automatica.",
+  "extensionDownload": "Scarica l’estensione",
+  "extensionStep1": "Decomprimi il file scaricato.",
+  "extensionStepOpen": "Apri la pagina <addr>chrome://extensions</addr> (copiala nella barra degli indirizzi).",
+  "extensionStepDev": "Attiva la «Modalità sviluppatore» (interruttore in alto a destra).",
+  "extensionStepDevWarning": "Obbligatorio: senza di essa, il pulsante «Carica estensione non pacchettizzata» non compare.",
+  "extensionCopyHint": "Copia l’indirizzo",
+  "extensionCopied": "Copiato ✓",
+  "extensionStep3": "Fai clic su «Carica estensione non pacchettizzata» e scegli la cartella decompressa.",
+  "extensionAfter": "Poi apri un annuncio su Leboncoin, Vinted o eBay e fai clic sull’icona dell’estensione. Per Leboncoin puoi anche incollare il link nella pagina di valutazione: l’estensione apre l’annuncio e recupera le foto."
 }

@@ -1,13 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { usePreferences } from "@/components/PreferencesProvider";
-import { useDisplayCurrency } from "@/components/pricing/use-display-currency";
-import { CURRENCIES } from "@/lib/parse";
 import { CONDITIONS } from "@/lib/reference-data";
 import type { FiltersPanelMode, UserPreferences } from "@/lib/preferences";
-import type { CurrencyChoice } from "@/lib/pricing/currency";
 import type { CollectionFilter, SortKey } from "@/lib/types";
 import { SettingsField } from "./SettingsField";
 import { sortOptions } from "./sort-options";
@@ -16,19 +13,6 @@ export function DefaultsSection() {
   const t = useTranslations();
   const { prefs, setPrefs, resetPrefs } = usePreferences();
   const sorts = useMemo(() => sortOptions(t), [t]);
-  const { autoCurrency, choice, setChoice } = useDisplayCurrency();
-  const [currencyError, setCurrencyError] = useState<string | null>(null);
-
-  function changeCurrency(next: CurrencyChoice) {
-    setCurrencyError(null);
-    setChoice(next).catch((error: unknown) => setCurrencyError(error instanceof Error ? error.message : String(error)));
-  }
-
-  function resetAll() {
-    resetPrefs();
-    if (choice !== "auto") changeCurrency("auto");
-  }
-
   const collectionOptions: { value: CollectionFilter; label: string }[] = [
     { value: "all", label: t("filters.allCards") },
     { value: "owned", label: t("filters.owned") },
@@ -47,28 +31,10 @@ export function DefaultsSection() {
   }
 
   return (
-    <section className="mt-8 border-t border-line pt-6">
-      <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("settings.collectionDefaults")}</h2>
-      <p className="mt-2 text-sm text-muted">{t("settings.collectionDefaultsHint")}</p>
+    <section>
+      <p className="text-sm text-muted">{t("settings.collectionDefaultsHint")}</p>
 
       <div className="mt-4 space-y-4">
-        <div>
-          <SettingsField
-            label={t("settings.displayCurrency")}
-            hint={t("settings.displayCurrencyHint")}
-            value={choice}
-            onChange={(value) => changeCurrency(value as CurrencyChoice)}
-            options={[
-              { value: "auto", label: t("settings.currencyAuto", { currency: autoCurrency }) },
-              ...CURRENCIES.map((code) => ({ value: code, label: code })),
-            ]}
-          />
-          {currencyError ? (
-            <p role="alert" className="mt-2 text-xs text-danger">
-              {currencyError}
-            </p>
-          ) : null}
-        </div>
         <SettingsField
           label={t("settings.defaultCondition")}
           hint={t("settings.defaultConditionHint")}
@@ -104,7 +70,7 @@ export function DefaultsSection() {
 
       <button
         type="button"
-        onClick={resetAll}
+        onClick={resetPrefs}
         className="mt-4 h-10 w-full border border-line text-sm text-muted hover:border-cyan hover:text-cyan"
       >
         {t("settings.resetDefaults")}

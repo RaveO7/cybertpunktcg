@@ -8,9 +8,8 @@ export function ShareSection() {
   const { share, shareBusy, shareNote, createShare, revokeShareLink, copyShareLink } = useShareLink();
 
   return (
-    <section className="mt-8 border-t border-line pt-6">
-      <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("settings.shareTitle")}</h2>
-      <p className="mt-2 text-sm text-muted">{t("settings.shareHint")}</p>
+    <section>
+      <p className="text-sm text-muted">{t("settings.shareHint")}</p>
       {share?.active && share.url ? (
         <div className="mt-4 space-y-3">
           <label className="block text-sm">

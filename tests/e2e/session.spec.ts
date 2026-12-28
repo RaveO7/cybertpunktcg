@@ -36,7 +36,7 @@ test.describe("connexion par l'écran", () => {
   test("l'écran des paramètres est dans le HTML du serveur (affiché pendant la vérification de session)", async ({ request }) => {
     const html = await (await request.get("/fr/parametres")).text();
     const body = html.replace(/<script[\s\S]*?<\/script>/g, "");
-    expect(body).toContain("Langue du site");
+    expect(body).toContain("Langue, thème, monnaie");
   });
 
   test("le titre du tableau de bord est dans le HTML du serveur", async ({ request }) => {
@@ -160,7 +160,7 @@ test("serveur injoignable au démarrage : un compte mémorisé ne voit pas l'éc
 
 test("déconnexion puis réouverture : écran de connexion, sans navigation du compte", async ({ page, account }) => {
   void account;
-  await page.goto("/fr/parametres");
+  await page.goto("/fr/parametres/compte");
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect(passwordField(page)).toBeVisible();
   await page.goto("/fr/decks");

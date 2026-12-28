@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getPathname } from "@/i18n/navigation";
 import { useAppUpdate } from "@/lib/client/app-update";
+import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
 function subscribe(onChange: () => void) {
   window.addEventListener("online", onChange);
@@ -36,7 +37,10 @@ export function ServiceWorkerRegister() {
   const t = useTranslations("offline.page");
   const params = new URLSearchParams({
     lang: locale,
-    pages: SHELL_ROUTES.map((href) => getPathname({ href, locale })).join(","),
+    pages: [
+      ...SHELL_ROUTES.map((href) => getPathname({ href, locale })),
+      ...SETTINGS_SECTIONS.map((section) => getPathname({ href: { pathname: "/parametres/[section]", params: { section } }, locale })),
+    ].join(","),
     title: t("title"),
     body: t("body"),
     home: t("home"),

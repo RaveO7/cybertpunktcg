@@ -10,6 +10,7 @@ import { normalizeTournamentCode } from "@/lib/tournament/code";
 import { useTournamentErrorMessage } from "./hooks";
 import { inputClass, panelClass, primaryClass, Tag } from "./ui";
 
+/** Haut de la page Tournois : rejoindre avec un code, organiser, puis ses propres tournois. */
 export function TournamentsScreen() {
   const t = useTranslations();
   const locale = useLocale();
@@ -55,23 +56,22 @@ export function TournamentsScreen() {
   const dateFormat = new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "medium" });
 
   return (
-    // Sous l'annuaire de la page Tournois : rejoindre, organiser et suivre ses propres tournois.
-    <div className="mx-auto flex w-full min-w-0 max-w-[1100px] flex-col gap-5 border-t border-line px-3 py-4 sm:gap-6 sm:px-4 sm:py-6">
-      <p className="max-w-2xl text-sm text-muted">{t("tournaments.subtitle")}</p>
+    <div className="mx-auto flex w-full min-w-0 max-w-[1100px] flex-col gap-4 px-3 pt-4 sm:px-4 sm:pt-6">
+      <h1 className="text-2xl text-yellow sm:text-4xl">{t("tournaments.title")}</h1>
       {message ? (
         <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       ) : null}
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2 md:items-start">
         <form className={`${panelClass} flex flex-col gap-3`} onSubmit={join}>
           <h2 className="text-lg">{t("tournaments.joinTitle")}</h2>
-          <p className="text-sm text-muted">{t("tournaments.joinHint")}</p>
-          <label className="flex flex-col gap-1">
-            <span className="hud-label">{t("tournaments.codeLabel")}</span>
+          <div className="flex gap-2">
             <input
-              className={`${inputClass} font-mono text-lg uppercase tracking-[0.3em]`}
+              className={`${inputClass} h-12 font-mono text-lg uppercase tracking-[0.2em]`}
+              aria-label={t("tournaments.codeLabel")}
+              aria-describedby="join-hint"
               value={code}
               maxLength={8}
               autoCapitalize="characters"
@@ -79,39 +79,44 @@ export function TournamentsScreen() {
               inputMode="text"
               onChange={(event) => setCode(event.target.value)}
             />
-          </label>
-          <button type="submit" className={primaryClass}>
-            {t("tournaments.joinButton")}
-          </button>
+            <button type="submit" className={`${primaryClass} h-12 shrink-0`}>
+              {t("tournaments.joinButton")}
+            </button>
+          </div>
+          <p id="join-hint" className="text-sm text-muted">
+            {t("tournaments.joinHint")}
+          </p>
         </form>
 
-        <form className={`${panelClass} flex flex-col gap-3`} onSubmit={(event) => void create(event)}>
-          <h2 className="text-lg">{t("tournaments.createTitle")}</h2>
-          <label className="flex flex-col gap-1">
-            <span className="hud-label">{t("tournaments.name")}</span>
-            <input className={inputClass} value={name} maxLength={60} placeholder={t("tournaments.defaultName")} onChange={(event) => setName(event.target.value)} />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
+        <details className={panelClass}>
+          <summary className="min-h-8 cursor-pointer text-lg">{t("tournaments.organize")}</summary>
+          <form className="mt-3 flex flex-col gap-3" onSubmit={(event) => void create(event)}>
             <label className="flex flex-col gap-1">
-              <span className="hud-label">{t("tournaments.formatLabel")}</span>
-              <select className={inputClass} value={format} onChange={(event) => setFormat(event.target.value as typeof format)}>
-                <option value="boutique">{t("tournaments.formats.boutique")}</option>
-                <option value="competitif">{t("tournaments.formats.competitif")}</option>
-              </select>
+              <span className="hud-label">{t("tournaments.name")}</span>
+              <input className={inputClass} value={name} maxLength={60} placeholder={t("tournaments.defaultName")} onChange={(event) => setName(event.target.value)} />
             </label>
-            <label className="flex flex-col gap-1">
-              <span className="hud-label">{t("tournaments.matchTypeLabel")}</span>
-              <select className={inputClass} value={matchType} onChange={(event) => setMatchType(event.target.value as typeof matchType)}>
-                <option value="bo3">{t("tournaments.bo3")}</option>
-                <option value="bo1">{t("tournaments.bo1")}</option>
-              </select>
-            </label>
-          </div>
-          <p className="text-xs text-muted">{format === "boutique" ? t("tournaments.boutiqueHint") : t("tournaments.competitiveHint")}</p>
-          <button type="submit" className={primaryClass} disabled={pending}>
-            {t("tournaments.create")}
-          </button>
-        </form>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="hud-label">{t("tournaments.formatLabel")}</span>
+                <select className={inputClass} value={format} onChange={(event) => setFormat(event.target.value as typeof format)}>
+                  <option value="boutique">{t("tournaments.formats.boutique")}</option>
+                  <option value="competitif">{t("tournaments.formats.competitif")}</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="hud-label">{t("tournaments.matchTypeLabel")}</span>
+                <select className={inputClass} value={matchType} onChange={(event) => setMatchType(event.target.value as typeof matchType)}>
+                  <option value="bo3">{t("tournaments.bo3")}</option>
+                  <option value="bo1">{t("tournaments.bo1")}</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-xs text-muted">{format === "boutique" ? t("tournaments.boutiqueHint") : t("tournaments.competitiveHint")}</p>
+            <button type="submit" className={primaryClass} disabled={pending}>
+              {t("tournaments.create")}
+            </button>
+          </form>
+        </details>
       </div>
 
       <section className="flex flex-col gap-3">

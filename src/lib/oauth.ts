@@ -465,7 +465,7 @@ export type OAuthErrorCode = (typeof OAUTH_ERROR_CODES)[number];
  * présentation), ou aux paramètres pour une liaison.
  */
 export function oauthErrorRedirect(origin: string, code: OAuthErrorCode, locale: Locale, linking = false) {
-  const url = new URL(formatRoute(linking ? "/parametres" : "/connexion", locale), origin);
+  const url = new URL(linking ? formatRoute("/parametres/[section]", locale, { section: "compte" }) : formatRoute("/connexion", locale), origin);
   url.searchParams.set("authError", code);
   return url;
 }

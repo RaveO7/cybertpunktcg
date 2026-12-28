@@ -56,7 +56,7 @@ test("import CSV de la collection", async ({ page, account }) => {
     CSV_HEADERS.map((h) => ({ quantity: String(q), condition: "NM", printing_id: p.id, language: "en", purchase_price: "1.50", purchase_currency: "EUR" } as Record<string, string>)[h] ?? "").join(",");
   const csv = [CSV_HEADERS.join(","), row(a, 2), row(b, 1)].join("\n");
 
-  await ready(page, "/fr/parametres");
+  await ready(page, "/fr/parametres/donnees");
   await page.locator("input[type=file]").setInputFiles({ name: "collection.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.waitForTimeout(800);
   await snap(page, "g-import-apercu");
@@ -126,7 +126,7 @@ test("portefeuille avec des prix réels", async ({ page, account, isMobile }) =>
 
 test("préférences : tri par défaut et filtres du catalogue", async ({ page, account, isMobile }) => {
   void account;
-  await ready(page, "/fr/parametres");
+  await ready(page, "/fr/parametres/cartes");
   await page.getByRole("combobox", { name: "Tri par défaut" }).selectOption({ label: "Nom Z–A" });
   await ready(page, "/fr/cards");
   await expect(page.getByRole("combobox", { name: "Tri" })).toHaveValue(/name/i);
@@ -146,7 +146,7 @@ test("préférences : tri par défaut et filtres du catalogue", async ({ page, a
   await expect(filtersTitle).toBeVisible();
   await snap(page, "g-filtres");
   await expectNoHorizontalScroll(page);
-  await ready(page, "/fr/parametres");
+  await ready(page, "/fr/parametres/cartes");
   await page.getByRole("button", { name: "Réinitialiser les préférences" }).click();
   await expect(page.getByRole("combobox", { name: "Tri par défaut" })).toHaveValue(/number/i);
 });
@@ -306,6 +306,7 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", { 
     if (body?.data?.token) tokens[type] = body.data.token;
   });
   await ready(page, "/fr/tournois");
+  await page.getByText("Organiser un tournoi").click();
   await page.getByRole("textbox", { name: "Nom du tournoi" }).fill("Open E2E");
   await press(page, page.getByRole("button", { name: "Créer", exact: true }));
   await page.waitForURL(/\/tournois\/c/);
@@ -314,7 +315,7 @@ test("tournoi public, inscription publique, co-organisateur et QR personnel", { 
     await expect(page.getByText("Chargement…")).toHaveCount(0, { timeout: 30_000 });
     // Joueur sans appli + QR personnel.
     await page.getByRole("textbox", { name: "Pseudo" }).fill("Alice");
-    await press(page, page.getByRole("button", { name: "Ajouter", exact: true }));
+    await press(page, page.getByRole("main").getByRole("button", { name: "Ajouter", exact: true }));
     await page.getByText("Alice", { exact: true }).click();
     await page.getByRole("button", { name: "QR personnel" }).click();
     await expect(page.getByRole("img", { name: "QR personnel" })).toBeVisible();

@@ -1,6 +1,5 @@
 {
   "title": "Valuation",
-  "back": "Back to settings",
   "intro": "Choose photos, a listing link, a whole set or a single card: total price of the lot, then the price of each card. Whole photos stay on your device; the cards you correct help improve recognition (you can turn this off in settings).",
   "choose": "Choose photos",
   "add": "Add photos",
@@ -94,5 +93,16 @@
   "sharedLost": "The shared photos did not arrive. Share them again, or add them with the photo button.",
   "countOnce": "{n, plural, one {Don’t recount # card already seen in another photo} other {Don’t recount # cards already seen in another photo}}",
   "countedOnce": "{n, plural, one {# card seen in several photos is counted only once.} other {# cards seen again in other photos are not recounted.}}",
-  "countEach": "Count each photo separately"
+  "countEach": "Count each photo separately",
+  "extensionSummary": "A site blocks reading the link? Install the extension (computer)",
+  "extensionIntro": "On a computer (Chrome, Edge, Brave), the extension reads the listing already open in your browser, even when the site refuses automatic reading.",
+  "extensionDownload": "Download the extension",
+  "extensionStep1": "Unzip the downloaded file.",
+  "extensionStepOpen": "Open the <addr>chrome://extensions</addr> page (copy it into the address bar).",
+  "extensionStepDev": "Turn on “Developer mode” (switch, top right).",
+  "extensionStepDevWarning": "Required: without it, the “Load unpacked” button does not appear.",
+  "extensionCopyHint": "Copy the address",
+  "extensionCopied": "Copied ✓",
+  "extensionStep3": "Click “Load unpacked” and choose the unzipped folder.",
+  "extensionAfter": "Then open a Leboncoin, Vinted or eBay listing and click the extension’s icon. For Leboncoin, you can also paste the link on the valuation page: the extension opens the listing and fetches the photos."
 }

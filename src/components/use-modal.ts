@@ -175,6 +175,15 @@ function closeHistoryEntry(id: number) {
   }, 0);
 }
 
+/**
+ * À appeler quand un lien de la fenêtre la ferme en changeant de page : son entrée d'historique est laissée à la
+ * nouvelle page (à ouvrir avec `replace`) au lieu d'être retirée par un « retour ». Ce retour est asynchrone : une
+ * page préchargée s'affiche parfois avant lui, et il la quittait aussitôt.
+ */
+export function leaveModalByNavigation() {
+  if (currentHistoryId() !== 0) window.history.replaceState(historyStateWith(0), "");
+}
+
 if (typeof window !== "undefined") {
   // Écouteur posé avant celui du routeur de Next (dès le chargement du module) : un retour entre deux
   // entrées de même adresse ne lui est pas transmis, sinon sa restauration annulerait une navigation en

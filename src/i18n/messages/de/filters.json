@@ -34,5 +34,8 @@
   "helpAll": "Kein Besitzfilter.",
   "helpOwned": "Mindestens ein Exemplar.",
   "helpMissing": "Keine Exemplare erfasst.",
-  "helpDuplicates": "Gesamtmenge größer als 1."
+  "helpDuplicates": "Gesamtmenge größer als 1.",
+  "quickOwned": "Habe ich",
+  "quickMissing": "Fehlt",
+  "quickDuplicates": "Doppelt"
 }

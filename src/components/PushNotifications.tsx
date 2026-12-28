@@ -6,7 +6,7 @@ import { disablePush, enablePush, readPushState, VAPID_PUBLIC_KEY, type PushStat
 import { WISHLIST_ENABLED } from "@/lib/site";
 
 /** Option proposée seulement avec une clé publique VAPID. */
-const PUSH_AVAILABLE = !!VAPID_PUBLIC_KEY;
+export const PUSH_AVAILABLE = !!VAPID_PUBLIC_KEY;
 
 /** Notifications (tournois, alertes de prix) sur cet appareil. `hidden` : option masquée (voir PUSH_AVAILABLE). */
 function usePushNotifications() {
@@ -82,11 +82,8 @@ export function PushSettingsSection() {
         : null;
 
   return (
-    <section className="mt-8 border-t border-line pt-6" aria-labelledby="push-title" aria-busy={push.state === "loading"}>
-      <h2 id="push-title" className="text-xs uppercase tracking-[0.14em] text-muted">
-        {t("pushTitle")}
-      </h2>
-      <p className="mt-2 text-sm text-muted">
+    <section aria-label={t("pushTitle")} aria-busy={push.state === "loading"}>
+      <p className="text-sm text-muted">
         {t("pushHint")}
         {WISHLIST_ENABLED ? ` ${t("pushHintWishlist")}` : null}
       </p>

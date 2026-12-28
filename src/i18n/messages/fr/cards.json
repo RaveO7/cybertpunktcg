@@ -3,7 +3,7 @@
   "searchPlaceholder": "Nom, numéro, texte, extension",
   "sort": "Tri",
   "ownedCount": "{n, plural, one {# exemplaire possédé} other {# exemplaires possédés}}",
-  "addMode": "Mode ajout",
+  "addMode": "Sélectionner",
   "selectedCount": "{n, plural, =0 {Aucune carte sélectionnée} one {# carte sélectionnée} other {# cartes sélectionnées}}",
   "addModeHelp": "Clic : choisir la quantité, l’état, la langue et la version, puis ajouter. Bouton + de la carte : +1 à la sélection. Clic droit : retirer la carte. Ctrl+glisser inverse les cartes survolées : les non sélectionnées sont prises, les sélectionnées retirées. La page défile au bord de l’écran. Ctrl+A : tout sélectionner. Alt+clic sur une carte, puis clic ou Alt+clic sur une autre : sélectionne tous les numéros entre les deux, par exemple de #001 à #005a sans prendre #005b.",
   "addModeHelpTouch": "Touchez une carte pour choisir la quantité, l’état, la langue et la version. Le bouton + de la carte ajoute un exemplaire à la sélection ; « Tout sélectionner » prend toutes les cartes affichées.",
@@ -21,7 +21,7 @@
   "cardCount": "{count} {noun}",
   "noMatch": "Aucune carte ne correspond à ces filtres.",
   "leaveTitle": "Sélection non enregistrée",
-  "leaveBody": "{count} {noun} {n, plural, one {n’a pas été ajoutée} other {n’ont pas été ajoutées}} à la collection. Quitter le mode ajout efface cette sélection.",
+  "leaveBody": "{count} {noun} {n, plural, one {n’a pas été ajoutée} other {n’ont pas été ajoutées}} à la collection. Quitter efface cette sélection.",
   "stay": "Rester",
   "saveAndLeave": "Enregistrer et quitter",
   "leave": "Quitter sans enregistrer",
@@ -71,5 +71,24 @@
   "priceAvg": "Moyen",
   "priceAvg7": "Moy. 7 j",
   "priceAvg30": "Moy. 30 j",
-  "priceTrend": "Tendance"
+  "priceTrend": "Tendance",
+  "add": {
+    "button": "Ajouter",
+    "title": "Ajouter des cartes",
+    "search": "Chercher une carte",
+    "searchPlaceholder": "Nom ou numéro",
+    "searchSubmit": "Chercher",
+    "photo": "Reconnaître sur photo",
+    "photoHint": "Cartes reconnues et prix du lot",
+    "listing": "Coller le lien d’une annonce",
+    "listingHint": "Leboncoin, Vinted, eBay…",
+    "sealed": "Ajouter un produit scellé",
+    "sealedHint": "Booster, display, starter… puis noter son contenu",
+    "file": "Importer un fichier",
+    "fileHint": "CSV ou export Cardmarket",
+    "close": "Fermer"
+  },
+  "quickAdded": "{n, plural, one {# exemplaire ajouté} other {# exemplaires ajoutés}} : {title}",
+  "quickRemoved": "{n, plural, one {# exemplaire retiré} other {# exemplaires retirés}} : {title}",
+  "undo": "Annuler"
 }

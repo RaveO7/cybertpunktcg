@@ -1,12 +1,10 @@
 {
   "title": "Torneos",
-  "subtitle": "Organiza un torneo por rondas suizas desde tu móvil o únete a uno con su código.",
   "joinTitle": "Unirse a un torneo",
   "joinHint": "Introduce el código de 6 caracteres del organizador o escanea su código QR con la cámara.",
   "codeLabel": "Código del torneo",
   "invalidCode": "Código no válido: 6 letras o cifras.",
   "joinButton": "Unirse",
-  "createTitle": "Crear un torneo",
   "name": "Nombre del torneo",
   "defaultName": "Torneo",
   "formatLabel": "Formato",
@@ -233,5 +231,9 @@
     "champion": "Torneo terminado: ¡has ganado el torneo!",
     "cancelled": "El organizador ha cancelado el torneo."
   },
-  "pushPrompt": "¿Recibir en este dispositivo un aviso de cada ronda (mesa y rival) y de los resultados?"
+  "pushPrompt": "¿Recibir en este dispositivo un aviso de cada ronda (mesa y rival) y de los resultados?",
+  "organize": "Organizar un torneo",
+  "learnTitle": "Aprender a jugar",
+  "learnPath": "Recorrido para principiantes",
+  "learnRules": "Reglas detalladas"
 }
