@@ -5,12 +5,16 @@ import { EVALUATION_PATH } from "@/lib/listing/extension-messages";
 import { parseListing, type ListingPage } from "@/lib/listing/parse";
 import type { ExtensionRequest, ResponseTo } from "./messages";
 import { readPage } from "./read-page";
-import { isListingPage, isPhotoUrl } from "./sites";
+import { isListingPage, isPhotoUrl, isReadableLink } from "./sites";
 
 /** Origine du site, gravée par scripts/build-extension.ts. */
 declare const SITE_ORIGIN: string;
 
 const PHOTO_TIMEOUT_MS = 20_000;
+const READ_INTERVAL_MS = 1_000;
+/** Sans photo après ce délai, l'onglet de l'annonce est montré : le site attend sans doute une réponse du membre. */
+const SHOW_TAB_MS = 8_000;
+const OPEN_TIMEOUT_MS = 90_000;
 
 async function readTab(tabId: number): Promise<string | null> {
   try {
@@ -23,20 +27,65 @@ async function readTab(tabId: number): Promise<string | null> {
   }
 }
 
+/** Annonce ouverte dans un onglet ; null si la page n'a pas pu être lue. */
+async function readListing(tabId: number, url: string): Promise<ListingPage | null> {
+  const html = await readTab(tabId);
+  if (html === null) return null;
+  const { title, photos } = parseListing(html, new URL(url));
+  return { title, photos: photos.filter(isPhotoUrl) };
+}
+
 async function send(): Promise<ResponseTo<"send">> {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   // Sans adresse : page interne du navigateur, que l'extension n'a pas le droit de lire.
   if (!tab?.id || !tab.url || !isListingPage(new URL(tab.url))) return "errorNotListing";
-  const html = await readTab(tab.id);
-  if (html === null) return "errorUnreadable";
-  const { title, photos } = parseListing(html, new URL(tab.url));
-  const listing: ListingPage = { title, photos: photos.filter(isPhotoUrl) };
+  const listing = await readListing(tab.id, tab.url);
+  if (!listing) return "errorUnreadable";
   if (listing.photos.length === 0) return "errorNoPhoto";
 
   const language = chrome.i18n.getUILanguage().slice(0, 2);
   const locale = isLocale(language) ? language : DEFAULT_LOCALE;
   const opened = await chrome.tabs.create({ url: `${SITE_ORIGIN}/${locale}${EVALUATION_PATH}`, index: tab.index + 1 });
   await chrome.storage.session.set({ [String(opened.id)]: listing });
+  return null;
+}
+
+async function findTab(tabId: number): Promise<chrome.tabs.Tab | null> {
+  try {
+    return await chrome.tabs.get(tabId);
+  } catch {
+    // Seul échec possible : l'onglet n'existe plus, le membre l'a fermé.
+    return null;
+  }
+}
+
+/**
+ * Ouvre l'annonce à côté du site, comme le ferait le membre, et la lit dès que ses photos sont là. Un contrôle du
+ * site (« êtes-vous un robot ? ») n'est jamais contourné : l'onglet est montré au membre, qui y répond ou le ferme.
+ */
+async function open(link: string, siteTab: chrome.tabs.Tab | undefined): Promise<ResponseTo<"open">> {
+  if (!siteTab?.id || !isReadableLink(link)) return null;
+  const { id } = await chrome.tabs.create({ url: link, active: false, index: siteTab.index + 1, openerTabId: siteTab.id });
+  if (!id) return null;
+  const start = Date.now();
+  let shown = false;
+  while (Date.now() - start < OPEN_TIMEOUT_MS) {
+    await new Promise((resolve) => setTimeout(resolve, READ_INTERVAL_MS));
+    const tab = await findTab(id);
+    if (!tab) return null;
+    if (tab.status === "complete" && tab.url && isListingPage(new URL(tab.url))) {
+      const listing = await readListing(id, tab.url);
+      if (listing && listing.photos.length > 0) {
+        if (shown) await chrome.tabs.update(siteTab.id, { active: true });
+        await chrome.tabs.remove(id);
+        return listing;
+      }
+    }
+    if (!shown && Date.now() - start > SHOW_TAB_MS) {
+      shown = true;
+      await chrome.tabs.update(id, { active: true });
+    }
+  }
   return null;
 }
 
@@ -69,19 +118,21 @@ async function downloadPhoto(url: string): Promise<ResponseTo<"photo">> {
   }
 }
 
-function answer(request: ExtensionRequest, tabId: number | undefined) {
+function answer(request: ExtensionRequest, tab: chrome.tabs.Tab | undefined) {
   switch (request.type) {
     case "send":
       return send();
     case "take":
-      return take(tabId);
+      return take(tab?.id);
+    case "open":
+      return open(request.link, tab);
     case "photo":
       return downloadPhoto(request.url);
   }
 }
 
 chrome.runtime.onMessage.addListener((request: ExtensionRequest, sender, sendResponse) => {
-  answer(request, sender.tab?.id).then(sendResponse, (error: unknown) => {
+  answer(request, sender.tab).then(sendResponse, (error: unknown) => {
     console.error("Extension", request.type, error);
     // Sans réponse, l'appelant attendrait toujours.
     sendResponse(request.type === "send" ? "errorUnreadable" : null);

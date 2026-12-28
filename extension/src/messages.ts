@@ -9,6 +9,8 @@ type Exchanges = {
   send: { request: { type: "send" }; response: SendError | null };
   /** Page Évaluation : prend, une seule fois, l'annonce destinée à cet onglet. */
   take: { request: { type: "take" }; response: ListingPage | null };
+  /** Page Évaluation : ouvre et lit l'annonce d'un lien collé ; null si elle n'a pas pu être lue. */
+  open: { request: { type: "open"; link: string }; response: ListingPage | null };
   /** Page Évaluation : télécharge une photo ; null si le site ne la donne pas. */
   photo: { request: { type: "photo"; url: string }; response: ListingPhoto | null };
 };
