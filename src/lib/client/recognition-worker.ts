@@ -36,7 +36,7 @@ function recognize(request: RecognitionRequest): RecognitionReply {
     if (!known) throw new Error("Cartes connues non reçues.");
     if (request.kind === "cards") {
       const { index, editionNets } = known;
-      const { cards, missed } = recognizeCards(request.image, index);
+      const { cards, missed } = recognizeCards(request.image, index, known.net.artworks);
       return {
         status: "cards",
         cards: cards.map((card) => ({ ...card, matches: weighMatches(card.matches, readEdition(request.image, card.quad, editionNets), editionNets) })),

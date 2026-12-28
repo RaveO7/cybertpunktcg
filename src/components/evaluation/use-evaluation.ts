@@ -10,14 +10,15 @@ import type { CatalogDTO, PrintingDTO } from "@/lib/types";
 import { CUT_SHARE, dropCutRepeats } from "./cut-repeats";
 import { dropRetried } from "./drop-retried";
 import { repeatedCopies } from "./same-copies";
+import type { Lot } from "./use-listing";
 
 type Recognized = Extract<PhotoResult, { status: "ok" }>;
 type CardWithUrl = PhotoCard & { cropUrl: string };
 
 /** Photos choisies par l'utilisateur ; celles d'une annonce portent l'identifiant de l'annonce. */
-const OWN_PHOTOS = "";
+const OWN_PHOTOS: Lot = { source: "", edition: null };
 
-export type AnalysedPhoto = { id: string; name: string; source: string } & Omit<Recognized, "cards" | "missed"> & {
+export type AnalysedPhoto = { id: string; name: string } & Lot & Omit<Recognized, "cards" | "missed"> & {
     url: string;
     cards: CardWithUrl[];
     missed: { quad: Quad; cropUrl: string }[];
@@ -28,7 +29,7 @@ export type EvaluatedPhotoState = AnalysedPhoto | RejectedPhoto;
 export type EvaluatedCard = {
   id: string;
   photoId: string;
-  /** Annonce de la photo, ou `OWN_PHOTOS`. */
+  /** Annonce de la photo ; vide : photos choisies par l'utilisateur. */
   source: string;
   /** Carte déjà comptée sur une autre photo : celle qui compte, dont elle porte le numéro. */
   repeatOf: string | null;
@@ -96,7 +97,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
   const [photos, setPhotos] = useState<EvaluatedPhotoState[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
   /** Photos choisies, gardées quand la connexion a empêché leur analyse. */
-  const [waiting, setWaiting] = useState<{ file: File; source: string }[]>([]);
+  const [waiting, setWaiting] = useState<{ file: File; lot: Lot }[]>([]);
   const [repeatMode, setRepeatMode] = useState<RepeatMode>("auto");
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [corrected, setCorrected] = useState<ReadonlyMap<string, string>>(new Map());
@@ -129,8 +130,9 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
     // Par lot et non par photo : les cartes bien lues d'une photo renseignent sur l'extension de celles d'une autre.
     const seen = photos.flatMap((photo) => (photo.status === "ok" ? photo.cards.map((card, i) => ({ ...card, id: `${photo.id}:${i}`, photo })) : []));
-    const recognized = [...new Set(seen.map(({ photo }) => photo.source))].flatMap((lot) => {
-      return selectPrintings(seen.filter(({ photo }) => photo.source === lot),catalog.printings).map(({ card: { id, photo, quad, cropUrl }, printing, uncertain, lookalikes }) => ({
+    const lots = new Map(seen.map(({ photo }) => [photo.source, photo.edition]));
+    const recognized = [...lots].flatMap(([lot, edition]) => {
+      return selectPrintings(seen.filter(({ photo }) => photo.source === lot), catalog.printings, edition).map(({ card: { id, photo, quad, cropUrl }, printing, uncertain, lookalikes }) => ({
         id,
         photoId: photo.id,
         source: photo.source,
@@ -204,9 +206,8 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     return url;
   }
 
-  /** Analyse des photos ; `listing` : identifiant de l'annonce d'où elles viennent, qui forme un seul lot. */
-  async function analyse(chosen: File[], listing?: string) {
-    const source = listing ?? OWN_PHOTOS;
+  /** Analyse des photos ; `lot` : annonce d'où elles viennent. */
+  async function analyse(chosen: File[], lot = OWN_PHOTOS) {
     const controller = (abortRef.current ??= new AbortController());
     setProgress({ step: "download", share: 0 });
     const copies = await copyPhotos(chosen);
@@ -215,7 +216,7 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     // Une photo en échec choisie de nouveau remplace son échec, qui sinon resterait compté.
     const names = chosen.map(({ name }) => name);
     setPhotos((current) => [...dropRetried(current, names), ...lost]);
-    const files = [...waiting, ...copies.flatMap((copy) => (copy.status === "ok" ? [{ file: copy.file, source }] : []))];
+    const files = [...waiting, ...copies.flatMap((copy) => (copy.status === "ok" ? [{ file: copy.file, lot }] : []))];
     if (files.length === 0) {
       setProgress(null);
       return;
@@ -234,15 +235,15 @@ export function useEvaluation(catalog: CatalogDTO | null) {
         return;
       }
       setProgress({ step: "photos", done: 0, total: files.length });
-      const sources = new Map(files.map((entry) => [entry.file, entry.source]));
-      await recognizer.recognize([...sources.keys()], controller.signal, (file, result) => {
+      const lots = new Map(files.map((entry) => [entry.file, entry.lot]));
+      await recognizer.recognize([...lots.keys()], controller.signal, (file, result) => {
         const base = { id: crypto.randomUUID(), name: file.name };
         const photo: EvaluatedPhotoState =
           result.status === "ok"
             ? {
                 ...base,
                 ...result,
-                source: sources.get(file)!,
+                ...lots.get(file)!,
                 url: keepUrl(result.preview),
                 cards: result.cards.map((card) => ({ ...card, cropUrl: keepUrl(card.crop) })),
                 missed: result.missed.map(({ quad, crop }) => ({ quad, cropUrl: keepUrl(crop) })),

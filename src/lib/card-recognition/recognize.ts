@@ -14,6 +14,7 @@ import {
   type Quad,
   quadCenter,
 } from "./geometry";
+import { descriptorDistance, photoComparer, TOLERANCE } from "./compare-images";
 import { exploreGrid, ghostCards } from "./explore-grid";
 import { findMissedCards } from "./missed-cards";
 import { inReadingOrder } from "./reading-order";
@@ -70,29 +71,16 @@ const MAX_REUSED_DETAILS = 0.25;
 const MIN_CARD_SIZE = 50;
 /** En dessous, le décor a voté par hasard : une carte minuscule et floue obtient déjà le double. */
 const MIN_RESEMBLANCE = 0.015;
-/** Écart toléré à la position attendue, en largeur de carte. */
-const TOLERANCE = 0.035;
 const RANSAC_ROUNDS = 80;
+/** Dessins comparés de près à une même place : au plus tant, et assez ressemblants par rapport au premier. */
+const MAX_RIVALS = 5;
+const MIN_RIVAL_SHARE = 0.4;
+/** Avance laissée au dessin le plus ressemblant : un autre ne passe devant que s'il est nettement mieux reconnu. */
+const FAVOURITE_LEAD = 1.1;
 
 function turnDistance(a: number, b: number) {
   const gap = Math.abs(a - b) % (2 * Math.PI);
   return Math.min(gap, 2 * Math.PI - gap);
-}
-
-/** Carré de la distance entre deux empreintes ; `limit` dès qu'elle est atteinte (les premières composantes pèsent le plus). */
-function descriptorDistance(a: Int8Array, i: number, b: Int8Array, j: number, limit: number): number {
-  const startA = i * COMPACT_SIZE;
-  const startB = j * COMPACT_SIZE;
-  let distance = 0;
-  for (let block = 0; block < COMPACT_SIZE; block += 4) {
-    const d0 = a[startA + block] - b[startB + block];
-    const d1 = a[startA + block + 1] - b[startB + block + 1];
-    const d2 = a[startA + block + 2] - b[startB + block + 2];
-    const d3 = a[startA + block + 3] - b[startB + block + 3];
-    distance += d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3;
-    if (distance >= limit) return limit;
-  }
-  return distance;
 }
 
 /** Points du catalogue rangés par groupe, empreintes recopiées dans cet ordre : elles sont lues à la suite. */
@@ -248,58 +236,12 @@ function locateCard(image: number, cluster: Vote[], photo: Features, index: Fing
   return details.size >= minInliers && isPlausibleCard(quad, aspect) ? { image, homography, quad, inliers: details.size, details } : null;
 }
 
-/** Points de la photo rangés par carreau, pour ne comparer que ceux proches d'une position attendue. */
-function photoGrid(photo: Features, cell: number) {
-  const tiles = new Map<string, number[]>();
-  for (let p = 0; p < photo.count; p++) {
-    const key = `${Math.floor(photo.x[p] / cell)}:${Math.floor(photo.y[p] / cell)}`;
-    const tile = tiles.get(key);
-    if (tile) tile.push(p);
-    else tiles.set(key, [p]);
-  }
-  return (x: number, y: number, reach: number) => {
-    const found: number[] = [];
-    for (let j = Math.floor((y - reach) / cell); j <= Math.floor((y + reach) / cell); j++) {
-      for (let i = Math.floor((x - reach) / cell); i <= Math.floor((x + reach) / cell); i++) found.push(...(tiles.get(`${i}:${j}`) ?? []));
-    }
-    return found.filter((p) => Math.hypot(photo.x[p] - x, photo.y[p] - y) < reach);
-  };
-}
-
-/**
- * Ressemblance d'une image avec la carte trouvée : chaque détail du catalogue est cherché là où il devrait être.
- * Plus fin que les votes pour départager les tirages, dont seuls le texte ou le numéro changent.
- */
-function resemblance(
-  { image, homography, quad }: Candidate,
-  photo: Features,
-  descriptors: Int8Array,
-  index: FingerprintIndex,
-  near: ReturnType<typeof photoGrid>,
-  maxDistance: number,
-): number {
-  const size = Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y);
-  const start = index.offsets[image];
-  const end = index.offsets[image + 1];
-  let score = 0;
-  for (let reference = start; reference < end; reference++) {
-    const at = project(homography, index.x[reference], index.y[reference]);
-    let closest = maxDistance;
-    for (const p of near(at.x, at.y, TOLERANCE * size)) {
-      const ratio = photo.scale[p] / (index.scale[reference] * size);
-      if (ratio > 0.6 && ratio < 1.7) closest = descriptorDistance(descriptors, p, index.descriptors, reference, closest);
-    }
-    score += 1 - closest / maxDistance;
-  }
-  return score / (end - start);
-}
-
 /** Images trouvées sur la photo ou à une place précise, et de quoi mesurer leur ressemblance. */
 function searchPhoto(image: GrayImage, index: FingerprintIndex) {
   const photo = detectFeatures(image, PHOTO_POINTS);
   const descriptors = compactDescriptors(photo.descriptors, index);
   const groups = groupByCell(index);
-  const near = photoGrid(photo, 16);
+  const { near, resemblance, compareDesigns } = photoComparer(photo, descriptors, index);
   const locate = (votes: Vote[][], demand: Demand) =>
     votes
       .flatMap((own, i) => clusterVotes(own, demand.minVotes).map((cluster) => locateCard(i, cluster, photo, index, demand)))
@@ -319,7 +261,8 @@ function searchPhoto(image: GrayImage, index: FingerprintIndex) {
         turnDistance(vote.turn, turn) < 0.4;
       return locate(votes.map((own) => own.filter(fits)), demand);
     },
-    score: (candidate: Candidate, { maxDistance }: Demand) => resemblance(candidate, photo, descriptors, index, near, maxDistance),
+    score: (candidate: Candidate, { maxDistance }: Demand) => resemblance(candidate, maxDistance),
+    compareDesigns,
   };
 }
 
@@ -349,8 +292,54 @@ function reusesDetails({ details }: Candidate, stronger: Candidate[]): boolean {
   return reused.length > MAX_REUSED_DETAILS * details.size;
 }
 
-export function recognizeCards(image: GrayImage, index: FingerprintIndex): Recognition {
+/**
+ * Images d'une place, la plus ressemblante d'abord. Le dessin est choisi avant le tirage : deux cartes différentes
+ * partagent parfois tout leur texte de règle, qui ne prouve alors rien.
+ */
+function rankPlace(place: Candidate[], search: ReturnType<typeof searchPhoto>, artworkOf: (candidate: Candidate) => number[] | undefined) {
+  const voted = place
+    .map((candidate) => ({ candidate, score: search.score(candidate, WHOLE_PHOTO), artwork: artworkOf(candidate) }))
+    .sort((a, b) => b.score - a.score);
+  // Tirages d'un même dessin : tous essayés dans le cadre du meilleur, même sans assez de votes. Sinon un cadre mal
+  // posé, ou quelques détails perdus, en écarte un à tort.
+  const shared = voted
+    .filter(({ artwork, score }, i) => artwork && score >= MIN_RIVAL_SHARE * voted[0].score && voted.findIndex((other) => other.artwork === artwork) === i)
+    .flatMap(({ candidate, artwork }) =>
+      artwork!.map((image) => ({ candidate: { ...candidate, image }, score: search.score({ ...candidate, image }, WHOLE_PHOTO), artwork })),
+    );
+  const all = [...voted, ...shared].sort((a, b) => b.score - a.score);
+  const scored = all.filter(({ candidate }, i) => all.findIndex((other) => other.candidate.image === candidate.image) === i);
+  const [favourite] = scored;
+  const plain = scored.map(({ candidate, score, artwork }) => ({ candidate, score, artwork, similarity: score / favourite.score }));
+  // Hors des dessins connus : photo d'un coffret, où l'on voit plusieurs cartes, ou carte trop récente.
+  if (!favourite.artwork) return plain;
+  const rivals = scored
+    .filter(({ artwork, score }, i) => artwork && score >= MIN_RIVAL_SHARE * favourite.score && scored.findIndex((other) => other.artwork === artwork) === i)
+    .slice(0, MAX_RIVALS);
+  if (rivals.length === 1) return plain;
+  const notes = search.compareDesigns(rivals.map(({ candidate }) => candidate), ONE_CARD.maxDistance);
+  notes[0] *= FAVOURITE_LEAD;
+  const highest = Math.max(...notes);
+  return plain
+    .flatMap((entry) => {
+      if (!entry.artwork) return [entry];
+      const rank = rivals.findIndex(({ artwork }) => artwork === entry.artwork);
+      return rank < 0 ? [] : [{ ...entry, similarity: (entry.score / rivals[rank].score) * (notes[rank] / highest) }];
+    })
+    .sort((a, b) => b.similarity - a.similarity);
+}
+
+/** `artworks` : images du catalogue qui portent le même dessin (langues, tirages). */
+export function recognizeCards(image: GrayImage, index: FingerprintIndex, artworks: string[][]): Recognition {
   const search = searchPhoto(image, index);
+  const numbers = new Map(index.images.map(({ name }, i) => [name, i]));
+  const artworkByImage = new Map(
+    artworks.flatMap((names) => {
+      const images = names.flatMap((name) => numbers.get(name) ?? []);
+      return images.map((found) => [found, images] as const);
+    }),
+  );
+  const artworkOf = (candidate: Candidate) => artworkByImage.get(candidate.image);
   const candidates = search.everywhere(WHOLE_PHOTO).sort((a, b) => b.inliers - a.inliers);
 
   // Images trouvées au même endroit : tirages d'une même carte.
@@ -363,12 +352,10 @@ export function recognizeCards(image: GrayImage, index: FingerprintIndex): Recog
   }
 
   const recognized = places.flatMap((place) => {
-    const scored = place
-      .map((candidate) => ({ candidate, score: search.score(candidate, WHOLE_PHOTO) }))
-      .sort((a, b) => b.score - a.score);
+    const scored = rankPlace(place, search, artworkOf);
     const [best] = scored;
     if (best.score < MIN_RESEMBLANCE) return [];
-    const matches = scored.map(({ candidate, score }) => ({ image: index.images[candidate.image].name, similarity: score / best.score }));
+    const matches = scored.map(({ candidate, similarity }) => ({ image: index.images[candidate.image].name, similarity }));
     return [{ quad: best.candidate.quad, inliers: best.candidate.inliers, matches }];
   });
   const isGhost = ghostCards(

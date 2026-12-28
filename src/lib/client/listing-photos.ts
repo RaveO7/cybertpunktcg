@@ -1,9 +1,11 @@
+import type { Edition } from "@/lib/card-recognition/select-printings";
+import { announcedEdition } from "@/lib/listing/announced-edition";
 import type { ListingPhoto } from "@/lib/listing/extension-messages";
 import { api, ApiError } from "./api";
 import { inBatches } from "./in-batches";
 
-/** `lost` : photos que le site n'a pas données. */
-export type DownloadedListing = { files: File[]; lost: number };
+/** `lost` : photos que le site n'a pas données ; `edition` : celle du titre de l'annonce. */
+export type DownloadedListing = { files: File[]; lost: number; edition: Edition | null };
 
 async function downloadPhoto(url: string, signal: AbortSignal): Promise<ListingPhoto | null> {
   try {
@@ -22,7 +24,7 @@ export function listingFiles(title: string, photos: (ListingPhoto | null)[]): Do
     const bytes = Uint8Array.from(atob(photo.data), (char) => char.charCodeAt(0));
     return [new File([bytes], `${title} (${i + 1})`, { type: photo.type })];
   });
-  return { files, lost: photos.length - files.length };
+  return { files, lost: photos.length - files.length, edition: announcedEdition(title) };
 }
 
 /** Le serveur n'a pas pu lire l'annonce (site qui refuse, illisible ou sans photo) : le navigateur du membre le peut peut-être. */
