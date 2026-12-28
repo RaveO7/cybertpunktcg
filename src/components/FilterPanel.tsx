@@ -87,7 +87,6 @@ export function FilterPanel({
         ]}
       />
 
-
       {isSealed ? (
         <Select
           label={t("filters.sealedSet")}
@@ -108,8 +107,24 @@ export function FilterPanel({
           }))}
         />
       )}
+      <div>
+        <Select
+          label={t("filters.collection")}
+          value={filters.collection}
+          onChange={(collection) => onChange({ collection: collection as Filters["collection"], page: 1 })}
+          options={[
+            { value: "all", label: isSealed ? t("filters.allSealed") : t("filters.allCards") },
+            { value: "owned", label: t("filters.owned") },
+            { value: "missing", label: t("filters.missing") },
+            { value: "duplicates", label: t("filters.duplicates") },
+          ]}
+        />
+        <p className="mt-1 text-xs text-muted">{collectionHelp[filters.collection]}</p>
+      </div>
       {!isSealed ? (
         <>
+          <Chips label={t("filters.color")} options={facets.colors} selected={filters.colors} onChange={(colors) => onChange({ colors, page: 1 })} />
+          <Chips label={t("filters.type")} options={facets.types} selected={filters.types} onChange={(types) => onChange({ types, page: 1 })} />
           <RaritySelect
             label={t("filters.rarity")}
             value={filters.rarity}
@@ -123,8 +138,6 @@ export function FilterPanel({
             onChange={(artists) => onChange({ artists, page: 1 })}
             filterPlaceholder={t("filters.filterList")}
           />
-          <Chips label={t("filters.color")} options={facets.colors} selected={filters.colors} onChange={(colors) => onChange({ colors, page: 1 })} />
-          <Chips label={t("filters.type")} options={facets.types} selected={filters.types} onChange={(types) => onChange({ types, page: 1 })} />
           <TagList
             label={t("filters.tags")}
             options={facets.tags}
@@ -158,20 +171,6 @@ export function FilterPanel({
           ) : null}
         </>
       ) : null}
-      <div>
-        <Select
-          label={t("filters.collection")}
-          value={filters.collection}
-          onChange={(collection) => onChange({ collection: collection as Filters["collection"], page: 1 })}
-          options={[
-            { value: "all", label: isSealed ? t("filters.allSealed") : t("filters.allCards") },
-            { value: "owned", label: t("filters.owned") },
-            { value: "missing", label: t("filters.missing") },
-            { value: "duplicates", label: t("filters.duplicates") },
-          ]}
-        />
-        <p className="mt-1 text-xs text-muted">{collectionHelp[filters.collection]}</p>
-      </div>
       <Select
         label={t("filters.condition")}
         value={filters.condition}

@@ -1,12 +1,10 @@
 {
   "title": "Turniere",
-  "subtitle": "Organisiere ein Turnier im Schweizer System auf deinem Handy oder tritt einem mit seinem Code bei.",
   "joinTitle": "Einem Turnier beitreten",
   "joinHint": "Gib den 6-stelligen Code des Veranstalters ein oder scanne seinen QR-Code mit der Kamera.",
   "codeLabel": "Turniercode",
   "invalidCode": "Ungültiger Code: 6 Buchstaben oder Ziffern.",
   "joinButton": "Beitreten",
-  "createTitle": "Turnier erstellen",
   "name": "Turniername",
   "defaultName": "Turnier",
   "formatLabel": "Format",
@@ -233,5 +231,9 @@
     "champion": "Turnier beendet: Du hast das Turnier gewonnen!",
     "cancelled": "Der Veranstalter hat das Turnier abgesagt."
   },
-  "pushPrompt": "Auf diesem Gerät über jede Runde (Tisch und Gegner) und die Ergebnisse benachrichtigt werden?"
+  "pushPrompt": "Auf diesem Gerät über jede Runde (Tisch und Gegner) und die Ergebnisse benachrichtigt werden?",
+  "organize": "Turnier veranstalten",
+  "learnTitle": "Spielen lernen",
+  "learnPath": "Einsteigerkurs",
+  "learnRules": "Ausführliche Regeln"
 }

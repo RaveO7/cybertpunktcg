@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMessages } from "next-intl";
 import { HowToPlayRules } from "@/components/HowToPlayRules";
@@ -27,6 +27,12 @@ export function HowToPlayScreen() {
 
   const onProgress = useCallback((step: number, total: number) => {
     setProgress({ step, total });
+  }, []);
+
+  // Lien « Parcours débutant » de la page Tournois.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- adresse lisible seulement dans le navigateur
+    if (new URLSearchParams(window.location.search).has("parcours")) setMode("learn");
   }, []);
 
   const pct = progress ? Math.round((progress.step / progress.total) * 100) : 0;

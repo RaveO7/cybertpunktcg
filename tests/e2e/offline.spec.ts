@@ -18,7 +18,7 @@ test("hors-ligne : images téléchargées, écrans consultables sans réseau", a
   const condition = await prisma.condition.findFirstOrThrow({ where: { code: "NM" } });
   await prisma.collectionItem.create({ data: { userId: account.id, printingId: printing.id, conditionId: condition.id, quantity: 1 } });
 
-  await page.goto("/fr/parametres");
+  await page.goto("/fr/parametres/hors-ligne");
   await settle(page);
   // Le service worker prend la main sur la page.
   await page.waitForFunction(() => navigator.serviceWorker?.controller != null, null, { timeout: 30_000 }).catch(async () => {
@@ -42,7 +42,7 @@ test("hors-ligne : images téléchargées, écrans consultables sans réseau", a
 
   await context.setOffline(true);
   try {
-    for (const path of ["/fr", "/fr/cards", "/fr/decks", "/fr/parametres"]) {
+    for (const path of ["/fr", "/fr/cards", "/fr/decks", "/fr/parametres", "/fr/parametres/hors-ligne"]) {
       await page.goto(path).catch(() => undefined);
       await settle(page);
       const text = await page.locator("body").innerText();

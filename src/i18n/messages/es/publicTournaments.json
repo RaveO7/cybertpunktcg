@@ -147,5 +147,6 @@
   "officialSource": "Torneos oficiales: web oficial del juego y Melee, actualizados el {date}.",
   "officialSourcePending": "Torneos oficiales: web oficial del juego y Melee.",
   "showMore": "{n, plural, one {Ver más (# restante)} other {Ver más (# restantes)}}",
-  "mapMore": "{n, plural, one {+ # torneo más} other {+ # torneos más}}"
+  "mapMore": "{n, plural, one {+ # torneo más} other {+ # torneos más}}",
+  "nearTitle": "Encontrar un torneo"
 }

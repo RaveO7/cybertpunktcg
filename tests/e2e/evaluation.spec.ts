@@ -10,10 +10,9 @@ import { expect, expectNoHorizontalScroll, settle, snap, test } from "./fixtures
 const ALT = "7b20d318-5d0c-41fd-8a50-2b53b944e9bc.webp";
 const ROGUE = "9f251692-ea15-45d9-8fa3-5833453502c6.webp";
 
-test("paramètres : téléchargement de l'extension sous le bouton d'évaluation (étapes d'installation)", async ({ page, account }) => {
+test("téléchargement de l'extension sur la page Évaluation (étapes d'installation)", async ({ page, account }) => {
   void account;
-  await page.goto("/fr/parametres");
-  await expect(page.getByRole("link", { name: "Évaluer un lot de cartes" })).toBeVisible();
+  await page.goto("/fr/parametres/evaluation");
 
   // Bloc replié par défaut, déplié quand un site refuse la lecture du lien.
   await page.getByText("Un site bloque la lecture du lien").click();
@@ -24,13 +23,14 @@ test("paramètres : téléchargement de l'extension sous le bouton d'évaluation
 
   await settle(page);
   await expectNoHorizontalScroll(page);
-  await snap(page, "parametres-extension");
+  await snap(page, "evaluation-extension");
 });
 
-test("évaluation d'un lot depuis les paramètres : photo, prix total, prix par carte et courbe", async ({ page, account }) => {
+test("évaluation d'un lot depuis le menu Ajouter : photo, prix total, prix par carte et courbe", async ({ page, account }) => {
   void account;
-  await page.goto("/fr/parametres");
-  await page.getByRole("link", { name: "Évaluer un lot de cartes" }).click();
+  await page.goto("/fr/decks");
+  await page.getByRole("banner").getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("link", { name: /^Reconnaître sur photo/ }).click();
   await expect(page.getByRole("heading", { name: "Évaluation", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
 
@@ -233,7 +233,8 @@ test("lien refusé au serveur : lu par l'extension de navigateur, sinon refus af
   await link.fill("https://www.leboncoin.fr/ad/jeux_jouets/1");
   await submit.click();
   await expect(page.getByText("Ce site refuse la lecture automatique de ses annonces.")).toBeVisible();
-  await expect(page.getByRole("link", { name: /extension/ })).toHaveAttribute("href", "/fr/parametres");
+  await page.getByRole("link", { name: /extension de navigateur/ }).click();
+  await expect(page.getByRole("link", { name: /Télécharger l.extension/ })).toBeVisible();
 
   await submit.click();
   await expect(page.getByText("1 carte dans le lot")).toBeVisible({ timeout: 60_000 });

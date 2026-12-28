@@ -34,5 +34,8 @@
   "helpAll": "Nessun filtro di possesso.",
   "helpOwned": "Almeno una copia.",
   "helpMissing": "Nessuna copia registrata.",
-  "helpDuplicates": "Quantità totale superiore a 1."
+  "helpDuplicates": "Quantità totale superiore a 1.",
+  "quickOwned": "Ho",
+  "quickMissing": "Mancano",
+  "quickDuplicates": "Doppie"
 }

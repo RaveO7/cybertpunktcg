@@ -1,12 +1,10 @@
 {
   "title": "Tornei",
-  "subtitle": "Organizza un torneo a turni svizzeri dal telefono, oppure partecipa a uno con il suo codice.",
   "joinTitle": "Partecipa a un torneo",
   "joinHint": "Inserisci il codice di 6 caratteri dato dall’organizzatore o scansiona il suo codice QR con la fotocamera.",
   "codeLabel": "Codice del torneo",
   "invalidCode": "Codice non valido: 6 lettere o cifre.",
   "joinButton": "Partecipa",
-  "createTitle": "Crea un torneo",
   "name": "Nome del torneo",
   "defaultName": "Torneo",
   "formatLabel": "Formato",
@@ -233,5 +231,9 @@
     "champion": "Torneo terminato: hai vinto il torneo!",
     "cancelled": "L’organizzatore ha annullato il torneo."
   },
-  "pushPrompt": "Ricevere su questo dispositivo un avviso per ogni turno (tavolo e avversario) e per i risultati?"
+  "pushPrompt": "Ricevere su questo dispositivo un avviso per ogni turno (tavolo e avversario) e per i risultati?",
+  "organize": "Organizza un torneo",
+  "learnTitle": "Impara a giocare",
+  "learnPath": "Percorso per principianti",
+  "learnRules": "Regole dettagliate"
 }

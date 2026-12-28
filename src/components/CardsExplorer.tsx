@@ -8,17 +8,21 @@ import { usePreloadAfterLoad } from "@/components/use-preload-after-load";
 import { useCollection } from "@/components/CollectionProvider";
 import { useWishlist } from "@/components/WishlistProvider";
 import { FilterPanel } from "@/components/FilterPanel";
+import { printingTitle } from "@/components/CardTile";
 import { VirtualCardGrid } from "@/components/VirtualCardGrid";
 import { AddModeHelp } from "@/components/cards-explorer/AddModeHelp";
 import { FiltersDrawer } from "@/components/cards-explorer/FiltersDrawer";
 import { LeaveAddModeDialog } from "@/components/cards-explorer/LeaveAddModeDialog";
 import { isWideLayout, resolveOpenedPrinting } from "@/components/cards-explorer/list-helpers";
+import { OwnershipTabs } from "@/components/cards-explorer/OwnershipTabs";
 import { ResultSummary } from "@/components/cards-explorer/ResultSummary";
 import { SelectionBar } from "@/components/cards-explorer/SelectionBar";
 import { ExplorerToolbar } from "@/components/cards-explorer/ExplorerToolbar";
+import { QuickNoticeBar } from "@/components/cards-explorer/QuickNoticeBar";
 import { useAddMode } from "@/components/cards-explorer/use-add-mode";
 import { useExplorerData } from "@/components/cards-explorer/use-explorer-data";
 import { useExplorerTracking } from "@/components/cards-explorer/use-explorer-tracking";
+import { useQuickQuantity } from "@/components/cards-explorer/use-quick-quantity";
 import { useExplorerFilters } from "@/components/cards-explorer/use-explorer-filters";
 import { ownershipOf } from "@/lib/cards/collection-stats";
 import { defaultFilters } from "@/lib/cards/filters";
@@ -135,6 +139,8 @@ export function CardsExplorer({
     opening: isOpening,
   });
 
+  const quick = useQuickQuantity({ items, conditionCode: prefs.condition, saveLine, patchLine, openPrinting });
+
   // Prix de la liste filtrée : toujours en mode normal, et pour les cartes manquantes même en mode ajout.
   const missingList = activeFilters.collection === "missing";
   const listPrice = useMemo(
@@ -190,6 +196,7 @@ export function CardsExplorer({
     onQueue: queueCard,
     onUnqueue: unqueueCard,
     onToggleFavorite: toggleFavorite,
+    onStep: quick.step,
     onTileFocus: keyboard.onTileFocus,
     onGridKeyDown: keyboard.onKeyDown,
     onGridKeyUp: keyboard.onKeyUp,
@@ -207,7 +214,7 @@ export function CardsExplorer({
       <VirtualCardGrid
         items={filtered}
         cardsById={cardsById}
-        ownership={(printingId) => ownershipOf(printingId, agg).qty}
+        ownership={(printingId) => ownershipOf(printingId, agg).qty + (quick.deltas[printingId] ?? 0)}
         draft={draft}
         rangeAnchor={rangeAnchor}
         addMode={effectiveAddMode}
@@ -220,6 +227,7 @@ export function CardsExplorer({
         isFavorite={(printingId) => favoriteIds.has(printingId)}
         favoritesReady={wishlist.ready}
         onToggleFavorite={readOnly || isOpening ? undefined : (printingId) => gridHandlersRef.current.onToggleFavorite(printingId)}
+        onStep={readOnly || isOpening ? undefined : (printingId, amount) => gridHandlersRef.current.onStep(printingId, amount)}
         focusIndex={keyboard.focusIndex}
         focusRequest={keyboard.focusRequest}
         selecting={keyboard.selecting}
@@ -232,6 +240,7 @@ export function CardsExplorer({
       filtered,
       cardsById,
       agg,
+      quick.deltas,
       draft,
       rangeAnchor,
       effectiveAddMode,
@@ -266,6 +275,10 @@ export function CardsExplorer({
   );
 
   const quickAddPrinting = effectiveAddMode ? resolveOpenedPrinting(catalog?.printings ?? [], quickAddId) : null;
+
+  const noticePrinting =
+    quick.notice?.status === "saved" ? resolveOpenedPrinting(catalog?.printings ?? [], quick.notice.printingId) : null;
+  const noticeTitle = noticePrinting ? printingTitle(cardsById.get(noticePrinting.cardId), noticePrinting) : "";
 
   if (error) return <p className="p-6 text-danger">{error}</p>;
   if (!ready || !catalog || !facets) return <p className="p-6 text-muted">{t("common.loading")}</p>;
@@ -303,6 +316,9 @@ export function CardsExplorer({
           onOpenFilters={openFilters}
           onChange={update}
         />
+        {readOnly || isOpening ? null : (
+          <OwnershipTabs value={activeFilters.collection} onChange={(collection) => update({ collection, page: 1 })} />
+        )}
         <p className="sr-only" aria-live="polite">
           {keyboard.selecting ? t("cards.selectedCount", { n: draftCards }) : ""}
         </p>
@@ -384,6 +400,9 @@ export function CardsExplorer({
           style={{ left: marquee.left, top: marquee.top, width: marquee.width, height: marquee.height }}
         />
       ) : null}
+      {readOnly || effectiveAddMode ? null : (
+        <QuickNoticeBar notice={quick.notice} title={noticeTitle} onUndo={quick.undo} />
+      )}
       {effectiveAddMode ? (
         <SelectionBar
           filtersVisibility={filtersVisibility}

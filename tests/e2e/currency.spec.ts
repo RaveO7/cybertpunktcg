@@ -60,7 +60,7 @@ test("pays US : prix TCGplayer en dollars, lien TCGplayer, réglage en automatiq
   await expect(dialog.getByText(/\$/).first()).toBeVisible();
   await snap(page, "monnaie-fiche-usd");
 
-  await ready(page, "/fr/parametres");
+  await ready(page, "/fr/parametres/affichage");
   const select = page.getByRole("combobox", { name: "Monnaie" });
   await expect(select).toHaveValue("auto");
   await expect(select.locator("option[value=auto]")).toHaveText("Automatique (USD)");
@@ -72,7 +72,7 @@ test("choix manuel : prioritaire sur le pays et gardé sur le compte", async ({ 
   await seedCollection(account.id, printingIds);
   await setCountry(context, baseURL, "FR");
 
-  await ready(page, "/fr/parametres");
+  await ready(page, "/fr/parametres/affichage");
   const select = page.getByRole("combobox", { name: "Monnaie" });
   await expect(select.locator("option[value=auto]")).toHaveText("Automatique (EUR)");
   const saved = page.waitForResponse((response) => response.url().includes("/api/auth/account") && response.request().method() === "PATCH");
@@ -86,7 +86,7 @@ test("choix manuel : prioritaire sur le pays et gardé sur le compte", async ({ 
   await ready(page, "/fr/investissement");
   await expect(page.locator("main").getByText(/\$/).first()).toBeVisible();
 
-  await ready(page, "/fr/parametres");
+  await ready(page, "/fr/parametres/affichage");
   const reset = page.waitForResponse((response) => response.url().includes("/api/auth/account") && response.request().method() === "PATCH");
   await select.selectOption("auto");
   expect((await reset).ok()).toBe(true);

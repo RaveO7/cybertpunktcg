@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { prisma } from "@/lib/prisma";
 import { expect, settle, snap, test } from "./fixtures";
+import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 
 /**
  * Balayage de toutes les pages sur téléphone et sur ordinateur : erreurs JS, requêtes en échec, débordement horizontal.
@@ -99,6 +100,8 @@ const PRIVATE = [
   ["/fr/souhaits", "souhaits"],
   ["/fr/investissement", "investissement"],
   ["/fr/parametres", "parametres"],
+  ...SETTINGS_SECTIONS.map((section) => [`/fr/parametres/${section}`, `parametres-${section}`] as const),
+  ["/fr/parametres/inconnu-e2e", "parametres-inconnu"],
   ["/fr/tournois", "tournois"],
   ["/fr/compte/boutique", "ma-boutique"],
   ["/fr/admin/boutiques", "admin-boutiques"],

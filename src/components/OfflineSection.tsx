@@ -69,9 +69,8 @@ export function OfflineSection({ catalog }: { catalog: CatalogDTO | null }) {
   const missing = cached === null ? urls.length : urls.length - cached;
 
   return (
-    <section className="mt-8 border-t border-line pt-6">
-      <h2 className="text-xs uppercase tracking-[0.14em] text-muted">{t("offline.title")}</h2>
-      <p className="mt-2 text-sm text-muted">{t("offline.hint")}</p>
+    <section>
+      <p className="text-sm text-muted">{t("offline.hint")}</p>
       {!supported ? (
         <p className="mt-4 text-sm text-muted">{t("offline.unsupported")}</p>
       ) : (

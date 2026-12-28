@@ -78,8 +78,9 @@ test("autorisation accordée : proposition dans la liste de souhaits, puis désa
   const row = await prisma.pushSubscription.findFirstOrThrow({ where: { userId: account.id } });
   expect(row.locale).toBe("fr");
 
-  await open(page, "/fr/parametres");
+  await open(page, "/fr/parametres/notifications");
   await expect(page.getByRole("button", { name: "Désactiver sur cet appareil" })).toBeVisible();
+  await open(page, "/fr/parametres/compte");
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await expect.poll(() => subscriptions(account.id)).toBe(0);
 });
@@ -89,14 +90,14 @@ test("réglages : activer puis désactiver ; autorisation non accordée : rien n
   await fakePushManager(context);
 
   // Contexte sans autorisation : Chromium piloté ferme la demande sans l'accorder.
-  await open(page, "/fr/parametres");
+  await open(page, "/fr/parametres/notifications");
   const enable = page.getByRole("button", { name: "Activer sur cet appareil" });
   await enable.click();
   await expect(enable).toBeEnabled();
   expect(await subscriptions(account.id)).toBe(0);
 
   await context.grantPermissions(["notifications"], { origin: baseURL });
-  await open(page, "/fr/parametres");
+  await open(page, "/fr/parametres/notifications");
   await page.getByRole("button", { name: "Activer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Notifications activées sur cet appareil." })).toBeVisible();
   await expect.poll(() => subscriptions(account.id)).toBe(1);
@@ -113,7 +114,7 @@ test("autorisation refusée : l'option explique comment réautoriser, rien n'est
   await context.addInitScript(() => {
     Notification.requestPermission = (async () => "denied") as never;
   });
-  await open(page, "/fr/parametres");
+  await open(page, "/fr/parametres/notifications");
   await page.getByRole("button", { name: "Activer sur cet appareil" }).click();
   await expect(page.getByText("Les notifications sont bloquées pour ce site.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Activer sur cet appareil" })).toBeDisabled();
@@ -123,7 +124,7 @@ test("autorisation refusée : l'option explique comment réautoriser, rien n'est
 test("iPhone hors de l'app installée : l'option explique comment l'installer", async ({ page, account }) => {
   test.skip(test.info().project.name !== "iphone", "comportement propre à iOS");
   expect(account.id).toBeTruthy();
-  await open(page, "/fr/parametres");
+  await open(page, "/fr/parametres/notifications");
   await expect(page.getByText("Sur iPhone et iPad, ajoutez d’abord l’application à l’écran d’accueil")).toBeVisible();
   await expect(page.getByRole("button", { name: "Activer sur cet appareil" })).toBeDisabled();
 });

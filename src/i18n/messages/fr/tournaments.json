@@ -1,12 +1,10 @@
 {
   "title": "Tournois",
-  "subtitle": "Organisez un tournoi en rondes suisses depuis votre téléphone, ou rejoignez-en un avec son code.",
   "joinTitle": "Rejoindre un tournoi",
   "joinHint": "Saisissez le code à 6 caractères donné par l’organisateur, ou scannez son QR code avec l’appareil photo.",
   "codeLabel": "Code du tournoi",
   "invalidCode": "Code invalide : 6 lettres ou chiffres.",
   "joinButton": "Rejoindre",
-  "createTitle": "Créer un tournoi",
   "name": "Nom du tournoi",
   "defaultName": "Tournoi",
   "formatLabel": "Format",
@@ -233,5 +231,9 @@
     "champion": "Tournoi terminé : vous remportez le tournoi !",
     "cancelled": "L’organisateur a annulé le tournoi."
   },
-  "pushPrompt": "Être prévenu sur cet appareil de chaque ronde (table et adversaire) et des résultats ?"
+  "pushPrompt": "Être prévenu sur cet appareil de chaque ronde (table et adversaire) et des résultats ?",
+  "organize": "Organiser un tournoi",
+  "learnTitle": "Apprendre à jouer",
+  "learnPath": "Parcours débutant",
+  "learnRules": "Règles détaillées"
 }

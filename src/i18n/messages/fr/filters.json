@@ -34,5 +34,8 @@
   "helpAll": "Aucun filtre de possession.",
   "helpOwned": "Au moins un exemplaire.",
   "helpMissing": "Aucun exemplaire enregistré.",
-  "helpDuplicates": "Quantité totale supérieure à 1."
+  "helpDuplicates": "Quantité totale supérieure à 1.",
+  "quickOwned": "J’ai",
+  "quickMissing": "Manque",
+  "quickDuplicates": "Doubles"
 }

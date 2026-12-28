@@ -17,7 +17,7 @@ test("theme-color suit le thème de l'application", async ({ page, account }) =>
   await page.goto("/fr");
   await expectChrome(page, "dark");
 
-  await page.goto("/fr/parametres");
+  await page.goto("/fr/parametres/affichage");
   await expectChrome(page, "dark");
   await page.getByRole("button", { name: "Clair", exact: true }).click();
   await expectChrome(page, "light");
