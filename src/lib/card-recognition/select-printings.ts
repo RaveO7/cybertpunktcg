@@ -13,12 +13,22 @@ export type SelectedPrinting<Card extends DetectedCard> = {
   lookalikes: ReadonlySet<string>;
 };
 
-type Candidate = { printing: PrintingDTO; similarity: number; likelihood: number };
+/** Édition annoncée par le vendeur ; nom retrouvé dans le code de ses extensions. */
+export type Edition = "alpha" | "beta" | "retail";
+
+type Candidate = { printing: PrintingDTO; likelihood: number };
 
 /** Ressemblance à partir de laquelle la photo ne départage plus deux tirages, tampon et numéro mis à part. */
 const CLOSE_MATCH = 0.85;
 /** Même limite pour le tampon et le numéro : un tirage dix fois moins probable est écarté. */
 const CLOSE_EVIDENCE = Math.log(10);
+/**
+ * Poids de l'édition annoncée : de quoi trancher quand la photo ne dit rien (montage, numéro illisible), mais moins
+ * qu'un tampon ou un numéro bien lu, qui donne un écart de 4 à 5.
+ */
+const ANNOUNCED_WEIGHT = Math.log(30);
+/** Tampon et numéro illisibles : en dessous, même le tirage qui leur convient le mieux n'y correspond pas. */
+const ILLEGIBLE = Math.log(0.03);
 /** Part des cartes d'une même langue à partir de laquelle le lot est supposé tout entier dans cette langue. */
 const LOT_LANGUAGE_SHARE = 0.6;
 /** Passes pour estimer les extensions du lot ; au-delà, les parts ne bougent plus. */
@@ -30,6 +40,9 @@ function setRank({ setCode }: PrintingDTO): number {
   if (setCode.includes("retail")) return 1;
   return setCode.includes("beta") ? 2 : 3;
 }
+
+/** Extension normale de cette édition : un vendeur qui a une promo d'avant-première ou de boîte le dit autrement. */
+const isOrdinary = ({ setCode }: PrintingDTO, edition: Edition) => setCode.includes(edition) && !/^(prerelease|boxtoppers)/.test(setCode);
 
 /** Part d'une extension avant d'avoir vu le lot. Dix fois moins par rang : sans autre indice, le tirage courant l'emporte. */
 const usualShare = (printing: PrintingDTO) => 10 ** -setRank(printing);
@@ -73,33 +86,52 @@ function lotSets(cards: Candidate[][]): (printing: PrintingDTO) => number {
   return share;
 }
 
-/** `cards` : cartes du lot entier, toutes photos comprises ; les images hors catalogue sont ignorées. */
-export function selectPrintings<Card extends DetectedCard>(cards: Card[], printings: PrintingDTO[]): SelectedPrinting<Card>[] {
+/**
+ * `cards` : cartes du lot entier, toutes photos comprises ; les images hors catalogue sont ignorées.
+ * `announced` : édition donnée par le titre de l'annonce.
+ */
+export function selectPrintings<Card extends DetectedCard>(
+  cards: Card[],
+  printings: PrintingDTO[],
+  announced: Edition | null,
+): SelectedPrinting<Card>[] {
   const byImage = new Map(printings.map((printing) => [printing.imagePath?.split("/").pop(), printing]));
   const known = cards.flatMap((card) => {
-    const matches = card.matches.flatMap((match): Candidate[] => {
+    const found = card.matches.flatMap((match) => {
       const printing = byImage.get(match.image);
-      return printing ? [{ printing, similarity: match.similarity, likelihood: likelihood(match) }] : [];
+      return printing ? [{ match, printing }] : [];
     });
-    if (matches.length === 0) return [];
+    if (found.length === 0) return [];
+    const [first, second] = found;
     // Éditions à égalité (dessin seul reconnu) : la carte ne dit rien de la langue du lot.
-    const telling = matches.length === 1 || matches[1].similarity < matches[0].similarity;
-    return [{ card, telling, language: matches[0].printing.language, sameCard: matches.filter(({ printing }) => printing.cardId === matches[0].printing.cardId) }];
+    const telling = !second || second.match.similarity < first.match.similarity;
+    const sameCard = found.filter(({ printing }) => printing.cardId === first.printing.cardId);
+    const legible = sameCard.some(({ match: { evidence = 0 } }) => evidence >= ILLEGIBLE);
+    const candidates = sameCard.map(({ match, printing }): Candidate => ({
+      printing,
+      likelihood:
+        likelihood(legible ? match : { ...match, evidence: 0 }) + (announced && isOrdinary(printing, announced) ? ANNOUNCED_WEIGHT : 0),
+    }));
+    return [{ card, telling, legible, language: first.printing.language, sameCard: candidates }];
   });
   const language = lotLanguage(known.filter(({ telling }) => telling).map((entry) => entry.language));
   const share = lotSets(known.map(({ sameCard }) => sameCard));
   const score = (candidate: Candidate) => candidate.likelihood + Math.log(share(candidate.printing));
 
-  return known.map(({ card, sameCard }) => {
+  return known.map(({ card, legible, sameCard }) => {
     const best = Math.max(...sameCard.map((match) => match.likelihood));
     const close = sameCard.filter((match) => match.likelihood >= best - CLOSE_EVIDENCE);
-    const sameLanguage = close.filter(({ printing }) => printing.language === language);
-    const [{ printing }] = (sameLanguage.length > 0 ? sameLanguage : close).sort((a, b) => score(b) - score(a));
+    // Rien de lisible : la ressemblance seule n'écarte aucun tirage, le reste du lot peut encore le désigner.
+    const possible = legible ? close : sameCard;
+    const sameLanguage = possible.filter((match) => match.printing.language === language);
+    const [chosen] = (sameLanguage.length > 0 ? sameLanguage : possible).sort((a, b) => score(b) - score(a));
+    const { printing } = chosen;
+    const lookalikes = [chosen, ...close];
     return {
       card,
       printing,
-      uncertain: close.some((other) => marketAmount(other.printing) !== marketAmount(printing)),
-      lookalikes: new Set(close.map((other) => other.printing.id)),
+      uncertain: lookalikes.some((other) => marketAmount(other.printing) !== marketAmount(printing)),
+      lookalikes: new Set(lookalikes.map((other) => other.printing.id)),
     };
   });
 }

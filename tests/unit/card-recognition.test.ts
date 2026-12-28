@@ -7,7 +7,7 @@ import { photoRows } from "@/lib/card-recognition/crop";
 import { decodeFingerprints, encodeFingerprints, FINGERPRINTS_URL } from "@/lib/card-recognition/fingerprints";
 import { fitHomography, isPlausibleCard, project, type Quad, quadAround, quadBounds } from "@/lib/card-recognition/geometry";
 import { type DetectedCard, recognizeCards, suggestImages } from "@/lib/card-recognition/recognize";
-import { selectPrintings } from "@/lib/card-recognition/select-printings";
+import { type Edition, selectPrintings } from "@/lib/card-recognition/select-printings";
 import { CARD_BACK_IMAGE } from "@/lib/card-image";
 import type { PrintingDTO } from "@/lib/types";
 import catalog from "../fixtures/catalog.json";
@@ -166,7 +166,7 @@ describe("selectPrintings", () => {
     quad: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }],
     matches: matches.map(([image, similarity]) => ({ image: `${image}.webp`, similarity })),
   });
-  const ids = (cards: DetectedCard[]) => selectPrintings(cards, catalog).map((entry) => entry.printing.id);
+  const ids = (cards: DetectedCard[]) => selectPrintings(cards, catalog, null).map((entry) => entry.printing.id);
 
   it("départage des tirages semblables par la langue du lot, puis par l'extension principale", () => {
     expect(ids([detected(["b-fr", 1]), detected(["b-fr", 1]), detected(["a-beta", 1], ["a-en", 0.95], ["a-fr", 0.9])])).toEqual(["b-fr", "b-fr", "a-fr"]);
@@ -188,7 +188,7 @@ describe("selectPrintings", () => {
       ...read,
       matches: [{ ...read.matches[0], evidence }, { ...read.matches[1], evidence: Math.log(0.6) }],
     }));
-    const [doubt, clear] = selectPrintings([unsure, sure], catalog);
+    const [doubt, clear] = selectPrintings([unsure, sure], catalog, null);
     expect([doubt.printing.id, doubt.uncertain]).toEqual(["a-en", true]);
     expect([clear.printing.id, clear.uncertain]).toEqual(["a-beta", false]);
   });
@@ -197,7 +197,7 @@ describe("selectPrintings", () => {
     const names = ["a", "b", "c", "d"];
     const sets = [["main", "welcometonightcityretail"], ["starter", "theheistretailstarterdeck"], ["beta", "welcometonightcitybeta"]];
     const printings = names.flatMap((card) => sets.map(([set, code]) => printing(`${card}-${set}`, card, code, "en", "1")));
-    const chosen = (cards: DetectedCard[]) => selectPrintings(cards, printings).map((entry) => entry.printing.id);
+    const chosen = (cards: DetectedCard[], announced: Edition | null = null) => selectPrintings(cards, printings, announced).map((entry) => entry.printing.id);
     const doubtful = (card: string) => detected([`${card}-main`, 1], [`${card}-starter`, 1], [`${card}-beta`, 1]);
 
     it("une carte illisible suit l'extension des cartes bien lues", () => {
@@ -211,6 +211,32 @@ describe("selectPrintings", () => {
       expect(chosen([leaning, leaning, leaning])).toEqual(["a-main", "a-main", "a-main"]);
     });
 
+    it("l'édition du titre de l'annonce tranche quand la photo ne dit rien, sans écarter une carte bien lue", () => {
+      const montage = names.slice(0, 3).map((card) => detected([`${card}-main`, 1], [`${card}-beta`, 0.92]));
+      expect(chosen(montage)).toEqual(["a-main", "b-main", "c-main"]);
+      expect(chosen(montage, "beta")).toEqual(["a-beta", "b-beta", "c-beta"]);
+      const legible = detected(["d-main", 1], ["d-beta", 0.6]);
+      expect(chosen([...montage, legible], "beta")).toEqual(["a-beta", "b-beta", "c-beta", "d-main"]);
+    });
+
+    it("une édition annoncée ne désigne pas une promo d'avant-première", () => {
+      const promo = printing("d-promo", "d", "prereleasebeta", "en", "8");
+      const hesitant = detected(["d-promo", 1], ["d-beta", 0.8]);
+      const others = ["a", "b", "c"].map((card) => detected([`${card}-beta`, 1]));
+      const last = selectPrintings([...others, hesitant], [...printings, promo], "beta").at(-1);
+      expect([last?.printing.id, last?.uncertain]).toEqual(["d-beta", true]);
+      const legible = detected(["d-promo", 1], ["d-beta", 0.5]);
+      expect(selectPrintings([...others, legible], [...printings, promo], "beta").at(-1)?.printing.id).toBe("d-promo");
+    });
+
+    it("une lecture qui ne correspond à aucun tirage ne compte pas : le reste du lot décide", () => {
+      const others = ["a", "b", "c"].map((card) => detected([`${card}-beta`, 1]));
+      const card = detected(["d-main", 1], ["d-beta", 1]);
+      const read = (main: number, beta: number) => ({ ...card, matches: [{ ...card.matches[0], evidence: main }, { ...card.matches[1], evidence: beta }] });
+      expect(chosen([...others, read(-4.2, -10.2)]).at(-1)).toBe("d-beta");
+      expect(chosen([...others, read(-0.2, -6.2)]).at(-1)).toBe("d-main");
+    });
+
     it("une carte bien lue garde son extension au milieu d'un autre lot", () => {
       const others = ["a", "b", "c"].map((card) => detected([`${card}-beta`, 1]));
       expect(chosen([...others, detected(["d-main", 1], ["d-beta", 0.6])])).toEqual(["a-beta", "b-beta", "c-beta", "d-main"]);
@@ -218,7 +244,7 @@ describe("selectPrintings", () => {
   });
 
   it("signale un doute seulement quand le prix en dépend, et ignore une image hors catalogue", () => {
-    const [doubt, sure] = selectPrintings([detected(["a-en", 1], ["a-beta", 0.95]), detected(["b-en", 1], ["b-fr", 0.95]), detected(["zz", 1])], catalog);
+    const [doubt, sure] = selectPrintings([detected(["a-en", 1], ["a-beta", 0.95]), detected(["b-en", 1], ["b-fr", 0.95]), detected(["zz", 1])], catalog, null);
     expect([doubt.uncertain, sure.uncertain]).toEqual([true, false]);
     expect(ids([detected(["zz", 1])])).toEqual([]);
   });

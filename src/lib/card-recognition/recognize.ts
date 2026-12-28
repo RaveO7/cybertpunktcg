@@ -296,10 +296,19 @@ function reusesDetails({ details }: Candidate, stronger: Candidate[]): boolean {
  * Images d'une place, la plus ressemblante d'abord. Le dessin est choisi avant le tirage : deux cartes différentes
  * partagent parfois tout leur texte de règle, qui ne prouve alors rien.
  */
-function rankPlace(place: Candidate[], search: ReturnType<typeof searchPhoto>, artworkOf: (candidate: Candidate) => string | undefined) {
-  const scored = place
+function rankPlace(place: Candidate[], search: ReturnType<typeof searchPhoto>, artworkOf: (candidate: Candidate) => number[] | undefined) {
+  const voted = place
     .map((candidate) => ({ candidate, score: search.score(candidate, WHOLE_PHOTO), artwork: artworkOf(candidate) }))
     .sort((a, b) => b.score - a.score);
+  // Tirages d'un même dessin : tous essayés dans le cadre du meilleur, même sans assez de votes. Sinon un cadre mal
+  // posé, ou quelques détails perdus, en écarte un à tort.
+  const shared = voted
+    .filter(({ artwork, score }, i) => artwork && score >= MIN_RIVAL_SHARE * voted[0].score && voted.findIndex((other) => other.artwork === artwork) === i)
+    .flatMap(({ candidate, artwork }) =>
+      artwork!.map((image) => ({ candidate: { ...candidate, image }, score: search.score({ ...candidate, image }, WHOLE_PHOTO), artwork })),
+    );
+  const all = [...voted, ...shared].sort((a, b) => b.score - a.score);
+  const scored = all.filter(({ candidate }, i) => all.findIndex((other) => other.candidate.image === candidate.image) === i);
   const [favourite] = scored;
   const plain = scored.map(({ candidate, score, artwork }) => ({ candidate, score, artwork, similarity: score / favourite.score }));
   // Hors des dessins connus : photo d'un coffret, où l'on voit plusieurs cartes, ou carte trop récente.
@@ -323,8 +332,14 @@ function rankPlace(place: Candidate[], search: ReturnType<typeof searchPhoto>, a
 /** `artworks` : images du catalogue qui portent le même dessin (langues, tirages). */
 export function recognizeCards(image: GrayImage, index: FingerprintIndex, artworks: string[][]): Recognition {
   const search = searchPhoto(image, index);
-  const artworkByImage = new Map(artworks.flatMap((images) => images.map((name) => [name, images[0]])));
-  const artworkOf = (candidate: Candidate) => artworkByImage.get(index.images[candidate.image].name);
+  const numbers = new Map(index.images.map(({ name }, i) => [name, i]));
+  const artworkByImage = new Map(
+    artworks.flatMap((names) => {
+      const images = names.flatMap((name) => numbers.get(name) ?? []);
+      return images.map((found) => [found, images] as const);
+    }),
+  );
+  const artworkOf = (candidate: Candidate) => artworkByImage.get(candidate.image);
   const candidates = search.everywhere(WHOLE_PHOTO).sort((a, b) => b.inliers - a.inliers);
 
   // Images trouvées au même endroit : tirages d'une même carte.

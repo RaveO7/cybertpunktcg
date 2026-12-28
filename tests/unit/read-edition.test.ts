@@ -60,7 +60,7 @@ describe("readEdition", () => {
     const { data, info } = await sharp(photo).grayscale().raw().toBuffer({ resolveWithObject: true });
     const image = { width: info.width, height: info.height, data: Float32Array.from(data, (value) => value / 255) };
     const cards = recognizeCards(image, index, artworks).cards.map((card) => ({ ...card, matches: weighMatches(card.matches, readEdition(image, card.quad, nets), nets) }));
-    expect(selectPrintings(cards, printings).map(({ printing }) => printing.id)).toEqual([id]);
+    expect(selectPrintings(cards, printings, null).map(({ printing }) => printing.id)).toEqual([id]);
   });
 
   it("ne dit rien quand une image possible est inconnue des réseaux", () => {
