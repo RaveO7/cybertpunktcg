@@ -9,6 +9,7 @@ import type { PrintingDTO } from "@/lib/types";
 export const LISTINGS = process.env.ANNONCES ?? path.join("data", "annonces");
 export const ANALYSIS = "analyse.json";
 export const ANSWERS = "reponses.json";
+export const COMMENTS = "commentaires.json";
 
 const point = z.object({ x: z.number(), y: z.number() });
 const foundCard = z.object({
@@ -31,6 +32,10 @@ export type AnalysedCard = Analysis["cards"][number];
 export const answersSchema = z.record(z.string(), z.union([z.object({ image: z.string() }), z.object({ none: z.enum(["not-a-card", "illegible"]) })]));
 export type Answers = z.infer<typeof answersSchema>;
 
+/** Remarques laissées à la correction, par carte ; clé vide : l'annonce entière. */
+export const commentsSchema = z.record(z.string(), z.string().max(2000));
+export type Comments = z.infer<typeof commentsSchema>;
+
 /** Adresse de l'annonce, ouverte d'un clic : `https` seulement. */
 export const listingUrl = z.string().regex(/^https:\/\//);
 const listingSchema = z.object({ titre: z.string(), description: z.string(), url: listingUrl.optional() });
@@ -42,6 +47,7 @@ export const readListing = (id: string) => listingSchema.parse(readJson(id, "ann
 export const readAnalysis = (id: string) => analysisSchema.parse(readJson(id, ANALYSIS));
 export const isAnalysed = (id: string) => existsSync(path.join(LISTINGS, id, ANALYSIS));
 export const readAnswers = (id: string): Answers => (existsSync(path.join(LISTINGS, id, ANSWERS)) ? answersSchema.parse(readJson(id, ANSWERS)) : {});
+export const readComments = (id: string): Comments => (existsSync(path.join(LISTINGS, id, COMMENTS)) ? commentsSchema.parse(readJson(id, COMMENTS)) : {});
 
 /** Tirages du catalogue de test, le même que celui de l'entraînement. */
 export function loadPrintings(): PrintingDTO[] {

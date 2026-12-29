@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
 import { z } from "zod";
-import { ANSWERS, answersSchema, editionOf, fileOf, imageOf, isAnalysed, LISTINGS, listingIds, listingUrl, loadPrintings, readAnalysis, readAnswers, readListing } from "./catalog";
+import { ANSWERS, answersSchema, COMMENTS, commentsSchema, editionOf, fileOf, imageOf, isAnalysed, LISTINGS, listingIds, listingUrl, loadPrintings, readAnalysis, readAnswers, readComments, readListing } from "./catalog";
 
 const PORT = 3210;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -28,6 +28,7 @@ const printings = [
 ];
 
 const answersBody = z.object({ listing: z.string(), answers: answersSchema, removed: z.array(z.string()) });
+const commentBody = z.object({ listing: z.string(), comments: commentsSchema });
 const listingBody = z.object({ title: z.string().min(1), description: z.string(), url: listingUrl.optional(), photos: z.array(z.string().regex(/^data:image\/(jpeg|png|webp);base64,/)).min(1).max(30) });
 let analysing = false;
 
@@ -37,12 +38,23 @@ function state() {
     analysing,
     listings: listingIds()
       .filter(isAnalysed)
-      .map((id) => ({ id, ...readListing(id), ...readAnalysis(id), answers: readAnswers(id) })),
+      .map((id) => ({ id, ...readListing(id), ...readAnalysis(id), answers: readAnswers(id), comments: readComments(id) })),
   };
 }
 
-function saveAnswers({ listing, answers, removed }: z.infer<typeof answersBody>) {
+function checkListing(listing: string) {
   if (!listingIds().includes(listing)) throw new Error(`Annonce inconnue : ${listing}`);
+}
+
+function saveComments({ listing, comments }: z.infer<typeof commentBody>) {
+  checkListing(listing);
+  // Un commentaire vidé est supprimé.
+  const kept = Object.entries({ ...readComments(listing), ...comments }).filter(([, text]) => text.trim());
+  writeFileSync(path.join(LISTINGS, listing, COMMENTS), JSON.stringify(Object.fromEntries(kept), null, 1));
+}
+
+function saveAnswers({ listing, answers, removed }: z.infer<typeof answersBody>) {
+  checkListing(listing);
   const all = { ...readAnswers(listing), ...answers };
   for (const id of removed) delete all[id];
   writeFileSync(path.join(LISTINGS, listing, ANSWERS), JSON.stringify(all, null, 1));
@@ -99,6 +111,7 @@ async function reply(request: IncomingMessage, response: ServerResponse) {
     if (request.method === "POST") {
       const body = await readBody(request);
       if (url.pathname === "/reponses") saveAnswers(answersBody.parse(body));
+      else if (url.pathname === "/commentaires") saveComments(commentBody.parse(body));
       else if (url.pathname === "/annonce") addListing(listingBody.parse(body));
       response.writeHead(204).end();
       return;
