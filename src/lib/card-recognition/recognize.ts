@@ -8,6 +8,7 @@ import {
   type Homography,
   insideQuad,
   isPlausibleCard,
+  type Point,
   type PointPair,
   project,
   projectCard,
@@ -49,8 +50,8 @@ export type Recognition = {
 };
 
 type Vote = { photo: number; reference: number; cx: number; cy: number; size: number; turn: number };
-/** `details` : détails de la photo sur lesquels la carte s'appuie ; `inliers` : leur nombre. */
-type Candidate = { image: number; homography: Homography; quad: Quad; inliers: number; details: ReadonlySet<string> };
+/** `details` : détails de la photo sur lesquels la carte s'appuie, et leur place (`points`) ; `inliers` : leur nombre. */
+type Candidate = { image: number; homography: Homography; quad: Quad; inliers: number; details: ReadonlySet<string>; points: Point[] };
 
 const PHOTO_POINTS = 12_000;
 /** Exigence de la recherche : sévère sur une photo entière, souple là où l'on sait qu'il y a une carte. */
@@ -68,6 +69,13 @@ const ONE_CARD: Demand = { probedCells: 8, neighbours: 32, maxDistance: 9_000, m
 const SURE_INLIERS = 12;
 /** Deux vraies cartes voisines ne partagent aucun détail ; une carte imaginée en reprend au moins 40 %. */
 const MAX_REUSED_DETAILS = 0.25;
+/** Décalage de deux cartes en éventail, en largeurs de carte ; en dessous, ce sont deux cadres d'une même carte. */
+const MIN_SHIFT = 0.12;
+/** Détails à moins de tant de largeurs de carte d'un détail d'une autre : 5 % chez une vraie carte cachée, 25 % et plus chez une fausse. */
+const MIXED_REACH = 0.08;
+const MAX_MIXED_DETAILS = 0.2;
+const SAME_SIZE = 1.25;
+const SAME_TURN = 0.35;
 const MIN_CARD_SIZE = 50;
 /** En dessous, le décor a voté par hasard : une carte minuscule et floue obtient déjà le double. */
 const MIN_RESEMBLANCE = 0.015;
@@ -77,6 +85,12 @@ const MAX_RIVALS = 5;
 const MIN_RIVAL_SHARE = 0.4;
 /** Avance laissée au dessin le plus ressemblant : un autre ne passe devant que s'il est nettement mieux reconnu. */
 const FAVOURITE_LEAD = 1.1;
+
+const widthOf = ([left, right]: Quad) => Math.hypot(right.x - left.x, right.y - left.y);
+const gapInWidths = (quad: Quad, { x, y }: Point) => {
+  const center = quadCenter(quad);
+  return Math.hypot(center.x - x, center.y - y) / widthOf(quad);
+};
 
 function turnDistance(a: number, b: number) {
   const gap = Math.abs(a - b) % (2 * Math.PI);
@@ -194,6 +208,9 @@ function clusterVotes(votes: Vote[], minVotes: number): Vote[][] {
   return clusters;
 }
 
+/** Un même détail a parfois plusieurs directions, donc plusieurs points : il ne vaut qu'une preuve. */
+const detailAt = ({ x, y }: Point) => `${Math.round(x)}:${Math.round(y)}`;
+
 /** Position de la carte qui explique le plus de votes (RANSAC), ou null si trop peu s'accordent. */
 function locateCard(image: number, cluster: Vote[], photo: Features, index: FingerprintIndex, { minVotes, minInliers }: Demand): Candidate | null {
   const pairs: PointPair[] = cluster.map((vote) => ({
@@ -229,11 +246,24 @@ function locateCard(image: number, cluster: Vote[], photo: Features, index: Fing
     if (found.length < best.length) break;
     [best, homography] = [found, refined];
   }
-  // Un même détail compté plusieurs fois (directions multiples) ne vaut qu'une preuve.
-  const details = new Set(best.map(({ to }) => `${Math.round(to.x)}:${Math.round(to.y)}`));
+  const byDetail = new Map(best.map(({ to }) => [detailAt(to), to]));
+  const details = new Set(byDetail.keys());
   const { aspect } = index.images[image];
   const quad = projectCard(homography, aspect);
-  return details.size >= minInliers && isPlausibleCard(quad, aspect) ? { image, homography, quad, inliers: details.size, details } : null;
+  return details.size >= minInliers && isPlausibleCard(quad, aspect) ? { image, homography, quad, inliers: details.size, details, points: [...byDetail.values()] } : null;
+}
+
+/** Exemplaires d'une même carte assez proches pour que leurs votes soient mêlés : cartes identiques en éventail. */
+function locateCopies(image: number, cluster: Vote[], photo: Features, index: FingerprintIndex, demand: Demand): Candidate[] {
+  const copies: Candidate[] = [];
+  let votes = cluster;
+  while (votes.length >= demand.minVotes) {
+    const copy = locateCard(image, votes, photo, index, demand);
+    if (!copy || (copies.length > 0 && !sameFormat(copy.quad, copies[0].quad))) break;
+    copies.push(copy);
+    votes = votes.filter((vote) => !copy.details.has(detailAt({ x: photo.x[vote.photo], y: photo.y[vote.photo] })));
+  }
+  return copies;
 }
 
 /** Images trouvées sur la photo ou à une place précise, et de quoi mesurer leur ressemblance. */
@@ -243,15 +273,13 @@ function searchPhoto(image: GrayImage, index: FingerprintIndex) {
   const groups = groupByCell(index);
   const { near, resemblance, compareDesigns } = photoComparer(photo, descriptors, index);
   const locate = (votes: Vote[][], demand: Demand) =>
-    votes
-      .flatMap((own, i) => clusterVotes(own, demand.minVotes).map((cluster) => locateCard(i, cluster, photo, index, demand)))
-      .filter((candidate) => candidate !== null);
+    votes.flatMap((own, i) => clusterVotes(own, demand.minVotes).flatMap((cluster) => locateCopies(i, cluster, photo, index, demand)));
   return {
     everywhere: (demand: Demand) => locate(collectVotes(photo.x.keys(), photo, descriptors, index, groups, demand), demand),
     /** Seuls comptent les votes pour une carte de la taille et du sens attendus, à la place attendue. */
     at(expected: Quad, demand: Demand) {
       const center = quadCenter(expected);
-      const width = Math.hypot(expected[1].x - expected[0].x, expected[1].y - expected[0].y);
+      const width = widthOf(expected);
       const turn = Math.atan2(expected[1].y - expected[0].y, expected[1].x - expected[0].x);
       const votes = collectVotes(near(center.x, center.y, 0.95 * width), photo, descriptors, index, groups, demand);
       const fits = (vote: Vote) =>
@@ -285,6 +313,40 @@ export function suggestImages(image: GrayImage, index: FingerprintIndex): Sugges
   const candidates = search.everywhere(ONE_CARD).filter(({ quad }) => insideQuad(quad, center));
   return rankImages(candidates, (candidate) => search.score(candidate, ONE_CARD), index);
 }
+
+/** Cartes d'une même pile : leurs quatre côtés ont presque la même longueur et le même sens. */
+function sameFormat(a: Quad, b: Quad): boolean {
+  return a.every((corner, i) => {
+    const [next, own, ownNext] = [a[(i + 1) % 4], b[i], b[(i + 1) % 4]];
+    const ratio = Math.hypot(next.x - corner.x, next.y - corner.y) / Math.hypot(ownNext.x - own.x, ownNext.y - own.y);
+    const turn = turnDistance(Math.atan2(next.y - corner.y, next.x - corner.x), Math.atan2(ownNext.y - own.y, ownNext.x - own.x));
+    return ratio > 1 / SAME_SIZE && ratio < SAME_SIZE && turn < SAME_TURN;
+  });
+}
+
+/**
+ * Carte en partie sous une autre : son centre est dans le cadre de celle-ci, mais elle est décalée, au même format, et
+ * dépasse assez pour montrer ses propres détails. `around` : cartes à cet endroit ; `known` : toutes celles de la photo.
+ */
+function isCoveredCard(candidate: Candidate, around: Candidate[], known: Candidate[]): boolean {
+  const center = quadCenter(candidate.quad);
+  return (
+    around.every(({ quad }) => gapInWidths(quad, center) > MIN_SHIFT) &&
+    around.some(({ quad }) => sameFormat(candidate.quad, quad)) &&
+    !mixesDetails(candidate, known)
+  );
+}
+
+/** Carte imaginée sur d'autres : ses détails sont mêlés aux leurs, alors qu'une carte cachée dépasse d'un côté. */
+function mixesDetails({ quad, points }: Candidate, others: Candidate[]): boolean {
+  const reach = MIXED_REACH * widthOf(quad);
+  const mixed = points.filter(({ x, y }) => others.some((other) => other.points.some((point) => Math.hypot(point.x - x, point.y - y) < reach)));
+  return mixed.length > MAX_MIXED_DETAILS * points.length;
+}
+
+/** Détails communs avec une carte du même format ; un coffret où l'on voit cette carte n'en est pas une version. */
+const sharedDetails = ({ details, quad }: Candidate, other: Candidate) =>
+  sameFormat(quad, other.quad) ? [...details].filter((detail) => other.details.has(detail)).length : 0;
 
 /** Carte imaginée à côté d'une vraie à partir des mêmes détails de la photo : un détail n'appartient qu'à une carte. */
 function reusesDetails({ details }: Candidate, stronger: Candidate[]): boolean {
@@ -344,11 +406,18 @@ export function recognizeCards(image: GrayImage, index: FingerprintIndex, artwor
 
   // Images trouvées au même endroit : tirages d'une même carte.
   const places: Candidate[][] = [];
+  const covered = new Set<Candidate>();
   for (const candidate of candidates) {
     const center = quadCenter(candidate.quad);
-    const place = places.find(([best]) => insideQuad(best.quad, center) || insideQuad(candidate.quad, quadCenter(best.quad)));
-    if (place) place.push(candidate);
-    else if (!reusesDetails(candidate, places.flat())) places.push([candidate]);
+    const around = places
+      .filter(([best]) => insideQuad(best.quad, center) || insideQuad(candidate.quad, quadCenter(best.quad)))
+      // Dans une pile, plusieurs cartes entourent ce point : celle qui s'appuie sur les mêmes détails d'abord.
+      .sort(([a], [b]) => sharedDetails(candidate, b) - sharedDetails(candidate, a));
+    const separate = !reusesDetails(candidate, places.flat()) && (around.length === 0 || isCoveredCard(candidate, around.map(([best]) => best), places.map(([best]) => best)));
+    // Une pile réunit souvent des exemplaires de la même carte : la voisine est essayée aussi dans ce cadre.
+    if (separate) places.push([candidate, ...around.map(([{ image: same }]) => ({ ...candidate, image: same }))]);
+    else if (around.length > 0) around[0].push(candidate);
+    if (separate && around.length > 0) covered.add(candidate);
   }
 
   const recognized = places.flatMap((place) => {
@@ -356,7 +425,7 @@ export function recognizeCards(image: GrayImage, index: FingerprintIndex, artwor
     const [best] = scored;
     if (best.score < MIN_RESEMBLANCE) return [];
     const matches = scored.map(({ candidate, similarity }) => ({ image: index.images[candidate.image].name, similarity }));
-    return [{ quad: best.candidate.quad, inliers: best.candidate.inliers, matches }];
+    return [{ quad: best.candidate.quad, inliers: best.candidate.inliers, covered: covered.has(place[0]), matches }];
   });
   const isGhost = ghostCards(
     image,
@@ -364,7 +433,7 @@ export function recognizeCards(image: GrayImage, index: FingerprintIndex, artwor
   );
   const cards = recognized
     // Une vraie carte posée sur une autre peut aussi manquer de bords : ses détails, eux, sont nombreux.
-    .filter(({ quad, inliers }) => inliers >= SURE_INLIERS || !isGhost(quad))
+    .filter(({ quad, inliers, covered }) => covered || inliers >= SURE_INLIERS || !isGhost(quad))
     .map(({ quad, matches }) => ({ quad, matches }));
   const found = cards.map(({ quad }) => quad);
   const seen = exploreGrid(found, image);

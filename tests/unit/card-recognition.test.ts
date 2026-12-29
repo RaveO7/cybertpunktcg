@@ -62,6 +62,13 @@ describe("recognizeCards", () => {
     }
   });
 
+  it("trouve les cartes d'une pile en éventail, même deux exemplaires qui se suivent", async () => {
+    const pile = [rogue, relic, relic, rogue];
+    const cards = await recognize(await cardPhoto(1000, 640, pile.map((file, i) => ({ file, left: 60 + 150 * i, top: 60, width: 360 }))));
+    expect(cards.map(({ matches }) => matches[0].image)).toEqual(pile);
+    cards.forEach(({ quad }, i) => expect(Math.abs(quad[0].x - (60 + 150 * i))).toBeLessThan(10));
+  });
+
   it("ne confond pas deux dessins qui partagent leur texte de règle", async () => {
     // Dessin brouillé, texte lisible : le texte, commun aux deux dessins de The Relic, ne prouve rien.
     const otherRelic = "38d14168-c182-4a34-a3b2-1b8380ab6635.webp";
