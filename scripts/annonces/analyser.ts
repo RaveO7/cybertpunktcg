@@ -13,7 +13,7 @@ import { decodeEditionNet, readEdition, weighMatches } from "@/lib/card-recognit
 import { type DetectedCard, recognizeCards } from "@/lib/card-recognition/recognize";
 import { selectPrintings } from "@/lib/card-recognition/select-printings";
 import type { PrintingDTO } from "@/lib/types";
-import { type AnalysedCard, ANALYSIS, type Analysis, editionOf, fileOf, imageOf, isAnalysed, LISTINGS, listingIds, loadPrintings, photosOf, readListing } from "./catalog";
+import { type AnalysedCard, ANALYSIS, type Analysis, editionOf, familyOf, fileOf, imageOf, isAnalysed, LISTINGS, listingIds, loadPrintings, photosOf, readListing } from "./catalog";
 import { type ListingFacts, readListingText } from "./listing-text";
 
 /** Mêmes limites que la page Évaluation (src/lib/client/recognize-photos.ts). */
@@ -135,16 +135,28 @@ function weighText(cards: Seen[], { language, events }: ListingFacts, byImage: M
   });
 }
 
+/** Le tampon ou le numéro se lit sur la photo ; sinon l'édition vient du lot ou du texte. */
+const isLegible = ({ matches }: DetectedCard) => matches.some(({ evidence }) => evidence !== undefined && evidence >= ILLEGIBLE);
+
 function judge(seen: Seen[], facts: ListingFacts, printings: PrintingDTO[]): AnalysedCard[] {
   const byImage = new Map(printings.map((printing) => [imageOf(printing), printing]));
   const alone = new Map(selectPrintings(seen, printings, null).map((result) => [result.card.id, result]));
+  const legible = new Set(seen.filter(isLegible).map(({ id }) => id));
   return selectPrintings(weighText(seen, facts, byImage), printings, facts.edition).map(({ card, printing, lookalikes }) => {
     const [first, second] = [imageOf(alone.get(card.id)!.printing), imageOf(printing)];
-    const close = printings.filter(({ id }) => lookalikes.has(id)).map(imageOf);
+    const close = printings.filter(({ id }) => lookalikes.has(id));
     const edition = editionOf(printing);
-    const doubt = first !== second ? "changed" : close.some((image) => image !== second) ? "close" : facts.edition && edition && edition !== facts.edition ? "contradicts" : null;
-    const sameCard = printings.filter(({ cardId, imagePath }) => cardId === printing.cardId && imagePath).map(imageOf);
-    return { id: card.id, photo: card.photo, quad: card.quad, first, second, choices: [...new Set([second, first, ...close, ...sameCard])], doubt };
+    const readable = legible.has(card.id);
+    // Photo illisible : le texte complète, il ne contredit rien. Même famille : personne ne lirait mieux le numéro.
+    const doubt = readable && first !== second ? "changed" : close.some((other) => familyOf(other) !== familyOf(printing)) ? "close" : facts.edition && edition && edition !== facts.edition ? "contradicts" : null;
+    const possible = [...new Set([second, ...(doubt === "changed" ? [first] : []), ...close.map(imageOf)])];
+    const similarity = new Map(card.matches.map((match) => [match.image, match.similarity]));
+    const versions = printings.filter(({ cardId, imagePath }) => cardId === printing.cardId && imagePath).map(imageOf);
+    versions.sort((a, b) => (similarity.get(b) ?? 0) - (similarity.get(a) ?? 0));
+    // Une seule édition dans cette langue (le français n'existe qu'en Retail) : elle est sûre même sans la lire.
+    const editions = new Set(printings.filter(({ cardId, language }) => cardId === printing.cardId && language === printing.language).map(editionOf).filter(Boolean));
+    const unreadable = !readable && editions.size > 1 ? "edition" : possible.length > 1 ? "number" : null;
+    return { id: card.id, photo: card.photo, quad: card.quad, first, second, possible, unreadable, choices: [...new Set([...possible, ...versions])], doubt };
   });
 }
 
@@ -163,7 +175,7 @@ async function analyse(known: ReturnType<typeof loadKnown>, printings: PrintingD
   const facts = readListingText(titre, description);
   const cards: AnalysedCard[] = [
     ...judge(seen, facts, printings),
-    ...unknown.map(({ id, photo, quad, images }) => ({ id, photo, quad, first: null, second: null, choices: images, doubt: "missed" as const })),
+    ...unknown.map(({ id, photo, quad, images }) => ({ id, photo, quad, first: null, second: null, possible: [], unreadable: null, choices: images, doubt: "missed" as const })),
   ];
   const folder = path.join(LISTINGS, listing, "cartes");
   mkdirSync(folder, { recursive: true });

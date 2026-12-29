@@ -12,6 +12,11 @@ export const ANSWERS = "reponses.json";
 export const COMMENTS = "commentaires.json";
 
 const point = z.object({ x: z.number(), y: z.number() });
+/**
+ * Ce que la photo ne montre pas : « number », édition et langue sûres mais plusieurs numéros possibles ; « edition »,
+ * seules la carte et la langue sont sûres.
+ */
+const unreadable = z.enum(["number", "edition"]);
 const foundCard = z.object({
   id: z.string(),
   photo: z.string(),
@@ -19,7 +24,10 @@ const foundCard = z.object({
   /** Image choisie sur la photo seule, puis avec le texte de l'annonce ; null : carte vue mais pas reconnue. */
   first: z.string().nullable(),
   second: z.string().nullable(),
-  /** Images à proposer, la plus probable d'abord. */
+  /** Images encore possibles après le second tour, celle choisie d'abord. */
+  possible: z.array(z.string()),
+  unreadable: unreadable.nullable(),
+  /** Toutes les versions de la carte, ou les cartes ressemblantes si elle n'est pas reconnue, la plus probable d'abord. */
   choices: z.array(z.string()),
   /** Pourquoi la carte est à montrer ; null : sûre. */
   doubt: z.enum(["missed", "changed", "close", "contradicts"]).nullable(),
@@ -29,7 +37,7 @@ export type Analysis = z.infer<typeof analysisSchema>;
 export type AnalysedCard = Analysis["cards"][number];
 
 /** Bonne image, ou pourquoi il n'y en a pas : pas une carte du catalogue, illisible même à l'œil. */
-export const answersSchema = z.record(z.string(), z.union([z.object({ image: z.string() }), z.object({ none: z.enum(["not-a-card", "illegible"]) })]));
+export const answersSchema = z.record(z.string(), z.union([z.object({ image: z.string(), unreadable: unreadable.optional() }), z.object({ none: z.enum(["not-a-card", "illegible"]) })]));
 export type Answers = z.infer<typeof answersSchema>;
 
 /** Remarques laissées à la correction, par carte ; clé vide : l'annonce entière. */
@@ -64,6 +72,12 @@ export const imageOf = ({ imagePath }: PrintingDTO) => imagePath?.split("/").pop
 export function editionOf({ setCode }: PrintingDTO): Edition | null {
   if (setCode.startsWith("alpha")) return "alpha";
   return setCode.includes("beta") ? "beta" : setCode.includes("retail") ? "retail" : null;
+}
+
+/** Famille d'un tirage : ce qu'on sait de lui sans lire son numéro. Un tampon d'avant-première se voit, comme un cadre Brawl. */
+export function familyOf(printing: PrintingDTO): string {
+  const event = /^(prerelease|boxtoppers|nightcity|edgerunner|judge|PRM|sealed)/.exec(printing.setCode)?.[0] ?? "";
+  return `${event} ${editionOf(printing) ?? printing.setCode} ${printing.language}`;
 }
 
 /** Carte redressée d'une annonce ; « : » est interdit dans un nom de fichier Windows. */

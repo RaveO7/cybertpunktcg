@@ -113,15 +113,29 @@
     const right = make("div");
     const search = make("input", { type: "search", placeholder: "Autre carte : nom ou numéro", ariaLabel: "Autre carte : nom ou numéro" });
     let shown = [];
-    const show = (list, pick, editions) => { shown = list.slice(0, 24).map((p) => () => pick(p)); right.replaceChildren(list.length ? make("div", { className: "choices" }, ...list.slice(0, 24).map((p, i) => cardChoice(p, i + 1, () => pick(p), editions, given?.image && (editions ? given.image === p.image : byImage.get(given.image).card === p.card)))) : make("p", { className: "dim", textContent: "Aucune proposition : cherche son nom ou son numéro, ou passe-la." })); };
+    /** Réponse « édition illisible » de chaque langue proposée. */
+    let onlyLanguage = {};
+    const show = (list, pick, editions) => { onlyLanguage = {}; shown = list.slice(0, 24).map((p) => () => pick(p)); right.replaceChildren(list.length ? make("div", { className: "choices" }, ...list.slice(0, 24).map((p, i) => cardChoice(p, i + 1, () => pick(p), editions, given?.image && !given.unreadable && (editions ? given.image === p.image : byImage.get(given.image).card === p.card)))) : make("p", { className: "dim", textContent: "Aucune proposition : cherche son nom ou son numéro, ou passe-la." })); };
     /** `ask` : montrer même un tirage unique, au lieu de le choisir aussitôt. */
-    const versions = (id, ask = false) => {
-      const order = (p) => { const at = card.choices.indexOf(p.image); return at < 0 ? 99 : at; };
-      const list = printings.filter((p) => p.card === id).sort((a, b) => order(a) - order(b));
-      list.length === 1 && !ask ? send({ image: list[0].image }) : show(list, (p) => send({ image: p.image }), true);
+    const versionsOf = (id) => {
+      const order = (p) => { const place = card.choices.indexOf(p.image); return place < 0 ? 99 : place; };
+      return printings.filter((p) => p.card === id).sort((a, b) => order(a) - order(b));
     };
+    /** Carte et langue sûres, édition illisible : une réponse utile, au lieu de « illisible ». */
+    const pickFrom = (id, list) => {
+      const versions = versionsOf(id);
+      show(list, (p) => send({ image: p.image }), true);
+      onlyLanguage = Object.fromEntries(["en", "fr"].flatMap((language) => { const p = versions.find((v) => v.language === language); return p ? [[language, () => send({ image: p.image, unreadable: "edition" })]] : []; }));
+      right.append(make("div", { className: "row" }, make("span", { textContent: "Édition illisible, mais c'est :", style: "align-self:center" }),
+        ...Object.entries(onlyLanguage).map(([language, onclick]) => make("button", { onclick, className: given?.unreadable === "edition" && byImage.get(given.image).language === language ? "chosen" : "", textContent: language === "en" ? "Anglais (A)" : "Français (F)" })),
+        ...(list.length < versions.length ? [make("button", { textContent: `Autres versions (${versions.length - list.length})`, onclick: () => pickFrom(id, versions) })] : [])));
+    };
+    const versions = (id) => pickFrom(id, versionsOf(id));
     const cards = (list) => show([...new Map(list.map((p) => [p.card, p])).values()], (p) => versions(p.card), false);
-    const proposed = () => { const found = card.choices.map((image) => byImage.get(image)).filter(Boolean); given?.image ? versions(byImage.get(given.image).card, true) : card.doubt === "missed" ? cards(found) : versions(found[0].card, true); };
+    const proposed = () => { const found = card.choices.map((image) => byImage.get(image)).filter(Boolean); const possible = card.possible.map((image) => byImage.get(image));
+      if (given?.image && !card.possible.includes(given.image)) versions(byImage.get(given.image).card);
+      else if (card.doubt === "missed") cards(found);
+      else pickFrom(possible[0].card, possible); };
     search.oninput = () => {
       const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
       words.length ? cards(printings.filter((p) => words.every((w) => `${p.name} ${p.number}`.toLowerCase().includes(w)))) : proposed();
@@ -133,7 +147,7 @@
         make("div", {}, make("img", { src: photoOf(listing, card), alt: "Carte de l'annonce" }), corner(photoOf(listing, card), 260)),
         make("div", {}, right, make("div", { className: "row" }, search),
           make("div", { className: "row" },
-            make("button", { className: given?.none === "illegible" ? "chosen" : "", textContent: "Illisible (I)", onclick: () => send({ none: "illegible" }) }),
+            make("button", { className: given?.none === "illegible" ? "chosen" : "", textContent: "Carte illisible (I)", onclick: () => send({ none: "illegible" }) }),
             make("button", { className: given?.none === "not-a-card" ? "chosen" : "", textContent: "Pas une carte (P)", onclick: () => send({ none: "not-a-card" }) }),
             given ? make("button", { textContent: "Effacer ma réponse", onclick: async () => { await answer(listing, {}, [card.id]); fix(listing, card, after); } }) : null),
           comment(listing, card.id, "Commentaire sur cette carte"))));
@@ -142,6 +156,8 @@
       if (typing(event) || event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key >= "1" && key <= "9") shown[key - 1]?.();
+      else if (key === "a") onlyLanguage.en?.();
+      else if (key === "f") onlyLanguage.fr?.();
       else if (key === "i") send({ none: "illegible" });
       else if (key === "p") send({ none: "not-a-card" });
       else if (steps[at].kind === "card") moveKeys(event);
@@ -156,11 +172,14 @@
     const tile = (card) => {
       const given = listing.answers[card.id];
       const p = byImage.get(given?.image ?? card.second);
+      const unreadable = given ? given.unreadable : card.unreadable;
+      const others = card.possible.filter((image) => image !== p.image).map((image) => byImage.get(image).number);
       const state = given?.none ? (given.none === "illegible" ? "Illisible" : "Pas une carte") : given && given.image !== card.second ? "Corrigée" : given ? "Juste" : "";
       const [photo, catalogue] = [photoOf(listing, card), `/catalogue/${encodeURIComponent(p.image)}`];
       return make("button", { className: state && state !== "Juste" ? "choice chosen" : "choice", onclick: () => fix(listing, card, () => go(at)) },
         make("div", { className: "pair" }, make("img", { src: photo, alt: "", loading: "lazy" }), make("img", { src: catalogue, alt: "", loading: "lazy" }), corner(photo, 420), corner(catalogue, 420)),
         make("div", { textContent: p.name }), make("small", { className: "dim", textContent: label(p) }),
+        unreadable ? make("small", { textContent: unreadable === "edition" ? "Édition d'après l'annonce ou le lot" : `Numéro illisible${others.length ? ` : peut-être ${others.join(", ")}` : ""}` }) : null,
         state ? make("div", {}, make("b", { textContent: state })) : null, listing.comments[card.id] ? make("small", { textContent: `💬 ${listing.comments[card.id]}` }) : null);
     };
     fill(page, 
@@ -168,32 +187,41 @@
       make("p", {}, make("b", {}, listingLink(listing)), make("span", { className: "dim", textContent: " — à gauche la photo, à droite la carte trouvée" })),
       make("div", { className: "grid" }, ...cards.map(tile)),
       comment(listing, "", "Commentaire sur cette annonce"),
-      left.length ? make("button", { className: "main", textContent: `Tout le reste est juste (${left.length})`, onclick: async () => { await answer(listing, Object.fromEntries(left.map((card) => [card.id, { image: card.second }]))); go(at + 1); } }) : null);
+      left.length ? make("button", { className: "main", textContent: `Tout le reste est juste (${left.length})`, onclick: async () => { await answer(listing, Object.fromEntries(left.map((card) => [card.id, { image: card.second, ...(card.unreadable ? { unreadable: card.unreadable } : {}) }]))); go(at + 1); } }) : null);
   }
 
   function results() {
     progress("Bilan");
-    const rows = new Map();
+    /** Par question : cartes où la réponse est connue, justes au premier tour, justes au second. */
+    const questions = ["Bonne carte", "Bonne langue", "Bonne édition", ...[...Object.values(EDITIONS), "tournois et promos"].map((name) => `— dont ${name}`), "Tirage exact"];
+    const rows = new Map(questions.map((question) => [question, { n: 0, first: 0, second: 0 }]));
     let [none, illegible] = [0, 0];
     const open = waiting().length;
+    const count = (question, card, isRight) => {
+      const row = rows.get(question);
+      row.n++;
+      for (const turn of ["first", "second"]) if (card[turn] && isRight(byImage.get(card[turn]))) row[turn]++;
+    };
     for (const { listing, card } of all()) {
       const given = listing.answers[card.id];
       if (!given) continue;
       if (given.none) { given.none === "illegible" ? illegible++ : none++; continue; }
-      const p = byImage.get(given.image);
-      for (const key of ["Toutes", EDITIONS[p.edition] ?? "Tournois et promos"]) {
-        const row = rows.get(key) ?? { n: 0, card: 0, first: 0, second: 0 };
-        row.n++; row.card += byImage.get(card.second)?.card === p.card; row.first += card.first === given.image; row.second += card.second === given.image;
-        rows.set(key, row);
-      }
+      const truth = byImage.get(given.image);
+      count("Bonne carte", card, (p) => p.card === truth.card);
+      count("Bonne langue", card, (p) => p.card === truth.card && p.language === truth.language);
+      if (given.unreadable === "edition") continue;
+      const sameEdition = (p) => p.card === truth.card && p.language === truth.language && p.edition === truth.edition;
+      count("Bonne édition", card, sameEdition);
+      count(`— dont ${EDITIONS[truth.edition] ?? "tournois et promos"}`, card, sameEdition);
+      if (!given.unreadable) count("Tirage exact", card, (p) => p.image === truth.image);
     }
     const share = (value, n) => `${Math.round((1000 * value) / n) / 10} %`;
     fill(page, 
       moves(),
       open ? make("p", {}, make("b", { textContent: `Encore ${open} carte(s) sans réponse. ` }), make("button", { textContent: "Y aller", onclick: () => go(firstOpen()) })) : null,
-      make("table", {}, make("tr", {}, ...["", "Cartes", "Bonne carte", "Bon tirage, photo seule", "Bon tirage, avec l'annonce"].map((textContent) => make("th", { textContent }))),
-        ...[...rows].map(([key, r]) => make("tr", {}, ...[key, r.n, share(r.card, r.n), share(r.first, r.n), share(r.second, r.n)].map((textContent) => make("td", { textContent }))))),
-      make("p", { className: "dim", textContent: `Hors calcul : ${illegible} illisible(s), ${none} détection(s) qui ne sont pas des cartes. Réponses enregistrées.` }));
+      make("table", {}, make("tr", {}, ...["", "Cartes", "Photo seule", "Avec l'annonce"].map((textContent) => make("th", { textContent }))),
+        ...[...rows].filter(([, { n }]) => n > 0).map(([key, r]) => make("tr", {}, ...[key, r.n, share(r.first, r.n), share(r.second, r.n)].map((textContent) => make("td", { textContent }))))),
+      make("p", { className: "dim", textContent: `Numéro illisible : compté jusqu'à l'édition. Édition illisible : carte et langue seulement. Hors calcul : ${illegible} illisible(s), ${none} détection(s) qui ne sont pas des cartes. Réponses enregistrées.` }));
   }
 
   const asText = (file) => new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); });
