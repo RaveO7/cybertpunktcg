@@ -4,3 +4,4 @@
 #   python -m venv scripts/vinted/.venv
 #   scripts/vinted/.venv/Scripts/python -m pip install -r scripts/vinted/requirements.txt
 curl_cffi>=0.13
+Pillow>=10  # planches-sprites des vignettes (artifact.py)

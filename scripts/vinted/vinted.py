@@ -43,6 +43,7 @@ CH = {
     "business": re.compile(r'\\"isBusiness\\":(true|false)'),
 }
 PHOTO_F800 = re.compile(r'\\"url\\":\\"(https://images\d+\.vinted\.net/t/[^\\"]+?/f800/[^\\"]+?)\\"')
+VIGNETTE = re.compile(r'\\"thumbnailUrl\\":\\"(https://images\d+\.vinted\.net/t/[^\\"]+?/310x430/[^\\"]+?)\\"')
 TOTAL_ENTRIES = re.compile(r'\\"total_entries\\":(\d+)')
 TOTAL_PAGES = re.compile(r'\\"total_pages\\":(\d+)')
 LD_JSON = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
@@ -89,15 +90,18 @@ def articles_de_page(html):
         for p in PHOTO_F800.finditer(corps):
             if p.group(1) not in photos:
                 photos.append(p.group(1))
+        mvig = VIGNETTE.search(corps)
+        mtitre = CH["titre"].search(corps)
         articles.append({
             "id": int(mid.group(1)),
-            "titre": CH["titre"].search(corps).group(1) if CH["titre"].search(corps) else None,
+            "titre": mtitre.group(1) if mtitre else None,
             "prix": float(mprix.group(1)),
             "devise": mprix.group(2),
             "frais": float(mfrais.group(1)) if mfrais else None,
             "total": float(mtotal.group(1)) if mtotal else None,
             "pro": mbiz.group(1) == "true" if mbiz else None,
             "url": SITE + murl.group(1).split("?")[0] if murl else None,
+            "vignette": mvig.group(1) if mvig else None,
             "photos": photos,
         })
     return articles
@@ -207,6 +211,37 @@ def enrichir_corpus(session, telecharger_photos):
     return {"total": len(articles), "nouvelles": faits, "deja": sum(1 for a in articles if (DOSSIER / str(a['id']) / 'annonce.json').exists())}
 
 
+def telecharger_vignettes(session):
+    """Enregistre la vignette (310x430) de chaque article de l'index, pour l'embarquer dans la page.
+
+    Les images sont sur le CDN de Vinted (images1.vinted.net), moins strict que les fiches, mais on reste
+    doux (petite pause). Reprenable : une vignette déjà enregistrée n'est pas retéléchargée."""
+    index = json.loads((DOSSIER / "index.json").read_text(encoding="utf-8"))
+    dossier = DOSSIER / "vignettes"
+    dossier.mkdir(parents=True, exist_ok=True)
+    faits = 0
+    for i, a in enumerate(index["articles"], 1):
+        url = a.get("vignette") or (a["photos"][0] if a.get("photos") else None)
+        if not url:
+            continue
+        cible = dossier / f"{a['id']}.webp"
+        if cible.exists():
+            continue
+        if faits:
+            time.sleep(0.25)
+        reponse = session.get(url, timeout=25)
+        if reponse.status_code in (403, 429):
+            print(f"CDN Vinted refuse (HTTP {reponse.status_code}) à {i} : reprise possible plus tard.", file=sys.stderr)
+            break
+        if reponse.status_code == 200:
+            cible.write_bytes(reponse.content)
+            faits += 1
+        if faits and faits % 50 == 0:
+            print(f"  {i}/{len(index['articles'])} vignettes ({faits} nouvelles)", file=sys.stderr)
+    enregistrees = len(list(dossier.glob("*.webp")))
+    return {"vignettes": enregistrees, "nouvelles": faits}
+
+
 def main():
     o = argparse.ArgumentParser(description="Lit une recherche ou une annonce Vinted.")
     o.add_argument("demande", nargs="?", help="texte à chercher, ou adresse d'une annonce")
@@ -214,13 +249,16 @@ def main():
     o.add_argument("--page", type=int, default=1)
     o.add_argument("--index", action="store_true", help="récupérer toutes les pages dans index.json")
     o.add_argument("--corpus", action="store_true", help="ouvrir chaque fiche de l'index (description, photos)")
+    o.add_argument("--vignettes", action="store_true", help="télécharger la vignette de chaque article (pour l'embarquer)")
     o.add_argument("--photos", action="store_true", help="télécharger les photos localement")
     c = o.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
 
     with session_prete() as session:
-        if c.corpus:
+        if c.vignettes:
+            resultat = telecharger_vignettes(session)
+        elif c.corpus:
             resultat = enrichir_corpus(session, c.photos)
         elif c.index:
             if not c.demande:
