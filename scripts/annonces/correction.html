@@ -11,13 +11,16 @@
   header b { font-size: 18px; } header progress { flex: 1; min-width: 100px; accent-color: var(--yes); }
   main { max-width: 1200px; margin: auto; padding: 16px; }
   button, input, textarea { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 44px; }
-  button { cursor: pointer; } button:hover { border-color: var(--yes); } :focus-visible { outline: 3px solid var(--yes); outline-offset: 2px; }
+  button { cursor: pointer; } button:disabled { opacity: .4; cursor: default; } button:hover { border-color: var(--yes); } :focus-visible { outline: 3px solid var(--yes); outline-offset: 2px; }
   a { color: var(--yes); }
   .main { background: var(--yes); color: #14161b; font-weight: 700; border-color: var(--yes); }
   .dim { color: var(--dim); } .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
   .fix { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 24px; align-items: start; }
   .fix > div:first-child img { width: 100%; border-radius: 10px; display: block; }
   .zoom { height: 150px; border-radius: 8px; margin-top: 8px; background-repeat: no-repeat; }
+  .chosen { border: 3px solid var(--yes); }
+  nav { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  label { display: grid; gap: 4px; margin: 12px 0; } textarea { width: 100%; resize: vertical; }
   .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .choice { padding: 8px; text-align: left; position: relative; } .choice img { width: 100%; border-radius: 6px; display: block; }
   .choice .zoom { height: 62px; margin: 6px 0; }
@@ -35,9 +38,12 @@
   const page = document.getElementById("page");
   const EDITIONS = { alpha: "Alpha", beta: "Beta", retail: "Retail" };
   const WHY = { missed: "Carte vue mais pas reconnue", changed: "La photo et l'annonce ne disent pas la même chose", close: "Plusieurs tirages possibles", contradicts: "L'annonce annonce une autre édition" };
-  let printings, listings, byImage, past = [];
+  /** Écrans dans l'ordre : chaque carte en doute, les cartes sûres de chaque annonce, le bilan. */
+  let steps = [], at = 0;
+  let printings, listings, byImage;
 
   const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.filter((c) => c != null)); return node; };
+  const fill = (node, ...children) => node.replaceChildren(...children.filter((c) => c != null));
   const photoOf = (listing, card) => `/carte/${listing.id}/${encodeURIComponent(card.id)}`;
   const label = (p) => `${EDITIONS[p.edition] ?? p.set.replace(/-fr$/, "")} · ${p.number} · ${p.language === "fr" ? "français" : "anglais"}`;
   /** Titre de l'annonce, qui l'ouvre dans un nouvel onglet ; sans adresse, le titre seul. */
@@ -45,7 +51,7 @@
   const setHint = (p) => (/^(sealed|prerelease|boxtoppers|edgerunner|nightcity|judge)/.test(p.set) ? p.set.replace(/-fr$/, "") : "");
   /** Coin du numéro, agrandi : c'est souvent lui qui départage. */
   const corner = (url, scale) => { const node = make("div", { className: "zoom" }); node.style.backgroundImage = `url("${url}")`; node.style.backgroundSize = `${scale}% auto`; node.style.backgroundPosition = "0% 98%"; return node; };
-  const cardChoice = (p, key, onclick, showEdition) => make("button", { className: "choice", onclick },
+  const cardChoice = (p, key, onclick, showEdition, chosen) => make("button", { className: chosen ? "choice chosen" : "choice", onclick },
     key <= 9 ? make("span", { className: "key", textContent: key }) : null,
     make("img", { src: `/catalogue/${encodeURIComponent(p.image)}`, alt: "", loading: "lazy" }),
     showEdition ? corner(`/catalogue/${encodeURIComponent(p.image)}`, 330) : null,
@@ -59,14 +65,7 @@
     await post("/reponses", { listing: listing.id, answers, removed });
     Object.assign(listing.answers, answers);
     for (const id of removed) delete listing.answers[id];
-    if (removed.length === 0) past.push({ listing, ids: Object.keys(answers) });
   }
-  async function undo() {
-    const last = past.pop();
-    if (last) await answer(last.listing, {}, last.ids);
-    next();
-  }
-
   const all = () => listings.flatMap((listing) => listing.cards.map((card) => ({ listing, card })));
   const waiting = () => all().filter(({ listing, card }) => !listing.answers[card.id]);
 
@@ -77,73 +76,109 @@
     document.getElementById("reste").textContent = `${done} / ${total}`;
   }
 
-  function next() {
-    onkeydown = null;
-    const doubt = waiting().find(({ card }) => card.doubt);
-    if (doubt) return fix(doubt.listing, doubt.card, next);
-    const listing = listings.find((l) => l.cards.some(({ id }) => !l.answers[id]));
-    return listing ? confirmAll(listing) : results();
+  /** Première étape sans réponse ; le bilan quand tout est fait. */
+  const firstOpen = () => steps.findIndex((step) => step.kind === "results" || step.cards.some(({ id }) => !step.listing.answers[id]));
+
+  function go(to) {
+    at = Math.min(Math.max(to, 0), steps.length - 1);
+    const step = steps[at];
+    onkeydown = moveKeys;
+    if (step.kind === "card") fix(step.listing, step.cards[0], () => go(at + 1));
+    else if (step.kind === "listing") confirmAll(step.listing, step.cards);
+    else results();
+    scrollTo(0, 0);
+  }
+  const typing = ({ target }) => target.matches("input, textarea");
+  function moveKeys(event) {
+    if (typing(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "ArrowLeft") go(at - 1);
+    else if (event.key === "ArrowRight") go(at + 1);
+  }
+  const moves = () => make("nav", {},
+    make("button", { textContent: "← Précédent", disabled: at === 0, onclick: () => go(at - 1) }),
+    make("span", { className: "dim", textContent: `Étape ${at + 1} / ${steps.length}` }),
+    make("button", { textContent: "Suivant →", disabled: at === steps.length - 1, onclick: () => go(at + 1) }));
+
+  /** Remarque enregistrée dès qu'on quitte le champ, même en cliquant sur une réponse. */
+  function comment(listing, key, text) {
+    const field = make("textarea", { rows: 2, maxLength: 2000, value: listing.comments[key] ?? "", placeholder: "Facultatif : ce que Claude doit savoir" });
+    field.onchange = async () => { listing.comments[key] = field.value; await post("/commentaires", { listing: listing.id, comments: { [key]: field.value } }); };
+    return make("label", {}, text, field);
   }
 
   function fix(listing, card, after) {
+    const given = listing.answers[card.id];
     progress(card.doubt ? `Cartes en doute : ${waiting().filter((w) => w.card.doubt).length} restantes` : "Corriger");
     const send = async (value) => { await answer(listing, { [card.id]: value }); after(); };
     const right = make("div");
     const search = make("input", { type: "search", placeholder: "Autre carte : nom ou numéro", ariaLabel: "Autre carte : nom ou numéro" });
     let shown = [];
-    const show = (list, pick, editions) => { shown = list.slice(0, 24).map((p) => () => pick(p)); right.replaceChildren(list.length ? make("div", { className: "choices" }, ...list.slice(0, 24).map((p, i) => cardChoice(p, i + 1, () => pick(p), editions))) : make("p", { className: "dim", textContent: "Aucune proposition : cherche son nom ou son numéro, ou passe-la." })); };
-    const versions = (id) => {
+    const show = (list, pick, editions) => { shown = list.slice(0, 24).map((p) => () => pick(p)); right.replaceChildren(list.length ? make("div", { className: "choices" }, ...list.slice(0, 24).map((p, i) => cardChoice(p, i + 1, () => pick(p), editions, given?.image && (editions ? given.image === p.image : byImage.get(given.image).card === p.card)))) : make("p", { className: "dim", textContent: "Aucune proposition : cherche son nom ou son numéro, ou passe-la." })); };
+    /** `ask` : montrer même un tirage unique, au lieu de le choisir aussitôt. */
+    const versions = (id, ask = false) => {
       const order = (p) => { const at = card.choices.indexOf(p.image); return at < 0 ? 99 : at; };
       const list = printings.filter((p) => p.card === id).sort((a, b) => order(a) - order(b));
-      list.length === 1 ? send({ image: list[0].image }) : show(list, (p) => send({ image: p.image }), true);
+      list.length === 1 && !ask ? send({ image: list[0].image }) : show(list, (p) => send({ image: p.image }), true);
     };
     const cards = (list) => show([...new Map(list.map((p) => [p.card, p])).values()], (p) => versions(p.card), false);
-    const proposed = () => { const found = card.choices.map((image) => byImage.get(image)).filter(Boolean); card.doubt === "missed" ? cards(found) : versions(found[0].card); };
+    const proposed = () => { const found = card.choices.map((image) => byImage.get(image)).filter(Boolean); given?.image ? versions(byImage.get(given.image).card, true) : card.doubt === "missed" ? cards(found) : versions(found[0].card, true); };
     search.oninput = () => {
       const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
       words.length ? cards(printings.filter((p) => words.every((w) => `${p.name} ${p.number}`.toLowerCase().includes(w)))) : proposed();
     };
-    page.replaceChildren(
+    fill(page, 
+      steps[at].kind === "card" ? moves() : make("nav", {}, make("button", { textContent: "← Retour à la liste", onclick: after })),
       make("p", {}, make("b", { textContent: card.doubt ? WHY[card.doubt] : "Quelle est la bonne carte ?" }), make("span", { className: "dim", textContent: " — annonce : " }), listingLink(listing)),
       make("div", { className: "fix" },
         make("div", {}, make("img", { src: photoOf(listing, card), alt: "Carte de l'annonce" }), corner(photoOf(listing, card), 260)),
         make("div", {}, right, make("div", { className: "row" }, search),
           make("div", { className: "row" },
-            make("button", { textContent: "Illisible (I)", onclick: () => send({ none: "illegible" }) }),
-            make("button", { textContent: "Pas une carte (P)", onclick: () => send({ none: "not-a-card" }) }),
-            make("button", { textContent: "Annuler la dernière (Z)", onclick: undo })))));
+            make("button", { className: given?.none === "illegible" ? "chosen" : "", textContent: "Illisible (I)", onclick: () => send({ none: "illegible" }) }),
+            make("button", { className: given?.none === "not-a-card" ? "chosen" : "", textContent: "Pas une carte (P)", onclick: () => send({ none: "not-a-card" }) }),
+            given ? make("button", { textContent: "Effacer ma réponse", onclick: async () => { await answer(listing, {}, [card.id]); fix(listing, card, after); } }) : null),
+          comment(listing, card.id, "Commentaire sur cette carte"))));
     proposed();
     onkeydown = (event) => {
-      if (event.target === search || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (typing(event) || event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key >= "1" && key <= "9") shown[key - 1]?.();
       else if (key === "i") send({ none: "illegible" });
       else if (key === "p") send({ none: "not-a-card" });
-      else if (key === "z") undo();
+      else if (steps[at].kind === "card") moveKeys(event);
+      else if (event.key === "ArrowLeft") after();
     };
     scrollTo(0, 0);
   }
 
-  function confirmAll(listing) {
-    const left = listing.cards.filter(({ id }) => !listing.answers[id]);
+  function confirmAll(listing, cards) {
+    const left = cards.filter(({ id }) => !listing.answers[id]);
     progress("Cartes sûres : clique sur celles qui sont fausses");
-    page.replaceChildren(
+    const tile = (card) => {
+      const given = listing.answers[card.id];
+      const p = byImage.get(given?.image ?? card.second);
+      const state = given?.none ? (given.none === "illegible" ? "Illisible" : "Pas une carte") : given && given.image !== card.second ? "Corrigée" : given ? "Juste" : "";
+      const [photo, catalogue] = [photoOf(listing, card), `/catalogue/${encodeURIComponent(p.image)}`];
+      return make("button", { className: state && state !== "Juste" ? "choice chosen" : "choice", onclick: () => fix(listing, card, () => go(at)) },
+        make("div", { className: "pair" }, make("img", { src: photo, alt: "", loading: "lazy" }), make("img", { src: catalogue, alt: "", loading: "lazy" }), corner(photo, 420), corner(catalogue, 420)),
+        make("div", { textContent: p.name }), make("small", { className: "dim", textContent: label(p) }),
+        state ? make("div", {}, make("b", { textContent: state })) : null, listing.comments[card.id] ? make("small", { textContent: `💬 ${listing.comments[card.id]}` }) : null);
+    };
+    fill(page, 
+      moves(),
       make("p", {}, make("b", {}, listingLink(listing)), make("span", { className: "dim", textContent: " — à gauche la photo, à droite la carte trouvée" })),
-      make("div", { className: "grid" }, ...left.map((card) => { const p = byImage.get(card.second); return make("button", { className: "choice", onclick: () => fix(listing, card, next) },
-        make("div", { className: "pair" }, make("img", { src: photoOf(listing, card), alt: "", loading: "lazy" }), make("img", { src: `/catalogue/${encodeURIComponent(card.second)}`, alt: "", loading: "lazy" }), corner(photoOf(listing, card), 420), corner(`/catalogue/${encodeURIComponent(card.second)}`, 420)),
-        make("div", { textContent: p.name }), make("small", { className: "dim", textContent: label(p) })); })),
-      make("div", { className: "row" },
-        make("button", { className: "main", textContent: `Tout le reste est juste (${left.length})`, onclick: async () => { await answer(listing, Object.fromEntries(left.map((card) => [card.id, { image: card.second }]))); next(); } }),
-        make("button", { textContent: "Annuler la dernière", onclick: undo })));
-    scrollTo(0, 0);
+      make("div", { className: "grid" }, ...cards.map(tile)),
+      comment(listing, "", "Commentaire sur cette annonce"),
+      left.length ? make("button", { className: "main", textContent: `Tout le reste est juste (${left.length})`, onclick: async () => { await answer(listing, Object.fromEntries(left.map((card) => [card.id, { image: card.second }]))); go(at + 1); } }) : null);
   }
 
   function results() {
     progress("Bilan");
     const rows = new Map();
     let [none, illegible] = [0, 0];
+    const open = waiting().length;
     for (const { listing, card } of all()) {
       const given = listing.answers[card.id];
+      if (!given) continue;
       if (given.none) { given.none === "illegible" ? illegible++ : none++; continue; }
       const p = byImage.get(given.image);
       for (const key of ["Toutes", EDITIONS[p.edition] ?? "Tournois et promos"]) {
@@ -153,11 +188,12 @@
       }
     }
     const share = (value, n) => `${Math.round((1000 * value) / n) / 10} %`;
-    page.replaceChildren(
+    fill(page, 
+      moves(),
+      open ? make("p", {}, make("b", { textContent: `Encore ${open} carte(s) sans réponse. ` }), make("button", { textContent: "Y aller", onclick: () => go(firstOpen()) })) : null,
       make("table", {}, make("tr", {}, ...["", "Cartes", "Bonne carte", "Bon tirage, photo seule", "Bon tirage, avec l'annonce"].map((textContent) => make("th", { textContent }))),
         ...[...rows].map(([key, r]) => make("tr", {}, ...[key, r.n, share(r.card, r.n), share(r.first, r.n), share(r.second, r.n)].map((textContent) => make("td", { textContent }))))),
-      make("p", { className: "dim", textContent: `Hors calcul : ${illegible} illisible(s), ${none} détection(s) qui ne sont pas des cartes. Réponses enregistrées.` }),
-      make("button", { textContent: "Annuler la dernière", onclick: undo }));
+      make("p", { className: "dim", textContent: `Hors calcul : ${illegible} illisible(s), ${none} détection(s) qui ne sont pas des cartes. Réponses enregistrées.` }));
   }
 
   const asText = (file) => new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); });
@@ -168,20 +204,25 @@
     const url = make("input", { type: "url", pattern: "https://.*", placeholder: "Lien de l'annonce (facultatif)", ariaLabel: "Lien de l'annonce" });
     const photos = make("input", { type: "file", multiple: true, required: true, accept: "image/jpeg,image/png,image/webp", ariaLabel: "Photos" });
     const button = make("button", { className: "main", textContent: "Analyser" });
-    const form = make("form", {}, make("p", { textContent: "Vinted ou autre : enregistre les photos de l'annonce, puis dépose-les ici avec son texte. Le texte ne sert qu'au second tour." }), title, description, url, photos, button, make("button", { type: "button", textContent: "Retour", onclick: next }));
+    const form = make("form", {}, make("p", { textContent: "Vinted ou autre : enregistre les photos de l'annonce, puis dépose-les ici avec son texte. Le texte ne sert qu'au second tour." }), title, description, url, photos, button, make("button", { type: "button", textContent: "Retour", onclick: () => go(at) }));
     form.onsubmit = async (event) => {
       event.preventDefault();
       button.disabled = true; button.textContent = "Analyse en cours…";
       await post("/annonce", { title: title.value, description: description.value, url: url.value || undefined, photos: await Promise.all([...photos.files].map(asText)) });
       const wait = setInterval(async () => { const state = await (await fetch("/etat")).json(); if (!state.analysing) { clearInterval(wait); start(state); } }, 3000);
     };
-    page.replaceChildren(form);
+    fill(page, form);
   };
 
   function start(state) {
     ({ printings, listings } = state);
     byImage = new Map(printings.map((p) => [p.image, p]));
-    next();
+    steps = [
+      ...all().filter(({ card }) => card.doubt).map(({ listing, card }) => ({ kind: "card", listing, cards: [card] })),
+      ...listings.map((listing) => ({ kind: "listing", listing, cards: listing.cards.filter(({ doubt }) => !doubt) })).filter(({ cards }) => cards.length > 0),
+      { kind: "results" },
+    ];
+    go(firstOpen());
   }
   start(await (await fetch("/etat")).json());
 </script>
