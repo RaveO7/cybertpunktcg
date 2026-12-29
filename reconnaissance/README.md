@@ -57,4 +57,11 @@ Essai sans gain (décembre 2026) pour les alpha : 32 % des exemples au lieu de 1
 autre carte, 20 min. Neuf alpha jamais montrées, 110 à 160 px : préfixe 89 % → 92 % ; mais retail 93 % → 91 %, et rien de mieux
 au-dessus de 230 px. Seule A030 (illustrée) y échoue vraiment sans avoir été apprise. Non gardé.
 
-Photos d'annonces (Vinted…) : pas de collecte automatique, leurs conditions l'interdisent.
+# Essai sur de vraies annonces
+
+1. Quelques annonces dans `data/annonces/` : skill `leboncoin` (une dizaine au plus, une par une), ou « Ajouter une annonce » sur la page
+   ci-dessous pour Vinted et les autres, dont les conditions interdisent la collecte automatique.
+2. `npx tsx scripts/annonces/index.ts` : premier tour sur les photos seules, second avec le titre et la description.
+3. `npx tsx scripts/annonces/corriger.ts`, puis http://localhost:3210 : cartes en doute une par une, puis confirmation des autres et bilan.
+
+Réponses dans `data/annonces/<id>/reponses.json`, cartes redressées dans `cartes/` : jamais dans Git (photos des vendeurs).

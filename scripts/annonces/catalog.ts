@@ -1,0 +1,62 @@
+// Annonces enregistrées dans data/annonces/<id>/ (leboncoin.py, ou photos déposées sur la page de correction) et catalogue.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import type { Edition } from "@/lib/card-recognition/select-printings";
+import type { PrintingDTO } from "@/lib/types";
+
+/** `ANNONCES` : dossier principal quand le code tourne dans un worktree. */
+export const LISTINGS = process.env.ANNONCES ?? path.join("data", "annonces");
+export const ANALYSIS = "analyse.json";
+export const ANSWERS = "reponses.json";
+
+const point = z.object({ x: z.number(), y: z.number() });
+const foundCard = z.object({
+  id: z.string(),
+  photo: z.string(),
+  quad: z.tuple([point, point, point, point]),
+  /** Image choisie sur la photo seule, puis avec le texte de l'annonce ; null : carte vue mais pas reconnue. */
+  first: z.string().nullable(),
+  second: z.string().nullable(),
+  /** Images à proposer, la plus probable d'abord. */
+  choices: z.array(z.string()),
+  /** Pourquoi la carte est à montrer ; null : sûre. */
+  doubt: z.enum(["missed", "changed", "close", "contradicts"]).nullable(),
+});
+export const analysisSchema = z.object({ facts: z.string(), cards: z.array(foundCard) });
+export type Analysis = z.infer<typeof analysisSchema>;
+export type AnalysedCard = Analysis["cards"][number];
+
+/** Bonne image, ou pourquoi il n'y en a pas : pas une carte du catalogue, illisible même à l'œil. */
+export const answersSchema = z.record(z.string(), z.union([z.object({ image: z.string() }), z.object({ none: z.enum(["not-a-card", "illegible"]) })]));
+export type Answers = z.infer<typeof answersSchema>;
+
+const listingSchema = z.object({ titre: z.string(), description: z.string() });
+
+export const listingIds = () => (existsSync(LISTINGS) ? readdirSync(LISTINGS).filter((id) => existsSync(path.join(LISTINGS, id, "annonce.json"))) : []);
+export const photosOf = (id: string) => readdirSync(path.join(LISTINGS, id)).filter((name) => name.startsWith("photo-")).sort();
+const readJson = (id: string, name: string): unknown => JSON.parse(readFileSync(path.join(LISTINGS, id, name), "utf8"));
+export const readListing = (id: string) => listingSchema.parse(readJson(id, "annonce.json"));
+export const readAnalysis = (id: string) => analysisSchema.parse(readJson(id, ANALYSIS));
+export const isAnalysed = (id: string) => existsSync(path.join(LISTINGS, id, ANALYSIS));
+export const readAnswers = (id: string): Answers => (existsSync(path.join(LISTINGS, id, ANSWERS)) ? answersSchema.parse(readJson(id, ANSWERS)) : {});
+
+/** Tirages du catalogue de test, le même que celui de l'entraînement. */
+export function loadPrintings(): PrintingDTO[] {
+  // Fichier du dépôt, écrit par scripts/export-test-fixtures.ts : seuls les champs lus ici sont complétés.
+  const catalog = JSON.parse(readFileSync(path.join("tests", "fixtures", "catalog.json"), "utf8")) as {
+    sets: { id: string; code: string }[];
+    printings: (PrintingDTO & { setId: string })[];
+  };
+  const codes = new Map(catalog.sets.map(({ id, code }) => [id, code]));
+  return catalog.printings.map((printing) => ({ ...printing, setCode: codes.get(printing.setId) ?? "", marketPrice: null }));
+}
+export const imageOf = ({ imagePath }: PrintingDTO) => imagePath?.split("/").pop() ?? "";
+
+export function editionOf({ setCode }: PrintingDTO): Edition | null {
+  if (setCode.startsWith("alpha")) return "alpha";
+  return setCode.includes("beta") ? "beta" : setCode.includes("retail") ? "retail" : null;
+}
+
+/** Carte redressée d'une annonce ; « : » est interdit dans un nom de fichier Windows. */
+export const fileOf = (id: string) => id.replaceAll(":", "_");

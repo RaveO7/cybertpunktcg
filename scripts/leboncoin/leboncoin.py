@@ -64,7 +64,7 @@ def resume(annonce):
 def lire_recherche(session, texte, page):
     adresse = f"{SITE}/recherche?{urlencode({'text': texte, 'page': page})}"
     resultats = donnees(lire(session, adresse).text)["searchData"]
-    return {"total": resultats["total"], "page": page, "pages": resultats["max_pages"], "annonces": [resume(a) for a in resultats["ads"]]}
+    return {"total": resultats["total"], "page": page, "pages": resultats["max_pages"], "annonces": [resume(a) for a in resultats.get("ads", [])]}
 
 
 def enregistrer_photos(session, adresses, dossier):
