@@ -31,7 +31,9 @@ export type AnalysedCard = Analysis["cards"][number];
 export const answersSchema = z.record(z.string(), z.union([z.object({ image: z.string() }), z.object({ none: z.enum(["not-a-card", "illegible"]) })]));
 export type Answers = z.infer<typeof answersSchema>;
 
-const listingSchema = z.object({ titre: z.string(), description: z.string() });
+/** Adresse de l'annonce, ouverte d'un clic : `https` seulement. */
+export const listingUrl = z.string().regex(/^https:\/\//);
+const listingSchema = z.object({ titre: z.string(), description: z.string(), url: listingUrl.optional() });
 
 export const listingIds = () => (existsSync(LISTINGS) ? readdirSync(LISTINGS).filter((id) => existsSync(path.join(LISTINGS, id, "annonce.json"))) : []);
 export const photosOf = (id: string) => readdirSync(path.join(LISTINGS, id)).filter((name) => name.startsWith("photo-")).sort();

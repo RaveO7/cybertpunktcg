@@ -12,6 +12,7 @@
   main { max-width: 1200px; margin: auto; padding: 16px; }
   button, input, textarea { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 44px; }
   button { cursor: pointer; } button:hover { border-color: var(--yes); } :focus-visible { outline: 3px solid var(--yes); outline-offset: 2px; }
+  a { color: var(--yes); }
   .main { background: var(--yes); color: #14161b; font-weight: 700; border-color: var(--yes); }
   .dim { color: var(--dim); } .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
   .fix { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 24px; align-items: start; }
@@ -39,6 +40,8 @@
   const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.filter((c) => c != null)); return node; };
   const photoOf = (listing, card) => `/carte/${listing.id}/${encodeURIComponent(card.id)}`;
   const label = (p) => `${EDITIONS[p.edition] ?? p.set.replace(/-fr$/, "")} · ${p.number} · ${p.language === "fr" ? "français" : "anglais"}`;
+  /** Titre de l'annonce, qui l'ouvre dans un nouvel onglet ; sans adresse, le titre seul. */
+  const listingLink = ({ titre, url }) => (url ? make("a", { href: url, target: "_blank", rel: "noreferrer", textContent: `${titre} ↗` }) : make("span", { textContent: titre }));
   const setHint = (p) => (/^(sealed|prerelease|boxtoppers|edgerunner|nightcity|judge)/.test(p.set) ? p.set.replace(/-fr$/, "") : "");
   /** Coin du numéro, agrandi : c'est souvent lui qui départage. */
   const corner = (url, scale) => { const node = make("div", { className: "zoom" }); node.style.backgroundImage = `url("${url}")`; node.style.backgroundSize = `${scale}% auto`; node.style.backgroundPosition = "0% 98%"; return node; };
@@ -101,7 +104,7 @@
       words.length ? cards(printings.filter((p) => words.every((w) => `${p.name} ${p.number}`.toLowerCase().includes(w)))) : proposed();
     };
     page.replaceChildren(
-      make("p", {}, make("b", { textContent: card.doubt ? WHY[card.doubt] : "Quelle est la bonne carte ?" }), make("span", { className: "dim", textContent: ` — annonce : « ${listing.titre} »` })),
+      make("p", {}, make("b", { textContent: card.doubt ? WHY[card.doubt] : "Quelle est la bonne carte ?" }), make("span", { className: "dim", textContent: " — annonce : " }), listingLink(listing)),
       make("div", { className: "fix" },
         make("div", {}, make("img", { src: photoOf(listing, card), alt: "Carte de l'annonce" }), corner(photoOf(listing, card), 260)),
         make("div", {}, right, make("div", { className: "row" }, search),
@@ -125,7 +128,7 @@
     const left = listing.cards.filter(({ id }) => !listing.answers[id]);
     progress("Cartes sûres : clique sur celles qui sont fausses");
     page.replaceChildren(
-      make("p", {}, make("b", { textContent: listing.titre }), make("span", { className: "dim", textContent: " — à gauche la photo, à droite la carte trouvée" })),
+      make("p", {}, make("b", {}, listingLink(listing)), make("span", { className: "dim", textContent: " — à gauche la photo, à droite la carte trouvée" })),
       make("div", { className: "grid" }, ...left.map((card) => { const p = byImage.get(card.second); return make("button", { className: "choice", onclick: () => fix(listing, card, next) },
         make("div", { className: "pair" }, make("img", { src: photoOf(listing, card), alt: "", loading: "lazy" }), make("img", { src: `/catalogue/${encodeURIComponent(card.second)}`, alt: "", loading: "lazy" }), corner(photoOf(listing, card), 420), corner(`/catalogue/${encodeURIComponent(card.second)}`, 420)),
         make("div", { textContent: p.name }), make("small", { className: "dim", textContent: label(p) })); })),
@@ -162,13 +165,14 @@
     onkeydown = null;
     const title = make("input", { required: true, placeholder: "Titre de l'annonce", ariaLabel: "Titre de l'annonce" });
     const description = make("textarea", { rows: 4, placeholder: "Description (facultatif)", ariaLabel: "Description" });
+    const url = make("input", { type: "url", pattern: "https://.*", placeholder: "Lien de l'annonce (facultatif)", ariaLabel: "Lien de l'annonce" });
     const photos = make("input", { type: "file", multiple: true, required: true, accept: "image/jpeg,image/png,image/webp", ariaLabel: "Photos" });
     const button = make("button", { className: "main", textContent: "Analyser" });
-    const form = make("form", {}, make("p", { textContent: "Vinted ou autre : enregistre les photos de l'annonce, puis dépose-les ici avec son texte. Le texte ne sert qu'au second tour." }), title, description, photos, button, make("button", { type: "button", textContent: "Retour", onclick: next }));
+    const form = make("form", {}, make("p", { textContent: "Vinted ou autre : enregistre les photos de l'annonce, puis dépose-les ici avec son texte. Le texte ne sert qu'au second tour." }), title, description, url, photos, button, make("button", { type: "button", textContent: "Retour", onclick: next }));
     form.onsubmit = async (event) => {
       event.preventDefault();
       button.disabled = true; button.textContent = "Analyse en cours…";
-      await post("/annonce", { title: title.value, description: description.value, photos: await Promise.all([...photos.files].map(asText)) });
+      await post("/annonce", { title: title.value, description: description.value, url: url.value || undefined, photos: await Promise.all([...photos.files].map(asText)) });
       const wait = setInterval(async () => { const state = await (await fetch("/etat")).json(); if (!state.analysing) { clearInterval(wait); start(state); } }, 3000);
     };
     page.replaceChildren(form);

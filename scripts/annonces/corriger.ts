@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
 import { z } from "zod";
-import { ANSWERS, answersSchema, editionOf, fileOf, imageOf, isAnalysed, LISTINGS, listingIds, loadPrintings, readAnalysis, readAnswers, readListing } from "./catalog";
+import { ANSWERS, answersSchema, editionOf, fileOf, imageOf, isAnalysed, LISTINGS, listingIds, listingUrl, loadPrintings, readAnalysis, readAnswers, readListing } from "./catalog";
 
 const PORT = 3210;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -28,7 +28,7 @@ const printings = [
 ];
 
 const answersBody = z.object({ listing: z.string(), answers: answersSchema, removed: z.array(z.string()) });
-const listingBody = z.object({ title: z.string().min(1), description: z.string(), photos: z.array(z.string().regex(/^data:image\/(jpeg|png|webp);base64,/)).min(1).max(30) });
+const listingBody = z.object({ title: z.string().min(1), description: z.string(), url: listingUrl.optional(), photos: z.array(z.string().regex(/^data:image\/(jpeg|png|webp);base64,/)).min(1).max(30) });
 let analysing = false;
 
 function state() {
@@ -48,7 +48,7 @@ function saveAnswers({ listing, answers, removed }: z.infer<typeof answersBody>)
   writeFileSync(path.join(LISTINGS, listing, ANSWERS), JSON.stringify(all, null, 1));
 }
 
-function addListing({ title, description, photos }: z.infer<typeof listingBody>) {
+function addListing({ title, description, url, photos }: z.infer<typeof listingBody>) {
   const folder = path.join(LISTINGS, `depot-${Date.now()}`);
   mkdirSync(folder, { recursive: true });
   photos.forEach((photo, i) => {
@@ -56,7 +56,7 @@ function addListing({ title, description, photos }: z.infer<typeof listingBody>)
     writeFileSync(path.join(folder, `photo-${String(i + 1).padStart(2, "0")}.${/image\/(\w+)/.exec(head)![1]}`), Buffer.from(data, "base64"));
   });
   // En dernier : une annonce n'existe qu'une fois ses photos écrites.
-  writeFileSync(path.join(folder, "annonce.json"), JSON.stringify({ titre: title, description }));
+  writeFileSync(path.join(folder, "annonce.json"), JSON.stringify({ titre: title, description, url }));
   analysing = true;
   // Autre processus : l'analyse dure des minutes et figerait la page. `execArgv` : le chargeur de tsx.
   spawn(process.execPath, [...process.execArgv, path.join(HERE, "index.ts")], { stdio: "inherit" }).on("exit", () => (analysing = false));
