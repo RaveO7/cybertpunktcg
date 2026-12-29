@@ -1,0 +1,6 @@
+# Lecture des annonces Vinted (vinted.py) et génération de la page d'offres (artifact.py).
+# Même unique dépendance que scripts/leboncoin ; on peut d'ailleurs réutiliser son .venv.
+# Depuis la racine du projet :
+#   python -m venv scripts/vinted/.venv
+#   scripts/vinted/.venv/Scripts/python -m pip install -r scripts/vinted/requirements.txt
+curl_cffi>=0.13
