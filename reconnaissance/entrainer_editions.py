@@ -6,6 +6,7 @@ Interrompu, il reprend à la dernière sauvegarde (une par minute) quand on rela
 import argparse
 import multiprocessing
 import os
+import pathlib
 import time
 import zlib
 from multiprocessing import shared_memory
@@ -102,7 +103,7 @@ def chemin_sauvegarde(zone, options):
 def empreinte(liste, options):
     """Ce qui doit être identique pour reprendre : images, durée, et code qui fabrique les exemples et le réseau."""
     code = b"".join((cartes.RACINE / "reconnaissance" / f).read_bytes() for f in ("editions.py", "reseau.py"))
-    return f"{zlib.crc32(code)} {zlib.crc32(repr([t['image'] for t in liste]).encode())} {options.minutes}"
+    return f"{zlib.crc32(code)} {zlib.crc32(repr([(t['image'], t['number']) for t in liste]).encode())} {options.minutes}"
 
 
 def sauvegarder(chemin, etat):
@@ -153,7 +154,7 @@ def entrainer(liste, zone, masques, options):
         optimiseur.zero_grad()
         perte.backward()
         optimiseur.step()
-        justes.append(torch.stack([n.argmax(1) == attendus[:, i] for i, n in enumerate(notes)]).all(0).float().mean())
+        justes.append(torch.stack([(n.argmax(1) == attendus[:, i]) | (attendus[:, i] == editions.IGNOREE) for i, n in enumerate(notes)]).all(0).float().mean())
         if etape % 200 == 199:
             print(f"{zone} {ecoule / 60:.1f} min, étape {etape + 1} : {torch.stack(justes[-200:]).mean():.1%}", flush=True)
     return reseau.cpu().eval()
@@ -165,6 +166,9 @@ def main():
     options.add_argument("--zones", nargs="+", choices=list(editions.ZONES), default=list(editions.ZONES))
     options.add_argument("--processus", type=int, default=10, help="processus qui préparent les exemples")
     options.add_argument("--examen", action="store_true", help="mesure sur des cartes jamais vues, sans rien écrire")
+    options.add_argument("--reelles", type=pathlib.Path, help="annonces corrigées (data/annonces) à mêler aux images du catalogue")
+    options.add_argument("--sauf", nargs="+", default=[], help="annonces à ne pas montrer, pour mesurer dessus")
+    options.add_argument("--sortie", type=pathlib.Path, default=cartes.RACINE / "public", help="dossier des réseaux écrits")
     options = options.parse_args()
 
     torch.set_num_threads(max(1, (os.cpu_count() or 2) // 2 - 2))
@@ -172,9 +176,10 @@ def main():
     masques = editions.calques(liste)
     jamais_vus = [t for t in liste if zlib.crc32(t["carte"].encode()) % PART_EXAMEN == 0]
     vus = [t for t in liste if t not in jamais_vus] if options.examen else liste
-    print(f"{len(vus)} images montrées, {len(jamais_vus) if options.examen else 0} gardées pour l'examen, {APPAREIL}", flush=True)
+    reelles = editions.lire_reelles(options.reelles, liste, options.sauf) if options.reelles else []
+    print(f"{len(vus)} images et {len(reelles)} vraies photos montrées, {len(jamais_vus) if options.examen else 0} gardées pour l'examen, {APPAREIL}", flush=True)
     for zone in options.zones:
-        reseau = entrainer(vus, zone, masques, options)
+        reseau = entrainer(vus + reelles, zone, masques, options)
         if options.examen:
             examiner(reseau, jamais_vus, zone)
             continue
@@ -183,7 +188,7 @@ def main():
             "questions": editions.QUESTIONS[zone],
             "answers": {t["image"]: t[zone] for t in liste},
         }
-        sortie = cartes.RACINE / "public" / f"card-net-{zone}.bin"
+        sortie = options.sortie / f"card-net-{zone}.bin"
         exporter_zone(reseau, entete, sortie)
         print(f"{sortie} écrit ({sortie.stat().st_size / 1e6:.2f} Mo).", flush=True)
     # Seulement quand toutes les zones sont finies : un arrêt pendant la deuxième ne refait pas la première.
