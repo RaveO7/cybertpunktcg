@@ -37,6 +37,16 @@ function quantiteAnnoncee(texte: string): number | null {
 const SCELLE = /display|booster\s*box|\bbooster\b|coffret|scell|blister|\bkit\b|bo[iî]te|prerelease|avant[- ]premi|pledge|bundle|sobres|caja/i;
 const LOT = /\blots?\b|set of|\bx\s?\d+\b|\d+\s*(cartes?|cards?)/i;
 
+// Éditions spéciales qui partagent le dessin d'une carte de base : le numéro/tampon n'étant pas lu, on se fie
+// au titre pour choisir le bon tirage (sinon la cote du tirage courant est prise, souvent fausse).
+const TYPES: [RegExp, RegExp][] = [
+  [/box\s*topper|boxtopper/i, /boxtoppers/],
+  [/pre.?release|avant[- ]?premi/i, /prerelease/],
+  [/brawl/i, /brawl/],
+  [/\bjudge\b/i, /judge/],
+  [/\balpha\b|alpha\s*kit/i, /alpha/],
+];
+
 function verdict(prix: number, cote: number): string {
   const r = prix / cote;
   if (r <= 0.9) return "a_prendre";
@@ -69,6 +79,25 @@ async function main() {
   // Nom lisible même pour les tirages anglais (localizedName absent) : on reprend le nom français de la même carte.
   const nomParCarte = new Map<string, string>();
   for (const p of printings) if (p.localizedName && !nomParCarte.has(p.cardId)) nomParCarte.set(p.cardId, p.localizedName);
+  const parCarte = new Map<string, typeof printings>();
+  for (const p of printings) (parCarte.get(p.cardId) ?? parCarte.set(p.cardId, []).get(p.cardId)!).push(p);
+
+  const cote = (p: (typeof printings)[number]) => marketAmount(p) ?? -1;
+  /** Choisit le bon tirage de la carte reconnue d'après l'édition nommée dans le titre (box topper, beta…). */
+  function raffine(carteId: string, texte: string, defaut: (typeof printings)[number]) {
+    const tous = parCarte.get(carteId);
+    if (!tous) return defaut;
+    const type = TYPES.find(([intitle]) => intitle.test(texte));
+    if (!type) return defaut; // carte ordinaire : on garde le choix de selectPrintings
+    let pool = tous.filter((p) => type[1].test(p.setCode));
+    if (pool.length === 0) return defaut;
+    const t = texte.toLowerCase();
+    if (/b[êe]ta|β|\bb0?\d/.test(t)) pool = pool.filter((p) => /beta/.test(p.setCode)).length ? pool.filter((p) => /beta/.test(p.setCode)) : pool;
+    else if (/retail|fran[cç]|\bfr\b/.test(t)) pool = pool.filter((p) => /retail/.test(p.setCode)).length ? pool.filter((p) => /retail/.test(p.setCode)) : pool;
+    const fr = /fran[cç]|\bfr\b/.test(t);
+    const langue = pool.filter((p) => p.language === (fr ? "fr" : "en"));
+    return (langue.length ? langue : pool).sort((a, b) => cote(b) - cote(a))[0];
+  }
   const { artworks } = decodeBlurryCardNet(new Uint8Array(readFileSync(path.join(RACINE, "public", BLURRY_CARD_NET_URL))).buffer);
 
   const resultats: Record<string, unknown> = {};
@@ -81,15 +110,18 @@ async function main() {
       const texte = `${offre.titre ?? ""} ${offre.description ?? ""}`;
       const { cards } = recognizeCards(await grise(vignette), empreintes, artworks);
       const choisis = selectPrintings(cards, printings, editionAnnoncee(texte));
-      const lignes = choisis.map(({ printing, uncertain }) => ({
-        image: printing.imagePath?.split("/").pop(),
-        nom: printing.localizedName ?? nomParCarte.get(printing.cardId) ?? `#${printing.collectorNumber}`,
-        numero: printing.collectorNumber,
-        set: printing.setName,
-        langue: printing.language,
-        prix: marketAmount(printing),
-        uncertain,
-      }));
+      const lignes = choisis.map(({ printing: brut, uncertain }) => {
+        const printing = raffine(brut.cardId, texte, brut);
+        return {
+          image: printing.imagePath?.split("/").pop(),
+          nom: printing.localizedName ?? nomParCarte.get(printing.cardId) ?? `#${printing.collectorNumber}`,
+          numero: printing.collectorNumber,
+          set: printing.setName,
+          langue: printing.language,
+          prix: marketAmount(printing),
+          uncertain,
+        };
+      });
       const cote = lignes.reduce((s, l) => s + (l.prix ?? 0), 0);
       const quantite = quantiteAnnoncee(texte);
       const partiel = LOT.test(texte) && (quantite == null || quantite > lignes.length + 2);
@@ -118,4 +150,7 @@ async function main() {
   process.stderr.write(`${faits} offres — ${JSON.stringify(parVerdict)}\n`);
 }
 
-main();
+main().catch((erreur) => {
+  process.stderr.write(`${erreur}\n`);
+  process.exitCode = 1;
+});
