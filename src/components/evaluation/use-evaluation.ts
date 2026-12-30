@@ -16,7 +16,7 @@ type Recognized = Extract<PhotoResult, { status: "ok" }>;
 type CardWithUrl = PhotoCard & { cropUrl: string };
 
 /** Photos choisies par l'utilisateur ; celles d'une annonce portent l'identifiant de l'annonce. */
-const OWN_PHOTOS: Lot = { source: "", edition: null };
+const OWN_PHOTOS: Lot = { source: "", announced: null };
 
 export type AnalysedPhoto = { id: string; name: string } & Lot & Omit<Recognized, "cards" | "missed"> & {
     url: string;
@@ -130,9 +130,9 @@ export function useEvaluation(catalog: CatalogDTO | null) {
     const printings = new Map(catalog.printings.map((printing) => [printing.id, printing]));
     // Par lot et non par photo : les cartes bien lues d'une photo renseignent sur l'extension de celles d'une autre.
     const seen = photos.flatMap((photo) => (photo.status === "ok" ? photo.cards.map((card, i) => ({ ...card, id: `${photo.id}:${i}`, photo })) : []));
-    const lots = new Map(seen.map(({ photo }) => [photo.source, photo.edition]));
-    const recognized = [...lots].flatMap(([lot, edition]) => {
-      return selectPrintings(seen.filter(({ photo }) => photo.source === lot), catalog.printings, edition).map(({ card: { id, photo, quad, cropUrl }, printing, uncertain, lookalikes }) => ({
+    const lots = new Map(seen.map(({ photo }) => [photo.source, photo.announced]));
+    const recognized = [...lots].flatMap(([lot, announced]) => {
+      return selectPrintings(seen.filter(({ photo }) => photo.source === lot), catalog.printings, announced).map(({ card: { id, photo, quad, cropUrl }, printing, uncertain, lookalikes }) => ({
         id,
         photoId: photo.id,
         source: photo.source,

@@ -1,11 +1,11 @@
-import type { Edition } from "@/lib/card-recognition/select-printings";
-import { announcedEdition } from "@/lib/listing/announced-edition";
+import type { Announced } from "@/lib/card-recognition/select-printings";
+import { announcedPrinting } from "@/lib/listing/announced-edition";
 import type { ListingPhoto } from "@/lib/listing/extension-messages";
 import { api, ApiError } from "./api";
 import { inBatches } from "./in-batches";
 
-/** `lost` : photos que le site n'a pas données ; `edition` : celle du titre de l'annonce. */
-export type DownloadedListing = { files: File[]; lost: number; edition: Edition | null };
+/** `lost` : photos que le site n'a pas données ; `announced` : ce que le titre de l'annonce dit du tirage. */
+export type DownloadedListing = { files: File[]; lost: number; announced: Announced | null };
 
 async function downloadPhoto(url: string, signal: AbortSignal): Promise<ListingPhoto | null> {
   try {
@@ -24,7 +24,7 @@ export function listingFiles(title: string, photos: (ListingPhoto | null)[]): Do
     const bytes = Uint8Array.from(atob(photo.data), (char) => char.charCodeAt(0));
     return [new File([bytes], `${title} (${i + 1})`, { type: photo.type })];
   });
-  return { files, lost: photos.length - files.length, edition: announcedEdition(title) };
+  return { files, lost: photos.length - files.length, announced: announcedPrinting(title) };
 }
 
 /** Le serveur n'a pas pu lire l'annonce (site qui refuse, illisible ou sans photo) : le navigateur du membre le peut peut-être. */

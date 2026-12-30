@@ -524,13 +524,14 @@ test("cadre d'une carte non reconnue redimensionné, et carte cachée par une au
   };
   await page.goto("/fr/parametres/evaluation");
   await expect(page.getByRole("button", { name: "Choisir des photos" })).toBeEnabled();
-  // Rogue en miroir : vue mais pas reconnue. Dernière carte : une bande d'Alt dépasse à gauche d'une autre Alt.
+  // Rogue en miroir : vue mais pas reconnue. Dernière carte : une Alt presque entièrement sous une autre Alt, une
+  // fine bande dépassant à gauche — trop peu décalée pour être comptée à part (sous MIN_SHIFT), donc à ajouter à la main.
   const photo = await cardPhoto(1300, 480, [
     { file: ALT, left: 30, top: 30, width: 280 },
     { file: ROGUE, left: 330, top: 30, width: 280, mirrored: true },
     { file: ROGUE, left: 630, top: 30, width: 280 },
     { file: ALT, left: 930, top: 30, width: 280 },
-    { file: ALT, left: 1000, top: 30, width: 280 },
+    { file: ALT, left: 905, top: 30, width: 280 },
   ]);
   await page.locator('input[type="file"]').setInputFiles({ name: "lot.jpg", mimeType: "image/jpeg", buffer: photo });
   await expect(page.getByText("3 cartes dans le lot")).toBeVisible({ timeout: 60_000 });

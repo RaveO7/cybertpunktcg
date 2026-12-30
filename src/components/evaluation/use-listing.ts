@@ -1,14 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { Edition } from "@/lib/card-recognition/select-printings";
+import type { Announced } from "@/lib/card-recognition/select-printings";
 import { isAbort } from "@/lib/client/api";
 import { announceEvaluation, readWithExtension, receiveExtensionListing } from "@/lib/client/extension-listing";
 import { type DownloadedListing, downloadListing, isUnreadableListing } from "@/lib/client/listing-photos";
 import { takeSharedPhotos } from "@/lib/client/shared-listing";
 import { useApiErrorMessage } from "@/lib/client/use-api-error-message";
 
-/** Photos d'un même lot. `source` : identifiant de l'annonce ; `edition` : celle que son titre annonce. */
-export type Lot = { source: string; edition: Edition | null };
+/** Photos d'un même lot. `source` : identifiant de l'annonce ; `announced` : ce que son titre dit du tirage. */
+export type Lot = { source: string; announced: Announced | null };
 
 /** `extension` : l'extension de navigateur pourrait lire cette annonce. */
 type ListingState = { status: "idle" } | { status: "loading" } | { status: "error"; message: string; extension: boolean };
@@ -60,7 +60,7 @@ export function useListing(analyse: (files: File[], listing: Lot) => Promise<voi
       }
       setLost((current) => current + listing.lost);
       setState({ status: "idle" });
-      void analyse(listing.files, { source: crypto.randomUUID(), edition: listing.edition });
+      void analyse(listing.files, { source: crypto.randomUUID(), announced: listing.announced });
       return true;
     } catch (error) {
       if (!isAbort(error)) setState({ status: "error", message: errorMessage(error, messages.failed), extension: isUnreadableListing(error) });
@@ -78,7 +78,7 @@ export function useListing(analyse: (files: File[], listing: Lot) => Promise<voi
   }, [ready]);
 
   function loadShared() {
-    return load(async () => ({ files: await takeSharedPhotos(), lost: 0, edition: null }), { empty: t("sharedLost"), failed: t("sharedLost") });
+    return load(async () => ({ files: await takeSharedPhotos(), lost: 0, announced: null }), { empty: t("sharedLost"), failed: t("sharedLost") });
   }
 
   function reset() {
