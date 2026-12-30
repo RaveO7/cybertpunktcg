@@ -204,7 +204,8 @@ describe("selectPrintings", () => {
     const names = ["a", "b", "c", "d"];
     const sets = [["main", "welcometonightcityretail"], ["starter", "theheistretailstarterdeck"], ["beta", "welcometonightcitybeta"]];
     const printings = names.flatMap((card) => sets.map(([set, code]) => printing(`${card}-${set}`, card, code, "en", "1")));
-    const chosen = (cards: DetectedCard[], announced: Edition | null = null) => selectPrintings(cards, printings, announced).map((entry) => entry.printing.id);
+    const chosen = (cards: DetectedCard[], edition: Edition | null = null) =>
+      selectPrintings(cards, printings, edition && { edition, family: null }).map((entry) => entry.printing.id);
     const doubtful = (card: string) => detected([`${card}-main`, 1], [`${card}-starter`, 1], [`${card}-beta`, 1]);
 
     it("une carte illisible suit l'extension des cartes bien lues", () => {
@@ -230,10 +231,26 @@ describe("selectPrintings", () => {
       const promo = printing("d-promo", "d", "prereleasebeta", "en", "8");
       const hesitant = detected(["d-promo", 1], ["d-beta", 0.8]);
       const others = ["a", "b", "c"].map((card) => detected([`${card}-beta`, 1]));
-      const last = selectPrintings([...others, hesitant], [...printings, promo], "beta").at(-1);
+      const last = selectPrintings([...others, hesitant], [...printings, promo], { edition: "beta", family: null }).at(-1);
       expect([last?.printing.id, last?.uncertain]).toEqual(["d-beta", true]);
       const legible = detected(["d-promo", 1], ["d-beta", 0.5]);
-      expect(selectPrintings([...others, legible], [...printings, promo], "beta").at(-1)?.printing.id).toBe("d-promo");
+      expect(selectPrintings([...others, legible], [...printings, promo], { edition: "beta", family: null }).at(-1)?.printing.id).toBe("d-promo");
+    });
+
+    it("le titre qui nomme une famille (box topper) et son édition désigne le bon tirage spécial", () => {
+      // Carte qui n'existe qu'en box topper : la photo ne lit ni tampon ni numéro (scellé).
+      const toppers = [
+        printing("e-topbeta", "e", "boxtoppersbeta", "en", "17"),
+        printing("e-topretail", "e", "boxtoppersretail", "en", "8"),
+        printing("e-topfr", "e", "boxtoppersretail-fr", "fr", "8"),
+      ];
+      const look = detected(["e-topbeta", 1], ["e-topretail", 1], ["e-topfr", 1]);
+      const pick = (announced: Parameters<typeof selectPrintings>[2]) => selectPrintings([look], toppers, announced)[0].printing.id;
+      // Sans la famille, « beta » seul ne tire pas vers un box topper : l'extension la plus courante (retail) l'emporte.
+      expect(pick({ edition: "beta", family: null })).toBe("e-topretail");
+      // « box topper beta » : le box topper beta, pas le retail.
+      expect(pick({ edition: "beta", family: "boxtoppers" })).toBe("e-topbeta");
+      expect(pick({ edition: "retail", family: "boxtoppers" })).toBe("e-topretail");
     });
 
     it("une lecture qui ne correspond à aucun tirage ne compte pas : le reste du lot décide", () => {

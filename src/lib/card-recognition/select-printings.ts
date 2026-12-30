@@ -16,6 +16,15 @@ export type SelectedPrinting<Card extends DetectedCard> = {
 /** Édition annoncée par le vendeur ; nom retrouvé dans le code de ses extensions. */
 export type Edition = "alpha" | "beta" | "retail";
 
+/** Famille de produit qui partage le dessin d'une carte sans en être le tirage courant (préfixe de son code de set). */
+export type SpecialFamily = "boxtoppers" | "prerelease";
+
+/**
+ * Ce que le titre de l'annonce dit du tirage : son édition, et — s'il la nomme — la famille de produit (box topper,
+ * avant-première) qui partage le dessin d'une carte. Les deux peuvent manquer (le titre n'en dit rien).
+ */
+export type Announced = { edition: Edition | null; family: SpecialFamily | null };
+
 type Candidate = { printing: PrintingDTO; likelihood: number };
 
 /** Ressemblance à partir de laquelle la photo ne départage plus deux tirages, tampon et numéro mis à part. */
@@ -41,8 +50,19 @@ function setRank({ setCode }: PrintingDTO): number {
   return setCode.includes("beta") ? 2 : 3;
 }
 
-/** Extension normale de cette édition : un vendeur qui a une promo d'avant-première ou de boîte le dit autrement. */
-const isOrdinary = ({ setCode }: PrintingDTO, edition: Edition) => setCode.includes(edition) && !/^(prerelease|boxtoppers)/.test(setCode);
+/** Préfixes des familles qui partagent le dessin d'une carte sans en être le tirage courant. */
+const SPECIAL_FAMILY = /^(prerelease|boxtoppers)/;
+
+/**
+ * Tirage conforme à ce que le titre annonce : bonne édition, et bonne famille — celle que le titre nomme (box topper,
+ * avant-première) s'il en cite une, l'extension normale sinon. Ainsi un simple « beta » ne tire jamais une carte vers
+ * son box topper ; mais quand le vendeur écrit « box topper beta », l'édition départage bien les deux box toppers.
+ */
+function matchesAnnounced({ setCode }: PrintingDTO, { edition, family }: Announced): boolean {
+  if (!edition && !family) return false;
+  if (edition && !setCode.includes(edition)) return false;
+  return family ? setCode.startsWith(family) : !SPECIAL_FAMILY.test(setCode);
+}
 
 /** Part d'une extension avant d'avoir vu le lot. Dix fois moins par rang : sans autre indice, le tirage courant l'emporte. */
 const usualShare = (printing: PrintingDTO) => 10 ** -setRank(printing);
@@ -93,7 +113,7 @@ function lotSets(cards: Candidate[][]): (printing: PrintingDTO) => number {
 export function selectPrintings<Card extends DetectedCard>(
   cards: Card[],
   printings: PrintingDTO[],
-  announced: Edition | null,
+  announced: Announced | null,
 ): SelectedPrinting<Card>[] {
   const byImage = new Map(printings.map((printing) => [printing.imagePath?.split("/").pop(), printing]));
   const known = cards.flatMap((card) => {
@@ -110,7 +130,7 @@ export function selectPrintings<Card extends DetectedCard>(
     const candidates = sameCard.map(({ match, printing }): Candidate => ({
       printing,
       likelihood:
-        likelihood(legible ? match : { ...match, evidence: 0 }) + (announced && isOrdinary(printing, announced) ? ANNOUNCED_WEIGHT : 0),
+        likelihood(legible ? match : { ...match, evidence: 0 }) + (announced && matchesAnnounced(printing, announced) ? ANNOUNCED_WEIGHT : 0),
     }));
     return [{ card, telling, legible, language: first.printing.language, sameCard: candidates }];
   });
