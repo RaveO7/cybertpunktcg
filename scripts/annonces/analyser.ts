@@ -142,7 +142,8 @@ function judge(seen: Seen[], facts: ListingFacts, printings: PrintingDTO[]): Ana
   const byImage = new Map(printings.map((printing) => [imageOf(printing), printing]));
   const alone = new Map(selectPrintings(seen, printings, null).map((result) => [result.card.id, result]));
   const legible = new Set(seen.filter(isLegible).map(({ id }) => id));
-  return selectPrintings(weighText(seen, facts, byImage), printings, facts.edition).map(({ card, printing, lookalikes }) => {
+  const announced = facts.edition && { edition: facts.edition, family: null };
+  return selectPrintings(weighText(seen, facts, byImage), printings, announced).map(({ card, printing, lookalikes }) => {
     const [first, second] = [imageOf(alone.get(card.id)!.printing), imageOf(printing)];
     const close = printings.filter(({ id }) => lookalikes.has(id));
     const edition = editionOf(printing);
