@@ -20,9 +20,10 @@
   const TRIS = { interet: "Meilleur intérêt", recent: "Plus récentes", ecart: "Plus gros gain en €", remise: "Plus grosse remise en %", prixA: "Prix croissant", prixD: "Prix décroissant", coteD: "Cote la plus haute", carte: "Prix par carte (lots)", booster: "Prix par booster", desir: "Plus mises en favori sur Vinted" };
   const DATES = { "": "Toutes", 1: "24 heures", 3: "3 jours", 7: "7 jours", 30: "30 jours" };
 
-  const VIDE = { q: "", site: [], type: [], verdict: [], ed: [], lg: [], ra: [], cf: [], pMin: "", pMax: "", cMin: "", gMin: "", rMin: "", carteMax: "", boosterMax: "", date: "", etat: "", dep: "", vendeur: "", pr: "", statut: "", lv: false, ng: false, baisse: false, notes: false, propre: true, favs: false, tri: "interet" };
+  const VIDE = { q: "", site: [], type: [], verdict: [], ed: [], lg: [], ra: [], cf: [], pMin: "", pMax: "", cMin: "", gMin: "", rMin: "", carteMax: "", boosterMax: "", date: "", etat: "", dep: "", vendeur: "", pr: "", statut: "", lv: false, ng: false, baisse: false, notes: false, propre: true, nouv: false, favs: false, tri: "interet" };
   const RAPIDES = [
     ["Tout voir", {}],
+    ["Nouvelles du dernier relevé", { nouv: true, tri: "interet" }],
     ["Bonnes affaires", { verdict: ["affaire", "bon_prix"], tri: "ecart" }],
     ["Scellé", { type: ["display", "booster", "starter", "kit", "case"], tri: "interet" }],
     ["Displays, du moins cher au booster", { type: ["display", "case"], tri: "booster" }],
@@ -81,6 +82,8 @@
     o.li ??= [];
     o.gain = o.co == null ? null : o.co - total(o);
     o.pct = o.co ? Math.round(100 * (1 - total(o) / o.co)) : null;
+    // Vue pour la première fois au dernier relevé de son site.
+    o.nouv = o.vu === entete.releves[o.site].date;
     o.rar = rarete(o.ra);
     o.parCarte = o.ty === "lot" && o.nc > 1 ? total(o) / o.nc : null;
     o.parBooster = o.nb ? total(o) / o.nb : null;
@@ -118,6 +121,7 @@
     if (f.lv && o.site === "leboncoin" && !o.lv) return false;
     if (f.ng && !(o.site === "vinted" || o.ng)) return false;
     if (f.baisse && !(o.pa > o.p)) return false;
+    if (f.nouv && !o.nouv) return false;
     for (const mot of plain(f.q).split(/\s+/).filter(Boolean)) {
       if (mot[0] === "-" && mot.length > 1 ? o.txt.includes(mot.slice(1)) : !o.txt.includes(mot)) return false;
     }
@@ -176,6 +180,7 @@
   }
 
   const badges = (o) =>
+    (o.nouv ? '<span class="b negocier">Nouvelle</span>' : "") +
     `<span class="b ${o.v}">${VERDICTS[o.v]}</span><span class="b">${TYPES[o.ty] ?? esc(o.ty)}</span>` +
     (o.res ? '<span class="b cher">Achat en cours</span>' : "") +
     o.al.map((a) => `<span class="b">${ALERTES[a]}</span>`).join("");
@@ -202,7 +207,7 @@ ${s?.statut ? `<div class="s"><b>${STATUTS[s.statut] ?? ""}</b>${s.offre ? ` · 
 
   const GROUPES = [["site", "Site", SITES, "site"], ["type", "Type d'article", TYPES, "ty"], ["verdict", "Avis sur le prix", VERDICTS, "v"], ["ed", "Édition", EDITIONS, "ed"], ["lg", "Langue", LANGUES, "lg"], ["ra", "Rareté", RARETES, "rar"], ["cf", "Carte identifiée", CONFIANCES, "cf"]];
   const NOMBRES = { pMin: "Prix min €", pMax: "Prix max €", cMin: "Cote min €", gMin: "Gain min €", rMin: "Remise min %", carteMax: "Max € par carte", boosterMax: "Max € par booster" };
-  const COCHES = { propre: "Masquer réservées, recherches et copies", baisse: "Prix en baisse", lv: "Livraison possible", ng: "Offre possible en ligne", notes: "Avec une note" };
+  const COCHES = { nouv: "Nouvelles du dernier relevé", propre: "Masquer réservées, recherches et copies", baisse: "Prix en baisse", lv: "Livraison possible", ng: "Offre possible en ligne", notes: "Avec une note" };
   const options = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(t)}</option>`).join("");
 
   function dessinerFiltres() {
@@ -249,7 +254,7 @@ ${s?.statut ? `<div class="s"><b>${STATUTS[s.statut] ?? ""}</b>${s.offre ? ` · 
     if (f.date) p.push(["date", "", `Depuis ${DATES[f.date]}`]);
     if (f.vendeur) p.push(["vendeur", "", f.vendeur === "pro" ? "Professionnel" : "Particulier"]);
     if (f.statut) p.push(["statut", "", STATUTS[f.statut]]);
-    for (const n of ["baisse", "lv", "ng", "notes"]) if (f[n]) p.push([n, "", COCHES[n]]);
+    for (const n of ["nouv", "baisse", "lv", "ng", "notes"]) if (f[n]) p.push([n, "", COCHES[n]]);
     if (f.q) p.push(["q", "", `« ${f.q} »`]);
     if (f.favs) p.push(["favs", "", "Favoris"]);
     $("actifs").innerHTML = p.map(([n, v, t]) => `<button data-ote="${n}" data-v="${esc(v)}" aria-label="Retirer ${esc(t)}">${esc(t)} ×</button>`).join("");
@@ -530,7 +535,7 @@ ${autres.length ? `<h3>Le même article ailleurs</h3><table><tbody>${autres.map(
     const r = entete.releves;
     $("sous").textContent = `${de("vinted")} annonces Vinted et ${de("leboncoin")} Leboncoin, relevées le ${jour(r.vinted.date, true)}. Cotes Cardmarket du ${jour(entete.prix_du)}`;
     const n = (v) => offres.filter(v).length.toLocaleString("fr-FR");
-    $("chiffres").innerHTML = [["Bonnes affaires", (o) => o.v === "affaire" || o.v === "bon_prix"], ["À négocier", (o) => o.v === "negocier"], ["Scellés", (o) => o.sc]].map(([t, v]) => `<div><dt>${t}</dt><dd>${n(v)}</dd></div>`).join("");
+    $("chiffres").innerHTML = [["Nouvelles", (o) => o.nouv], ["Bonnes affaires", (o) => o.v === "affaire" || o.v === "bon_prix"], ["À négocier", (o) => o.v === "negocier"], ["Scellés", (o) => o.sc]].map(([t, v]) => `<div><dt>${t}</dt><dd>${n(v)}</dd></div>`).join("");
     $("methode").textContent =
       "La cote est le prix tendance Cardmarket du tirage reconnu, dans le titre d'abord, sur la première photo sinon. Elle ne tient compte ni de l'état ni du port. « Sûre » : le titre nomme la carte et son tirage. « Probable » : la photo la montre nettement. « Incertaine » : plusieurs tirages possibles, le moins cher est retenu. Pour un lot, seules les cartes visibles comptent : c'est un minimum. L'offre conseillée vise 85 % de la cote frais compris, ou le même article moins cher ailleurs. Vinted ne donne pas la date de publication : elle est estimée d'après le numéro de l'annonce. Les descriptions Vinted ne sont connues que pour une partie des annonces.";
     dessinerFiltres();

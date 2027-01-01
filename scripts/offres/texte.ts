@@ -131,6 +131,8 @@ const FORMAT_WORDS: Record<string, string> = { case: "cases?", display: "(?:disp
 
 export function matchSealed(format: string, rawTitle: string, description: string, products: Product[]): SealedMatch | null {
   const title = plain(rawTitle);
+  // Carton de kits : Cardmarket ne le cote pas, et le nombre de kits n'est pas dit.
+  if (format === "kit" && /\bcase\b/.test(title)) return null;
   const told = `${title} ${plain(description)}`;
   // L'édition vient du titre, sinon de la description ; à défaut Retail, la moins chère : la cote reste prudente.
   const titled = /\bbeta\b|\b36\b/.test(title);
