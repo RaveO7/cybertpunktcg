@@ -42,8 +42,8 @@ ACCESSOIRE = re.compile(r"\b(play ?mat|tapis|sleeves?|proteges? cartes?|deck ?bo
 ACCESSOIRE_SUR = re.compile(r"\b(deck ?box|boite a deck|porta deck|plateau a des|tour a des|roll ?up|kakemono|displate|dadi|tapete|play ?mat)\b")
 
 SCELLE = [
-    ("case", re.compile(r"\b(case(?!.*\bstarter)|6 (booster )?(box|boxes|displays?))\b")),
-    ("kit", re.compile(r"\bcaja pre ?(?:re)?lease\b|\b(pre ?(?:re)?lease|avant premiere|event|alpha|pledge)\b.{0,20}\b(kits?|pack|box|boite|sealed)\b|\bkits?\b.{0,20}\b(pre ?(?:re)?lease|avant premiere|alpha|event)\b")),
+    ("case", re.compile(r"\b(case(?!.*\b(?:starter|ki[tf]s?)\b)|6 (booster )?(box|boxes|displays?))\b")),
+    ("kit", re.compile(r"\bki[tf]s? ap\b|\bcaja pre ?(?:re)?lease\b|\b(pre ?(?:re)?lease|avant premiere|event|alpha|pledge)\b.{0,20}\b(kits?|pack|box|boite|sealed)\b|\bkits?\b.{0,20}\b(pre ?(?:re)?lease|avant premiere|alpha|event)\b")),
     ("display", re.compile(r"\b(displays?|booster ?box(es)?|box (de )?(24|36)|boite (de )?(24|36)|boite de boosters?|beta box|retail box|caja|(24|36) (boosters?|buste|bustine|sobres|packs|pacchetti)|boosters? (24|36))\b")),
     ("starter", re.compile(r"\b(starters?|deck de demarrage|decks? demarrage|starterdeck|theme deck|demo decks?|decks? demo|mazzo demo|(embracing power|the heist|le casse)\b.*\b(decks?|demo)|(decks?|demo)\b.*\b(embracing power|the heist|le casse))\b")),
     ("booster", re.compile(r"\b(boosters?|busta|buste|bustine|sobres?|packs?|blisters?)\b")),
