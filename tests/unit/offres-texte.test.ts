@@ -45,6 +45,9 @@ describe("matchSealed", () => {
   it("sans édition, la moins chère et une confiance basse", () => {
     expect(matchSealed("display", "Display cyberpunk", "", PRODUCTS)).toMatchObject({ sure: false, product: { number: "907977" } });
   });
+  it("ne cote pas un carton de kits", () => {
+    expect(matchSealed("kit", "Case de kit AP français", "", PRODUCTS)).toBeNull();
+  });
   it("compte les boosters", () => {
     expect(matchSealed("booster", "Cyberpunk TCG 5 boosters bêta english", "", PRODUCTS)).toMatchObject({ quantity: 5, boosters: 5 });
   });
