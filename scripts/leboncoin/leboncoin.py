@@ -26,12 +26,16 @@ EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "im
 PAUSE_PHOTOS = 0.5
 
 
+class Introuvable(SystemExit):
+    """Annonce supprimée ou vendue : on peut passer à la suivante, contrairement à un refus."""
+
+
 def lire(session, adresse):
     reponse = session.get(adresse, timeout=20)
     if reponse.status_code in (401, 403, 429):
         sys.exit(f"Leboncoin refuse la lecture (HTTP {reponse.status_code}) : ne pas insister, réessayer plus tard.")
     if reponse.status_code in (404, 410):
-        sys.exit("Page introuvable : annonce supprimée ou vendue.")
+        raise Introuvable("Page introuvable : annonce supprimée ou vendue.")
     if reponse.status_code != 200:
         sys.exit(f"Lecture impossible : HTTP {reponse.status_code}")
     return reponse

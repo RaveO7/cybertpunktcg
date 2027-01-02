@@ -49,6 +49,10 @@ TOTAL_PAGES = re.compile(r'\\"total_pages\\":(\d+)')
 LD_JSON = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 
 
+class Introuvable(SystemExit):
+    """Annonce supprimée ou vendue : on peut passer à la suivante, contrairement à un refus."""
+
+
 def session_prete():
     """Session Chrome avec les cookies anonymes posés par la page d'accueil."""
     s = requests.Session(impersonate="chrome")
@@ -62,7 +66,7 @@ def lire(session, adresse):
     if code in (401, 403, 429):
         sys.exit(f"Vinted refuse la lecture (HTTP {code}) : ne pas insister, réessayer plus tard.")
     if code in (404, 410):
-        sys.exit("Page introuvable : annonce supprimée ou vendue.")
+        raise Introuvable("Page introuvable : annonce supprimée ou vendue.")
     if code != 200:
         sys.exit(f"Lecture impossible : HTTP {code}")
     return reponse.text
@@ -151,21 +155,37 @@ def description_de_fiche(html):
         return None
 
 
+def photos_de_fiche(html, numero):
+    """Adresses de toutes les photos de l'annonce, en grand (800 px), lues dans le flux de sa fiche."""
+    debut = re.search(rf'\\"item_id\\":\\"{numero}\\",\\"photos\\":(?=\[)', html)
+    if not debut:
+        sys.exit("Fiche sans photos lisibles : Vinted a changé, ou montre un contrôle anti-robots.")
+    # Le flux est une chaîne JSON : seuls ses guillemets sont échappés dans cette partie.
+    photos, _ = json.JSONDecoder().raw_decode(html[debut.end():debut.end() + 200_000].replace('\\"', '"'))
+    # Une même taille y figure sous plusieurs noms.
+    return list(dict.fromkeys(v["url"] for p in photos for v in p["thumbnails"] if "/f800/" in v["url"]))
+
+
 def enregistrer_photos(session, urls, dossier):
     dossier.mkdir(parents=True, exist_ok=True)
-    for ancienne in dossier.glob("photo-*"):
-        ancienne.unlink()
     fichiers = []
     for numero, url in enumerate(urls, 1):
         if numero > 1:
             time.sleep(0.4)
         reponse = session.get(url, timeout=25)
+        if reponse.status_code in (401, 403, 429):
+            sys.exit(f"Vinted refuse les photos (HTTP {reponse.status_code}) : ne pas insister, réessayer plus tard.")
         if reponse.status_code != 200:
+            print(f"photo absente (HTTP {reponse.status_code}) : {url}", file=sys.stderr)
             continue
         ext = EXTENSIONS.get(reponse.headers.get("content-type", "").split(";")[0], "webp")
         fichier = dossier / f"photo-{numero:02}.{ext}"
         fichier.write_bytes(reponse.content)
         fichiers.append(str(fichier))
+    # Seulement à la fin : un refus en cours de route ne fait rien perdre.
+    for ancienne in dossier.glob("photo-*"):
+        if str(ancienne) not in fichiers:
+            ancienne.unlink()
     return fichiers
 
 

@@ -97,6 +97,7 @@ def page_vinted(session, texte, categorie, bas, haut, page):
             "total": a["total"],
             "url": a["url"],
             "photo": a["vignette"] or (a["photos"][0] if a["photos"] else None),
+            "photo_grande": a["photos"][0] if a["photos"] else None,
             "pro": bool(a["pro"]),
             "favoris": int(plus.get("favoris", 0)),
             "etat": ETATS_VINTED.get(plus.get("etat"), plus.get("etat")),
